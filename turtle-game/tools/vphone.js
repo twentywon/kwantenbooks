@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const L='lib/r147/package/';const map={'build/three.min.js':L+'build/three.min.js','loaders/GLTFLoader.js':L+'examples/js/loaders/GLTFLoader.js','loaders/RGBELoader.js':L+'examples/js/loaders/RGBELoader.js','loaders/DRACOLoader.js':L+'examples/js/loaders/DRACOLoader.js'};
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:390,height:844}});
+await p.route('https://cdn.jsdelivr.net/**',r=>{const u=r.request().url();const k=Object.keys(map).find(k=>u.endsWith(k));if(!k)return r.abort();r.fulfill({body:fs.readFileSync(map[k]),contentType:'application/javascript'})});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,300))});
+await p.goto('http://localhost:8765/');await p.waitForFunction(()=>!document.getElementById('load'),null,{timeout:120000});await p.waitForTimeout(1500);
+await p.click('#callb');await p.waitForTimeout(1200);await p.screenshot({path:'vp-0.png'});
+const r=await p.evaluate(()=>{const a=document.getElementById('msg').getBoundingClientRect(),b=document.getElementById('vbar').getBoundingClientRect();return{msg:[a.top|0,a.bottom|0],vbar:[b.top|0,b.bottom|0,b.left|0,b.right|0]}});console.log(JSON.stringify(r));
+await p.click('#vx');await p.click('#menu');await p.click('[data-mode="brush"]');await p.waitForTimeout(1500);await p.screenshot({path:'vp-1.png'});
+console.log(errs.join('\n')||'no errors');await b.close()})();
