@@ -16,6 +16,8 @@ three.js로 만든 3D 거북이 키우기 게임입니다. 방에서 거북이�
 ## 파일
 
 - `index.html`, `game.js`, `plants.js`, `village.js`, `assets/` — 게임 본체. Claude 아티팩트로 게시되는 파일 그대로입니다.
+- `android/` — 휴대폰 앱(안드로이드). 위의 게임 파일을 그대로 담아 전체 화면 웹뷰로 보여 주는 앱입니다. three.js r147과 Jua 글꼴은 `android/vendor/`에 넣어 두고 앱이 네트워크 대신 건네주므로 인터넷 없이도 실행됩니다. `android/`에서 `ANDROID_HOME=/opt/android-sdk gradle assembleRelease`로 빌드합니다(`local.properties`에 `sdk.dir`). `TURTLE_KEYSTORE`/`TURTLE_KEYSTORE_PASS`가 없으면 디버그 키로 서명합니다.
+- `dist/turtle-game.apk` — 빌드해 둔 안드로이드 앱. 휴대폰에서 내려받아 설치합니다(출처를 알 수 없는 앱 설치 허용 필요). 서명 키가 다른 판으로 덮어 설치할 수 없을 때는 저장 코드를 적어 둔 뒤 지우고 다시 설치합니다.
 - `build/` — 블렌더(bpy)로 자산을 만드는 스크립트. `turtle_room.py`는 거북이 방을 모델링하고 구워 `room_*` 그림과 방 모델을 내고, `glbmerge.py`는 그 방 모델을 `assets/scene-glb.b64.txt`(거북이·먹이·장식이 든 파일)에 합칩니다. `plants_build.py`, `tiles_build.py`는 나무·덤불과 바닥 무늬를 만듭니다.
 - 시작할 때 받는 `assets/scene-glb.b64.txt`는 Draco로 압축되어 있습니다. `turtle_room.py`로 방을 새로 구웠다면 `glbmerge.py`로 합친 뒤 `node build/draco.js` 로 다시 압축하고(`npm i gltf-pipeline@4` 필요), `env-hdr.b64.txt`는 `python3 build/hdrrle.py` 로 무손실 압축합니다.
 - `cutscene-src/` — 장소 컷신 부분의 원본. 고친 뒤 `python3 cutbuild.py`를 실행하면 `game.js`의 컷신 구간에 다시 들어갑니다.
