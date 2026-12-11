@@ -1,12 +1,12 @@
 {
 const $=id=>document.getElementById(id);
-if(!window.THREE||!THREE.GLTFLoader||!THREE.RGBELoader){$('load').textContent='3D 엔진을 불러오지 못했어요. 페이지를 새로 고쳐 주세요.';throw new Error('three missing')}
+if(!window.THREE||!THREE.GLTFLoader||!THREE.RGBELoader){{const i=$('intro');if(i)i.remove()}$('load').textContent='3D 엔진을 불러오지 못했어요. 페이지를 새로 고쳐 주세요.';throw new Error('three missing')}
 const A='assets/',KEY='turtle-pet-1',LM_SCALE=4;
-const POOL={x:1.25,z:-.85,r:.58},STONE={x:-1.25,z:-1.05},LAMP=new THREE.Vector3(-1.25,.52,-1.05),WATER=.045,BR=.035;
+const POOL={x:1.25,z:-.85,r:.58},STONE={x:-1.25,z:-1.05},LAMP=new THREE.Vector3(-1.25,.56,-1.05),WATER=.045,BR=.035;
 const SUN_DIR=new THREE.Vector3(.7827,-.582,.2208).normalize(),SUN_COS=.582;
 const SHELL='#d4f0b2',lc=h=>new THREE.Color(h).convertSRGBToLinear();
 const FOODS={
-  pellet:{n:'사료',unit:'줌',fill:4,mood:1,price:5,pack:5,count:4,bites:1,crumb:'#9a6a35',say:'오독오독',d:'물에 뜨는 거북이 사료 · 한 줌에 네 알'},
+  pellet:{n:'사료',unit:'줌',fill:4,mood:1,price:5,pack:5,count:4,bites:1,crumb:'#9a6a35',say:'오독오독',d:'고소한 거북이 사료 · 먹이 접시에 한 줌 부어 줘요'},
   lettuce:{n:'상추',unit:'장',fill:6,mood:1,price:6,pack:3,count:1,bites:3,crumb:'#86c64e',say:'아삭아삭',d:'싱싱한 잎채소 · 세 입에 나눠 먹어요'},
   shrimp:{n:'건새우',unit:'마리',fill:14,mood:4,price:8,pack:2,count:1,bites:2,crumb:'#f19366',say:'바삭바삭!',d:'단백질이 많은 간식'},
   berry:{n:'딸기',unit:'개',fill:6,mood:8,price:7,pack:1,count:1,bites:2,crumb:'#e0344a',say:'달콤해!',d:'가끔 주는 달콤한 별식'}};
@@ -21,13 +21,14 @@ const now=()=>Date.now(),cl=v=>Math.max(0,Math.min(100,+v||0)),V=()=>new THREE.V
 const bat=w=>{const c=w.charCodeAt(w.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0};
 const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
-const fresh=()=>({name:'초록이',hunger:58,mood:72,clean:46,bond:22,coins:30,food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false,flower:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},lamp:true,snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:[0,0,0],born:now()-2*864e5,last:now()});
+const NM=()=>S&&S.name||'거북이';
+const fresh=()=>({name:'',tut:{st:'name',ack:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowl:0,food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false,flower:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},lamp:true,snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:[0,0,0],born:now()-2*864e5,last:now()});
 const rugH=(x,z)=>Math.hypot(x+.45,z+.75)<.95?.01:0;
 const stoneH=(x,z)=>{const dx=(x-STONE.x)/.33,dz=(z-STONE.z)/.27,r2=dx*dx+dz*dz;return r2<1?-.005+.09*Math.sqrt(1-r2*r2*r2):-1};
 const poolH=(x,z)=>{const r=Math.hypot(x-POOL.x,z-POOL.z);return r<.58?.008:r<.7?.008+.08*Math.sin(Math.PI*(r-.58)/.12):-1};
 const hAt=(x,z)=>Math.max(rugH(x,z),stoneH(x,z),poolH(x,z));
 const inPool=(x,z)=>Math.hypot(x-POOL.x,z-POOL.z)<.56;
-let ZM=1,S,mode='pet',sel='pellet',drag=null,sw=null,tm=0,last=0,acc=0,camMode='close',sunK=0,ready=false;
+let ZM=1,S,mode='pet',sel='lettuce',drag=null,sw=null,tm=0,last=0,acc=0,camMode='close',sunK=0,ready=false;
 const T={x:-.35,z:-.25,y:.01,a:2.6,tx:STONE.x,tz:STONE.z,idle:2,busy:0,hide:0,hideT:0,ph:0,chomp:0,nod:0,blink:3,sayT:0,cool:0,bask:0,mv:false,needT:6,lunge:0,scr:0,kick:0,tired:0,plays:0,wasWet:false,rt:0,handFood:null,v:0,want:0,turn:false,dip:0,cyc:0,gk:0,bk:0,trick:null,face:0,pit:0,rol:0,pose:null,poseT:0,pw:{down:0,flip:0,stand:0},fdir:1,chain:null};
 // free-spirited pottering: the pace drifts, the line wobbles, and now and then the turtle stops to sniff or look about
 const FREE={pace:1,paceT:1,pt:0,wt:0,w1:0,w2:2,wa:.4,halt:0,micro:'',ta:0,hz:0,hy:0,gl:0,glT:0};
@@ -45,37 +46,46 @@ function gaitLegs(legs,cyc,amp,lift,k,jit,D){D=D||.58;for(let j=0;j<4;j++){const
     if(u<D)sw=1-2*u/D;else{const w=(u-D)/(1-D),e=w*w*(3-2*w);sw=2*e-1;lf=Math.sin(Math.PI*w)}
     const sd=LSIDE[j],a=amp*(1+(jit||0)*Math.sin(cyc*2.3+j*1.7));l.rotation.set(-sd*lf*lift*k,sd*sw*a*k,0)}}
 const F=[],P=[],RP=[];
-const FM={on:false,arr:false,tx:0,tz:0,dx:0,dz:1,idle:0,react:0,lx:0,ly:0,tlx:0,tly:0,q:null};
+const FM={on:false,arr:false,wide:false,tx:0,tz:0,dx:0,dz:1,idle:0,react:0,lx:0,ly:0,tlx:0,tly:0,q:null};
 const B={on:false,p:new THREE.Vector3(),v:new THREE.Vector3(),wet:false,rest:0,snd:0};
 const FIMG={};
 const size=()=>.8+Math.min(100,S.bond)/100*.3;
 
-/* ---------- sound: tiny synthesized effects, no files ---------- */
-const SND=(()=>{let ac=null,out=null,nb=null;const ok=()=>ac&&S&&S.snd;
-  function wake(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();out=ac.createGain();out.gain.value=.55;out.connect(ac.destination)}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
+/* ---------- sound: recorded effects, with tiny synthesized ones until they are ready ---------- */
+const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},last={},ok=()=>ac&&S&&S.snd,rr=(a,b)=>a+Math.random()*(b-a);
+  // recorded samples (all CC0, listed in assets/sfx-credits.md), packed as "name base64" lines. The synth calls only fill in until they are decoded.
+  fetch(A+'sfx.b64.txt').then(r=>r.ok?r.text():'').then(t=>{raw={};t.split('\n').forEach(l=>{const i=l.indexOf(' ');if(i>0)raw[l.slice(0,i)]=l.slice(i+1).trim()});decode()}).catch(()=>{});
+  function decode(){if(!ac||!raw||dec)return;dec=true;const r=raw;raw=null;for(const k in r){try{const b=atob(r[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);ac.decodeAudioData(u.buffer,x=>{BUF[k]=x},()=>{})}catch(e){}}}
+  function wake(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();out=ac.createGain();out.gain.value=.8;out.connect(ac.destination)}if(ac.state==='suspended')ac.resume();decode()}catch(e){ac=null}}
+  // plays a sample; false only when it is not decoded yet, so the caller can fall back to the synth. o: delay, gap (seconds before the same sound may start again), dur (cut short with a fade)
+  function smp(k,vol,rate,o){if(!ok())return true;const b=BUF[k];if(!b)return false;o=o||{};const t=ac.currentTime+(o.delay||0);if(o.gap){if(last[k]>t-o.gap)return true;last[k]=t}
+    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate||1;g.gain.setValueAtTime(vol,t);s.connect(g);g.connect(out);
+    if(o.dur){g.gain.setValueAtTime(vol,t+o.dur*.6);g.gain.linearRampToValueAtTime(.0001,t+o.dur);s.start(t,.024,o.dur*(rate||1)+.02)}else s.start(t,.024);return true}
   function tone(f0,f1,dur,type,vol,delay){if(!ok())return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)}
   function hiss(dur,f0,f1,vol,delay,q){if(!ok())return;if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
     const t=ac.currentTime+(delay||0),s=ac.createBufferSource();s.buffer=nb;const fl=ac.createBiquadFilter();fl.type='bandpass';fl.Q.value=q||1;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);
     const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
-  return{wake,
-    chomp(){hiss(.07,2600,900,.35,0,2);hiss(.06,2100,800,.25,.1,2)},
-    plop(){tone(720,180,.14,'sine',.2)},
-    tick(){tone(1500,1500,.03,'square',.035)},
-    splash(v){hiss(.4,1600,300,.22*(v||1),0,.6)},
-    plunge(v){v=v||1;hiss(.3,3400,1500,.24*v,0,.9);hiss(.5,2000,800,.13*v,.06,.7);tone(300,640,.09,'sine',.09*v,.02);tone(430,880,.07,'sine',.06*v,.14)},
-    paddle(i){const f=(i%2?2300:2900)+Math.random()*500;hiss(.12,f,f*.55,.15,0,1.3);hiss(.09,f*.8,f*.5,.07,.07,1.3);tone(i%2?330:400,i%2?660:820,.05,'sine',.05,.02)},
-    bounce(s){tone(190,110,.12,'sine',Math.min(.4,.08+s*.12))},
-    boop(){tone(520,880,.1,'sine',.18)},
-    happy(){tone(760,1140,.1,'triangle',.15);tone(980,1470,.12,'triangle',.15,.11)},
-    call(){tone(880,1320,.16,'sine',.2);tone(1100,1650,.22,'sine',.2,.22)},
-    whoosh(){hiss(.25,600,2600,.2,0,.8)},
-    beep(go){tone(go?988:660,go?988:660,go?.42:.16,'square',.08)},
-    stroke(q){hiss(.18,q==='p'?1500:900,300,q==='p'?.3:.18,0,.8);if(q==='p')tone(1320,1760,.08,'triangle',.08)},
-    coin(){tone(1320,1320,.07,'square',.06);tone(1760,1760,.14,'square',.06,.08)},
-    fanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,f*1.001,.3,'triangle',.15,i*.13))},
-    hide(){tone(420,160,.18,'sine',.16)},
-    chirp(){const b=2500+Math.random()*900;for(let i=0;i<3;i++)tone(b,b*1.3,.06,'sine',.03,i*.1+Math.random()*.03)},
-    squeak(){tone(1150,1750,.08,'square',.05);tone(1750,1250,.09,'square',.045,.09)}}})();
+  return{wake,n:()=>Object.keys(BUF).length,
+    chomp(){smp(Math.random()<.5?'crunch1':'crunch2',.5,rr(1.05,1.3),{gap:.12})||(hiss(.07,2600,900,.25,0,2),hiss(.06,2100,800,.18,.1,2))},
+    plop(w){(w?smp('splash',.3,rr(1.5,1.8),{dur:.3}):smp('drop',.5,rr(.9,1.15)))||tone(720,180,.14,'sine',.14)},
+    tick(){smp('tick',.28,1)||tone(1500,1500,.03,'square',.03)},
+    splash(v){smp('splash',.6*(v||1),rr(.92,1.1),{gap:.1})||hiss(.4,1600,300,.16*(v||1),0,.6)},
+    plunge(v){smp('splash',.7*(v||1),rr(.78,.88))||hiss(.5,2000,800,.13*(v||1),.06,.7)},
+    paddle(){smp('splash',.22,rr(1.5,1.9),{dur:.26,gap:.12})||hiss(.12,2600,1400,.1,0,1.3)},
+    bounce(s){smp('bounce',Math.min(.7,.14+s*.3),rr(.92,1.1))||tone(190,110,.12,'sine',Math.min(.3,.06+s*.1))},
+    boop(){smp('pop',.34,rr(.94,1.08),{gap:.05})||tone(520,880,.1,'sine',.12)},
+    happy(){tone(760,1140,.1,'triangle',.1);tone(980,1470,.12,'triangle',.1,.11)},
+    call(){smp('whistle',.42,rr(.97,1.04),{gap:.3})||(tone(880,1320,.16,'sine',.14),tone(1100,1650,.22,'sine',.14,.22))},
+    whoosh(){smp('whoosh',.36,rr(.9,1.15))||hiss(.25,600,2600,.14,0,.8)},
+    beep(go){smp(go?'go':'beep',go?.4:.3,1)||tone(go?988:660,go?988:660,go?.42:.16,'square',.06)},
+    stroke(q){smp('splash',q==='p'?.5:.32,rr(1.25,1.5),{dur:.35})||hiss(.18,q==='p'?1500:900,300,q==='p'?.2:.12,0,.8)},
+    scrub(){smp('scrub',.4,rr(.9,1.15),{gap:.2})||hiss(.18,900,300,.12,0,.8)},
+    coin(){smp('coin',.4,rr(.97,1.05),{gap:.1})||(tone(1320,1320,.07,'square',.05),tone(1760,1760,.14,'square',.05,.08))},
+    fanfare(){smp('tada',.45,1,{gap:.5})||[523,659,784,1047].forEach((f,i)=>tone(f,f*1.001,.3,'triangle',.12,i*.13))},
+    hide(){tone(420,160,.18,'sine',.12)},
+    chirp(){smp('chirp',.16,rr(.92,1.12))||(()=>{const b=2500+Math.random()*900;for(let i=0;i<3;i++)tone(b,b*1.3,.06,'sine',.03,i*.1+Math.random()*.03)})()},
+    squeak(){smp('squeak',.5,rr(.94,1.08),{gap:.1})||(tone(1150,1750,.08,'square',.04),tone(1750,1250,.09,'square',.04,.09))},
+    pour(){smp('pour',.85,1)||(()=>{for(let i=0;i<14;i++)hiss(.05,2400+Math.random()*1800,900,.12,i*.085+Math.random()*.03,2.5)})()}}})();
 
 /* ---------- renderer ---------- */
 const stage=$('stage');
@@ -136,7 +146,7 @@ if(swK>.5){vec3 wq=(modelMatrix*vec4(transformed,1.0)).xyz,dv=vec3(0.0);
 #include <worldpos_vertex>
 #include <shadowmap_vertex>
 }`;
-const FS=`uniform sampler2D albedo,lmBase,lmLamp,lmSun;uniform float lmScale,lampK;varying vec2 vUv;
+const FS=`uniform sampler2D albedo,lmBase,lmLamp,lmSun;uniform float lmScale,lampK,dayK;varying vec2 vUv;
 #include <common>
 #include <packing>
 #include <lights_pars_begin>
@@ -146,18 +156,43 @@ vec3 dec(vec4 t){return pow(t.rgb,vec3(2.2))*lmScale;}
 void main(){vec3 a=texture2D(albedo,vUv).rgb;
 vec3 base=dec(texture2D(lmBase,vUv)),lamp=dec(texture2D(lmLamp,vUv))*lampK,sd=dec(texture2D(lmSun,vUv));
 float m=getShadowMask();
-vec3 L=max(base+lamp-(sd+lamp)*(1.0-m),vec3(0.0));
+vec3 L=max(base-sd,vec3(0.0))*(.8+.2*dayK)+(sd*dayK+lamp)*m;
 gl_FragColor=vec4(a*L,1.0);
 #include <tonemapping_fragment>
 #include <encodings_fragment>
 }`;
 const roomMats=[];
 function roomMat(albedo,b,l,s){const m=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,lights:true,
-  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.lights,{albedo:{value:null},lmBase:{value:null},lmLamp:{value:null},lmSun:{value:null},lmScale:{value:LM_SCALE},lampK:{value:1},swT:{value:0},swK:{value:0}}])});
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.lights,{albedo:{value:null},lmBase:{value:null},lmLamp:{value:null},lmSun:{value:null},lmScale:{value:LM_SCALE},lampK:{value:1},dayK:{value:1},swT:{value:0},swK:{value:0}}])});
   m.uniforms.albedo.value=albedo;m.uniforms.lmBase.value=b;m.uniforms.lmLamp.value=l;m.uniforms.lmSun.value=s;roomMats.push(m);return m}
 
 /* sprites + small procedural textures */
 const canvasTex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)};
+/* ---------- day and night, by the real clock ---------- */
+// Indoors the lights are always on, so only the sunshine through the window comes and goes. Out of doors a scene that says so (userData.sky, its strength)
+// is drawn as by day and then graded for night on top: a blue multiply over the whole picture, then stars and whatever lamps the scene lists (userData.lamps).
+const DN={k:1,force:null};   // k: 1 full day … 0 night
+function dnNow(){if(DN.force!==null)return DN.force;const d=new Date(),h=d.getHours()+d.getMinutes()/60,sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};return sm(5.6,7.4,h)*(1-sm(17.3,19.2,h))}
+const NG=(()=>{const sc=new THREE.Scene(),pv=new THREE.Vector3(),tint=new THREE.Color(1,1,1),NT=[.27,.34,.54],rnd=(()=>{let a=7;return()=>{a=(a*16807)%2147483647;return a/2147483647}})();
+  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{c:{value:tint},lt:{value:0},asp:{value:1},ctr:{value:new THREE.Vector2(0,-.22)}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform vec3 c;uniform float lt,asp;uniform vec2 ctr;varying vec2 v;void main(){vec2 d=(v-ctr)*vec2(asp,1.)/vec2(.95,.7);float g=smoothstep(1.,.15,length(d))*lt;gl_FragColor=vec4(mix(c,vec3(.86,.78,.6),g*.72),1.);}',   // the warm round patch is the lantern the walker carries: it sits on the scene's userData.focus (the turtle), so the turtle can still be seen
+    blending:THREE.MultiplyBlending,transparent:true,depthTest:false,depthWrite:false}));
+  quad.frustumCulled=false;quad.renderOrder=-10;sc.add(quad);
+  const sp=[];for(let i=0;i<260;i++){const a=rnd()*6.2832,e=.1+rnd()*1.4,c=Math.cos(e);sp.push(Math.cos(a)*c,Math.sin(e),Math.sin(a)*c)}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xdfe8ff,size:1.7,sizeAttenuation:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));stars.frustumCulled=false;stars.renderOrder=-5;sc.add(stars);
+  const glowT=canvasTex(64,64,(g,w)=>{const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,w)});
+  const halo=new THREE.PointsMaterial({map:glowT,color:0xffd58a,size:2.6,sizeAttenuation:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}),
+    pool=new THREE.MeshBasicMaterial({map:glowT,color:0xffc070,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),cg=new THREE.CircleGeometry(1,24);cg.rotateX(-Math.PI/2);
+  let cur=null;
+  function lamps(scn){let g=scn.userData.lampG;if(g===undefined){const L=scn.userData.lamps;g=null;if(L&&L.length){g=new THREE.Group();const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(L.flatMap(l=>[l[0],l[1],l[2]]),3));
+        const pts=new THREE.Points(pg,halo);pts.frustumCulled=false;g.add(pts);const im=new THREE.InstancedMesh(cg,pool,L.length),m=new THREE.Matrix4();L.forEach((l,i)=>{m.makeScale(l[4]||4.6,1,l[4]||4.6);m.setPosition(l[0],l[3]+.04,l[2]);im.setMatrixAt(i,m)});im.frustumCulled=false;g.add(im)}scn.userData.lampG=g}
+    if(cur!==g){if(cur)sc.remove(cur);if(g)sc.add(g);cur=g}}
+  return{pass(scn,c,r0){const n=(1-DN.k)*Math.min(1,+scn.userData.sky||1),lit=Math.max(0,Math.min(1,(n-.35)/.4));tint.setRGB(1-(1-NT[0])*n,1-(1-NT[1])*n,1-(1-NT[2])*n);
+      stars.position.copy(c.position);stars.scale.setScalar(c.far*.85);stars.material.opacity=Math.max(0,n*2.2-1.2)*.9;stars.visible=stars.material.opacity>.01;
+      lamps(scn);{const u=quad.material.uniforms,f=scn.userData.focus;u.lt.value=lit;u.asp.value=c.aspect||1;if(f){pv.copy(f).project(c);u.ctr.value.set(Math.max(-.9,Math.min(.9,pv.x)),Math.max(-.9,Math.min(.6,pv.y-.06)))}else u.ctr.value.set(0,-.22)}halo.opacity=lit;pool.opacity=lit*.5;if(cur)cur.visible=lit>.01;
+      const ac=ren.autoClear;ren.autoClear=false;r0(sc,c);ren.autoClear=ac}}})();
+{const r0=ren.render.bind(ren);ren.render=(sc,c)=>{r0(sc,c);if(sc.userData.sky&&DN.k<.995)NG.pass(sc,c,r0)}}
 const spr=fn=>{const t=canvasTex(64,64,fn);t.encoding=THREE.sRGBEncoding;return t};
 const TEX={h:spr(x=>{x.fillStyle='#ff5d73';x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(32,54);x.bezierCurveTo(4,34,10,8,32,22);x.bezierCurveTo(54,8,60,34,32,54);x.fill();x.stroke()}),
   b:spr(x=>{x.fillStyle='rgba(255,255,255,.3)';x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=3;x.beginPath();x.arc(32,32,24,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(24,22,5,0,7);x.fill()}),
@@ -175,7 +210,7 @@ const ballTex=canvasTex(256,128,(x,w,h)=>{const cs=['#e8443a','#fff7ea','#f7c331
 const W={};const sunPix={};
 const mgr=new THREE.LoadingManager();let glbPct=0,items=[0,1];
 mgr.onProgress=(u,l,t)=>{items=[l,t];showLoad()};
-function showLoad(){const p=Math.round((glbPct*.7+items[0]/items[1]*.3)*100);$('load').textContent=`방을 꾸미는 중이에요... ${Math.min(99,p)}%`}
+function showLoad(){const p=Math.round((glbPct*.7+items[0]/items[1]*.3)*100),t=`방을 꾸미는 중이에요... ${Math.min(99,p)}%`;$('load').textContent=t;const i=$('instart');if(i)i.textContent=t}
 const tl=new THREE.TextureLoader(mgr);
 const lmTex=(n,s)=>{const t=tl.load(`${A}${n}_lm_${s}.webp`);t.flipY=false;return t};
 function readPixels(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);return{w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data}}
@@ -183,7 +218,7 @@ const groups=['room_floor','room_walls','room_props'];
 const LM={};for(const g of groups)LM[g]={base:lmTex(g,'base'),lamp:lmTex(g,'lamp'),sun:lmTex(g,'sun')};
 /* the artifact host serves binary models/HDR as base64 text; decode them here */
 function b64buf(t){const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
-const loadErr=err=>{$('load').textContent='방 모델을 불러오지 못했어요. 새로 고쳐 주세요.';console.error(err)};
+const loadErr=err=>{const i=$('intro');if(i)i.remove();$('load').textContent='방 모델을 불러오지 못했어요. 새로 고쳐 주세요.';console.error(err)};
 function loadBin(name,onBuf,onProg){const fl=new THREE.FileLoader(mgr);fl.setResponseType('text');
   fl.load(A+name,t=>{mgr.itemStart(name+'#parse');try{onBuf(b64buf(t),()=>mgr.itemEnd(name+'#parse'))}catch(e){loadErr(e);mgr.itemEnd(name+'#parse')}},onProg,loadErr)}
 loadBin('env-hdr.b64.txt',(buf,done)=>{const d=new THREE.RGBELoader().parse(buf);
@@ -199,11 +234,6 @@ function build(g){
     if(n!=='room_walls')sunPix[n]=readPixels(LM[n].sun.image)}
   const sky=root.getObjectByName('sky');if(sky)sky.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshBasicMaterial({color:0xe3f1fb,toneMapped:false})});
   try{roomLive(root,sky)}catch(e){console.error(e)}
-  { // the sideboard's two outer doors (and their knobs) were modelled overhanging its sides, and all three stood proud of the front: slide the outer two in and set all three back
-    const m=W.room_props,ps=m&&m.geometry.attributes.position;if(ps){m.updateWorldMatrix(true,false);const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),v=V();
-      for(let i=0;i<ps.count;i++){v.fromBufferAttribute(ps,i).applyMatrix4(m.matrixWorld);if(v.z<-2.04||v.z>-1.98||v.y<.262||v.y>.738||v.x<.4||v.x>2.2||(v.x>.5&&v.x<.6)||(v.x>2&&v.x<2.1))continue;
-        v.x+=v.x<.95?.132:v.x>1.65?-.132:0;v.z-=.009;v.applyMatrix4(inv);ps.setXYZ(i,v.x,v.y,v.z)}
-      ps.needsUpdate=true;m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere()}}
   W.bulbM=new THREE.MeshBasicMaterial({color:0xfff0c8,toneMapped:false});const bl=root.getObjectByName('bulb');if(bl)bl.traverse(o=>{if(o.isMesh)o.material=W.bulbM});
   W.turtle=root.getObjectByName('turtle');W.body=root.getObjectByName('t_body');W.head=root.getObjectByName('t_head');W.tail=root.getObjectByName('t_tail');
   W.legs=['t_legFL','t_legFR','t_legBL','t_legBR'].map(n=>root.getObjectByName(n));W.legY=W.legs.map(l=>l.position.y);
@@ -231,7 +261,7 @@ function build(g){
 /* live detail over the baked room: the view outside the window, dust in the sunbeam, light on the pool floor, a glow at the lamp, leaves and curtains that stir */
 const RL={t:{value:0}};
 function roomLive(root,sky){
-  if(W.room_props)W.room_props.material.uniforms.swK.value=1;if(W.room_walls)W.room_walls.material.uniforms.swK.value=2;
+  if(W.room_walls)W.room_walls.material.uniforms.swK.value=2;
   const NZ=`float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.0,a=.5;for(int i=0;i<4;i++){s+=a*ns(p);p*=2.03;a*=.5;}return s;}`;
@@ -307,7 +337,9 @@ function boot(hot){
   for(const k in DECO)S.deco[k]=!!S.deco[k];
   S.coins=Math.max(0,Math.floor(+S.coins||0));S.wins=+S.wins||0;S.races=+S.races||0;S.plays=+S.plays||0;S.walks=+S.walks||0;S.walkM=+S.walkM||0;S.cup=Math.max(0,Math.min(CUPS.length-1,Math.floor(+S.cup||0)));
   S.best=CUPS.map((c,i)=>Math.max(0,+S.best[i]||0));
-  S.name=String(S.name||'초록이').slice(0,8);S.lamp=!!S.lamp;S.snd=S.snd!==false;S.born=+S.born||now();S.last=+S.last||now();
+  S.bowl=Math.max(0,Math.min(8,Math.floor(+S.bowl||0)));S.name=String(S.name||'').slice(0,8);if(!S.tut||typeof S.tut!=='object')S.tut={st:'name',ack:0};if(typeof S.tut.st!=='string')S.tut.st='name';S.tut.ack=S.tut.ack?1:0;
+  if(src&&typeof src==='object'&&(!src.tut||typeof src.tut!=='object')&&S.name)S.tut={st:S.voice&&S.voice.tr&&Object.keys(S.voice.tr).length?'done':'wait',ack:1};   // a turtle from before the guide: only training is still to be shown
+  if(!S.name)S.tut.st='name';S.lamp=!!S.lamp;S.snd=S.snd!==false;S.born=+S.born||now();S.last=+S.last||now();
   if(src&&typeof src==='object'&&(!src.tip||typeof src.tip!=='object'))S.tip={intro:1,pet:1,feed:1,brush:1,play:1,hand:1};   // a keeper from before has seen the how-to lines
   vEnsure();awayDecay();
 }
@@ -317,7 +349,7 @@ let toastT=0,noteN=0;function note(t){noteN++;const m=$('msg');m.textContent=t;m
 function noteOff(){const m=$('msg');m.textContent='';m.classList.remove('on');clearTimeout(toastT)}
 function noteSeq(a,i=0){if(i>=a.length)return;note(a[i]);setTimeout(()=>{if($('msg').textContent===a[i])noteSeq(a,i+1)},3600)}
 function needWord(){if(S.hunger<30)return '배고파요…';if(S.clean<30)return '등이 간지러워요…';if(S.mood<35)return '심심해요…';if(!S.lamp)return '추워요…';return ''}
-function need(){const n=jo(S.name,'이','가');
+function need(){const n=jo(NM(),'이','가');
   if(S.hunger<30)return `${n} 배고파 보여요. 먹이를 주세요.`;
   if(S.clean<30)return '등껍질이 지저분해요. 목욕을 시켜 주세요.';
   if(S.mood<35)return `${n} 심심해 보여요. 놀아 주거나 쓰다듬어 주세요.`;
@@ -454,24 +486,55 @@ function decoUp(root){
       const az=azd*Math.PI/180,ox=Math.cos(az),oz=-Math.sin(az),S0=V3(ox*.035,.345,oz*.035),P=V3(ox*reach,hh,oz*reach),cv=new THREE.QuadraticBezierCurve3(S0,V3(ox*reach*.12,hh*.82,oz*reach*.12),P);
       mk(cpG,tube(cv,12,6,u=>.0088-.003*u,null,(u,th,c)=>c.copy(s1).lerp(s2,u)),stalkM);
       const G=new THREE.Group();G.position.copy(P);G.rotation.order='YZX';G.rotation.set(roll,az,pitch);cpG.add(G);mk(G,blade(L,.34),mLeaf);GREEN.sway.push({o:G,ph:i*1.7,amp:.014,leaf:1,rz:pitch,rx:roll})}) }
-  // the old plant is part of the baked room: fold its pieces (found as connected parts round its spot) away under the floor
-  { const m=W.room_props,g=m&&m.geometry,P=g&&g.attributes.position,I=g&&g.index;if(P&&I){m.updateWorldMatrix(true,false);const n=P.count,par=new Int32Array(n),v=V3(),key=new Map(),Wp=new Float32Array(n*3);for(let i=0;i<n;i++)par[i]=i;
-      const f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},un=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b};
-      for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);Wp[i*3]=v.x;Wp[i*3+1]=v.y;Wp[i*3+2]=v.z;const k=Math.round(v.x*2000)+','+Math.round(v.y*2000)+','+Math.round(v.z*2000);if(key.has(k))un(i,key.get(k));else key.set(k,i)}
-      for(let t=0;t<I.count;t+=3){un(I.getX(t),I.getX(t+1));un(I.getX(t+1),I.getX(t+2))}
-      const C=new Map();for(let i=0;i<n;i++){const r=f(i);let c=C.get(r);if(!c)C.set(r,c=[9,9,9,-9,-9,-9]);for(let k=0;k<3;k++){c[k]=Math.min(c[k],Wp[i*3+k]);c[k+3]=Math.max(c[k+3],Wp[i*3+k])}}
-      let hid=0;for(let i=0;i<n;i++){const c=C.get(f(i));if(Math.hypot((c[0]+c[3])/2-CX,(c[2]+c[5])/2-CZ)<.45&&c[4]<1.6&&c[3]-c[0]<.7&&c[5]-c[2]<.7){P.setXYZ(i,0,0,0);hid++}}
-      if(hid){P.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();scene.add(cpG)}} }
+  scene.add(cpG);   // the corner plant: the baked room leaves its spot empty
   for(const [k,G] of [['log',logG],['flower',flG]]){const o=W.deco[k];if(o&&o.parent)o.parent.remove(o);scene.add(G);W.deco[k]=G}
 }
 function greenDraw(){for(const s of GREEN.sway){const o=s.o,a=Math.sin(tm*.9+s.ph)*s.amp,b=Math.cos(tm*.63+s.ph*1.3)*s.amp*.6;if(s.leaf){o.rotation.z=s.rz+a;o.rotation.x=s.rx+b}else{o.rotation.z=a;o.rotation.x=b}}}
 
+/* ---------- the feeding dish: pellets are poured into it, and the turtle plods over to eat ---------- */
+const BOWL={x:-.5,z:.42},BOWLN=4,BOWLV=new THREE.Vector3(BOWL.x,.04,BOWL.z),POUR={on:false,t:0,g:null,bag:null,mound:null,bits:null,n:28,fill:0};
+function bowlBuild(){const g=new THREE.Group();g.position.set(BOWL.x,0,BOWL.z);scene.add(g);POUR.g=g;const V2=(x,y)=>new THREE.Vector2(x,y);
+  // a low terracotta saucer, glazed inside
+  const clay=new THREE.MeshStandardMaterial({color:lc('#c9774a'),roughness:.82}),glaze=new THREE.MeshStandardMaterial({color:lc('#f2e6cf'),roughness:.35,envMapIntensity:.7});
+  const out=new THREE.Mesh(new THREE.LatheGeometry([V2(0,0),V2(.07,0),V2(.086,.012),V2(.094,.03),V2(.09,.034),V2(.084,.03)],36),clay);out.castShadow=true;out.receiveShadow=true;g.add(out);
+  const inn=new THREE.Mesh(new THREE.LatheGeometry([V2(.0845,.0302),V2(.074,.014),V2(.05,.0105),V2(0,.01)],36),glaze);inn.receiveShadow=true;g.add(inn);
+  // the pellets in it: a low heap with loose pieces on top
+  const mound=new THREE.Group(),km=new THREE.MeshStandardMaterial({color:lc('#8f5a2a'),roughness:.85}),heap=new THREE.Mesh(new THREE.SphereGeometry(.05,20,10,0,6.2832,0,1.25),km);heap.scale.y=.36;heap.position.y=-.004;mound.add(heap);
+  const pg=new THREE.IcosahedronGeometry(.0068,0);for(let i=0;i<22;i++){const a=i*2.4,r=.007+.04*Math.sqrt((i+.5)/22),q=new THREE.Mesh(pg,km);q.position.set(Math.cos(a)*r,.017*(1-r*r/.0024)+.003,Math.sin(a)*r);q.rotation.set(i,i*1.7,i*.6);q.scale.set(1,.7,1.15);q.castShadow=true;mound.add(q)}
+  mound.position.y=.014;g.add(mound);POUR.mound=mound;
+  // the pouch it comes from (only seen while pouring)
+  const lab=canvasTex(256,384,(c,w,h)=>{c.fillStyle='#5d9c78';c.fillRect(0,0,w,h);c.fillStyle='#f7ecd2';c.fillRect(22,96,w-44,170);c.fillStyle='#2f6d58';c.font='84px Jua,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('사료',w/2,160);
+    c.fillStyle='#8f5a2a';for(const [x,y,r] of [[92,222,9],[116,228,9],[140,222,9],[164,228,9]]){c.beginPath();c.arc(x,y,r,0,6.3);c.fill()}c.fillStyle='rgba(20,60,45,.25)';c.fillRect(0,0,w,26);c.fillRect(0,h-20,w,20)});lab.encoding=THREE.sRGBEncoding;
+  const bag=new THREE.Group(),bm=new THREE.MeshStandardMaterial({map:lab,roughness:.8}),bx=new THREE.Mesh(new THREE.BoxGeometry(.115,.165,.06),bm);bx.position.y=-.095;bx.castShadow=true;bag.add(bx);
+  const lip=new THREE.Mesh(new THREE.BoxGeometry(.115,.014,.045),new THREE.MeshStandardMaterial({color:lc('#3f7d62'),roughness:.85}));lip.position.y=-.007;bag.add(lip);bag.visible=false;scene.add(bag);POUR.bag=bag;
+  const bits=new THREE.InstancedMesh(pg,km,POUR.n);bits.count=0;bits.frustumCulled=false;bits.castShadow=true;scene.add(bits);POUR.bits=bits;
+  if(S.bowl>0)F.push({t:'pellet',bowl:true,x:BOWL.x,z:BOWL.z,y:0,vy:0,land:true,wet:false,m:mound,bite:1,ph:0,dx:0,dz:0});bowlShow()}
+// how full the dish looks: f while pouring, otherwise what is left
+function bowlShow(f){const m=POUR.mound;if(!m)return;const k=f!==undefined?f:Math.min(1,(S.bowl||0)/BOWLN);m.visible=k>.02;const e=.35+.65*k;m.scale.set(.55+.45*e,e,.55+.45*e);m.position.y=.012+.003*k}
+function pourStart(){if(POUR.on||!ready||RC.on||WK.on||pxOn())return;const d=FOODS.pellet;SND.wake();
+  if(S.bowl>0){note('먹이 접시에 사료가 아직 남아 있어요. 다 먹고 나면 또 부어 주세요.');return}
+  if(S.food.pellet<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 상점에서 사 주세요.`);return}
+  S.food.pellet--;endFace(false);closeFan();Object.assign(POUR,{on:true,t:0,fill:0,snd:false});document.body.classList.add('pouring');T.busy=Math.max(T.busy,.3);if(T.sayT<=0)say('!');ui();save()}
+const _pm=new THREE.Matrix4(),_pq=new THREE.Quaternion(),_ps=new THREE.Vector3(1,.7,1.15),_pv=new THREE.Vector3(),_pe=new THREE.Euler();
+// about three seconds: the pouch comes down and tips, pellets rattle into the dish, the pouch goes away, and the turtle sets off to eat
+function pourStep(dt){const P=POUR,t=(P.t+=dt),bag=P.bag,e=x=>x*x*(3-2*x),c=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
+  const inK=e(c(0,.45)),tip=e(c(.3,.75))*(1-e(c(2.05,2.4))),out=e(c(2.3,2.75)),mx=BOWL.x-.075,my=.2+(1-inK)*.3+out*.35,mz=BOWL.z;
+  bag.visible=true;bag.position.set(mx-.05*(1-tip),my,mz);bag.rotation.set(0,0,-2.15*tip);
+  if(!P.snd&&t>.62){P.snd=true;SND.pour()}
+  const n=P.n,T0=.72,GAP=1.25/n,FL=.3;let live=0,landed=0;
+  for(let i=0;i<n;i++){const u=(t-T0-i*GAP)/FL;if(u>=1){landed++;continue}if(u<0)continue;const a=i*2.4,r=.04*Math.sqrt(((i*7)%n+.5)/n);
+    _pv.set(mx+.02+(BOWL.x+Math.cos(a)*r-mx-.02)*u,my-.02-(my-.02-.025)*u*u,mz+Math.sin(a)*r*u);_pe.set(i+t*9,i*1.7+t*7,i);_pq.setFromEuler(_pe);_pm.compose(_pv,_pq,_ps);P.bits.setMatrixAt(live++,_pm)}
+  P.bits.count=live;P.bits.instanceMatrix.needsUpdate=true;bowlShow(landed/n);
+  if(t>=2.85){P.on=false;document.body.classList.remove('pouring');bag.visible=false;P.bits.count=0;S.bowl=BOWLN;bowlShow();F.push({t:'pellet',bowl:true,x:BOWL.x,z:BOWL.z,y:0,vy:0,land:true,wet:false,m:P.mound,bite:0,ph:0,dx:0,dz:0});
+    T.joy=1;say(S.hunger<96?'밥이다!':'배불러요');save()}}
+
 /* ---------- food ---------- */
-function bite(f){const d=FOODS[f.t];f.bite++;if(f.bite===1)reqHit('eat_'+f.t);S.hunger=cl(S.hunger+d.fill);S.mood=cl(S.mood+d.mood);S.bond=cl(S.bond+.3);T.chomp=.45;T.lunge=.3;T.busy=.6;
-  puff('c',f.m.position,4,ctex(d.crumb));SND.chomp();
+function bite(f){const d=FOODS[f.t];f.bite++;if(f.bite===1)reqHit('eat_'+f.t);if(!f.bowl||S.bowl<=1)tutEvent('eat');S.hunger=cl(S.hunger+d.fill);S.mood=cl(S.mood+d.mood);S.bond=cl(S.bond+.3);T.chomp=.45;T.lunge=.3;T.busy=f.bowl?.85:.6;
+  puff('c',f.bowl?BOWLV:f.m.position,f.bowl?2:4,ctex(d.crumb));SND.chomp();
+  if(f.bowl){S.bowl=Math.max(0,S.bowl-1);bowlShow();if(S.bowl<=0){F.splice(F.indexOf(f),1);puff('h',headPos(),1);say('잘 먹었어요!');SND.happy()}save();return}
   if(f.bite>=d.bites){F.splice(F.indexOf(f),1);kill(f.m);if(f.t!=='pellet'||Math.random()<.35){puff('h',headPos(),1);say(d.say)}}
   else{f.m.scale.multiplyScalar(.72);f.m.rotation.y+=.6}save()}
-function drop(x,z){
+function drop(x,z){if(sel==='pellet'){pourStart();return}
   if(F.length>=12){note('먹이가 충분해요. 먼저 먹을 때까지 기다려 주세요.');return}
   const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 상점에서 사 주세요.`);return}
   x=Math.max(-1.8,Math.min(1.8,x));z=Math.max(-1.55,Math.min(.85,z));S.food[sel]--;
@@ -479,7 +542,7 @@ function drop(x,z){
     F.push({t:sel,x:x+(Math.random()-.5)*sp,z:z+(Math.random()-.5)*sp,y:.5+i*.05,vy:0,land:false,wet:false,m,bite:0,ph:Math.random()*6,dx:(Math.random()-.5)*.02,dz:(Math.random()-.5)*.02})}
   ui();save()}
 function stepFood(dt){for(const f of F){const pr=Math.hypot(f.x-POOL.x,f.z-POOL.z);
-  if(pr<.55&&(f.wet||f.y<=WATER)){if(!f.wet){f.wet=true;f.land=true;ring(f.x,f.z,.7);SND.plop();f.vy*=.15}
+  if(pr<.55&&(f.wet||f.y<=WATER)){if(!f.wet){f.wet=true;f.land=true;ring(f.x,f.z,.7);SND.plop(1);f.vy*=.15}
     f.vy+=((WATER-.002-f.y)*60-f.vy*5)*dt;f.y+=f.vy*dt;f.x+=f.dx*dt;f.z+=f.dz*dt;const r=Math.hypot(f.x-POOL.x,f.z-POOL.z);if(r>.48){f.dx-=(f.x-POOL.x)/r*.02*dt*20;f.dz-=(f.z-POOL.z)/r*.02*dt*20}
     f.m.position.set(f.x,f.y+Math.sin(tm*2.2+f.ph)*.0015,f.z);f.m.rotation.y+=dt*.15;f.m.rotation.x=Math.sin(tm*1.7+f.ph)*.06;continue}
   if(f.land)continue;const ly=hAt(f.x,f.z);f.vy-=9.8*dt;f.y+=f.vy*dt;
@@ -490,32 +553,35 @@ function handFeed(){if(T.handFood||T.hideT>0)return;const d=FOODS[sel];
   S.food[sel]--;const m=W.food[sel].clone();scene.add(m);T.handFood={k:sel,m,left:d.bites*d.count,t:-.35};FM.idle=0;ui();save();say('냠?')}
 function handFeedStep(dt){const h=T.handFood,z=size(),d=FOODS[h.k];h.t+=dt;
   const ca=Math.cos(T.a),sa=-Math.sin(T.a);h.m.position.set(T.x+ca*.3*z,T.y+.062*z+Math.sin(tm*3)*.002,T.z+sa*.3*z);h.m.rotation.set(0,T.a+.4,h.k==='lettuce'?.5:0);
-  if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;reqHit('hand');reqHit('eat_'+h.k)}T.chomp=.45;T.lunge=.3;S.hunger=cl(S.hunger+d.fill);S.mood=cl(S.mood+d.mood+.5);S.bond=cl(S.bond+.6*(1-S.bond/115));
+  if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;reqHit('hand');reqHit('eat_'+h.k);tutEvent('eat')}T.chomp=.45;T.lunge=.3;S.hunger=cl(S.hunger+d.fill);S.mood=cl(S.mood+d.mood+.5);S.bond=cl(S.bond+.6*(1-S.bond/115));
     puff('c',h.m.position,4,ctex(d.crumb));SND.chomp();
     if(h.left<=0){kill(h.m);T.handFood=null;say(d.say);puff('h',headPos(),3);SND.happy();save()}
     else if(d.count>1&&h.left%d.bites===0)h.m.scale.setScalar(1);else h.m.scale.multiplyScalar(.72)}}
 
 /* ---------- petting ---------- */
 function rub(p){FM.idle=0;
-  if(mode==='brush'){if(!inPool(T.x,T.z)){if(T.sayT<=0)say('풀장으로 갈게요');if(!T.bathN||tm-T.bathN>6){T.bathN=tm;hush(`목욕은 풀장에서 해요. ${jo(S.name,'이','가')} 물에 들어가면 등껍질을 문질러 주세요.`)}T.busy=Math.min(T.busy,.15);return}
-    const b=S.clean;S.clean=cl(S.clean+2.6);S.mood=cl(S.mood+.25);puff('b',p,2);if(Math.random()<.22)SND.paddle(Math.random()*2|0);
+  if(mode==='brush'){if(!inPool(T.x,T.z)){if(T.sayT<=0)say('풀장으로 갈게요');if(!T.bathN||tm-T.bathN>6){T.bathN=tm;hush(`목욕은 풀장에서 해요. ${jo(NM(),'이','가')} 물에 들어가면 등껍질을 문질러 주세요.`)}T.busy=Math.min(T.busy,.15);return}
+    const b=S.clean;S.clean=cl(S.clean+2.6);S.mood=cl(S.mood+.25);if(Math.random()<.35)puff('b',p,1);if(Math.random()<.5)SND.scrub();if(S.clean>=90)tutEvent('bath');
     if(b<100&&S.clean>=100){reqHit('shine');say('반짝반짝!');puff('s',headPos(),5);SND.happy();hush('등껍질이 반짝반짝해졌어요!')}}
-  else{reqHit('pet');S.mood=cl(S.mood+1.4);S.bond=cl(S.bond+.35*(1-S.bond/115));puff('h',p,1);if(T.hideT>0)T.hideT=Math.min(T.hideT,.25);if(T.sayT<=0&&Math.random()<.18)say(['좋아요','헤헤','더 해줘요','기분 최고'][Math.random()*4|0])}}
-function scratch(p){FM.idle=0;reqHit('scratch');T.scr=Math.min(1,T.scr+.35);S.mood=cl(S.mood+1.2);S.bond=cl(S.bond+.45*(1-S.bond/115));puff('h',p,1);T.hideT=Math.min(T.hideT,.2);
+  else{reqHit('pet');S.mood=cl(S.mood+1.4);S.bond=cl(S.bond+.35*(1-S.bond/115));if(Math.random()<.22)puff('h',p,1);if(T.hideT>0)T.hideT=Math.min(T.hideT,.25);if(T.sayT<=0&&Math.random()<.18)say(['좋아요','헤헤','더 해줘요','기분 최고'][Math.random()*4|0])}}
+function scratch(p){FM.idle=0;reqHit('scratch');T.scr=Math.min(1,T.scr+.35);S.mood=cl(S.mood+1.2);S.bond=cl(S.bond+.45*(1-S.bond/115));if(Math.random()<.25)puff('h',p,1);T.hideT=Math.min(T.hideT,.2);
   if(T.sayT<=0&&Math.random()<.22)say(['시원해요','거기거기!','헤헤','좋아요~'][Math.random()*4|0]);if(Math.random()<.2)SND.happy()}
 function tapHead(){FM.idle=0;const shy=FM.on?(S.bond<20?.5:.08):(S.bond<35?1:.3);
-  if(Math.random()<shy){T.hideT=1.8;S.mood=cl(S.mood-1);say('깜짝!');SND.hide();hush(`${jo(S.name,'이','가')} 놀라서 등껍질 속에 숨었어요. 등을 문질러 달래 주세요.`)}
+  if(Math.random()<shy){T.hideT=1.8;S.mood=cl(S.mood-1);say('깜짝!');SND.hide();hush(`${jo(NM(),'이','가')} 놀라서 등껍질 속에 숨었어요. 등을 문질러 달래 주세요.`)}
   else{T.nod=.9;S.mood=cl(S.mood+2);S.bond=cl(S.bond+.3);puff('h',headPos(),2);SND.boop();say(FM.on?['안녕!','헤헤','왜 불렀어요?'][Math.random()*3|0]:'안녕!')}}
 
 /* ---------- call: the turtle walks up to the screen ---------- */
-function camOK(x,z){if(x<-2.3||x>2.3||z<-2.3||z>1.9)return false;if(x>.45&&x<2.15&&z<-1.9)return false;if(Math.hypot(x+1.95,z+2.05)<.36)return false;if(Math.hypot(x+1.78,z+1.5)<.15)return false;if(x>1.75&&z>-2.05&&z<-1.35)return false;return true}
+function camOK(x,z){if(x<-2.3||x>2.3||z<-2.3||z>1.9)return false;if(x>.45&&x<2.15&&z<-1.9)return false;if(Math.hypot(x+1.95,z+2.05)<.36)return false;if(Math.hypot(x+1.78,z+1.5)<.15)return false;if(x>1.75&&z>-2.05&&z<-1.35)return false;if(x>-1.4&&x<-.1&&z<-2.05)return false;return true}
 function callTurtle(){if(!ready||RC.on||FM.on)return;SND.wake();SND.call();const best=callSpot();
-  Object.assign(FM,{on:true,arr:false,tx:best.tx,tz:best.tz,dx:best.ux,dz:best.uz,idle:0,react:S.bond<20?1.1:.45,tlx:0,tly:0,q:null});
+  Object.assign(FM,{on:true,arr:false,wide:!!best.wide,tx:best.tx,tz:best.tz,dx:best.ux,dz:best.uz,idle:0,react:S.bond<20?1.1:.45,tlx:0,tly:0,q:null});
   T.busy=0;T.hideT=Math.min(T.hideT,.3);T.face=0;trst()}
+const FMWAIT=12;   // seconds the called turtle waits for something to happen
+// off to play by itself: it plods away to another part of the room
+function goPlay(){if(T.pose)poseSet(null);T.tx=T.x<0?.5+Math.random()*1:-.6-Math.random()*.9;T.tz=-1.2+Math.random()*1.2;T.idle=.3;FREE.halt=0;FREE.micro='';if(T.sayT<=0)say(['놀러 갈래요!','심심해요~','엉금엉금~'][Math.random()*3|0])}
 function endFace(auto){if(!FM.on)return;FM.on=false;FM.q=null;T.idle=2+Math.random()*2;GT.tapT=0;T.chain=null;T.poseT=Math.min(T.poseT,1.2);
   if(T.handFood){const h=T.handFood;if(h.left===FOODS[h.k].bites*FOODS[h.k].count)S.food[h.k]++;kill(h.m);T.handFood=null}
   TR.on=false;TR.offer=null;trst();
-  if(auto)hush(`${jo(S.name,'이','가')} 다시 방을 돌아다녀요.`)}
+  if(auto)hush(`${jo(NM(),'이','가')} 다시 방을 돌아다녀요.`)}
 
 /* ---------- voice: the turtle learns its name and spoken words by repetition ----------
    The page never touches the microphone: the viewer's speech arrives as text (dictation), or is typed where dictation is not offered.
@@ -562,29 +628,31 @@ const VBYE=['그만','잘가','가서놀아','이제가','들어가'].map(vkey);
 
 /* --- hearing --- */
 function hear(raw){const txt=String(raw||'').replace(/[\s​]+/g,' ').replace(/^[\s.,!?~]+|[\s.,!?~]+$/g,'').slice(0,40),h=vkey(txt);if(!h||!ready||RC.on||WK.on||pxOn())return;VC.idle=0;FM.idle=0;TR.idle=0;
+  if(!S.name){nameHeard(txt);return}
   if(TR.on){trainHear(txt,h);return}
   if(!vName()){nameLesson(txt,h);return}
   const tk=vTrickHit(h),nm=nameKeys().some(p=>vhit(h,p));
-  if(!tk&&!nm&&FM.on&&VBYE.some(p=>vhit(h,p))){hush(`“${txt}” ${jo(S.name,'을','를')} 돌려보냈어요.`);say('또 불러요!');endFace(false);return}
-  if(nm){if(FM.on){T.nod=.5;if(!tk)say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}else{callTurtle();FM.q=tk||null;hush(`“${txt}” ${jo(S.name,'이','가')} 이름을 듣고 다가와요.`+(tk?'':' 오면 손으로 동작을 시켜 보세요.'));return}}
+  if(!tk&&!nm&&FM.on&&VBYE.some(p=>vhit(h,p))){hush(`“${txt}” ${jo(NM(),'을','를')} 돌려보냈어요.`);say('또 불러요!');endFace(false);return}
+  if(nm){if(FM.on){T.nod=.5;if(!tk)say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}else{callTurtle();FM.q=tk||null;hush(`“${txt}” ${jo(NM(),'이','가')} 이름을 듣고 다가와요.`+(tk?'':' 오면 손으로 동작을 시켜 보세요.'));return}}
   if(tk){voiceTrick(tk,txt);return}
-  if(!nm){T.nod=.3;if(T.sayT<=0)say('?');hush(`“${txt}” ${jo(S.name,'은','는')} 아직 모르는 말이에요.`)}}
+  if(!nm){T.nod=.3;if(T.sayT<=0)say('?');hush(`“${txt}” ${jo(NM(),'은','는')} 아직 모르는 말이에요.`)}}
 function voiceTrick(k,txt){const r=S.voice.tr[k],D=TRK[k],nd=vNeed(k);
-  if(T.hideT>0&&T.pose!=='hide'){hush(`${jo(S.name,'이','가')} 숨어 있어요. 등을 문질러 달래 주세요.`);return}
+  if(T.hideT>0&&T.pose!=='hide'){hush(`${jo(NM(),'이','가')} 숨어 있어요. 등을 문질러 달래 주세요.`);return}
   if(T.trick||T.chain)return;
-  if(r.n<nd&&Math.random()>r.n/nd*.9){T.nod=.35;say('??');hush(`“${txt}” ${jo(S.name,'이','가')} 고개를 갸웃해요. 아직 헷갈려해요.`);return}
-  const ok=`“${txt}” ${jo(S.name,'이','가')} 알아듣고 ${D.act}!`;
-  if(D.hold&&T.pose===D.hold){poseSet(D.hold);T.nod=.4;FM.idle=0;hush(`“${txt}” ${jo(S.name,'은','는')} 벌써 하고 있어요.`);return}
+  if(r.n<nd&&Math.random()>r.n/nd*.9){T.nod=.35;say('??');hush(`“${txt}” ${jo(NM(),'이','가')} 고개를 갸웃해요. 아직 헷갈려해요.`);return}
+  const ok=`“${txt}” ${jo(NM(),'이','가')} 알아듣고 ${D.act}!`;
+  if(D.hold&&T.pose===D.hold){poseSet(D.hold);T.nod=.4;FM.idle=0;hush(`“${txt}” ${jo(NM(),'은','는')} 벌써 하고 있어요.`);return}
   if(D.pre&&T.pose!==D.pre){if(doTrick(D.pre,{voice:true,pre:true})){T.chain=k;hush(ok)}return}   // an advanced trick by word: the turtle takes up the starting pose by itself first
   if(doTrick(k,{voice:true}))hush(ok)}
-function callSpot(){const z=size();let dx=cam.position.x-T.x,dz=cam.position.z-T.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-  for(let k=0;k<22;k++){const a=(k%2?1:-1)*Math.ceil(k/2)*.3,c=Math.cos(a),s=Math.sin(a),ux=dx*c-dz*s,uz=dx*s+dz*c;
-    const tx=Math.max(-1.75,Math.min(1.85,T.x+ux*.28)),tz=Math.max(-1.5,Math.min(.82,T.z+uz*.28));
-    if(camOK(tx+ux*.95*z,tz+uz*.95*z)&&camOK(tx+ux*.5*z,tz+uz*.5*z))return{tx,tz,ux,uz}}
-  return{tx:T.x,tz:T.z,ux:dx,uz:dz}}
+// where "I" am when the turtle is called. Following it closely, I stand at the very front of the room and it comes right up to the screen, in the middle;
+// looking at the whole room, the view stays as it is and the turtle comes to the floor under the middle of the screen
+function callSpot(){const z=size(),k=(cam.aspect<1?1.3:1)*z,cx=v=>Math.max(-1.7,Math.min(1.8,v)),cz=v=>Math.max(-1.5,Math.min(.82,v));
+  if(camMode==='wide'){const o=cam.position,d=cam.getWorldDirection(V());
+    if(d.y<-.05){const t=(o.y-.14*z)/-d.y,tx=cx(o.x+d.x*t),tz=cz(o.z+d.z*t);let ux=o.x-tx,uz=o.z-tz;const l=Math.hypot(ux,uz)||1;return{tx,tz,ux:ux/l,uz:uz/l,wide:true}}}
+  return{tx:cx(cam.position.x),tz:Math.min(.82,1.88-.95*k),ux:0,uz:1,wide:false}}
 function nameLesson(txt,h){const N=S.voice.name,keys=nameKeys(),m=Math.max(...keys.map(p=>Math.max(vsame(h,p),vfind(h,p))));let ok=m>=.6;
   if(!ok){if(VC.odd&&vsame(h,VC.odd)>=.7&&h.length<=24)ok=true;else{VC.odd=h;T.nod=.3;if(T.sayT<=0)say('?');
-      note(`“${txt}”${bat(txt)?'으로':'로'} 들렸어요. ${wq(S.name)} 이름을 또박또박 불러 주세요. 같은 소리로 한 번 더 들리면 그 소리를 이름으로 기억해요.`);return}}
+      note(`“${txt}”${bat(txt)?'으로':'로'} 들렸어요. ${wq(NM())} 이름을 또박또박 불러 주세요. 같은 소리로 한 번 더 들리면 그 소리를 이름으로 기억해요.`);return}}
   VC.odd='';if(m<.999&&N.w.length<4&&txt.length<=16&&!N.w.some(w=>vkey(w)===h))N.w.push(txt);
   N.n++;SND.call();const nm=S.name,c=`(${N.n}/${VN})`;
   if(N.n>=VN){N.n=VN;S.mood=cl(S.mood+6);S.bond=cl(S.bond+2);SND.fanfare();callTurtle();puff('h',headPos(),5);reqHit('teach');
@@ -611,7 +679,7 @@ function doTrick(k,o){o=o||{};const D=TRK[k];if(!D||T.trick||T.handFood||(T.hide
   if(o.voice&&!o.pre){reqHit('trick');puff('h',headPos(),3)}return true}
 // an advanced trick that does not come off: a wobble, and the starting pose is kept for another go
 function tryFail(k){const D=TRK[k];T.trick={k:'fail',of:k,t:0,dur:1.15,dir:1,side:0,voice:false};T.busy=Math.max(T.busy,1.3);T.poseT=Math.max(T.poseT,14);FM.idle=0;
-  say(['으읏…','어려워요','아이쿠!','다시 할래요'][Math.random()*4|0]);SND.boop();
+  say(['으읏…','어려워요','아이쿠!','다시 할래요'][Math.random()*4|0]);SND.hide();
   hush(`${wq(D.n)}${bat(D.n)?'은':'는'} 어려운 동작이라 아직 서툴러요. 다시 ${D.pl} 보세요. 할수록 잘해요.`)}
 function trickDone(q){if(q.k==='fail')return;puff('h',headPos(),q.voice?3:1);if(q.voice)SND.happy();
   if(q.k==='wmill')poseSet('flip');else if(q.k==='dance')poseSet('stand');else if(q.k==='roll')poseSet('hide',FM.on?6:1.6)}
@@ -643,7 +711,7 @@ function trickStep(dt){const q=T.trick;
 // a trick led by hand while the turtle is called
 function gestTrick(k,o){if(!FM.on||!FM.arr||mode!=='pet')return;const D=TRK[k];
   if(D.lv&&!T.trick&&T.pose===D.pre&&!T.handFood&&Math.random()>skOdds(k)){tryFail(k);return}
-  if(!doTrick(k,o))return;const r=S.voice.tr[k];if(D.lv)S.voice.sk[k]=Math.min(99,(S.voice.sk[k]||0)+1);
+  if(!doTrick(k,o))return;tutEvent('gest');const r=S.voice.tr[k];if(D.lv)S.voice.sk[k]=Math.min(99,(S.voice.sk[k]||0)+1);
   if(TR.on&&TR.k!==k)trainEnd();
   if(r&&r.n>=vNeed(k)){if(!TR.on){TR.offer=null;trst()}return}
   TR.offer=k;TR.offT=D.dur+10;trst()}   // the turtle has just done it: now, and only now, its word can be said once
@@ -660,7 +728,7 @@ function trainHear(txt,h){const k=TR.k,r=S.voice.tr[k];let bad='';
   trainRep(txt,h)}
 function trainRep(txt,h){const k=TR.k,D=TRK[k];let r=S.voice.tr[k];if(!r)r=S.voice.tr[k]={n:0,w:[]};
   if(!r.w.some(w=>vkey(w)===h)&&r.w.length<4)r.w.push(txt);r.n=Math.min(vNeed(k),r.n+1);S.mood=cl(S.mood+1.5);S.bond=cl(S.bond+.4*(1-S.bond/115));puff('h',headPos(),3);T.nod=.5;if(T.pose&&D.hold===T.pose&&!T.trick)T.poseT=Math.min(T.poseT,1.4);   // it gets up again, ready for the next go
-  TR.on=false;TR.offer=null;TR.offT=0;const w=r.w[0],nd=vNeed(k);   // one lesson for one go: the next needs the trick to be led again
+  TR.on=false;TR.offer=null;TR.offT=0;tutEvent('word');const w=r.w[0],nd=vNeed(k);   // one lesson for one go: the next needs the trick to be led again
   if(r.n>=nd){SND.fanfare();puff('s',headPos(),6);reqHit('teach');say(w+'!');learned(`${wq(w)}${bat(w)?'을':'를'} 배웠어요!`,`이제 ${rago(w)} 말하면 ${D.act}.`)}
   else{SND.happy();say(w+(r.n*2>=nd?'!':'…?'))}
   trst();vbar();save();ui()}
@@ -675,17 +743,22 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
   row.hidden=!fm;if(VC.typed&&VC.st==='idle'&&!$('vbar').hidden)$('vin').placeholder=vAsk()}
 
 /* --- the microphone (dictation) and the typed way --- */
-function vAsk(){if(TR.on){const r=S.voice.tr[TR.k];return r&&r.w.length?`${rago(r.w[0])} 말해요`:'붙일 말을 짧게'}return vName()?'이름이나 배운 말':`이름 부르기 ${S.voice.name.n}/${VN}`}
+function vAsk(){if(TR.on){const r=S.voice.tr[TR.k];return r&&r.w.length?`${rago(r.w[0])} 말해요`:'붙일 말을 짧게'}return !S.name?'지어 줄 이름':vName()?'이름이나 배운 말':`이름 부르기 ${S.voice.name.n}/${VN}`}
 function vbar(){const b=$('vbar'),lis=VC.st!=='idle',on=(lis||VC.typed)&&!RC.on&&!WK.on&&!pxOn();b.hidden=!on;$('callb').setAttribute('aria-pressed',on);$('callt').textContent=lis?'듣는 중':'말하기';if(!on)return;
   $('vin').hidden=$('vsend').hidden=lis;$('vkb').hidden=!lis;$('vtxt').hidden=!lis;b.classList.toggle('lis',VC.st==='listening');
   if(lis){const t=VC.part||VC.buf.trim();$('vtxt').textContent=VC.st==='starting'?'마이크를 여는 중…':t?`“${t}”`:`듣는 중… ${vAsk()}`}else $('vin').placeholder=vAsk()}
 function vFlush(){const t=VC.buf;VC.buf='';VC.ft=0;VC.wait=0;if(t.trim()&&!VC.done)vHeard(t);vbar()}
 // one name or one word, and listening is over: the turtle stays called, only the microphone (or the typed bar) closes
 function vHeard(t){if(!vkey(t)||!ready||RC.on||WK.on||pxOn())return;VC.done=true;hear(t);if(TR.on)trainEnd();VC.typed=false;try{$('vin').blur()}catch(e){}if(VC.st!=='idle')try{VC.d.stop().catch(()=>{})}catch(e){}vbar()}
-function vInit(){try{const c=window.claude;if(!c||typeof c.use!=='function')return;c.use('dictation').then(d=>{if(!d)return;VC.d=d;
+// in the Android app there is no window.claude: the app listens itself (YumiSpeech) and is wrapped here to look like the same dictation object
+function vNative(){const N=window.YumiSpeech;let ok=false;try{ok=!!N&&N.available()}catch(e){}if(!ok)return null;let fp,ff,fs,act=false;
+  window.__yumiSpeech=(k,v)=>{if(k==='partial'){if(fp)fp({text:v})}else if(k==='final'){if(ff)ff({text:v})}else if(k==='state'){act=true;if(fs)fs({state:v})}else if(k==='end'){act=false;if(fs)fs({state:'idle',reason:v})}};
+  return{start:o=>{act=true;N.start(o&&o.language||'');return Promise.resolve()},stop:()=>{N.stop();return Promise.resolve()},active:()=>act,onPartial:f=>{fp=f},onFinal:f=>{ff=f},onState:f=>{fs=f}}}
+function vInit(){try{const c=window.claude,use=d=>{if(!d)return;VC.d=d;
     d.onPartial(e=>{VC.part=VC.done?'':String(e&&e.text||'');if(VC.part)VC.idle=0;vbar()});
     d.onFinal(e=>{const t=String(e&&e.text||'');if(!t.trim()||VC.done)return;VC.buf+=t;VC.ft=.6;VC.wait=0;VC.idle=0;vbar()});
-    d.onState(e=>{VC.st=e&&e.state||'idle';if(VC.st==='idle'){VC.part='';vFlush();const r=e.reason;if(r&&r!=='stopped'&&r!=='viewer_stopped'&&r!=='hidden'&&r!=='time_limit')micFail(r,VC.lang)}vbar()})}).catch(()=>{})}catch(e){}}
+    d.onState(e=>{VC.st=e&&e.state||'idle';if(VC.st==='idle'){VC.part='';vFlush();const r=e.reason;if(r&&r!=='stopped'&&r!=='viewer_stopped'&&r!=='hidden'&&r!=='time_limit')micFail(r,VC.lang)}vbar()})};
+  if(!c||typeof c.use!=='function'){use(vNative());return}c.use('dictation').then(use).catch(()=>{})}catch(e){}}
 function micFail(code,hadLang){VC.st=VC.d&&VC.d.active&&VC.d.active()?VC.st:'idle';
   if(code==='stopped'){}
   else if(code==='unavailable'&&hadLang&&!VC.koFail){VC.koFail=true;note('한국어 듣기를 쓸 수 없어 기본 언어로 다시 해 볼게요. 말하기 버튼을 한 번 더 눌러 주세요.')}
@@ -700,9 +773,9 @@ function vFocus(){setTimeout(()=>{try{if(!$('vin').hidden)$('vin').focus({preven
 function micOpen(keep){SND.wake();closeFan();if(!ready||RC.on||WK.on||pxOn())return;const d=VC.d;
   if(d&&!VC.denied&&!VC.typed){if(VC.st!=='idle'){if(!keep)try{d.stop().catch(()=>{})}catch(e){}return}
     VC.buf='';VC.part='';VC.idle=0;VC.done=false;VC.lang=!VC.koFail;let p;try{p=d.start(VC.lang?{language:'ko'}:undefined)}catch(e){p=Promise.reject(e)}
-    VC.st='starting';vbar();const L=VC.lang;Promise.resolve(p).then(()=>{if(!S.voice.name.n&&!TR.on)hush(`${wq(S.name)} 하고 이름을 불러 주세요. 여러 번 불러야 알아들어요.`)}).catch(e=>micFail(e&&e.code,L));return}
+    VC.st='starting';vbar();const L=VC.lang;Promise.resolve(p).then(()=>{if(!S.voice.name.n&&!TR.on)hush(`${wq(NM())} 하고 이름을 불러 주세요. 여러 번 불러야 알아들어요.`)}).catch(e=>micFail(e&&e.code,L));return}
   if(VC.typed&&!keep){VC.typed=false;vbar();return}
-  VC.typed=true;VC.done=false;vbar();vFocus();if(!S.voice.name.n&&!TR.on)hush(`${wq(S.name)} 하고 이름을 적어 불러 주세요. 여러 번 불러야 알아들어요.`)}
+  VC.typed=true;VC.done=false;vbar();vFocus();if(!S.voice.name.n&&!TR.on)hush(`${wq(NM())} 하고 이름을 적어 불러 주세요. 여러 번 불러야 알아들어요.`)}
 let vLast=0;
 function vTick(){const n=performance.now(),dt=Math.min(1,(n-vLast)/1000);vLast=n;   // real time: speech does not slow down with the frame rate
   if(TR.on){if(!FM.on||(VC.st==='idle'&&!VC.typed))trainEnd()}
@@ -795,7 +868,7 @@ function releaseToy(e){const t1=e.timeStamp||performance.now();HT.hist.push({x:e
     else if(S.hunger<15){if(T.sayT<=0)say('배고파요…')}
     else{FT.st='go';FT.t=0;FT.delay=.3;FT.ap=null;if(Math.random()<.5)say(['잡으러 갈게요!','저기다!','기다려!'][Math.random()*3|0])}}
   else{TY.v.set(0,0,0)}}
-function fetched(){reqHit('fetch');if(TY.k==='ball')reqHit('fetch_ball');FT.n++;S.plays++;S.mood=cl(S.mood+3);S.bond=cl(S.bond+.6*(1-S.bond/115));S.hunger=cl(S.hunger-.6);puff('h',headPos(),2);SND.happy();T.nod=.5;
+function fetched(){tutEvent('play');reqHit('fetch');if(TY.k==='ball')reqHit('fetch_ball');FT.n++;S.plays++;S.mood=cl(S.mood+3);S.bond=cl(S.bond+.6*(1-S.bond/115));S.hunger=cl(S.hunger-.6);puff('h',headPos(),2);SND.happy();T.nod=.5;
   say(['가져왔어요!','또 던져 주세요!','찾았다!','헤헤, 여기요'][Math.random()*4|0]);save();
   if(FT.n>=6+Math.random()*4){FT.n=0;FT.st='';T.tired=18;T.tx=S.lamp?STONE.x:POOL.x;T.tz=S.lamp?STONE.z:POOL.z;T.idle=4;
     setTimeout(()=>{say('헥헥, 좀 쉴래요')},1200)}}
@@ -835,7 +908,7 @@ function stepToy(dt){nearRing.material.opacity=0;W.bblob.visible=false;if(!TY.g)
 const RB={x0:-2.47,x1:2.47,z0:-2.47,z1:1.0};
 const OBC=[{x:-1.95,z:-2.04,r:.2,top:.47,slip:1},{x:2.1,z:-1.7,r:.23,top:.16,dome:1,slip:1},{x:.33,z:-1.98,r:.1,top:.18,slip:1,deco:'flower'},{x:-1.78,z:-1.5,r:.016,top:.75},
   {x:.62,z:-2.42,r:.022,top:.22},{x:.62,z:-2.08,r:.022,top:.22},{x:1.98,z:-2.42,r:.022,top:.22},{x:1.98,z:-2.08,r:.022,top:.22}];   // plant pot, cushion, flower pot, lamp pole, the sideboard's legs
-const OBB=[{x0:-.73,x1:.03,z0:-1.93,z1:-1.63,y0:0,y1:.12,deco:'log'},{x0:.54,x1:2.06,z0:-2.5,z1:-2.02,y0:.22,y1:.78,slip:1}];
+const OBB=[{x0:-.73,x1:.03,z0:-1.93,z1:-1.63,y0:0,y1:.12,deco:'log'},{x0:-1.27,x1:-.23,z0:-2.5,z1:-2.2,y0:0,y1:.4,slip:1},{x0:.54,x1:2.06,z0:-2.5,z1:-2.02,y0:.22,y1:.78,slip:1}];
 const obsOn=o=>!o.deco||S.deco[o.deco];
 let TOPO=null;   // what the toy is standing on, if it is a piece of furniture
 function topAt(x,z,y){let g=gB(x,z);TOPO=null;
@@ -1038,14 +1111,16 @@ function step(dt){
   T.kick-=dt;T.tired-=dt;T.sayT-=dt;T.cool-=dt;T.blink-=dt;if(T.blink<-.14)T.blink=2+Math.random()*3.5;
   T.hide+=((T.hideT>0?1:0)-T.hide)*Math.min(1,dt*10);
   const wet=inPool(T.x,T.z);if(wet!==T.wasWet){if(wet){SND.plunge(1);ring(T.x,T.z,1.3)}else SND.paddle(0);T.wasWet=wet}
-  trickStep(dt);
+  trickStep(dt);if(POUR.on)pourStep(dt);
   T.want=0;T.turn=false;T.bk=0;const sp=(wet?.7:1)*(.55+S.mood/450)*(S.hunger<15?.6:1),can=T.busy<=0&&T.hideT<=0;
-  if(FM.on){FM.idle+=dt;
+  if(POUR.on){turnTo(Math.atan2(-(BOWL.z-T.z),BOWL.x-T.x),dt)}   // watching the pellets go into the dish
+  else if(FM.on){FM.idle+=dt;
     if(T.handFood){if(FM.arr)handFeedStep(dt)}
     else if(FM.react>0){FM.react-=dt;if(FM.react<=0){say('!');T.nod=.4}}
-    else if(can){if(!FM.arr){const r=steer(FM.tx,FM.tz,.02,dt,sp*1.1,false);if(r.arr||FM.idle>9){FM.arr=true;FM.tx=T.x;FM.tz=T.z;trst();if(!Object.keys(S.voice.tr).length&&!FM.q)hush('가까이 왔어요! 밀거나 톡톡 치거나 원을 그려 보세요. 방법은 훈련 수첩에 있어요.')}}
+    else if(can){if(!FM.arr){const r=steer(FM.tx,FM.tz,.02,dt,sp*1.1,false);if(r.arr||FM.idle>9){FM.arr=true;FM.idle=0;FM.tx=T.x;FM.tz=T.z;trst();if(!Object.keys(S.voice.tr).length&&!FM.q)hush('가까이 왔어요! 밀거나 톡톡 치거나 원을 그려 보세요. 방법은 훈련 수첩에 있어요.')}}
       else{turnTo(Math.atan2(-FM.dz,FM.dx),dt);if(FM.q){const k=FM.q;FM.q=null;voiceTrick(k,S.voice.tr[k]?S.voice.tr[k].w[0]:'')}}}
-    if(FM.idle>75)endFace(true)}
+    if(FM.arr&&FM.idle>(S.tut&&/^tr[23]$/.test(S.tut.st)?30:FMWAIT)&&!T.trick&&!T.pose&&!T.handFood&&!TR.on&&VC.st==='idle'&&!VC.typed&&!TU.open&&T.busy<=0){endFace(true);goPlay()}
+    else if(FM.idle>75)endFace(true)}
   else{let tgt=null;
     if(F.length&&S.hunger<96)tgt=F.reduce((a,f)=>Math.hypot(f.x-T.x,f.z-T.z)<Math.hypot(a.x-T.x,a.z-T.z)?f:a);
     else if(F.length&&T.cool<=0){say('배불러요');T.cool=6}
@@ -1163,11 +1238,12 @@ function draw(dt){
   for(const k in DECO)if(W.deco[k])W.deco[k].visible=S.deco[k];
   greenDraw();
   ripple.offset.set(tm*.012,tm*.008);roomLiveDraw();
-  const on=S.lamp;for(const m of roomMats)m.uniforms.lampK.value+=((on?1:0)-m.uniforms.lampK.value)*Math.min(1,dt*6);
+  const on=S.lamp;for(const m of roomMats){m.uniforms.lampK.value+=((on?1:0)-m.uniforms.lampK.value)*Math.min(1,dt*6);m.uniforms.dayK.value=DN.k}
   spot.intensity=on?.72*roomMats[0].uniforms.lampK.value:0;const ssh=on&&QLV[QS.lv].spot>0;if(spot.castShadow!==ssh)spot.castShadow=ssh;
   W.bulbM.color.setHex(on?0xfff0c8:0x6e6a62);
-  sunK+=(Math.PI*sampleSun()/SUN_COS-sunK)*Math.min(1,dt*4);sun.intensity=sunK;
-  if(FM.on){const k=(cam.aspect<1?1.3:1)*z;
+  sunK+=(Math.PI*sampleSun()/SUN_COS-sunK)*Math.min(1,dt*4);sun.intensity=sunK*DN.k;
+  if(POUR.on){const por=cam.aspect<1;camLook.lerp(tmp.set(BOWL.x-.04,.09,BOWL.z),Math.min(1,dt*5));camPos.set(BOWL.x-(por?.2:.42),por?.52:.38,BOWL.z+(por?1:.72))}
+  else if(FM.on&&!FM.wide){const k=(cam.aspect<1?1.3:1)*z;
     if(!FM.arr){camLook.lerp(tmp.set(T.x,T.y+.06,T.z),Math.min(1,dt*3));camPos.set(FM.tx+FM.dx*.85*k,T.y+.3*k,FM.tz+FM.dz*.85*k)}
     else{const st=sm01(T.tall||0);camLook.lerp(tmp.set(T.x+FM.dx*.07*z,T.y+(.05+.15*st)*z,T.z+FM.dz*.07*z),Math.min(1,dt*3));camPos.set(FM.tx+FM.dx*.7*k*(1+.36*st),T.y+(.22+.09*st)*k,FM.tz+FM.dz*.7*k*(1+.36*st))}}
   else if(mode==='play'&&camMode==='close'&&TY.g){const por=cam.aspect<1;camPos.set(PL.x,por?.78:.6,PL.z+(por?.5:.3));
@@ -1183,8 +1259,8 @@ function draw(dt){
   else if(camMode==='close'){const k=Math.max(1,Math.pow(.8/cam.aspect,cam.aspect<1.2?.35:1))*(.75+.25*z);
     tmp.set(T.x,T.y+.06,T.z);camLook.lerp(tmp,Math.min(1,dt*4.5));
     camPos.set(Math.max(-2.2,Math.min(2.2,camLook.x+.28*k)),camLook.y+.26*k,Math.min(1.95,camLook.z+.95*k))}
-  else if(cam.aspect<1){camLook.lerp(tmp.set(T.x*.4,0,-.6),Math.min(1,dt*2));camPos.set(camLook.x*.5,2.1,1.9)}
-  else{const k=Math.max(1,1.1/cam.aspect);camLook.lerp(tmp.set(T.x*.25+.22,.25,-.55),Math.min(1,dt*2));camPos.set(camLook.x*.5,.25+1.05*k,-.55+2.75*k)}
+  else if(cam.aspect<1){if(!FM.on)camLook.lerp(tmp.set(T.x*.4,0,-.6),Math.min(1,dt*2));camPos.set(camLook.x*.5,2.1,1.9)}
+  else{const k=Math.max(1,1.1/cam.aspect);if(!FM.on)camLook.lerp(tmp.set(T.x*.25+.22,.25,-.55),Math.min(1,dt*2));camPos.set(camLook.x*.5,.25+1.05*k,-.55+2.75*k)}
   if(ZM!==1){tmp.subVectors(camPos,camLook).divideScalar(ZM);camPos.copy(camLook).add(tmp);camPos.x=Math.max(-2.25,Math.min(2.25,camPos.x));camPos.y=Math.max(.06,Math.min(2.4,camPos.y));camPos.z=Math.max(-1.9,Math.min(2.02,camPos.z))}
   panStep(dt);cam.position.lerp(tmp.set(camPos.x+PAN.x,camPos.y,camPos.z+PAN.z),Math.min(1,dt*(look?9:3.5)));cam.lookAt(tmp.set(camLook.x+PAN.x,camLook.y,camLook.z+PAN.z));
   stepBrush(dt);ren.render(scene,cam);
@@ -1193,13 +1269,13 @@ function draw(dt){
 }
 
 /* ---------- HUD ---------- */
-function ui(){
+function ui(){tutTick();
   for(const[k]of ST){const v=Math.round(S[k]);$('v-'+k).textContent=v;$('b-'+k).style.width=v+'%';const gg=$('g-'+k);if(gg){gg.style.setProperty('--v',v);gg.classList.toggle('low',v<25)}}
-  $('coin').textContent=S.coins;$('nmt').textContent=S.name;$('snm').textContent=S.name;$('needt').textContent=need();
+  $('coin').textContent=S.coins;$('nmt').textContent=S.name||'이름 없음';$('snm').textContent=NM();$('needt').textContent=need();
   $('day').textContent=(Math.floor((now()-S.born)/864e5)+1)+'일째';$('len').textContent=(size()*30).toFixed(1)+'cm';$('wins').textContent=S.wins+'회';$('plays').textContent=S.plays+'번';$('walks').textContent=S.walks+'번';
   for(const k in FOODS)$('c-'+k).textContent=S.food[k];
   $('lampb').setAttribute('aria-pressed',S.lamp);$('sndb').setAttribute('aria-pressed',S.snd);
-  $('trick').textContent=(vName()?`말하기 버튼을 누르고 이름을 부르면 ${jo(S.name,'이','가')} 화면 앞으로 다가와요. 다가오면 손으로 동작을 시켜요. 동작을 하면 훈련 버튼이 뜨고, 누른 뒤 붙일 말을 한 번 말해요. 동작은 훈련 수첩에 있어요.`:`말하기 버튼을 누르고 이름을 불러 주세요. ${VN}번 부르면 ${jo(S.name,'이','가')} 자기 이름을 알아들어요.`)+(S.bond>=30?' 쓰다듬기 상태에서 바닥을 누르면 그쪽으로 와요.':' 친밀도가 30이 되면 바닥을 눌러 원하는 곳으로 부를 수도 있어요.');vList();
+  $('trick').textContent=(vName()?`말하기 버튼을 누르고 이름을 부르면 ${jo(NM(),'이','가')} 화면 앞으로 다가와요. 다가오면 손으로 동작을 시켜요. 동작을 하면 훈련 버튼이 뜨고, 누른 뒤 붙일 말을 한 번 말해요. 동작은 훈련 수첩에 있어요.`:`말하기 버튼을 누르고 이름을 불러 주세요. ${VN}번 부르면 ${jo(NM(),'이','가')} 자기 이름을 알아들어요.`)+(S.bond>=30?' 쓰다듬기 상태에서 바닥을 누르면 그쪽으로 와요.':' 친밀도가 30이 되면 바닥을 눌러 원하는 곳으로 부를 수도 있어요.');vList();
 }
 // a tray on the same bottom row as the buttons (wide, short screens) slides into the free space between them and the date
 function trayFit(){}
@@ -1208,7 +1284,7 @@ function closeFan(){$('fan').hidden=true;$('menu').setAttribute('aria-expanded',
 function setMode(m,quiet){mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));document.body.className='mode-'+m;$('tray').hidden=m!=='feed';$('ttray').hidden=m!=='play';$('micon').setAttribute('href','#i-'+m);closeFan();trayFit();if(m==='brush')endFace(false);
   if(m!=='play'){if(TY.st==='held'){TY.st='free';TY.v.set(0,0,0);handAt(0,0,false)}dropFromMouth();FT.st=''}
   if(m==='play'&&ready){endFace(false);PL.x=Math.max(-1.2,Math.min(1.2,T.x));FT.st='';FT.cool=0;if(!TY.g)spawnToy('ball')}if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'화면을 누르면 손에 든 먹이를 입 앞에 내밀어요.':HINT[m])}}}
-function clock(){const d=new Date(),h=d.getHours();$('ampm').textContent=h<12?'오전':'오후';$('time').textContent=`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;$('tod').setAttribute('href',h>=6&&h<18?'#i-sun':'#i-moon');$('date').textContent=$('date2').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`}
+function clock(){const d=new Date(),h=d.getHours();$('ampm').textContent=h<12?'오전':'오후';$('time').textContent=`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;$('tod').setAttribute('href',dnNow()>.5?'#i-sun':'#i-moon');$('date').textContent=$('date2').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`}
 function setFood(k){sel=k;document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.food===k))}
 function show(id){closeFan();$('ov-'+id).classList.add('on')}
 function closeAll(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'))}
@@ -1220,7 +1296,7 @@ let RS=null;
 function buildRaceSimple(){
   const s=new THREE.Scene();
   const skyT=canvasTex(2,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#62b2ea');g.addColorStop(.62,'#cfe9f6');g.addColorStop(1,'#eef5e6');x.fillStyle=g;x.fillRect(0,0,w,h)});skyT.encoding=THREE.sRGBEncoding;s.background=skyT;
-  s.fog=new THREE.Fog(0xd5ebf3,9,28);s.environment=scene.environment;
+  s.userData.sky=.75;s.fog=new THREE.Fog(0xd5ebf3,9,28);s.environment=scene.environment;
   s.add(new THREE.HemisphereLight(0xe6f4ff,0x5d8a43,1.4));
   const sl=new THREE.DirectionalLight(0xfff0d6,3.1);sl.castShadow=true;qLight(sl,'sun');Object.assign(sl.shadow.camera,{left:-3.4,right:3.4,top:3.4,bottom:-3.4,near:.5,far:20});sl.shadow.bias=-.0004;sl.shadow.normalBias=.01;s.add(sl,sl.target);
   const tex=(w,h,fn,rx,ry)=>{const t=canvasTex(w,h,fn);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t};
@@ -1282,6 +1358,27 @@ c+=vec3(1.0,.95,.85)*pow(max(dot(R,-sunD),0.0),300.0)*4.0;gl_FragColor=vec4(c,mi
 #include <encodings_fragment>
 #include <fog_fragment>
 }`;
+// trees round the race venue: [x, base y, z, height, pine?] — near ones, the far wood, and bushes [x,y,z,radius,height]
+const RPLANTS={near:[[-15.9,0.65,-3.23,3.23,0],[-15.36,0.5,5.79,3.72,0],[-14.4,0.55,-7.12,2.66,0],[-13.71,0.32,0.36,4.16,0],[-13.37,0.31,-4.42,3.72,0],[-13.15,0.54,10.57,2.41,0],[-12.88,0.62,-10.1,4.36,1],[-10.94,0.54,11.68,3.69,0],[-10.75,0.09,-3.44,2.57,0],[-10.7,0.09,0.71,2.93,0],[-10.5,0.17,7,3.78,1],[-9.86,0.13,-6.62,3.76,0],[-7.48,0.64,13.55,2.81,1],[-7.01,0.4,-11.78,2.46,0],[-6.47,0.06,6.43,3.4,0],[-6.4,0.08,-8.08,3.73,0],[-4.75,0.18,9.38,3.9,0],[-3.51,0.06,-5.82,4.26,1],[-3.53,0.42,12.17,3.21,0],[-0.86,0.33,-11.54,3.05,0],[-0.82,0.33,11.36,3.12,0],[-0.28,0.58,13.86,2.81,1],[0.26,0.11,-8.92,2.73,0],[1.8,0.04,-6.35,3.89,1],[2.84,0.27,-11.01,3.12,0],[3.08,0.09,-8.56,2.44,0],[4.19,0.49,13.31,3.41,1],[4.86,0.48,-12.9,3.69,0],[5.42,0.2,9.97,3.14,0],[8.74,0.05,-6.25,3.36,1],[9.02,0.47,12.85,3.26,1],[9.19,0.23,-10.45,3.12,0],[12.21,0.51,-12.9,3.78,0],[14.96,0.33,10.42,2.36,0],[15.11,0.57,12.69,2.96,0],[15.46,0.07,-5.74,3.15,0],[17.19,0.13,-7.77,2.76,0],[17.4,0.56,-12.03,4.26,0],[17.64,0.05,1.1,3.31,1],[17.84,0.44,10.02,4.15,1],[19.27,0.18,4.62,3.98,0],[20.44,0.25,-2.72,4.27,0],[21.15,0.69,9.29,3,0],[22.67,0.54,-5.64,2.3,0],[23.59,0.68,3.73,3.84,1],[23.93,0.7,-0.79,4.16,0]],
+  far:[[-33.93,2.84,-14.67,5.27,0],[-33.89,3.57,21.66,4.2,0],[-33.87,2.63,-9.16,4.31,0],[-33.6,3.71,-24.51,4.58,0],[-33.15,3.6,10.16,5.86,0],[-33.11,3.2,1.28,5.44,0],[-32.42,3.59,-32.36,3.16,0],[-31.5,3.36,17.64,5.6,0],[-31.04,2.92,-16.19,3.78,0],[-30.97,4.02,30.19,4.39,0],[-30.21,3.1,-20.73,3.94,0],[-30.21,3.23,20.08,5.72,0],[-30.17,2.91,7.08,4.77,0],[-30.02,3.41,-28.67,5.81,0],[-29.93,2.73,-12.99,5.93,0],[-29.69,3.33,-32.89,5.48,0],[-29.46,2.88,-0.74,5.44,0],[-29.39,2.99,16.04,4.57,0],[-28.71,2.8,-17.69,3.48,0],[-28.7,2.75,-5.61,4.61,0],[-28.67,2.67,13.06,4.04,0],[-28.14,2.67,-11.02,5.2,0],[-27.91,3.07,-24.92,5.36,0],[-27.74,3.11,21.79,5.13,0],[-27.48,3.58,25.75,4.88,0],[-27.46,2.22,9.71,4.03,0],[-26.97,2.27,3.54,5.33,0],[-26.86,2.98,-35.01,5.55,0],[-26.4,4.29,32.45,3.68,0],[-26.36,2.48,-13.59,4.22,0],[-25.99,1.89,6.41,5.05,0],[-25.92,2.45,-17.86,4.61,0],[-25.89,2.49,17.33,5.44,0],[-25.66,2.86,-28.41,5.59,0],[-25.43,2.27,-2.99,4.38,0],[-25.24,1.79,11.44,6.13,0],[-25.12,2.84,-32.55,5.72,0],[-24.97,2.26,-7.34,5.41,0],[-24.79,2.64,-25.08,4.69,0],[-24.66,4.05,30.39,4.28,0],[-24.35,2.69,19.88,5,0],[-23.46,2.68,-35.65,3.84,0],[-23.43,2.08,-13.32,5.3,0],[-23.33,3.02,22.65,5.31,0],[-22.94,2.56,-28.61,4.06,0],[-22.78,1.59,0.78,4.59,0],[-22.15,1.81,-8.43,5.8,0],[-22.01,1.31,12.71,3.67,0],[-21.96,3.69,27.04,5.54,0],[-20.88,2.42,20.1,3.63,0],[-20.79,2.54,-32.79,3.33,0],[-20.79,1.41,-4.63,5.17,0],[-20.72,1.95,-21.24,5.64,0],[-20.4,1.68,-15.47,4.24,0],[-20.22,2.4,-27.9,5.41,0],[-20.08,2.11,-24.02,4.03,0],[-19.92,0.96,11.06,3.65,0],[-19.27,3.67,27.23,3.51,0],[-19.2,1.45,15.44,5.89,0],[-19.09,0.95,0.06,5.37,0],[-18.02,1.86,17.97,5.63,0],[-17.83,0.66,6,4.58,0],[-17.74,1.18,-10.97,5.29,0],[-17.7,1.78,-21.78,3.67,0],[-17.27,2.2,-25.77,3.8,0],[-17.04,3.33,25.65,4.64,0],[-16.88,3.66,32.98,5.25,0],[-15.64,2.63,-32.06,4.16,0],[-15.19,0.63,10.63,4.17,0],[-15.15,2.28,20.91,4.75,0],[-14.58,3.48,28.37,4.51,0],[-14.47,1.39,16.77,5.11,0],[-14.04,0.88,13.63,3.47,0],[-12.91,2.6,-28.44,5.26,0],[-12.59,2.09,-24.15,4.11,0],[-12.54,2.52,23.15,4.54,0],[-12.36,1.1,-16.25,5.97,0],[-12,1.62,-20.65,3.55,0],[-11.96,3.17,33.09,5.61,0],[-11.37,2.89,25.84,3.9,0],[-10.68,3.14,30.59,4.68,0],[-10.2,1.12,16.86,4.96,0],[-10.05,2.99,-35.97,4.43,0],[-9.33,0.94,-15.75,4.61,0],[-8.67,2.22,23.09,4.34,0],[-8.29,1.67,-20.5,3.98,0],[-8.24,2.54,-25.93,4.96,0],[-7.23,2.92,-28.56,4.13,0],[-6.92,2.77,33.61,5.3,0],[-6.28,1.11,-16.93,4.97,0],[-6.12,3.28,-35.69,5.84,0],[-5.52,2.68,28.54,3.84,0],[-5.12,2.47,-24.29,4.04,0],[-3.81,1.65,-19.61,3.91,0],[-3.42,3.42,-32.72,4.28,0],[-3.12,2.41,27.13,4.22,0],[-2.78,3.23,-28.82,3.92,0],[-2.56,2.44,-23.37,5.72,0],[-2.18,2.65,32.87,5.37,0],[-0.55,1.23,-17.2,4.33,0],[-0.21,3.47,-30.71,4.37,0],[1.07,1.62,22.08,4.4,0],[1.17,2.27,26.94,3.39,0],[1.27,2.6,30.74,3.89,0],[1.3,3.58,-33.53,4.55,0],[1.69,1.62,-19.04,4.37,0],[2.19,3.35,-29.12,4.84,0],[2.4,2.43,-23.04,4.02,0],[4.31,2.88,-25.52,5.22,0],[5.62,2.77,30.84,5.27,0],[5.89,1.54,-18.8,5.1,0],[6.99,2.51,27.44,4.94,0],[7.23,3.46,-34.8,3.94,0],[7.54,1.77,22.56,5.07,0],[7.54,3.19,-28.05,4.09,0],[8.2,3.08,33.64,3.39,0],[9.41,2.24,-22.02,4.73,0],[9.75,3.42,-31.77,4.57,0],[9.86,3.07,-26.76,4.25,0],[10.54,2.72,26.74,4.19,0],[10.59,3.19,29.96,5.32,0],[11.41,1.69,-19.34,4.1,0],[11.51,2.28,24.15,5.33,0],[12.29,3.44,33,4.96,0],[12.81,3.3,-29,5.68,0],[13.08,3.03,-26.11,4.77,0],[13.35,3.2,27.76,5.76,0],[13.69,2.07,-20.72,3.4,0],[14.49,2.08,22.02,5.96,0],[14.63,2.82,25.19,4.27,0],[15.5,3.77,30.93,3.32,0],[15.57,3.01,-34.5,4.15,0],[17.01,3.39,-28.63,5.19,0],[17.66,2.82,-23.19,3.58,0],[18.35,3.12,24.79,4.3,0],[19.07,3.11,-33.25,5.16,0],[19.17,1.52,-16.82,4.76,0],[19.81,4.02,31.63,3.83,0],[21.17,1.65,16.86,5.96,0],[21.55,3.58,-27.93,5.61,0],[22.05,2.28,19.66,5.67,0],[22.2,1.23,-13.52,3.36,0],[22.63,4.01,32.13,3.82,0],[22.85,3.2,-33.92,5.77,0],[23.03,2.99,-22.19,5.51,0],[23.74,3.78,26.46,4.38,0],[23.76,3.62,-29.51,5.46,0],[24.06,1.4,12.91,3.52,0],[24.52,2.44,-18.99,3.45,0],[24.87,3.48,-31.88,4.41,0],[24.9,1.89,-15.68,5.84,0],[24.98,4,30.77,3.67,0],[25.43,1.24,10.22,5.02,0],[25.61,3.52,24.47,4.64,0],[25.71,2.62,19.71,5.68,0],[26.22,3.34,-24.85,5.11,0],[26.28,1.14,-8.7,4.17,0],[26.4,3.6,-28.16,4.49,0],[26.48,3.95,28.41,4.13,0],[26.52,1.15,6.47,5.87,0],[26.87,1.1,1.88,4.26,0],[26.91,1.02,-4.03,4.01,0],[27.72,3.56,-31.81,5.14,0],[28.11,1.23,-6.71,3.68,0],[28.42,2.86,-21.52,4.84,0],[28.62,1.61,9.84,4.07,0],[28.75,1.73,-12.66,4.83,0],[28.84,1.47,-9.49,3.94,0],[29.28,3.41,24.23,5.48,0],[29.52,3.62,-34.71,4.74,0],[29.84,1.43,-2.96,5.48,0],[30.07,1.51,0.9,5.81,0],[30.46,2.21,-15.87,4.72,0],[30.5,1.6,4.78,4.29,0],[30.6,2.07,12.68,3.6,0],[30.95,2.51,-18.56,4.27,0],[31.07,3.64,28.29,3.5,0],[31.22,3.55,-30.36,4.13,0],[31.61,1.87,8.77,4.31,0],[31.69,2.76,19.95,4.28,0],[31.77,3.65,32.07,5.41,0],[31.92,1.59,-6.18,4.96,0],[31.93,3.07,-24.21,3.37,0],[32.38,2.47,16.74,3.93,0],[33.18,2.04,-12.74,4.44,0],[33.62,3.84,-35.68,5.82,0],[33.63,2.88,22.55,4.58,0],[34.07,3.49,-30.04,5.41,0],[34.12,2.74,-20.69,4.36,0],[34.3,1.83,-2.83,4.14,0],[34.49,3.38,29.24,4.43,0],[34.69,3.48,32.99,3.48,0],[34.71,1.88,-6.87,3.95,0],[34.79,2.26,12.7,3.57,0],[34.91,2.55,19.57,3.82,0],[35.14,2.94,25.01,4.47,0],[36,2.37,15.06,4.72,0],[36.39,2.14,2.71,5.51,0],[37.01,2.29,6.8,4.21,0],[37.52,2.36,-12,5.49,0],[37.71,2.46,22.4,5.37,0],[37.75,2.97,-21.35,5.69,0],[38.23,2.94,27.2,4.95,0],[38.39,2.2,-2.01,4.01,0],[38.51,2.84,-16.94,6.12,0],[38.56,2.29,-9.36,3.62,0],[38.87,2.21,-6.52,4.42,0],[38.99,2.36,13.22,5.58,0],[39.56,2.74,-13.68,5.34,0],[39.57,3.22,32.16,3.39,0],[40.04,3.38,-26.65,4.65,0],[40.1,2.26,16.36,4.54,0],[40.31,3.76,-35.52,5.47,0],[40.51,3.19,-19.68,3.61,0],[41.76,2.54,-7.65,5.37,0],[41.88,2.34,13.68,4.74,0],[42.25,2.54,4.07,3.47,0],[42.3,3.54,-22.44,5.1,0],[42.58,3.3,-15.75,3.79,0],[42.93,3.71,-28.22,6.08,0],[43.25,2.21,18.74,3.83,0],[43.36,3.59,-18.49,5.03,0],[44.08,3.23,31.2,4.2,0],[44.1,2.4,22.94,4.69,0],[44.13,2.94,27.95,4.2,0],[45.02,2.36,-1.18,5.27,0],[45.42,3.97,-22.55,4.06,0],[45.52,2.33,14.01,5,0],[45.82,2.45,3.77,3.74,0],[45.87,2.68,24.88,3.53,0]],
+  bush:[[-8.79,0.06,6.99,0.42,0.56],[-8.48,-0.03,4.14,0.38,0.52],[-7.59,-0.01,4.62,0.39,0.54],[17.05,-0.04,3.57,0.41,0.6],[17.46,-0.09,3.52,0.54,0.72],[18.02,-0.03,3.59,0.53,0.67],[18.96,0.05,3.23,0.42,0.57],[21.58,0.44,7.63,0.53,0.7]]};
+// the lawn's light was baked one square at a time, which shows as a mosaic: gather it into one small map over the whole lawn (a texel a square) so it blends smoothly
+function vRelawn(geo,lm){const p=geo.attributes.position,u=geo.attributes.uv2,c=geo.attributes.color;if(!u||geo.index&&p.count%4)return null;const px=readPixels(lm.image);
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+  const W=Math.round(x1-x0),H=Math.round(z1-z0),d=new Uint8Array(W*H*4),has=new Uint8Array(W*H);
+  for(let i=0;i<p.count;i+=4){let mx=1e9,mz=1e9,cu=0,cv=0;for(let j=0;j<4;j++){mx=Math.min(mx,p.getX(i+j));mz=Math.min(mz,p.getZ(i+j));cu+=u.getX(i+j)/4;cv+=u.getY(i+j)/4}
+    const ix=Math.round(mx-x0),iz=Math.round(mz-z0);if(ix<0||iz<0||ix>=W||iz>=H)continue;const k=(Math.min(px.h-1,Math.floor(cv*px.h))*px.w+Math.min(px.w-1,Math.floor(cu*px.w)))*4,o=(iz*W+ix)*4;
+    d[o]=px.d[k];d[o+1]=px.d[k+1];d[o+2]=px.d[k+2];d[o+3]=255;has[iz*W+ix]=1}
+  for(let iz=0;iz<H;iz++)for(let ix=0;ix<W;ix++)if(!has[iz*W+ix]){let r=0,g=0,b=0,n=0;for(let R=1;R<8&&!n;R++)for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const a=ix+dx,q=iz+dz;if(a>=0&&q>=0&&a<W&&q<H&&has[q*W+a]){const o=(q*W+a)*4;r+=d[o];g+=d[o+1];b+=d[o+2];n++}}
+    const o=(iz*W+ix)*4;if(n){d[o]=r/n;d[o+1]=g/n;d[o+2]=b/n}d[o+3]=255}
+  { // a light blur, so a tree's shadow is a soft patch rather than a few squares
+    const t=new Float32Array(W*H*3);for(let iz=0;iz<H;iz++)for(let ix=0;ix<W;ix++)for(let ch=0;ch<3;ch++){let v=0,w=0;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const a=ix+dx,q=iz+dz;if(a<0||q<0||a>=W||q>=H)continue;const k=(dx?1:2)*(dz?1:2);v+=d[(q*W+a)*4+ch]*k;w+=k}t[(iz*W+ix)*3+ch]=v/w}
+    for(let i=0;i<W*H;i++)for(let ch=0;ch<3;ch++)d[i*4+ch]=t[i*3+ch]}
+  for(let i=0;i<p.count;i++)u.setXY(i,(p.getX(i)-x0)/W,(p.getZ(i)-z0)/H);u.needsUpdate=true;
+  if(c){for(let i=0;i<c.count;i++)c.setXYZ(i,c.getX(i)*.93,c.getY(i)*.80,c.getZ(i)*.95);c.needsUpdate=true}
+  const t=new THREE.DataTexture(d,W,H,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
+// the hedge round the deck, as boxes [x,y0,z,rx,h,rz]
+const RHEDGE=[[-5.225,.1,-.925,.19,.6,2.54],[4,.1,-3.275,9.02,.6,.19],[13.225,.1,-.925,.19,.6,2.54]];
 let RSq=null;
 function ensureRace(cb){if(RS){if(cb)cb();return}if(RSq){if(cb)RSq.push(cb);return}RSq=cb?[cb]:[];
   const done=()=>{const q=RSq;RSq=null;q.forEach(f=>f())},fail=()=>{console.warn('race venue: using the simple pool');RS=buildRaceSimple();done()};
@@ -1290,15 +1387,16 @@ function ensureRace(cb){if(RS){if(cb)cb();return}if(RSq){if(cb)RSq.push(cb);retu
   m.onProgress=(u,a,b)=>{ld=[a,b];prog()};
   const lms={};for(const g of RGRP){const t=tl.load(`${A}${g}_lm.webp`);t.flipY=false;lms[g]=t}
   const tiles={};for(const k of ['grass','wood','stone','dirt','pool','paver']){const t=tl.load(`${A}tile_${k}.webp`);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());tiles[k]=t}
+  PLANTS.load(A);
   let gltf=null;const fl=new THREE.FileLoader(m);fl.setResponseType('text');
   fl.load(A+'race-glb.b64.txt',t=>parseB64(m,t,'rparse',g=>{gltf=g}),
     e=>{if(e.total){gp=e.loaded/e.total;prog()}},e=>console.error(e));
-  m.onLoad=()=>{if(RS)return;if(!gltf){fail();return}try{RS=buildVenue(gltf,lms,tiles)}catch(e){console.error(e);fail();return}done()}}
+  m.onLoad=()=>PLANTS.ready(()=>{if(RS)return;if(!gltf){fail();return}try{RS=buildVenue(gltf,lms,tiles)}catch(e){console.error(e);fail();return}done()})}
 function boardTex(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.flipY=false;t.anisotropy=4;return{c,x:c.getContext('2d'),t}}
 function rrect(x,l,t,w,h,r){x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath()}
 function buildVenue(g,lms,tiles){
   const s=new THREE.Scene(),C=h=>lc(h),skyH=C('#d6e8f2'),skyZ=C('#4f93d0'),gnd=C('#8a9a72');
-  s.fog=new THREE.Fog(new THREE.Color('#cfe2ea'),28,105);
+  s.userData.sky=.75;s.fog=new THREE.Fog(new THREE.Color('#cfe2ea'),28,105);
   const skyU={hz:{value:skyH},zen:{value:skyZ},gnd:{value:gnd},sunD:{value:VSUN},time:RSH.time},SVS='varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
   const sky=new THREE.Mesh(new THREE.SphereGeometry(120,32,16),new THREE.ShaderMaterial({vertexShader:SVS,fragmentShader:VSKY,uniforms:skyU,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false}));
   sky.renderOrder=-1;sky.frustumCulled=false;s.add(sky);
@@ -1317,13 +1415,26 @@ function buildVenue(g,lms,tiles){
         uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{nrm:{value:null},time:{value:0},sunD:{value:VSUN},tint:{value:C('#2c9fbe')},skyH:{value:skyH},skyZ:{value:skyZ}}])});m.uniforms.nrm.value=nrm}
     else if(mn==='v_sign_title')m=new THREE.MeshBasicMaterial({map:title.t,color:0xe8e8e8});
     else if(mn==='v_sign_board')m=new THREE.MeshBasicMaterial({map:board.t});
-    else{const tx=RMAT[mn],defs={};if(tx)defs.TEX='';if(mn==='v_leaf')defs.SWAY='';if(mn==='v_pool')defs.CAUST='';if(mn==='v_crowd')defs.CROWD='';
+    else{const tx=RMAT[mn],defs={};if(tx)defs.TEX='';if(mn==='v_leaf')defs.SWAY='';if(mn==='v_grass')defs.UNTILE='';if(mn==='v_pool')defs.CAUST='';if(mn==='v_crowd')defs.CROWD='';
       m=new THREE.ShaderMaterial({vertexShader:VVS,fragmentShader:VFS,fog:true,vertexColors:true,defines:defs,uniforms:THREE.UniformsUtils.merge([base(),{tex:{value:null},texS:{value:tx?tx[1]:1},texK:{value:tx?tx[2]:0},texMean:{value:new THREE.Vector3(...(tx?TILES[tx[0]]:[1,1,1]))},skyH:{value:skyH},skyZ:{value:skyZ},cheer:{value:0}}])});
       m.uniforms.lm.value=lms[grp]||lms.rc_stand;if(tx)m.uniforms.tex.value=tiles[tx[0]];m.uniforms.cheer=RSH.cheer}
     if(m.uniforms&&m.uniforms.time)m.uniforms.time=RSH.time;return cache[key]=m};
   const root=g.scene;root.traverse(o=>{if(!o.isMesh)return;let p=o,grp='';while(p){if(/^(rc_|water_|sign_)/.test(p.name)){grp=p.name.replace(/_\d+$/,'');break}p=p.parent}
-    const mn=(o.material&&o.material.name)||'';o.material=matFor(grp,mn);o.castShadow=o.receiveShadow=false;if(mn==='v_water')o.renderOrder=2;if(mn==='v_crowd')o.frustumCulled=false});
+    const mn=(o.material&&o.material.name)||'';o.material=matFor(grp,mn);o.castShadow=o.receiveShadow=false;if(mn==='v_water')o.renderOrder=2;if(mn==='v_crowd')o.frustumCulled=false;
+    if(PLANTS.P){if(grp==='rc_trees'||(grp==='rc_far'&&(mn==='v_leaf'||mn==='v_bark')))o.visible=false;
+      else if(grp==='rc_stand'&&mn==='v_leaf')vCutBoxes(o.geometry,RHEDGE);
+      else if(mn==='v_paint'||mn==='v_roof')vRetint(o.geometry,mn==='v_roof')}
+    if(grp==='rc_lawn'&&mn==='v_grass')try{const t=vRelawn(o.geometry,lms.rc_lawn);if(t)o.material.uniforms.lm.value=t}catch(e){console.warn(e)}});
   s.add(root);
+  if(PLANTS.P){ // trees, the far wood and the clipped hedge round the deck, from the shared prototypes
+    const hs=i=>{const v=Math.sin(i*12.9898+7.7)*43758.5453;return v-Math.floor(v)},I=PLANTS.info,RK=['round_a','round_b','round_c'],o={sun:VSUN,time:RSH.time,cell:18},L=[];
+    const put=(t,i,k)=>{const b=.88+.2*hs(i+50),h=hs(i+90)-.5,sc=t[3]/I[k].h*(t[4]?1.12:1.18);L.push({k,x:t[0],y:t[1]-.05*sc,z:t[2],s:sc,sy:.95+.12*hs(i+7),ry:hs(i)*6.283,tint:[b*(1+.1*h),b,b*(1-.12*h)]})};
+    RPLANTS.near.forEach((t,i)=>put(t,i,t[4]?(i%2?'pine_a':'pine_b'):RK[i%3]));
+    RPLANTS.far.forEach((t,i)=>{const d=Math.hypot(t[0]-4,t[2]),pine=hs(i+300)<.28;put(pine?[t[0],t[1],t[2],t[3]*1.25,1]:t,i+100,d<27?(pine?(i%2?'pine_a':'pine_b'):RK[i%3]):(pine?'far_pine':'far_round'))});
+    RPLANTS.bush.forEach((t,i)=>{const sc=t[3]/I.bush_a.r*1.15;L.push({k:'bush_a',x:t[0],y:t[1]-.03,z:t[2],s:sc,sy:t[4]/I.bush_a.h/sc*1.1,ry:hs(i+20)*6.283})});
+    for(const b of RHEDGE){const lx=b[3]>b[5],n=Math.round((lx?b[3]:b[5])*2/.27);for(let i=0;i<n;i++){const u=(i+.5)/n*2-1,j=L.length,v=.9+.16*hs(j+5);
+      L.push({k:'hedge',x:b[0]+(lx?u*b[3]:(hs(j)-.5)*.05),y:b[1]-.03,z:b[2]+(lx?(hs(j)-.5)*.05:u*b[5]),s:.3,sy:1.75+.25*hs(j+9),ry:hs(j+2)*6.283,tint:[v,v,v*.95]})}}
+    s.add(PLANTS.grow(L,o))}
   const X0=-1.4,X1=8.6,WZ=RW/2;
   { // lane ropes: floats bobbing on the water
     const xs=[];for(let x=-.38;x<X1-.06;x+=.072)xs.push(x);const ropes=[.42,0,-.42],n=xs.length*ropes.length;
@@ -1385,18 +1496,18 @@ function makeRacer(i,target){const me=i===0,rv=me?null:RIV[i-1],col=me?'#3f9a45'
   const head=o.getObjectByName('t_head'),body=o.getObjectByName('t_body'),legs=['t_legFL','t_legFR','t_legBL','t_legBR'].map(n=>o.getObjectByName(n));
   head.position.x=W.headX;head.scale.setScalar(1);head.rotation.set(0,0,0);body.position.y=W.bodyY;body.rotation.set(0,0,0);legs.forEach((l,j)=>{l.scale.setScalar(1);l.position.y=W.legY[j]});
   for(const n of ['t_eyeL','t_eyeR','t_mouth','t_tail']){const e=o.getObjectByName(n);if(e)e.scale.setScalar(1)}
-  o.scale.setScalar(me?size():rv.s);o.position.set(0,-.03,LANES[i]);o.rotation.set(0,0,0);const lab=nameTag(me?S.name:rv.n,col);RS.scene.add(o,lab);
+  o.scale.setScalar(me?size():rv.s);o.position.set(0,-.03,LANES[i]);o.rotation.set(0,0,0);const lab=nameTag(me?NM():rv.n,col);RS.scene.add(o,lab);
   let sh=null;if(RS.venue){sh=new THREE.Mesh(RS.shG,RS.shM);sh.rotation.x=-Math.PI/2;sh.position.set(-.107,-.155,LANES[i]-.092);RS.scene.add(sh)}
   const c=RC.cup,B_=c.beat*(.93+Math.random()*.14);
-  return{i,me,name:me?S.name:rv.n,col,o,head,body,legs,lab,sh,wk:Math.random()*.2,x:0,v:0,ph:Math.random()*6,kick:0,fin:0,ai:me?null:{B:B_,I:target*B_*1.15,next:.12+Math.random()*.35,style:['steady','fader','sprinter'][Math.random()*3|0]}}}
+  return{i,me,name:me?NM():rv.n,col,o,head,body,legs,lab,sh,wk:Math.random()*.2,x:0,v:0,ph:Math.random()*6,kick:0,fin:0,ai:me?null:{B:B_,I:target*B_*1.15,next:.12+Math.random()*.35,style:['steady','fader','sprinter'][Math.random()*3|0]}}}
 const aiMult=(st,p)=>st==='fader'?1.12-.28*p:st==='sprinter'?(p<.65?.93:1.25):1;
 function openRace(){if(RC.on)return;endFace(false);const hungry=S.hunger<20;
   $('cups').innerHTML=CUPS.map((c,i)=>{const lock=i>S.cup;const best=S.best[i]?`최고 기록 ${S.best[i].toFixed(1)}초`:'아직 기록 없음';
     return `<div class="cup${lock?' lock':''}"><div><b>${c.n}</b><small>${c.d} · ${c.len}m</small><span class="meta">우승 ${c.prize[0]}코인 · ${lock?`${jo(CUPS[i-1].n,'을','를')} 우승하면 열려요`:best}</span></div><button class="tb" data-cup="${i}" ${lock||hungry?'disabled':''}>${lock?'잠김':'출전'}</button></div>`}).join('');
-  $('rinfo').textContent=hungry?`${jo(S.name,'이','가')} 배가 고파서 헤엄칠 힘이 없어요. 먹이를 먼저 주세요.`:'네 마리가 물길을 헤엄쳐 결승선까지 겨뤄요. 흰 고리가 줄어들어 빨간 버튼 테두리에 닿는 순간 ‘헤엄!’을 누르면 완벽한 젓기가 돼요. 마구 누르면 금방 지쳐요. 스페이스 키로도 저을 수 있어요.';
+  $('rinfo').textContent=hungry?`${jo(NM(),'이','가')} 배가 고파서 헤엄칠 힘이 없어요. 먹이를 먼저 주세요.`:'네 마리가 물길을 헤엄쳐 결승선까지 겨뤄요. 흰 고리가 줄어들어 빨간 버튼 테두리에 닿는 순간 ‘헤엄!’을 누르면 완벽한 젓기가 돼요. 마구 누르면 금방 지쳐요. 스페이스 키로도 저을 수 있어요.';
   show('race');ensureRace()}
 function count(t){const e=$('rcount');e.textContent=t;e.classList.toggle('small',t.length>2);e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
-function startRace(ci){const c=CUPS[ci];if(ci>S.cup)return;if(S.hunger<20){note(`${jo(S.name,'이','가')} 배가 고파요. 먹이를 먼저 주세요.`);return}noteOff();
+function startRace(ci){const c=CUPS[ci];if(ci>S.cup)return;if(S.hunger<20){note(`${jo(NM(),'이','가')} 배가 고파요. 먹이를 먼저 주세요.`);return}noteOff();
   if(!RS){closeAll();$('wload').hidden=false;$('wload').textContent='경기장으로 가는 중이에요...';document.body.classList.add('racing');
     ensureRace(()=>{$('wload').hidden=true;document.body.classList.remove('racing');startRace(ci)});return}
   closeAll();endFace(false);SND.wake();if(TY.st==='held'){TY.st='free';handAt(0,0,false)}dropFromMouth();
@@ -1488,13 +1599,13 @@ $('shopl').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');i
 /* ---------- name ---------- */
 let rstArm=false;
 function openName(){$('nmi').value=S.name;rstArm=false;$('rst').textContent='새로 시작';show('name');$('nmi').focus()}
-$('nms').addEventListener('click',()=>{const o=S.name;S.name=$('nmi').value.trim().slice(0,8)||'초록이';const ch=o!==S.name;if(ch){S.voice.name={n:0,w:[]};VC.odd='';endFace(false)}closeAll();ui();save();if(ch)nameStep();else hush(`이름은 그대로 ${S.name}${bat(S.name)?'이에요':'예요'}.`)});
+$('nms').addEventListener('click',()=>{const o=S.name;S.name=$('nmi').value.trim().slice(0,8)||o;const ch=o!==S.name;if(ch){S.voice.name={n:0,w:[]};VC.odd='';endFace(false)}closeAll();if(S.name&&S.tut.st==='name')tutSet('call');ui();save();if(ch)nameStep();else hush(`이름은 그대로 ${S.name}${bat(S.name)?'이에요':'예요'}.`)});
 // after a new name: straight on to teaching it by voice (this runs inside the press on Save, so the microphone may open)
 function nameStep(){hush(`이제 이름은 ${S.name}${bat(S.name)?'이에요':'예요'}. 새 이름을 ${VN}번 불러서 가르쳐 주세요. (0/${VN})`);if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else vbar()}
 $('nmi').addEventListener('keydown',e=>{if(e.key==='Enter')$('nms').click()});
 $('rst').addEventListener('click',()=>{if(!rstArm){rstArm=true;$('rst').textContent='한 번 더 누르면 초기화';return}
-  const nm=$('nmi').value.trim().slice(0,8);endFace(false);S=fresh();S.born=now();if(nm)S.name=nm;T.trick=null;T.pose=null;T.chain=null;T.pw.down=T.pw.flip=T.pw.stand=0;reqEnsure(true);F.splice(0).forEach(f=>kill(f.m));if(TY.g){scene.remove(TY.g);TY.g=null;TY.k=null;TY.st='free'}FT.st='';
-  Object.assign(T,{x:-.35,z:-.25,tx:STONE.x,tz:STONE.z,hideT:0,busy:0,tired:0});closeAll();ui();save();if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else vbar();hush(`새 거북이 ${jo(S.name,'와','과')} 함께 시작해요! 먼저 이름을 ${VN}번 불러서 가르쳐 주세요.`)});
+  const nm=$('nmi').value.trim().slice(0,8);endFace(false);S=fresh();S.born=now();if(nm){S.name=nm;S.tut.st='call'}TU.cand='';TU.key='';TU.seen='';T.trick=null;T.pose=null;T.chain=null;T.pw.down=T.pw.flip=T.pw.stand=0;reqEnsure(true);F.splice(0).forEach(f=>{if(!f.bowl)kill(f.m)});bowlShow();if(TY.g){scene.remove(TY.g);TY.g=null;TY.k=null;TY.st='free'}FT.st='';
+  Object.assign(T,{x:-.35,z:-.25,tx:STONE.x,tz:STONE.z,hideT:0,busy:0,tired:0});closeAll();ui();save();if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else vbar();hush(`새 거북이 ${jo(NM(),'와','과')} 함께 시작해요! 먼저 이름을 ${VN}번 불러서 가르쳐 주세요.`)});
 
 
 /* ---------- save code: the same turtle in another browser ---------- */
@@ -1518,9 +1629,9 @@ $('codel').addEventListener('click',()=>{const raw=$('codei').value,o=readCode(r
   const nm=String(o.name).slice(0,8);
   if(codeArm!==raw){codeArm=raw;$('codel').textContent='한 번 더 누르면 불러오기';
     $('codem').textContent=`${jo(nm,'을','를')} 불러와요. 키운 날 ${Math.floor((now()-(+o.born))/864e5)+1}일째, 코인 ${Math.max(0,Math.floor(+o.coins||0))}개예요. 지금 거북이는 이 거북이로 바뀌어요.`;return}
-  o.last=now();F.splice(0).forEach(f=>kill(f.m));endFace(false);if(TY.g){scene.remove(TY.g);TY.g=null;TY.k=null;TY.st='free'}FT.st='';
+  o.last=now();F.splice(0).forEach(f=>{if(!f.bowl)kill(f.m)});endFace(false);if(TY.g){scene.remove(TY.g);TY.g=null;TY.k=null;TY.st='free'}FT.st='';
   boot(o);reqEnsure(true);Object.assign(T,{x:-.35,z:-.25,tx:STONE.x,tz:STONE.z,hideT:0,busy:0,tired:0});if(mode==='play')spawnToy('ball');
-  closeAll();ui();save();note(`${jo(S.name,'이','가')} 이 기기로 이사 왔어요!`)});
+  closeAll();ui();save();note(`${jo(NM(),'이','가')} 이 기기로 이사 왔어요!`)});
 
 
 /* ---------- today's requests: three a day in the turtle's own words, new at 5 a.m., no penalty ---------- */
@@ -1560,7 +1671,7 @@ function reqUI(){if(!S||!S.req)return;const L=S.req.list,d=L.filter(q=>q.done).l
   $('reqb').classList.toggle('all',d===L.length);$('reqb').setAttribute('aria-label',`오늘의 부탁, ${L.length}개 중 ${d}개 들어줌`);
   if($('ov-req').classList.contains('on'))reqList()}
 function reqList(){const L=S.req.list,left=L.filter(q=>!q.done).length;
-  $('reqs').textContent=left?`${jo(S.name,'이','가')} 오늘 이런 걸 하고 싶대요.`:`오늘 부탁을 다 들어줬어요. ${jo(S.name,'이','가')} 아주 기뻐해요!`;
+  $('reqs').textContent=left?`${jo(NM(),'이','가')} 오늘 이런 걸 하고 싶대요.`:`오늘 부탁을 다 들어줬어요. ${jo(NM(),'이','가')} 아주 기뻐해요!`;
   $('reql').innerHTML=L.map(q=>{const d=REQD[q.k],pc=Math.round(100*Math.min(1,q.prog/d.goal));
     return `<li class="${q.done?'done':''}"><b>“${d.t}”</b><em><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg>${q.done?'받았어요':'+'+d.coins}</em>`+
       `<span class="how">${q.done?'들어줬어요. 고마워요!':d.how+(d.goal>1&&d.goal<10?` (${q.prog}/${d.goal})`:'')}</span>`+
@@ -1691,7 +1802,7 @@ function drawPlan(){const svg=$('msvg');if(!svg.firstChild)svg.innerHTML=mapBase
   $('wundo').disabled=!n;$('wclear').disabled=!n;$('whome').hidden=true;$('wgo').disabled=!n}
 const mapRO=new ResizeObserver(()=>{if($('ov-walk').classList.contains('on'))drawPlan()});mapRO.observe($('map'));
 function openWalk(){if(!ready||RC.on||WK.on)return;closeFan();endFace(false);
-  if(S.hunger<20){note(`${jo(S.name,'이','가')} 배가 고파서 산책 갈 힘이 없어요. 먹이를 먼저 주세요.`);return}
+  if(S.hunger<20){note(`${jo(NM(),'이','가')} 배가 고파서 산책 갈 힘이 없어요. 먹이를 먼저 주세요.`);return}
   $('wpre').innerHTML=WPRE.map((p,i)=>`<button class="chip" data-pre="${i}">${p.n}</button>`).join('');
   show('walk');drawPlan();ensureVillage()}
 $('msvg').addEventListener('click',e=>{const g=e.target.closest('[data-stop]');if(g)planAdd(g.dataset.stop)});
@@ -1739,7 +1850,13 @@ float caus(vec2 p,float t){return pow(1.0-smoothstep(0.0,.32,cvor(p,t)),3.0)*.65
 #endif
 void main(){vec3 a=vCol;
 #ifdef TEX
-vec3 t=texture2D(tex,vUv*texS).rgb;a*=mix(vec3(1.0),t/texMean,texK);
+vec3 t=texture2D(tex,vUv*texS).rgb;
+#ifdef UNTILE
+{vec2 q=vUv*texS;vec3 t2=texture2D(tex,vec2(q.x*.8-q.y*.6,q.x*.6+q.y*.8)*.43+.31).rgb;   // a second, turned and larger copy hides the repeat
+float w=.5+.5*sin(vW.x*.37+sin(vW.z*.29)*1.7)*sin(vW.z*.41+1.3);t=mix(t,t2,.25+.5*w);
+t=mix(t,texMean,.45*smoothstep(6.0,30.0,distance(vW,cameraPosition)));}
+#endif
+a*=mix(vec3(1.0),t/texMean,texK);
 #endif
 vec3 L=pow(texture2D(lm,vLm).rgb,vec3(2.2))*lmScale;
 #ifdef SOFTSH
@@ -1799,7 +1916,7 @@ float s=max(dot(d,-sunD),0.0);c+=vec3(1.0,.92,.75)*(pow(s,900.0)*12.0+pow(s,10.0
 #include <tonemapping_fragment>
 #include <encodings_fragment>
 }`;
-const TILES={pool:[.7224,.7224,.7224],paver:[.6772,.6772,.6772],grass:[.1532,.3511,.0599],dirt:[.3986,.2426,.1155],sand:[.6785,.5419,.3341],cobble:[.466,.4201,.3402],plaster:[.9287,.9287,.9287],roof:[.579,.579,.579],wood:[.6609,.6609,.6609],stone:[.452,.452,.452]};
+const TILES={pool:[0.6378,0.6378,0.6378],paver:[0.6163,0.6163,0.6163],grass:[0.094,0.2256,0.0377],dirt:[0.3562,0.2259,0.1164],sand:[0.6194,0.5041,0.3213],cobble:[0.4321,0.388,0.3135],plaster:[0.7964,0.7962,0.7964],roof:[0.5155,0.5155,0.5155],wood:[0.6232,0.6232,0.6232],stone:[0.3798,0.3838,0.3878]};
 const VMAT={v_plaster:['plaster',.5,1],v_roof:['roof',.5,1],v_wood:['wood',1,1],v_stone:['stone',.5,1],v_leaf:['grass',.7,.55],v_soil:['dirt',.5,1],v_bark:['wood',1.6,.35]};
 const VGRP=['vg_ground','vg_build','vg_props','vg_trees','vg_far'];
 function walkFail(){VWload=null;$('wload').textContent='마을을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.';setTimeout(()=>{if(!WK.on){$('wload').hidden=true;document.body.classList.remove('walking')}},2600)}
@@ -1812,9 +1929,10 @@ function ensureVillage(cb){if(VW){if(cb)cb();return}if(VWload){if(cb)VWload.push
   let gltf=null;const fl=new THREE.FileLoader(m);fl.setResponseType('text');
   fl.load(A+'village-glb.b64.txt',t=>parseB64(m,t,'vparse',g=>{gltf=g}),
     e=>{if(e.total){gp=e.loaded/e.total;prog()}},e=>console.error(e));
-  m.onLoad=()=>{if(!gltf){walkFail();return}
+  PLANTS.load(A);
+  m.onLoad=()=>PLANTS.ready(()=>{if(!gltf){walkFail();return}
     try{buildVillage(gltf,lms,tiles,splat)}catch(e){console.error(e);walkFail();return}
-    const q=VWload;VWload=null;q.forEach(f=>f())}}
+    const q=VWload;VWload=null;q.forEach(f=>f())})}
 const WASM_OK=(()=>{try{return typeof WebAssembly==='object'&&!!new WebAssembly.Module(Uint8Array.of(0,97,115,109,1,0,0,0))}catch(e){return false}})();   // else the plain-JS decoder
 function mkDraco(m){const dl=new THREE.DRACOLoader(m);
   // the decoder ships with the page (the page may not fetch from other hosts): wrapper as text, wasm as base64 text
@@ -1985,9 +2103,19 @@ function buildVBridge(s,lms,tiles,terr,mkStone){
     g.setAttribute('uv2',new THREE.Float32BufferAttribute(B.u2,2));if(c)g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3));return g};
   const rm=terr.clone();for(const k in terr.uniforms)rm.uniforms[k]=terr.uniforms[k];rm.polygonOffset=true;rm.polygonOffsetFactor=-2;rm.polygonOffsetUnits=-2;
   const top=new THREE.Mesh(geo(tp,false),rm),stone=new THREE.Mesh(geo(st,true),mkStone());top.frustumCulled=stone.frustumCulled=false;s.add(top,stone);return{top,stone}}
+// roofs and paintwork lose their toy-box brightness: colours are pulled towards grey, the blues and purples to slate
+function vRetint(geo,roof){const c=geo.attributes.color;if(!c)return;const k0=roof?.5:.7;
+  for(let i=0;i<c.count;i++){const r=c.getX(i),g=c.getY(i),b=c.getZ(i),l=.3*r+.59*g+.11*b,k=k0*(b>r&&b>g*.9?.4:g>r*1.25&&g>b?.55:1),m=roof?.88:1;c.setXYZ(i,(l+(r-l)*k)*m,(l+(g-l)*k)*m,(l+(b-l)*k)*m)}
+  c.needsUpdate=true}
+// drops the triangles of a merged mesh that lie inside the given boxes [x,y0,z,rx,h,rz]
+function vCutBoxes(geo,B){const p=geo.attributes.position,ix=geo.index;if(!ix)return;const a=ix.array,out=[];
+  for(let i=0;i<a.length;i+=3){const x=(p.getX(a[i])+p.getX(a[i+1])+p.getX(a[i+2]))/3,y=(p.getY(a[i])+p.getY(a[i+1])+p.getY(a[i+2]))/3,z=(p.getZ(a[i])+p.getZ(a[i+1])+p.getZ(a[i+2]))/3;let hit=false;
+    for(const b of B)if(Math.abs(x-b[0])<b[3]+.06&&Math.abs(z-b[2])<b[5]+.06&&y>b[1]-.1&&y<b[1]+b[4]+.1){hit=true;break}
+    if(!hit)out.push(a[i],a[i+1],a[i+2])}
+  geo.setIndex(out)}
 function buildVillage(g,lms,tiles,splat){
   const s=new THREE.Scene(),C=h=>lc(h),skyH=C('#d6e8f2'),skyZ=C('#4f93d0'),gnd=C('#8a9a72');
-  s.fog=new THREE.Fog(new THREE.Color('#cfe2ea'),60,175);
+  s.userData.sky=1;s.fog=new THREE.Fog(new THREE.Color('#cfe2ea'),60,175);
   const skyU={hz:{value:skyH},zen:{value:skyZ},gnd:{value:gnd},sunD:{value:VSUN},time:VSH.time};
   const sky=new THREE.Mesh(new THREE.SphereGeometry(400,32,16),new THREE.ShaderMaterial({vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:VSKY,uniforms:skyU,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false}));
   sky.renderOrder=-1;sky.frustumCulled=false;s.add(sky);
@@ -2012,8 +2140,33 @@ function buildVillage(g,lms,tiles,splat){
     if(m.uniforms&&m.uniforms.time)m.uniforms.time=VSH.time;return cache[key]=m};
   const root=g.scene;root.traverse(o=>{if(!o.isMesh)return;let p=o,grp='';while(p){if(/^(vg_|water_|sign_)/.test(p.name)){grp=p.name.replace(/_\d+$/,'');break}p=p.parent}
     const mn=(o.material&&o.material.name)||'';if(mn==='v_terrain'&&o.geometry.attributes.color)o.geometry.deleteAttribute('color');
+    if(mn==='v_roof'||mn==='v_paint')vRetint(o.geometry,mn==='v_roof');
+    if(PLANTS.P&&grp==='vg_props'&&mn==='v_leaf'&&VG.shrubs)vCutBoxes(o.geometry,VG.shrubs);
+    if(PLANTS.P&&grp==='vg_far'){o.visible=false;return}
     o.material=matFor(grp.startsWith('vg_ground')?'vg_ground':grp.startsWith('water_stream')?'water_stream':grp,mn);o.castShadow=o.receiveShadow=false;if(mn==='v_water')o.renderOrder=2});
   s.add(root);
+  if(PLANTS.P){ // the trees: instanced from the shared prototypes, in place of the baked low-poly ones
+    root.traverse(o=>{if(o.isMesh&&/^vg_trees/.test(o.name||(o.parent&&o.parent.name)||''))o.visible=false});
+    const hs=i=>{const v=Math.sin(i*12.9898+4.1)*43758.5453;return v-Math.floor(v)},KIND={round:['round_a','round_b','round_c'],pine:['pine_a','pine_b'],willow:['willow'],street:['street'],big:['big']};
+    s.add(PLANTS.grow(VG.trees.map((t,i)=>{const ks=KIND[t.k]||KIND.round,b=.9+.2*hs(i+50),h=hs(i+90)-.5;
+      return{k:ks[i%ks.length],x:t.x,y:(t.y!=null?t.y:vH(t.x,t.z))-.06*t.s,z:t.z,s:t.s,sy:.94+.14*hs(i+7),ry:hs(i)*6.283,tint:[b*(1+.10*h),b,b*(1-.12*h)]}}),{sun:VSUN,time:VSH.time,cell:22}));
+    // hedges and tub plants, where the old leafy blobs stood
+    s.add(PLANTS.grow((VG.shrubs||[]).map((h,i)=>{const small=h[3]<.5,k=small?'bush_b':'hedge',R=small?.52:.75,Hh=small?.72:1.1,sc=Math.max(h[3],h[5])/R*1.08,b=.9+.18*hs(i+11);
+      return{k,x:h[0],y:h[1]-.02,z:h[2],s:sc,sy:h[4]/Hh/sc*1.05,ry:hs(i+3)*6.283,tint:[b,b,b*.96]}}),{sun:VSUN,time:VSH.time,sway:.35,cell:22}));
+    { // the far hills: a smooth wooded ring round the village
+      const G=VG.ground,cx=(G.x0+G.x1)/2,cz=(G.z0+G.z1)/2,hx=(G.x1-G.x0)/2-1.5,hz=(G.z1-G.z0)/2-1.5,NA=144,NR=10,RO=215;
+      const r0=a=>1/Math.pow(Math.pow(Math.abs(Math.cos(a))/hx,8)+Math.pow(Math.abs(Math.sin(a))/hz,8),.125),rr=(a,t)=>r0(a)+(RO-r0(a))*Math.pow(t,1.6);
+      const HH=a=>10+4.5*Math.sin(3*a+1)+3*Math.sin(7*a+2.3)+1.6*Math.sin(13*a+.7);
+      const hy=(a,t)=>{const H=HH(a),u=Math.min(1,t/.5),e=u*u*(3-2*u);return 2.3+(H-2.3)*e-(t>.5?(t-.5)*H*.5:0)+1.1*Math.sin(a*23+t*9)*t};
+      const pos=[],col=[],uv=[],idx=[];
+      for(let i=0;i<=NA;i++){const a=i/NA*6.28318;for(let j=0;j<=NR;j++){const t=j/NR,r=rr(a,t),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,n=.82+.3*hs(i*17+j*5);
+        pos.push(x,hy(a,t),z);uv.push(x*.11,z*.11);col.push(.55*n,.64*n,.42*n)}}
+      for(let i=0;i<NA;i++)for(let j=0;j<NR;j++){const p=i*(NR+1)+j,q=p+NR+1;idx.push(p,p+1,q,p+1,q+1,q)}
+      const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));hg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));hg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));hg.setIndex(idx);hg.computeVertexNormals();
+      const hm=new THREE.Mesh(hg,PLANTS.mat('bark',{map:tiles.grass,sun:VSUN,sway:0}));hm.material.side=THREE.DoubleSide;hm.frustumCulled=false;s.add(hm);
+      const far=[];for(let i=0;i<300;i++){const a=hs(i+500)*6.28318,t=.03+.4*Math.pow(hs(i+800),1.15),r=rr(a,t),b=.8+.22*hs(i+900);
+        far.push({k:hs(i+700)<.6?'far_pine':'far_round',x:cx+Math.cos(a)*r,y:hy(a,t)-.5,z:cz+Math.sin(a)*r,s:1.5+1.5*hs(i+600),ry:hs(i)*6.283,tint:[b,b,b]})}
+      s.add(PLANTS.grow(far,{sun:VSUN,time:VSH.time,sway:.5,cell:60}))}}
   try{buildVBridge(s,lms,tiles,matFor('vg_ground','v_terrain'),()=>{const m=new THREE.ShaderMaterial({vertexShader:VVS,fragmentShader:VFS,fog:true,vertexColors:true,defines:{SOFTSH:'',TEX:''},
       uniforms:THREE.UniformsUtils.merge([base(),{tex:{value:null},texS:{value:.5},texK:{value:1},texMean:{value:new THREE.Vector3(...TILES.stone)},skyH:{value:skyH},skyZ:{value:skyZ}}])});
     m.uniforms.lm.value=lms.vg_ground;m.uniforms.tex.value=tiles.stone;return m})}catch(e){console.error(e)}
@@ -2029,7 +2182,16 @@ function buildVillage(g,lms,tiles,splat){
   let lit=.6;if(lmPix){const a=[];for(let i=0;i<4000;i++){const k=(Math.random()*lmPix.w*lmPix.h|0)*4;a.push(lmPix.d[k+1])}a.sort((p,q)=>p-q);lit=Math.max(.2,Math.pow(a[Math.floor(a.length*.85)]/255,2.2))}
   const E_=buildEncs(s);
   let life=null;try{life=buildVLife(s,splat,lmPix)}catch(e){console.error(e)}
+  try{vwLamps(s)}catch(e){console.error(e)}
   VW={scene:s,sky,sun:sl,t,blob,fr,frTag,tags,coinG,coinM,lmPix,lit,root,ec:E_.ec,sp:E_.sp,ringG:E_.ringG,life}}
+// street lamps beside the roads and paths: posts by day, and at night each one is a warm pool of light (the night pass reads userData.lamps: x, head y, z, ground y)
+function vwLamps(s){const L=[],N=VG.nodes,inB=(x,z)=>(VG.buildings||[]).some(b=>Math.abs(x-b.x)<b.w/2+.8&&Math.abs(z-b.z)<b.d/2+.8),wet=(x,z)=>(VG.stream||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<VG.streamW/2+1.2)||(VG.pond&&Math.hypot(VG.pond.x-x,VG.pond.z-z)<VG.pond.r+.6);
+  VG.edges.forEach(([a,b,kind],ei)=>{if(kind==='bridge')return;const A=N[a],B=N[b],dx=B[0]-A[0],dz=B[1]-A[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,off=(kind==='path'?VG.pathW:VG.roadW)/2+.6,n=Math.max(1,Math.round(len/(kind==='path'?9:11)));
+    for(let i=0;i<n;i++){const t=(i+.5)/n,sd=(i+ei)%2?1:-1,x=A[0]+dx*t-uz*off*sd,z=A[1]+dz*t+ux*off*sd;if(inB(x,z)||wet(x,z))continue;const y=vH(x,z)+groundY(x,z);L.push([x,y+2.72,z,y,4.8])}});
+  if(!L.length)return;const m=new THREE.Matrix4(),iron=new THREE.MeshStandardMaterial({color:lc('#2f3d3a'),roughness:.6,metalness:.4}),glass=new THREE.MeshBasicMaterial({color:0xe9e3cf});
+  const post=new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.07,2.6,8),iron,L.length),cap=new THREE.InstancedMesh(new THREE.ConeGeometry(.2,.14,8),iron,L.length),head=new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.09,.24,8),glass,L.length);
+  L.forEach((l,i)=>{m.makeTranslation(l[0],l[3]+1.3,l[2]);post.setMatrixAt(i,m);m.makeTranslation(l[0],l[1],l[2]);head.setMatrixAt(i,m);m.makeTranslation(l[0],l[1]+.19,l[2]);cap.setMatrixAt(i,m)});
+  for(const o of [post,cap,head]){o.frustumCulled=false;s.add(o)}s.userData.lamps=L;s.userData.lampGlass=glass}
 function vH(x,z){const h=VG.hgt;if(!h)return 0;const fx=Math.max(0,Math.min(h.nx-1.001,(x-h.x0)/h.st)),fz=Math.max(0,Math.min(h.nz-1.001,(z-h.z0)/h.st)),i=fx|0,j=fz|0,u=fx-i,v=fz-j,H=(a,b)=>h.h[b*h.nx+a]/100;
   return H(i,j)*(1-u)*(1-v)+H(i+1,j)*u*(1-v)+H(i,j+1)*(1-u)*v+H(i+1,j+1)*u*v}
 function groundY(x,z){const d=Math.max(BRG[0]-x,x-BRG[1]);if(d<BRR&&Math.abs(z)<(d>0?2.4:BRG[2])){if(d>0)return .12*Math.pow(1-d/BRR,1.7);return .12+.42*Math.sin(Math.PI*(x-BRG[0])/(BRG[1]-BRG[0]))}return 0}
@@ -2076,7 +2238,7 @@ function beginWalk(){const R=planPts();say(['산책이다!','가 보자~','신�
   const [x1,z1]=ptAt(1.4);WK.a=Math.atan2(-(z1-WK.z),x1-WK.x);WK.cyaw=WK.a;
   closeAct();camAim(1,true);document.body.classList.add('walking');$('whud').hidden=false;$('wquit').disabled=false;$('wload').hidden=true;$('wfast').setAttribute('aria-pressed',WK.fast);
   $('minisvg').innerHTML=mapBase()+`<g id="mnr"></g><g id="mnt"><path d="M-1.6 -1.3L1.9 0L-1.6 1.3Z" fill="#f2553f" stroke="#fffbef" stroke-width=".5" stroke-linejoin="round"/></g>`;
-  $('mnr').innerHTML=routeSvg(.28,WK.pts,WK.marks);hudWalk();SND.happy();hush(`${jo(S.name,'와','과')} 산책을 나가요! 화면을 끌면 주위를 둘러볼 수 있어요.`)}
+  $('mnr').innerHTML=routeSvg(.28,WK.pts,WK.marks);hudWalk();SND.happy();hush(`${jo(NM(),'와','과')} 산책을 나가요! 화면을 끌면 주위를 둘러볼 수 있어요.`)}
 const FRH=[-4.3,18.9];
 function wfx(kind,x,y,z,n){const P_=WFXP[kind]||WFXP.h,tex=typeof P_.t==='function'?P_.t():P_.t;
   for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false}));const sc=P_.s*(.8+Math.random()*.4);s.scale.set(sc,sc,1);
@@ -2392,7 +2554,7 @@ function animTurtle(r,cyc,v,turn,dt,an,t,gl){const mv=v>.04||turn,z=r.o.scale.x;
   if(an==='dig'){const a=Math.sin((t||0)*24)*.6;if(r.legs[0])r.legs[0].rotation.set(.25,a,0);if(r.legs[1])r.legs[1].rotation.set(-.25,-a,0)}
   if(an==='scratch'&&r.legs[2]){r.legs[2].rotation.set(.35,-.5+Math.sin(tm*26)*.45,0)}
   return P.y}
-function drawWalk(dt){if(!VW)return;const t=VW.t,z=size(),o=WK.act&&WK.act.ph==='do'?WK.act:null;
+function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData.focus=V())).set(WK.x,WK.y+.14,WK.z);const t=VW.t,z=size(),o=WK.act&&WK.act.ph==='do'?WK.act:null;
   t.o.scale.setScalar(z);const yo=animTurtle(t,WK.cyc,WK.v,WK.turn,dt,o?o.a.an:WK.micro,o?o.t:tm,!o&&!WK.micro&&WK.v<.12&&WK.phase!=='go'&&WK.phase!=='leave'?WK.gl:0);
   t.o.position.set(WK.x,WK.y+yo,WK.z);t.o.rotation.y=WK.a;
   t.eyes.forEach(e=>{e.scale.y=T.blink<0||(o&&o.a.an==='nap')||(o&&o.a.an==='sneeze'&&o.t>.85&&o.t<1.15)?.12:1});
@@ -2416,7 +2578,7 @@ function finishWalk(done){if(!WK.on||WK.phase==='over')return;WK.phase='over';WK
   $('whud').hidden=true;show('wres');ui();save();if(done)SND.fanfare()}
 function endWalk(){if(!WK.on)return;if(WK.phase!=='over')finishWalk(false);WK.on=false;closeAll();closeAct();document.body.classList.remove('walking');$('whud').hidden=true;$('bub').classList.remove('on');
   ZM=WK.zm0||1;const c=WK.camSave;if(c){cam.near=c.near;cam.far=c.far;cam.updateProjectionMatrix();cam.position.copy(c.p);camLook.copy(c.l);cam.lookAt(camLook)}
-  T.sayT=0;fit();ui();save();hush(`${jo(S.name,'이','가')} 집에 돌아왔어요.`)}
+  T.sayT=0;fit();ui();save();hush(`${jo(NM(),'이','가')} 집에 돌아왔어요.`)}
 function tapWalk(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);W.ray.setFromCamera(ndc,cam);
   if(W.ray.intersectObject(VW.t.o,true)[0]){S.mood=cl(S.mood+.4);S.bond=cl(S.bond+.15);say(['좋아요!','히히','같이 걸어요'][Math.random()*3|0]);wfx('h',WK.x,WK.y+.2,WK.z,2);SND.happy()}}
 cv.addEventListener('pointerdown',e=>{if(!WK.on&&!pxOn())return;e.stopImmediatePropagation();e.preventDefault();SND.wake();closeFan();if(pxOn()){pxDown(e);return}if(pinchLock||PT.size>1){WK.drag=null;return}try{cv.setPointerCapture(e.pointerId)}catch(_){}WK.drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0}},true);
@@ -2507,7 +2669,7 @@ if(drag){if(!gesture(drag,e)&&drag.head&&drag.m<10&&(e.timeStamp||performance.no
 cv.addEventListener('pointercancel',()=>{look=null;if(TY.st==='held'){TY.st='free';TY.v.set(0,0,0)}drag=null;handAt(0,0,false)});
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 $('lampb').addEventListener('click',()=>{S.lamp=!S.lamp;closeFan();hush(S.lamp?'조명을 켰어요. 돌 위에서 일광욕을 즐길 거예요.':'조명을 껐어요. 일광욕을 못 하면 기분이 조금씩 처져요.');ui();save()});
-$('camb').addEventListener('click',()=>{endFace(false);camMode=camMode==='wide'?'close':'wide';closeFan();hush(camMode==='wide'?'방 전체를 봐요.':`${jo(S.name,'을','를')} 가까이에서 따라가요.`)});
+$('camb').addEventListener('click',()=>{endFace(false);camMode=camMode==='wide'?'close':'wide';closeFan();hush(camMode==='wide'?'방 전체를 봐요.':`${jo(NM(),'을','를')} 가까이에서 따라가요.`)});
 $('sndb').addEventListener('click',()=>{S.snd=!S.snd;SND.wake();ui();save();hush(S.snd?'소리를 켰어요.':'소리를 껐어요.');if(S.snd)SND.boop()});
 $('menu').addEventListener('click',()=>{const o=$('fan').hidden;$('fan').hidden=!o;$('menu').setAttribute('aria-expanded',o);$('menu').setAttribute('aria-label',o?'메뉴 닫기':'메뉴 열기')});
 $('callb').addEventListener('click',()=>micOpen(false));
@@ -2516,9 +2678,87 @@ $('vkb').addEventListener('click',()=>{VC.typed=true;if(VC.st!=='idle')try{VC.d.
 $('vsend').addEventListener('click',()=>{const v=$('vin').value;$('vin').value='';if(vkey(v)){VC.done=false;vHeard(v)}else vFocus();vbar()});
 $('vin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('vsend').click()}});
 $('trainb').addEventListener('click',()=>{const k=TR.offer;if(!k)return;trainStart(k);micOpen(true)});
-$('byeb').addEventListener('click',()=>{endFace(false);hush(`${jo(S.name,'을','를')} 돌려보냈어요.`)});
+$('byeb').addEventListener('click',()=>{endFace(false);hush(`${jo(NM(),'을','를')} 돌려보냈어요.`)});
 $('vlist').addEventListener('click',e=>{const b=e.target.closest('[data-forget]');if(!b)return;const k=b.dataset.forget,r=S.voice.tr[k];if(!r)return;if(TR.on&&TR.k===k)trainEnd();if(TR.offer===k){TR.offer=null;trst()}delete S.voice.tr[k];save();ui();hush(`${wq(TRK[k].n)}에 붙인 말을 잊었어요. 다시 가르칠 수 있어요.`)});
 vInit();
+/* --- as an app --- installed from the Claude desktop app the game runs in a window of its own, with the turtle's face as its icon;
+   anywhere else the menu offers the install where it can be made. (The phone app is another thing: it is built from android/.) */
+document.addEventListener('yumi-exit',()=>{if(S&&ready)save()});   // the Android app, just before it closes
+
+/* ============ first days: the title screen, then a guide card that walks the keeper through naming the turtle by voice, feeding, washing and play, and, once they are close, training ============ */
+const TU={cand:'',key:'',tgt:null,intro:false,arm:null,seen:'',open:false,sp:null},TBOND=40;
+const tutOn=()=>!!(S&&S.tut&&S.tut.st!=='done');
+function tutSet(st){S.tut.st=st;S.tut.ack=0;TU.cand='';TU.key='';
+  if(st==='feed'){if(S.hunger>80)S.hunger=70;if(!Object.values(S.food).some(n=>n>0))S.food.pellet=3}
+  if(st==='bath'){if(S.clean>=85)S.clean=60}
+  save();tutShow()}
+function tutEvent(e){if(!S||!S.tut)return;const st=S.tut.st;
+  if(e==='eat'&&st==='feed')tutSet('bath');else if(e==='bath'&&st==='bath')tutSet('play');else if(e==='play'&&st==='play')tutSet('wait');
+  else if(e==='gest'&&st==='tr2')tutSet('tr3');else if(e==='word'&&st==='tr3')tutSet('tr4')}
+// what the guide says now. Each step is a pop-up message (id: one pop-up per id, shown once until asked for again); after it is closed a small chip keeps the short version (c) and the control to press pulses (tg)
+function tutSpec(){const st=S.tut.st,fan=!$('fan').hidden,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,via=s=>fan?s:'#menu',skip=['건너뛰기','skip',2],go=['알겠어요','go',1];
+  switch(st){
+    case 'name':if(TU.cand)return{id:'name?'+TU.cand,t:'이름 짓기',x:`${rago(TU.cand)} 들렸어요. 이 이름으로 할까요?`,c:'이름 짓기',b:[['이 이름으로 할게요','ok',1],[mic?'다시 말하기':'다시 적기','again'],['직접 적기','type']]};
+      return{id:'name',t:'이름을 지어 주세요',x:'새 가족이 된 거북이예요. 아직 이름이 없어요. '+(mic?'‘말하기’ 버튼을 누르고, 지어 줄 이름을 또렷하게 말해 주세요.':'‘말하기’ 버튼을 누르고, 지어 줄 이름을 적어 주세요.'),c:'이름 짓기 · ‘말하기’를 눌러요',tg:'#callb',b:[[mic?'목소리로 짓기':'이름 적기','voice',1],['직접 적기','type']]};
+    case 'call':return{id:'call',t:'이름을 가르쳐 주세요',x:`‘말하기’를 누르고 ${wq(nm)} 하고 ${mic?'불러':'적어'} 주세요. ${VN}번 불러 주면 자기 이름을 알아듣고 다가와요.`,n:`${S.voice.name.n}/${VN}`,c:`이름 부르기 ${S.voice.name.n}/${VN}`,tg:'#callb',b:[go]};
+    case 'feed':return{id:'feed',t:'밥 주기',x:`${jo(nm,'이','가')} 배가 고파 보여요. 메뉴에서 ‘먹이’를 고르고, 아래에 나오는 ‘사료’를 눌러 주세요. 먹이 접시에 사료를 부어 주면 엉금엉금 다가와서 먹어요.`,c:mode!=='feed'?'밥 주기 · 메뉴에서 ‘먹이’':'밥 주기 · ‘사료’를 눌러요',tg:mode!=='feed'?via('[data-mode="feed"]'):'[data-food="pellet"]',b:[go,skip]};
+    case 'bath':return{id:'bath',t:'목욕시키기',x:`등껍질에 물때가 끼었어요. 메뉴에서 ‘목욕’을 고르면 ${jo(nm,'이','가')} 풀장으로 들어가요. 물에 들어가면 등껍질을 문질러 닦아 주세요.`,c:mode!=='brush'?'목욕 · 메뉴에서 ‘목욕’':'목욕 · 등껍질을 문질러요',tg:mode!=='brush'?via('[data-mode="brush"]'):null,b:[go,skip]};
+    case 'play':return{id:'play',t:'놀아 주기',x:`이제 놀아 줄 시간이에요. 메뉴에서 ‘장난감’을 고르고, 장난감을 집어 아래로 당겼다 놓으면 날아가요. ${jo(nm,'이','가')} 물어 오면 성공이에요.`,c:mode!=='play'?'놀아 주기 · 메뉴에서 ‘장난감’':'놀아 주기 · 장난감을 당겼다 놓아요',tg:mode!=='play'?via('[data-mode="play"]'):null,b:[go,skip]};
+    case 'wait':return S.tut.ack?null:{id:'wait',t:'돌보기를 다 배웠어요!',x:`쓰다듬고, 먹이고, 씻기고, 놀아 주면 ${jo(nm,'과','와')} 점점 친해져요. 친밀도가 ${TBOND}까지 오르면 훈련하는 법을 알려 드릴게요.`,c:'돌보기 완료',b:[['알겠어요','ack',1]]};
+    case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 제법 친해졌어요! ‘쓰다듬기’ 상태에서 ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:mode!=='pet'?'훈련 · 메뉴에서 ‘쓰다듬기’':'훈련 · 이름을 불러요',tg:mode!=='pet'?via('[data-mode="pet"]'):'#callb',b:[go,skip]};
+    case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go,skip]};
+    case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! 이제 ‘훈련’ 버튼을 누르고, 방금 한 동작에 붙일 말을 한 번 말해 주세요. (예: 엎드려)',c:TR.on?'훈련 · 붙일 말을 말해요':'훈련 · ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go,skip]};
+    case 'tr4':return{id:'tr4',t:'훈련 한 번 완료!',x:`같은 동작을 시키고 같은 말을 붙이기를 ${VNB}번 하면, 그 뒤로는 말만 해도 동작을 해요. 가르칠 수 있는 동작과 방법은 ‘훈련’ 수첩에 모여 있어요.`,c:'훈련 완료',tg:'#bookb',b:[['알겠어요','end',1]]}}
+  return null}
+function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||POUR.on||!!document.querySelector('.ov.on'),sp=hide?null:tutSpec();
+  // the pop-up waits for a quiet moment: not over a trick in progress, and not while the microphone is listening
+  const pop=!!sp&&sp.id!==TU.seen&&(TU.open||(!T.trick&&VC.st==='idle')),tg=sp&&!pop&&sp.tg?document.querySelector(sp.tg):null;
+  if(TU.tgt&&TU.tgt!==tg)TU.tgt.classList.remove('tutp');if(tg&&!tg.hidden)tg.classList.add('tutp');TU.tgt=tg;TU.sp=sp;
+  if(!pop){if(!el.hidden)el.hidden=true;TU.open=false;TU.key=''}
+  else{const key=[sp.t,sp.x,(sp.b||[]).map(b=>b[0]).join()].join('|');
+    if(key!==TU.key){TU.key=key;$('tutt').textContent=sp.t;$('tutx').textContent=sp.x;const bx=$('tutb');bx.textContent='';
+      for(const [l,a,k] of sp.b||[]){const b=document.createElement('button');b.textContent=l;b.dataset.tu=a;if(k===1)b.className='pri';else if(k===2)b.className='sk';bx.appendChild(b)}}
+    if(el.hidden){el.hidden=false;closeFan();const f=el.querySelector('.pri');if(f)try{f.focus({preventScroll:true})}catch(e){}}TU.open=true}
+  const ch=!!sp&&!pop&&!!sp.c;if(ch&&$('tchipt').textContent!==sp.c)$('tchipt').textContent=sp.c;if(chip.hidden===ch)chip.hidden=!ch}
+// looked at a few times a second: steps that end by themselves, and steps that fall back when their moment has passed
+function tutTick(){if(!S||!S.tut||!ready)return;const st=S.tut.st;
+  if(st==='name'&&S.name)return tutSet('call');
+  if(st==='call'&&vName())return tutSet('feed');
+  if(st==='wait'&&S.tut.ack&&S.bond>=TBOND&&!RC.on&&!WK.on&&!pxOn())return tutSet(Object.values(S.voice.tr).some(r=>r&&r.n>0)?'done':'tr1');   // whoever has already taught a word needs no lesson
+  if(st==='tr1'&&FM.on&&FM.arr&&mode==='pet')return tutSet('tr2');
+  if(st==='tr2'&&!FM.on)S.tut.st='tr1';
+  if(st==='tr3'&&!TR.on&&!TR.offer)S.tut.st=FM.on?'tr2':'tr1';
+  tutShow()}
+// a name said (or typed) while the turtle has none: it is offered back for a yes
+function nameHeard(txt){const n=String(txt).replace(/[\s.,!?~"'“”‘’]/g,'').slice(0,8);if(!n){note('잘 못 들었어요. 한 번 더 말해 주세요.');return}
+  TU.cand=n;SND.call();T.nod=.4;say('?');tutShow()}
+function nameGive(n){S.name=n;S.voice.name={n:0,w:[]};VC.odd='';TU.cand='';T.joy=1;T.nod=.5;SND.happy();say('좋아요!');puff('h',headPos(),4);note(`이제 이름은 ${n}${bat(n)?'이에요':'예요'}!`);if(S.tut.st==='name')tutSet('call');ui();save()}
+$('tchip').addEventListener('click',()=>{SND.wake();TU.seen='';tutShow()});   // the chip brings the pop-up back
+$('tutb').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b)return;const a=b.dataset.tu,st=S.tut.st;SND.wake();if(TU.sp)TU.seen=TU.sp.id;
+  if(a==='go')tutShow();
+  else if(a==='voice'){tutShow();if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else{vbar();vFocus()}}
+  else if(a==='ok'&&TU.cand)nameGive(TU.cand);
+  else if(a==='again'){TU.cand='';TU.seen='name';tutShow();if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else{vbar();vFocus()}}
+  else if(a==='type'){TU.cand='';TU.seen='name';tutShow();openName()}
+  else if(a==='ack'){S.tut.ack=1;save();tutTick()}
+  else if(a==='end')tutSet('done');
+  else if(a==='skip'){if(st==='feed'||st==='bath'||st==='play'){S.tut.st='wait';S.tut.ack=1;TU.key='';save();note('돌보기 안내를 건너뛰었어요. 친해지면 훈련을 알려 드릴게요.')}else tutSet('done');tutShow()}});
+// the title screen: it plays while the room loads, and a press starts the game
+{const el=$('intro');if(el){TU.intro=true;const t0=performance.now();let ok=false;
+  const go=()=>{if(!ok)return;ok=false;SND.wake();SND.happy();el.classList.add('out');setTimeout(()=>{el.remove();TU.intro=false;tutTick()},520)};
+  el.addEventListener('click',go);document.addEventListener('keydown',e=>{if(TU.intro&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go()}});
+  TU.arm=()=>setTimeout(()=>{ok=true;$('instart').textContent='화면을 눌러 시작해요';el.classList.add('rdy')},Math.max(0,3300-(performance.now()-t0)))}}
+
+function appInit(){try{const c=window.claude;if(!c||typeof c.use!=='function')return;c.use('desktop').then(d=>{if(!d)return;const b=$('appb'),own=!!(d.app&&d.app.dock);
+    if(own){fetch(A+'icon.png').then(r=>r.blob()).then(x=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(x)})).then(u=>d.app.dock.setIcon(u)).catch(()=>{});
+      // the same options on every load: different ones would rebuild the window and load the page again
+      if(d.window)d.window.setOptions({width:1180,height:820,minWidth:380,minHeight:600}).catch(()=>{})}
+    const ins=d.install;if(!ins)return;
+    const offer=st=>{const open=st==='installed'&&!own&&typeof ins.open==='function';if(st!=='available'&&!open){b.hidden=true;return}
+      b.hidden=false;$('appt').textContent=open?'앱 열기':'앱 설치';
+      b.onclick=()=>{closeFan();ins[open?'open':'request']().then(r=>{if(r==='installed'){hush('컴퓨터에 앱으로 설치하고 있어요.');offer('installed')}else if(r==='failed')hush('앱을 설치하지 못했어요. 잠시 뒤에 다시 해 주세요.');else if(r==='unavailable')offer(r)},()=>{})}};
+    ins.state().then(offer,()=>{})}).catch(()=>{})}catch(e){}}
+appInit();
 $('statb').addEventListener('click',()=>{ui();gfxLabel();show('stat')});
 $('bookb').addEventListener('click',()=>{vList();show('book')});$('bookb2').addEventListener('click',()=>{closeAll();vList();show('book')});
 $('reqb').addEventListener('click',()=>{reqEnsure();reqList();show('req')});
@@ -2531,7 +2771,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if($('ov-res').classList.contains('on'))quitRace();else if($('ov-wres').classList.contains('on'))endWalk();else{closeAll();closeFan()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(S){awayDecay();reqEnsure();save();ui()}});
 
-function frame(n){qTick(n-last);const dt=Math.min(.05,(n-last)/1000);last=n;vTick();
+function frame(n){DN.k=dnNow();qTick(n-last);const dt=Math.min(.05,(n-last)/1000);last=n;vTick();
   if(RC.on){tm+=dt;decay(dt);stepRace(dt);drawRace(dt)}else if(pxOn()){tm+=dt;decay(dt);stepPlace(dt);drawPlace(dt)}else if(WK.on){tm+=dt;decay(dt);stepWalk(dt);drawWalk(dt)}else{step(dt);draw(dt)}
   acc+=dt;if(acc>.4){acc=0;if(!RC.on&&!WK.on)ui()}requestAnimationFrame(frame)}
 /* ============ places: each stop on a walk opens into a little map of its own, with things to do inside ============ */
@@ -2546,15 +2786,77 @@ const pmC={};
 const pm=(c,r,o)=>{r=r==null?.8:r;const k=c+'|'+r+'|'+(o?JSON.stringify(o):'');return pmC[k]||(pmC[k]=new THREE.MeshStandardMaterial(Object.assign({color:lc(c),roughness:r},o||{})))};
 function pmk(g,geo,mat,x,y,z,o){const m=new THREE.Mesh(geo,typeof mat==='string'?pm(mat):mat);m.position.set(x||0,y||0,z||0);m.castShadow=!(o&&o.ns);m.receiveShadow=true;
   if(o){if(o.rx)m.rotation.x=o.rx;if(o.ry)m.rotation.y=o.ry;if(o.rz)m.rotation.z=o.rz;if(o.s)m.scale.set(o.s[0],o.s[1],o.s[2])}g.add(m);return m}
+/* --- what a prop is made of ---
+   A box or a post given only a colour is finished by that colour: sawn timber for the browns, bare metal for the greys, gloss paint for the bright ones, painted boards for the pale ones.
+   Their faces are mapped in metres, so the grain is the same size on a post as on a plank, and their edges are eased the way real edges are. */
+let PGRN=null,PRCK=null;const pfC={};
+function pgrain(){if(PGRN)return PGRN;const r=rng(31);PGRN=canvasTex(256,256,(x,W,H)=>{x.fillStyle='#a6a6a6';x.fillRect(0,0,W,H);
+    for(let i=0;i<520;i++){const y=r()*H,x0=r()*W,L=W*(.25+r()*.9),a=.035+r()*.11,d=r()<.6;x.strokeStyle=d?`rgba(52,44,38,${a})`:`rgba(236,232,224,${a*.8})`;x.lineWidth=.5+r()*1.6;const wv=(r()-.5)*5;
+      for(const ox of [-W,0])for(const oy of [-H,0,H]){x.beginPath();x.moveTo(x0+ox,y+oy);x.bezierCurveTo(x0+ox+L*.33,y+oy+wv,x0+ox+L*.66,y+oy-wv,x0+ox+L,y+oy);x.stroke()}}
+    for(let i=0;i<3;i++){const kx=r()*W,ky=r()*H;for(let q=5;q>0;q--){x.strokeStyle=`rgba(48,38,30,${.06+.03*(5-q)})`;x.lineWidth=1;x.beginPath();x.ellipse(kx,ky,q*4.2,q*1.6,0,0,7);x.stroke()}x.fillStyle='rgba(44,34,26,.3)';x.beginPath();x.ellipse(kx,ky,3,1.6,0,0,7);x.fill()}});
+  PGRN.encoding=THREE.sRGBEncoding;PGRN.wrapS=PGRN.wrapT=THREE.RepeatWrapping;PGRN.repeat.set(2.2,5);PGRN.anisotropy=4;return PGRN}
+function prock(){if(PRCK)return PRCK;const r=rng(57);PRCK=canvasTex(256,256,(x,W,H)=>{x.fillStyle='#9c9c9c';x.fillRect(0,0,W,H);
+    for(let i=0;i<260;i++){const px=r()*W,py=r()*H,R=6+r()*34,d=r()<.5,a=.05+r()*.12;for(const ox of [-W,0,W])for(const oy of [-H,0,H]){const g=x.createRadialGradient(px+ox,py+oy,0,px+ox,py+oy,R);g.addColorStop(0,d?`rgba(40,40,44,${a})`:`rgba(244,240,230,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(px+ox-R,py+oy-R,2*R,2*R)}}
+    for(let i=0;i<2600;i++){x.fillStyle=r()<.5?`rgba(30,30,34,${.1+r()*.25})`:`rgba(250,250,244,${.1+r()*.22})`;x.fillRect(r()*W,r()*H,1+r()*1.6,1+r()*1.6)}
+    for(let i=0;i<7;i++){let px=r()*W,py=r()*H;x.strokeStyle='rgba(30,28,30,.22)';x.lineWidth=.8;x.beginPath();x.moveTo(px,py);for(let q=0;q<7;q++){px+=(r()-.5)*40;py+=(r()-.5)*40;x.lineTo(px,py)}x.stroke()}});
+  PRCK.encoding=THREE.sRGBEncoding;PRCK.wrapS=PRCK.wrapT=THREE.RepeatWrapping;PRCK.anisotropy=4;return PRCK}
+function pfin(c){if(pfC[c])return pfC[c];const hs={};new THREE.Color(c).getHSL(hs);const h=hs.h*360,s=hs.s,l=hs.l,col=lc(c),g=pgrain();let m;
+  if(c==='#5e4027')m=new THREE.MeshStandardMaterial({color:col,bumpMap:prock(),bumpScale:.006,roughness:1});                                                                                     // earth
+  else if(h>20&&h<50&&s>.16&&s<.8&&l>.14&&l<.74)m=new THREE.MeshStandardMaterial({map:g,bumpMap:g,bumpScale:.004,roughness:.82,color:col.clone().multiplyScalar(2.3)});            // timber
+  else if(s<.15&&l>.2&&l<.84)m=new THREE.MeshStandardMaterial({color:col,roughness:.36,metalness:.82,envMapIntensity:1.1});                                                    // bare metal
+  else if(l>.78)m=new THREE.MeshStandardMaterial({color:col,bumpMap:g,bumpScale:.0025,roughness:.62});                                                                          // painted boards
+  else if(h>6&&h<=20&&s>.3&&s<.72&&l>.3&&l<.66)m=new THREE.MeshStandardMaterial({color:col,bumpMap:prock(),bumpScale:.002,roughness:.9});                                                // fired clay
+  else if(s>.5&&l>.28&&l<.73)m=new THREE.MeshPhysicalMaterial({color:col,roughness:.46,clearcoat:.5,clearcoatRoughness:.32,envMapIntensity:.9});                                            // gloss paint
+  else m=new THREE.MeshStandardMaterial({color:col,roughness:.8});
+  m.userData.metre=1;return pfC[c]=m}
+// a box with eased edges. Each corner point keeps the normal of the face it lies on, so the narrow strips between the faces shade as a rounding.
+const PBF=[[0,1,2,-1,1,1],[0,-1,2,1,1,1],[1,1,0,1,2,-1],[1,-1,0,1,2,1],[2,1,0,1,1,1],[2,-1,0,-1,1,1]];
+function pboxGeo(w,h,d,metre){const S=[w,h,d],H=[w/2,h/2,d/2],mn=Math.min(w,h,d),b=mn<.014?0:Math.min(.006,mn*.16),pos=[],nor=[],uv=[];
+  const fuv=(f,p)=>{const [n,sg,ua,us,va,vs]=PBF[f];if(!metre)return[us*p[ua]/S[ua]+.5,vs*p[va]/S[va]+.5];return S[va]>S[ua]*1.15?[vs*p[va],us*p[ua]]:[us*p[ua],vs*p[va]]};
+  const V=(f,p)=>{const n=[0,0,0];n[PBF[f][0]]=PBF[f][1];return{p,n,t:fuv(f,p)}};
+  const tri=(A,B,C)=>{const ax=B.p[0]-A.p[0],ay=B.p[1]-A.p[1],az=B.p[2]-A.p[2],bx=C.p[0]-A.p[0],by=C.p[1]-A.p[1],bz=C.p[2]-A.p[2],cx=ay*bz-az*by,cy=az*bx-ax*bz,cz=ax*by-ay*bx;
+    if(cx*(A.n[0]+B.n[0]+C.n[0])+cy*(A.n[1]+B.n[1]+C.n[1])+cz*(A.n[2]+B.n[2]+C.n[2])<0){const t=B;B=C;C=t}for(const q of [A,B,C]){pos.push(q.p[0],q.p[1],q.p[2]);nor.push(q.n[0],q.n[1],q.n[2]);uv.push(q.t[0],q.t[1])}};
+  const fof=(ax,sg)=>ax*2+(sg>0?0:1),pt=(f,su,sv)=>{const [n,sg,ua,,va]=PBF[f],p=[0,0,0];p[n]=sg*H[n];p[ua]=su*(H[ua]-b);p[va]=sv*(H[va]-b);return V(f,p)};
+  for(let f=0;f<6;f++){const a=pt(f,-1,-1),c=pt(f,1,-1),e=pt(f,1,1),q=pt(f,-1,1);tri(a,c,e);tri(a,e,q)}
+  if(b>0){for(let k=0;k<3;k++){const a=(k+1)%3,c=(k+2)%3;for(const sa of [-1,1])for(const sc of [-1,1]){const fa=fof(a,sa),fc=fof(c,sc),mk=(f,sk)=>{const p=[0,0,0];p[k]=sk*(H[k]-b);p[a]=sa*(f===fa?H[a]:H[a]-b);p[c]=sc*(f===fc?H[c]:H[c]-b);return V(f,p)};
+        const A1=mk(fa,1),A2=mk(fa,-1),B1=mk(fc,1),B2=mk(fc,-1);tri(A1,A2,B2);tri(A1,B2,B1)}}
+    for(const sx of [-1,1])for(const sy of [-1,1])for(const sz of [-1,1])tri(V(fof(0,sx),[sx*H[0],sy*(H[1]-b),sz*(H[2]-b)]),V(fof(1,sy),[sx*(H[0]-b),sy*H[1],sz*(H[2]-b)]),V(fof(2,sz),[sx*(H[0]-b),sy*(H[1]-b),sz*H[2]]))}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  G.type='BoxGeometry';G.parameters={width:w,height:h,depth:d};return G}
+// a post or a drum with eased rims, mapped in metres with the grain along its length
+function pcylGeo(r1,r2,h,seg){const b=Math.min(.005,h*.18,Math.min(r1,r2)*.3),hh=h/2,sl=Math.hypot(h-2*b,r2-r1)||1,nr=(h-2*b)/sl,ny=(r2-r1)/sl,cm=Math.PI*(r1+r2);
+  const R=[[0,-hh,0,-1,0],[r2-b,-hh,0,-1,0],[r2,-hh+b,nr,ny,1],[r1,hh-b,nr,ny,1],[r1-b,hh,0,1,0],[0,hh,0,1,0]],pos=[],nor=[],uv=[],idx=[],n=seg+1;
+  for(const [r,y,qr,qy,side] of R)for(let i=0;i<=seg;i++){const a=i/seg*6.2832,c=Math.cos(a),s=Math.sin(a);pos.push(c*r,y,s*r);nor.push(c*qr,qy,s*qr);if(side)uv.push(y,i/seg*cm);else uv.push(c*r,s*r)}
+  for(let j=0;j<R.length-1;j++)for(let i=0;i<seg;i++){const a=j*n+i,c=a+n;idx.push(a,c,a+1,a+1,c,c+1)}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setIndex(idx);
+  G.type='CylinderGeometry';G.parameters={radiusTop:r1,radiusBottom:r2,height:h};return G}
 // y is the bottom of a box or cylinder, the centre of a sphere
-const pbx=(g,w,h,d,c,x,y,z,o)=>pmk(g,new THREE.BoxGeometry(w,h,d),c,x,(y||0)+h/2,z,o);
-const pcy=(g,r1,r2,h,c,x,y,z,o,seg)=>pmk(g,new THREE.CylinderGeometry(r1,r2,h,seg||18),c,x,(y||0)+h/2,z,o);
-const psp=(g,r,c,x,y,z,o)=>pmk(g,new THREE.SphereGeometry(r,18,12),c,x,y,z,o);
-const pcone=(g,r,h,c,x,y,z,o,seg)=>pmk(g,new THREE.ConeGeometry(r,h,seg||12),c,x,(y||0)+h/2,z,o);
+const pbx=(g,w,h,d,c,x,y,z,o)=>{if(Array.isArray(c))return pmk(g,new THREE.BoxGeometry(w,h,d),c,x,(y||0)+h/2,z,o);const m=typeof c==='string'?pfin(c):c;return pmk(g,pboxGeo(w,h,d,!!m.userData.metre),m,x,(y||0)+h/2,z,o)};
+const pcy=(g,r1,r2,h,c,x,y,z,o,seg)=>typeof c==='string'&&(!seg||seg>=8)&&Math.min(r1,r2)>.004?pmk(g,pcylGeo(r1,r2,h,Math.max(seg||0,r1+r2>.06?28:16)),pfin(c),x,(y||0)+h/2,z,o):pmk(g,new THREE.CylinderGeometry(r1,r2,h,seg||(r1+r2>.06?28:18)),c,x,(y||0)+h/2,z,o);
+const psp=(g,r,c,x,y,z,o)=>pmk(g,new THREE.SphereGeometry(r,r>.05?28:18,r>.05?18:12),c,x,y,z,o);
+const pcone=(g,r,h,c,x,y,z,o,seg)=>pmk(g,new THREE.ConeGeometry(r,h,seg||(r>.05?24:12)),c,x,(y||0)+h/2,z,o);
 function ptex(w,h,fn,rx,ry){const t=canvasTex(w,h,fn);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=4;return t}
 const speck=(x,w,h,n,cols,s0,s1)=>{for(let i=0;i<n;i++){x.fillStyle=cols[i%cols.length];const s=s0+Math.random()*(s1-s0);x.beginPath();x.ellipse(Math.random()*w,Math.random()*h,s,s*(.5+Math.random()*.6),Math.random()*3,0,7);x.fill()}};
+/* the places use the village's photographed-looking tiles: loaded (with the plants) before a place is built; the drawn ones below remain as the fallback */
+const PIM={},PIMq=[];let PIMs=0;
+function pready(cb){if(PIMs===2){cb();return}PIMq.push(cb);if(PIMs)return;PIMs=1;PLANTS.load(A);
+  const m=new THREE.LoadingManager(),il=new THREE.ImageLoader(m);
+  for(const k of ['grass','dirt','sand','cobble','stone','paver','plaster','roof','wood','brick','thatch','rubber'])il.load(`${A}tile_${k}.webp`,im=>{PIM[k]=im},undefined,()=>{});
+  il.load(A+'bark.webp',im=>{PIM.bark=im},undefined,()=>{});
+  m.onLoad=()=>PLANTS.ready(()=>{PIMs=2;PIMq.splice(0).forEach(f=>f())})}
+// a tile as a texture of its own: tinted, turned a quarter, or laid n by n with soft patches over it so that the repeat does not show
+function pimTex(k,o){o=o||{};const im=PIM[k];if(!im)return null;const n=o.n||1,S=Math.min(1536,im.width*n),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),w=S/n;
+  if(o.rot){x.translate(S/2,S/2);x.rotate(Math.PI/2);x.translate(-S/2,-S/2)}
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)x.drawImage(im,i*w,j*w,w,w);x.setTransform(1,0,0,1,0,0);
+  if(o.tint){x.globalCompositeOperation='multiply';x.fillStyle=o.tint;x.fillRect(0,0,S,S);x.globalCompositeOperation='source-over'}
+  if(o.patch){const r=rng(o.patch);for(let q=0;q<30;q++){const px=r()*S,py=r()*S,R=S*(.07+.13*r()),dk=r()<.55;for(const ox of [-S,0,S])for(const oy of [-S,0,S]){const g=x.createRadialGradient(px+ox,py+oy,0,px+ox,py+oy,R);
+    g.addColorStop(0,dk?'rgba(18,40,8,.26)':'rgba(196,204,96,.17)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(px+ox-R,py+oy-R,2*R,2*R)}}}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());return t}
+const PGR=4.5;   // metres of ground one repeat of the places' grass covers
+const PTXI={grass:['grass',{n:3,patch:7},30/PGR,30/PGR],soil:['dirt',{tint:'#8a6f58'},2,1.4],path:['dirt',{tint:'#f2e6d0'},.9,3.2],sand:['sand',null,1.2,.9],rubber:['rubber',null,4,3],stone:['stone',null,.6,1.4]};
 const PTX={};
-const ptx=k=>PTX[k]||(PTX[k]=({
+const ptx=k=>PTX[k]||(PTX[k]=(()=>{const d=PTXI[k],t=d&&pimTex(d[0],d[1]);if(t){t.repeat.set(d[2],d[3]);return t}return PTXD[k]()})());
+const PTXD=({
   grass:()=>ptex(256,256,(x,w,h)=>{x.fillStyle='#78b552';x.fillRect(0,0,w,h);speck(x,w,h,2600,['#8cc463','#6aa647','#9bd06e','#5f9a40'],1,3.5)},8,8),
   soil:()=>ptex(256,256,(x,w,h)=>{x.fillStyle='#7a5636';x.fillRect(0,0,w,h);speck(x,w,h,1800,['#8a6442','#6a4a2c','#94704c','#5e4027'],1,3)},2,2),
   path:()=>ptex(256,256,(x,w,h)=>{x.fillStyle='#d9c7a0';x.fillRect(0,0,w,h);speck(x,w,h,1400,['#cbb68c','#e6d6b2','#bfa77b','#efe3c6'],1.5,4)},2,2),
@@ -2567,7 +2869,7 @@ const ptx=k=>PTX[k]||(PTX[k]=({
   wall:()=>ptex(256,256,(x,w,h)=>{x.fillStyle='#f6ead2';x.fillRect(0,0,w,h);speck(x,w,h,500,['#efe0c2','#fbf2df'],2,6)},2,2),
   water:()=>ptex(256,256,(x,w,h)=>{x.fillStyle='#4f9fc0';x.fillRect(0,0,w,h);x.lineWidth=2;for(let i=0;i<34;i++){x.strokeStyle=i%3?'rgba(255,255,255,.2)':'rgba(20,70,100,.18)';const y=Math.random()*h,x0=Math.random()*w,l=18+Math.random()*40;x.beginPath();x.moveTo(x0,y);x.quadraticCurveTo(x0+l/2,y-4,x0+l,y);x.stroke()}},3,3),
   stripe:()=>ptex(128,64,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#fffbef':'#e8564a';x.fillRect(i*16,0,16,h)}},1,1)
-})[k]());
+});
 function psky(top,bot){const t=canvasTex(4,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,w,h)});t.encoding=THREE.sRGBEncoding;return t}
 /* --- better building blocks (three.js): surfaces with a little relief, rounded boxes, lumpy leaves, pitched roofs, water --- */
 const PTQ={};
@@ -2585,9 +2887,11 @@ const PTD={
   cobble:(x,w,h)=>{x.fillStyle='#8d8676';x.fillRect(0,0,w,h);for(let j=0;j<5;j++)for(let i=-1;i<5;i++){x.fillStyle=['#cfc8b8','#bdb6a6','#c8c1b0','#d8d1c2','#b3ac9c'][(i*3+j*2+9)%5];const x0=i*64+(j%2)*32+4,y0=j*51.2+4;x.beginPath();x.roundRect?x.roundRect(x0,y0,56,43,14):x.rect(x0,y0,56,43);x.fill()}},
   thatch:(x,w,h)=>{x.fillStyle='#d8b25e';x.fillRect(0,0,w,h);for(let i=0;i<500;i++){x.strokeStyle=['rgba(150,110,40,.5)','rgba(245,220,150,.55)','rgba(190,150,70,.5)'][i%3];x.lineWidth=1.2;const x0=Math.random()*w,y0=Math.random()*h;x.beginPath();x.moveTo(x0,y0);x.lineTo(x0+(Math.random()-.5)*6,y0+14+Math.random()*22);x.stroke()}}};
 // a surface: drawn once, then cloned with its own repeat; the same picture serves as the relief
+const PMI={plank:['wood',null,1,.8],board:['wood',{rot:1},.8,1],plaster:['plaster'],stucco:['plaster'],shingle:['roof',null,1.5,.75],cobble:['cobble',null,.55,.55],brick:['brick'],bark:['bark'],thatch:['thatch']};
 function pmt(k,rx,ry,o){o=o||{};const key=k+'|'+rx+'|'+ry+'|'+JSON.stringify(o);if(PTQ[key])return PTQ[key];
-  const base=PTQ['#'+k]||(PTQ['#'+k]=ptex(256,256,PTD[k],1,1)),t=base.clone();t.repeat.set(rx||1,ry||1);if(o.rot)t.rotation=o.rot;t.needsUpdate=true;
-  return PTQ[key]=new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:o.bump==null?.012:o.bump,roughness:o.r==null?.85:o.r,color:lc(o.c||'#ffffff'),side:o.ds?THREE.DoubleSide:THREE.FrontSide})}
+  const d=PMI[k],ph=d&&PIM[d[0]]?d:null,base=PTQ['#'+k]||(PTQ['#'+k]=(ph&&pimTex(d[0],d[1]))||ptex(256,256,PTD[k],1,1)),t=base.clone();t.repeat.set((rx||1)*(ph&&ph[2]||1),(ry||1)*(ph&&ph[3]||1));if(o.rot)t.rotation=o.rot;t.needsUpdate=true;
+  const col=lc(o.c||'#ffffff');if(ph&&k==='shingle'){const l=.3*col.r+.59*col.g+.11*col.b;col.lerp(new THREE.Color(l,l,l),.5)}   // fired clay and slate, not paint
+  return PTQ[key]=new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:o.bump==null?.012:o.bump,roughness:o.r==null?.85:o.r,color:col,side:o.ds?THREE.DoubleSide:THREE.FrontSide})}
 // a box with rounded edges; y is its bottom
 function prb(g,w,h,d,r,mat,x,y,z,o){r=Math.min(r,w/2-.001,d/2-.001);const bv=Math.min(r*.6,h/2-.001),sh=new THREE.Shape(),hw=w/2,hd=d/2;
   sh.moveTo(-hw+r,-hd);sh.lineTo(hw-r,-hd);sh.quadraticCurveTo(hw,-hd,hw,-hd+r);sh.lineTo(hw,hd-r);sh.quadraticCurveTo(hw,hd,hw-r,hd);sh.lineTo(-hw+r,hd);sh.quadraticCurveTo(-hw,hd,-hw,hd-r);sh.lineTo(-hw,-hd+r);sh.quadraticCurveTo(-hw,-hd,-hw+r,-hd);
@@ -2600,12 +2904,20 @@ function pblobGeo(i){i=i%3;if(PBLOB[i])return PBLOB[i];const g=new THREE.SphereG
   g.computeVertexNormals();return PBLOB[i]=g}
 function pblob(g,r,c,x,y,z,sq,i){const m=pmk(g,pblobGeo(i||0),pm(c,.92),x,y,z);m.scale.set(r,r*(sq||1),r);m.rotation.y=(i||0)*1.9+x*3;return m}
 const pshade=(c,k)=>"#"+new THREE.Color(c).multiplyScalar(k).getHexString();
-function ptree(g,x,z,s,col){const t=new THREE.Group(),c=col||'#4f9a45',tr=pmt('bark',2,1,{bump:.02});
+const proot=g=>{let q=g;while(q.parent)q=q.parent;return q};
+// trees and bushes are noted on the scene and grown together once the place is built (pplants)
+function ptree(g,x,z,s,col,k){if(PLANTS.P){const q=proot(g);(q.userData.plants||(q.userData.plants=[])).push({k:k||'tree',x,z,s});return null}
+  const t=new THREE.Group(),c=col||'#4f9a45',tr=pmt('bark',2,1,{bump:.02});
   pmk(t,new THREE.CylinderGeometry(.045*s,.085*s,.72*s,10),tr,0,.36*s,0);pmk(t,new THREE.CylinderGeometry(.02*s,.035*s,.3*s,6),tr,.1*s,.62*s,0,{rz:-.7});
   const cr=new THREE.Group();cr.position.y=.6*s;t.add(cr);
   pblob(cr,.4*s,pshade(c,.86),0,.28*s,0,.92,0);pblob(cr,.31*s,c,.23*s,.13*s,.1*s,.9,1);pblob(cr,.29*s,pshade(c,.93),-.21*s,.15*s,-.08*s,.9,2);pblob(cr,.26*s,pshade(c,1.12),.04*s,.5*s,-.04*s,.9,1);pblob(cr,.2*s,pshade(c,1.2),-.12*s,.4*s,.16*s,.85,0);
   t.position.set(x,0,z);g.add(t);let q=g;while(q.parent)q=q.parent;(q.userData.sway||(q.userData.sway=[])).push({o:cr,ph:x*1.3+z*.7,k:1});return t}
-function pbush(g,x,z,s,col){const c=col||'#5aa54b';pblob(g,.2*s,pshade(c,.9),x,.1*s,z,.75,0);pblob(g,.15*s,c,x+.16*s,.08*s,z+.05*s,.75,1);pblob(g,.14*s,pshade(c,1.12),x-.15*s,.08*s,z-.04*s,.75,2);pblob(g,.1*s,pshade(c,1.2),x+.02*s,.17*s,z+.02*s,.75,1)}
+function pplants(s){const L=s.userData.plants;if(!L||!PLANTS.P)return;const I=PLANTS.info,hs=i=>{const v=Math.sin(i*12.9898+2.3)*43758.5453;return v-Math.floor(v)},RK=['round_a','round_b','round_c'];
+  s.add(PLANTS.grow(L.map((t,i)=>{const h=hs(i+t.x*7.1+t.z*3.3),b=.9+.18*hs(i+40),w=hs(i+80)-.5;let k=t.k,sc,sy=1;
+    if(k==='tree'){k=RK[Math.floor(h*3)%3];sc=1.62*t.s/I[k].h;sy=.95+.12*hs(i+9)}else if(k==='bush'){k=h<.5?'bush_a':'bush_b';sc=.33*t.s/I[k].r;sy=.8;t.tint=[1.45*b,1.6*b,1.3*b]}else sc=t.s;
+    return{k,x:t.x,y:(t.y||0)-.02*sc,z:t.z,s:sc,sy,ry:t.ry!=null?t.ry:h*6.283,tint:t.tint||[b*(1+.1*w),b,b*(1-.12*w)]}}),{lit:true,cell:9,ray:true}))}
+function pbush(g,x,z,s,col){if(PLANTS.P){const q=proot(g);(q.userData.plants||(q.userData.plants=[])).push({k:'bush',x,z,s});return}
+  const c=col||'#5aa54b';pblob(g,.2*s,pshade(c,.9),x,.1*s,z,.75,0);pblob(g,.15*s,c,x+.16*s,.08*s,z+.05*s,.75,1);pblob(g,.14*s,pshade(c,1.12),x-.15*s,.08*s,z-.04*s,.75,2);pblob(g,.1*s,pshade(c,1.2),x+.02*s,.17*s,z+.02*s,.75,1)}
 // a pitched roof on a box w wide and d deep whose top is at y: two slabs, the two gable ends, a ridge
 function proof(g,w,d,y,rise,over,mat,gmat){const hd=d/2,a=Math.atan2(rise,hd),L=Math.hypot(hd,rise)*(1+over/hd),my=y+rise-Math.sin(a)*L/2,mz=Math.cos(a)*L/2;
   for(const sg of [1,-1]){const m=pmk(g,new THREE.BoxGeometry(w+over*2,.05,L),mat,0,my+.02,sg*mz,{rx:sg*a})}
@@ -2627,12 +2939,47 @@ function pwaterMat(deep,shal){const m=new THREE.ShaderMaterial({transparent:true
     'void main(){float r=length(vU-.5)*2.;vec2 p=vW.xz*7.;float a=n(p+vec2(t*.35,t*.2)),b=n(p*1.7-vec2(t*.25,-t*.3));float c=abs(a-b);float ca=smoothstep(.12,.0,c);'+
     'vec3 col=mix(deep,shal,smoothstep(.25,1.,r)*.75+a*.18);col+=ca*.16;float sp=smoothstep(.93,1.,n(p*3.+t*.6)*n(p*2.3-t*.5+7.));col+=sp*.5;'+
     'float fo=smoothstep(.9+.03*sin(t*1.3+atan(vU.y-.5,vU.x-.5)*9.),1.,r);col=mix(col,vec3(1.),fo*.75);gl_FragColor=vec4(col,.84);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}'});return m}
-function pflower(g,x,z,col,h){h=h||.16;pcy(g,.006,.006,h,'#3f8a3a',x,0,z);const f=new THREE.Group();f.position.set(x,h,z);g.add(f);
-  for(let i=0;i<5;i++){const a=i/5*6.283;psp(f,.022,col,Math.cos(a)*.024,0,Math.sin(a)*.024,{s:[1,.45,1]})}psp(f,.016,'#ffd23f',0,.006,0);return f}
-function pfence(g,x0,z0,x1,z1,c){c=c||'#e9dcc0';const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/.32)),a=Math.atan2(-(z1-z0),x1-x0);
-  for(let i=0;i<=n;i++){const t=i/n,px=x0+(x1-x0)*t,pz=z0+(z1-z0)*t;pbx(g,.05,.32,.05,c,px,0,pz);pmk(g,new THREE.ConeGeometry(.042,.05,4),c,px,.345,pz,{ry:Math.PI/4})}
-  for(const y of [.1,.23])pbx(g,L,.035,.025,c,(x0+x1)/2,y,(z0+z1)/2,{ry:a})}
-function pstone(g,x,z,s,c){return pmk(g,new THREE.DodecahedronGeometry(.1*s,0),c||'#a9a296',x,.03*s,z,{s:[1,.45,.8],ry:Math.random()*3})}
+// a flower: a bent stem with two leaves, and a ring of cupped petals round a domed middle
+let PFLG=null;
+function pflower(g,x,z,col,h){h=h||.16;const G=PFLG||(PFLG={pet:new THREE.SphereGeometry(1,10,6),stem:new THREE.CylinderGeometry(.0045,.006,1,6),mid:new THREE.SphereGeometry(1,10,7)}),q=new THREE.Group(),lean=(Math.sin(x*37.1+z*17.3))*.12;q.position.set(x,0,z);q.rotation.set(lean,x*5+z*3,lean*.6);g.add(q);
+  pmk(q,G.stem,pm('#4a8f3c',.75),0,h/2,0,{s:[1,h,1]});for(const sg of [-1,1])pmk(q,G.pet,pm('#58a045',.7),sg*.022,h*(.3+.12*sg),0,{s:[.026,.004,.011],rz:sg*.55});
+  const f=new THREE.Group();f.position.set(0,h,0);q.add(f);const n=6,pmat=pm(col,.6);
+  for(let i=0;i<n;i++){const a=i/n*6.283,p=new THREE.Group();p.rotation.y=a;f.add(p);pmk(p,G.pet,pmat,.021,.004,0,{s:[.02,.0045,.0125],rz:.3})}
+  pmk(f,G.mid,pm('#ffd23f',.7),0,.004,0,{s:[.011,.008,.011]});return f}
+/* a picket fence: square posts with caps, two rails, and pointed pickets nailed to them. One mesh for the lot; what the turtle bumps into is a plain unseen wall along it. */
+let PPKG=null;
+function pfence(g,x0,z0,x1,z1,c){c=c||'#e9dcc0';const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0),q=new THREE.Group(),m=pfin(c);q.position.set((x0+x1)/2,0,(z0+z1)/2);q.rotation.y=a;g.add(q);
+  if(!PPKG){const sh=new THREE.Shape();sh.moveTo(-.019,0);sh.lineTo(.019,0);sh.lineTo(.019,.235);sh.lineTo(0,.268);sh.lineTo(-.019,.235);sh.closePath();PPKG=new THREE.ExtrudeGeometry(sh,{depth:.009,bevelEnabled:true,bevelThickness:.0015,bevelSize:.0015,bevelSegments:1});PPKG.translate(0,0,.011)}
+  const np=Math.max(1,Math.round(L/.64));for(let i=0;i<=np;i++){const px=-L/2+L*i/np;pbx(q,.052,.31,.052,c,px,0,0);pbx(q,.064,.012,.064,c,px,.31,0);pmk(q,new THREE.ConeGeometry(.04,.034,4),m,px,.339,0,{ry:Math.PI/4})}
+  for(const y of [.085,.2])pbx(q,L,.034,.018,c,0,y,0);
+  for(let i=0;i<np;i++){const xa=-L/2+L*i/np,xb=-L/2+L*(i+1)/np,k=Math.max(1,Math.round((xb-xa-.052)/.062));for(let j=0;j<k;j++)pmk(q,PPKG,m,xa+.026+(xb-xa-.052)*(j+.5)/k,.022,0)}
+  pmerge(q);const w=pmk(q,new THREE.BoxGeometry(L,.32,.05),m,0,.16,0);w.visible=false;w.userData.cutOnly=1;w.castShadow=false;return q}
+// a boulder: a ball pushed in and out by a few slow waves, flattened where it sits, in weathered stone
+function pstone(g,x,z,s,c){const r=rng(Math.round((x*131+z*717)*100)+9),geo=new THREE.SphereGeometry(1,18,12),P=geo.attributes.position,W=[];for(let i=0;i<6;i++)W.push([(r()-.5)*5,(r()-.5)*5,(r()-.5)*5,r()*6.283,.05+r()*.09]);
+  const uv=geo.attributes.uv;for(let i=0;i<P.count;i++){const px=P.getX(i),py=P.getY(i),pz=P.getZ(i);let d=1;for(const w of W)d+=Math.sin(px*w[0]+py*w[1]+pz*w[2]+w[3])*w[4];const fy=py<-.35?-.35+(py+.35)*.25:py;P.setXYZ(i,px*d,fy*d,pz*d);uv.setXY(i,uv.getX(i)*2,uv.getY(i))}
+  geo.computeVertexNormals();{const N=geo.attributes.normal,n=19;for(let j=0;j<=12;j++){const a=j*n,b=a+18,nx=N.getX(a)+N.getX(b),ny=N.getY(a)+N.getY(b),nz=N.getZ(a)+N.getZ(b),l=Math.hypot(nx,ny,nz)||1;N.setXYZ(a,nx/l,ny/l,nz/l);N.setXYZ(b,nx/l,ny/l,nz/l)}for(const j of [0,12]){let nx=0,ny=0,nz=0;for(let i=0;i<n;i++){nx+=N.getX(j*n+i);ny+=N.getY(j*n+i);nz+=N.getZ(j*n+i)}const l=Math.hypot(nx,ny,nz)||1;for(let i=0;i<n;i++)N.setXYZ(j*n+i,nx/l,ny/l,nz/l)}}
+  const col=lc(c||'#a9a296').multiplyScalar(2.6),key='rock|'+(c||''),m=pmC[key]||(pmC[key]=new THREE.MeshStandardMaterial({map:prock(),bumpMap:prock(),bumpScale:.006,roughness:.93,color:col}));
+  return pmk(g,geo,m,x,.034*s,z,{s:[.1*s,.062*s,.082*s],ry:r()*6.283})}
+/* --- small green things: bent blades (grass tufts, reed leaves), and several shapes made one --- */
+function pbladeInto(A,ang,h,w,lean,ox,oz,c0,c1,rows){rows=rows||4;const ca=Math.cos(ang),sa=Math.sin(ang),b=A.pos.length/3;
+  for(let i=0;i<=rows;i++){const t=i/rows,f=lean*h*t*t,y=h*t*(1-.12*t),ww=w*(1-t*.9)*.5,cx=ox+ca*f,cz=oz-sa*f;
+    for(const sg of [-1,1]){A.pos.push(cx+sa*ww*sg,y,cz+ca*ww*sg);A.nor.push(ca*.3*t,1,-sa*.3*t);A.col.push(c0[0]+(c1[0]-c0[0])*t,c0[1]+(c1[1]-c0[1])*t,c0[2]+(c1[2]-c0[2])*t)}
+    if(i<rows){const k=b+i*2;A.idx.push(k,k+1,k+2,k+1,k+3,k+2)}}}
+function pbladeGeo(A){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(A.pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(A.nor,3));G.setAttribute('color',new THREE.Float32BufferAttribute(A.col,3));G.setIndex(A.idx);return G}
+function pgeoJoin(parts){const pos=[],nor=[];for(const [g0,m] of parts){const g=g0.index?g0.toNonIndexed():g0.clone();g.applyMatrix4(m);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);g.dispose()}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return G}
+let PTUFT=null,PDAISY=null,PLEAFM=null;
+const pleafM=()=>PLEAFM||(PLEAFM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.82}));
+function ptuft(){if(PTUFT)return PTUFT;const r=rng(5),A={pos:[],nor:[],col:[],idx:[]};for(let i=0;i<10;i++){const a=r()*6.283,h=.04+r()*.055;pbladeInto(A,a,h,.0078,.2+r()*.7,Math.cos(a)*.007,-Math.sin(a)*.007,[.5,.56,.44],[1.15,1.18,.92])}return PTUFT=pbladeGeo(A)}
+function pdaisy(){if(PDAISY)return PDAISY;const L=[],g=new THREE.SphereGeometry(1,7,4),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(0,0,0,'YZX');
+  for(let i=0;i<9;i++){const a=i/9*6.283;E.set(0,a,.3);Q.setFromEuler(E);L.push([g,new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a)*.0145,.002,-Math.sin(a)*.0145),Q,new THREE.Vector3(.0115,.0022,.0052))])}
+  return PDAISY=pgeoJoin(L)}
+// cattails: stalks with their brown heads, and long leaves bending away from the clump
+function preed(s,x,z){const r=rng(Math.round((x*91+z*57)*100)+3),q=new THREE.Group(),A={pos:[],nor:[],col:[],idx:[]};q.position.set(x,0,z);s.add(q);
+  for(let i=0;i<4;i++){const h=.26+r()*.16,g=new THREE.Group();g.position.set((r()-.5)*.08,0,(r()-.5)*.08);g.rotation.set((r()-.5)*.16,0,(r()-.5)*.16);q.add(g);
+    pmk(g,new THREE.CylinderGeometry(.003,.0055,h,6),pm('#6f9a45',.8),0,h/2,0);if(i<3){pmk(g,new THREE.CapsuleGeometry(.0105,.05,4,10),pm('#6b4226',1),0,h*.84,0);pmk(g,new THREE.CylinderGeometry(.001,.003,.05,5),pm('#8a7a45',.9),0,h*.84+.058,0)}}
+  for(let i=0;i<6;i++){const a=r()*6.283;pbladeInto(A,a,.2+r()*.16,.013,.25+r()*.5,Math.cos(a)*.02,-Math.sin(a)*.02,[.3,.42,.2],[.5,.66,.3],5)}
+  const lf=pmk(q,pbladeGeo(A),pleafM(),0,0,0);lf.userData.noCut=1;return q}
 function psign(g,text,x,z,ry,col,w){const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=ry||0;g.add(p);pcy(p,.015,.015,.3,'#7a5232',0,0,0);
   const t=signTex(text,col||'#2d6c33');t.flipY=true;const m=new THREE.MeshStandardMaterial({map:t,roughness:.8});const W_=w||.34;pmk(p,new THREE.BoxGeometry(W_,W_*112/512,.02),[pm('#a5764a'),pm('#a5764a'),pm('#a5764a'),pm('#a5764a'),m,pm('#a5764a')],0,.33,0);return p}
 const _tq=new THREE.Vector3();function ptag(text,s){const sp=placeTag(text);sp.scale.set(.9*(s||1),.225*(s||1),1);return sp}
@@ -2677,7 +3024,29 @@ function plampHang(g,s,x,y,z,col){const c=col||'#e8564a';pcy(g,.004,.004,2.4-y-.
 function pswag(x0,x1,y,z,n,dip,fn){const pts=[];for(let i=0;i<=n;i++){const u=i/n,p=new THREE.Vector3(x0+(x1-x0)*u,y-Math.abs(Math.sin(u*Math.PI*3))*dip,z);pts.push(p);if(fn)fn(p,i,u)}return pts}
 const ptube=(g,pts,r,c)=>pmk(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length*3,r,5,false),c,0,0,0,{ns:true});
 // far hills all around and a few slow clouds: what the low camera of a cutscene sees past the fence
-function pbackdrop(P,s,seed){const r=rng(seed||5),d=new THREE.Group();s.add(d);const HC=['#6fae58','#7dba62','#5f9f52','#8bc470'];
+let PENV=null;
+// outdoors: a real sky with drifting clouds, its light on everything, and wooded hills all round
+function pbackdrop(P,s,seed){if(!PLANTS.P||!PIM.grass)return pbackdrop0(P,s,seed);const r=rng(seed||5),D=P.D,C=h=>lc(h),hz=C('#d6e8f2'),zen=C('#4f93d0');
+  const sd=P.sun.position.clone().normalize().negate(),U={hz:{value:hz},zen:{value:zen},gnd:{value:C('#8a9a72')},sunD:{value:sd},time:{value:0}},SVS='varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.ShaderMaterial({vertexShader:SVS,fragmentShader:VSKY,uniforms:U,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false}));
+  sky.renderOrder=-1;sky.frustumCulled=false;sky.raycast=()=>{};sky.userData.noCut=1;s.add(sky);s.background=null;s.userData.sky=.9;s.fog=new THREE.Fog(new THREE.Color('#cfe2ea'),13,64);
+  if(!PENV){const es=new THREE.Scene(),sm=new THREE.Mesh(new THREE.SphereGeometry(40,32,16),new THREE.ShaderMaterial({vertexShader:SVS,fragmentShader:VSKY.replace('#include <tonemapping_fragment>','').replace('#include <encodings_fragment>',''),uniforms:U,side:THREE.BackSide}));es.add(sm);
+    const pg=new THREE.PMREMGenerator(ren);PENV=pg.fromScene(es,.02).texture;pg.dispose();sm.geometry.dispose();sm.material.dispose()}
+  s.environment=PENV;
+  // the hills: a ring of ground rising behind the place, grassed like the lawn
+  const NA=80,NR=8,R0=8.2,R1=36,ph=[r()*6.3,r()*6.3,r()*6.3],rr=t=>R0+(R1-R0)*Math.pow(t,1.35),HH=a=>1.9+.9*Math.sin(3*a+ph[0])+.6*Math.sin(5*a+ph[1])+.35*Math.sin(11*a+ph[2]);
+  const hy=(a,t)=>{const u=Math.min(1,t/.55),e=u*u*(3-2*u);return -.06+(HH(a)+.06)*e*(1+.9*t)+.25*Math.sin(a*17+t*8)*t};
+  const pos=[],uv=[],idx=[];for(let i=0;i<=NA;i++){const a=i/NA*6.28318;for(let j=0;j<=NR;j++){const t=j/NR,R=rr(t),x=Math.cos(a)*R,z=Math.sin(a)*R;pos.push(x,hy(a,t),z);uv.push((x+15)/PGR,(15-z)/PGR)}}
+  for(let i=0;i<NA;i++)for(let j=0;j<NR;j++){const p=i*(NR+1)+j,q=p+NR+1;idx.push(p,p+1,q,p+1,q+1,q)}
+  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));hg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));hg.setIndex(idx);hg.computeVertexNormals();
+  const gt=ptx('grass').clone();gt.repeat.set(1,1);gt.needsUpdate=true;
+  const hm=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({map:gt,roughness:1,side:THREE.DoubleSide}));hm.receiveShadow=true;hm.userData.noCut=1;hm.raycast=()=>{};s.add(hm);
+  const L=s.userData.plants||(s.userData.plants=[]);
+  for(let i=0;i<10;i++){const a=i/10*6.283+r()*.5,R=7.6+r()*2.2;L.push({k:'tree',x:Math.cos(a)*R,z:Math.sin(a)*R,s:1.5+r()*.9})}
+  for(let i=0;i<110;i++){const a=r()*6.283,t=.06+.62*Math.pow(r(),1.2),R=rr(t),pine=r()<.3,full=R<17,k=pine?(full?(i%2?'pine_a':'pine_b'):'far_pine'):(full?['round_a','round_b','round_c'][i%3]:'far_round'),b=.84+.2*r();
+    L.push({k,x:Math.cos(a)*R,y:hy(a,t)-.25,z:Math.sin(a)*R,s:(pine?.62:.85)*(.8+.6*r()),tint:[b,b,b*.97]})}
+  (P.live||(P.live=[])).push(dt=>{U.time.value+=dt||0;sky.position.copy(cam.position)})}
+function pbackdrop0(P,s,seed){const r=rng(seed||5),d=new THREE.Group();s.add(d);const HC=['#6fae58','#7dba62','#5f9f52','#8bc470'];
   for(let i=0;i<16;i++){const a=i/16*6.283+r()*.25,R=10.5+r()*4,w=2.6+r()*2.6,h=.9+r()*1.5;psm(d,1,HC[i%4],Math.cos(a)*R,-.15,Math.sin(a)*R,{s:[w,h,w*.8],ns:true})}
   for(let i=0;i<9;i++){const a=i/9*6.283+r(),R=7.5+r()*2.5;ptree(d,Math.cos(a)*R,Math.sin(a)*R,1.5+r()*.9,i%2?'#4f9a45':'#5aa34c')}
   pmerge(d,false);
@@ -2817,24 +3186,24 @@ function pgain(g){for(const k in g){if(k==='coins'){pearn(g[k]);continue}if(WK.o
 
 /* --- entering and leaving --- */
 function buildPlace(id){if(PXC[id])return PXC[id];const D=PLD[id],s=new THREE.Scene();
-  s.background=psky(D.sky?D.sky[0]:'#8ec5ee',D.sky?D.sky[1]:'#e7f3f7');s.fog=new THREE.Fog(lc(D.fog||'#dcebf0'),D.fogN||7,D.fogF||16);s.environment=scene.environment;
+  s.background=psky(D.sky?D.sky[0]:'#8ec5ee',D.sky?D.sky[1]:'#e7f3f7');s.userData.sky=D.yawLim!=null?0:.9;s.fog=new THREE.Fog(lc(D.fog||'#dcebf0'),D.fogN||7,D.fogF||16);s.environment=scene.environment;
   s.add(new THREE.HemisphereLight(lc(D.hs||'#dcecf8'),lc(D.hg||'#8a7a5a'),D.hi||1.05));
   const sun=new THREE.DirectionalLight(0xfff1dc,D.si||2.4);sun.position.set(2.2,4.6,2.8);sun.target.position.set(0,0,0);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-3.2,right:3.2,top:3.2,bottom:-3.2,near:.5,far:14});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;qLight(sun,'sun');s.add(sun,sun.target);
   const t=cloneTurtle(null);t.o.traverse(m=>{if(m.isMesh)m.castShadow=true});s.add(t.o);
   const P={id,D,scene:s,sun,t,hots:[],obs:[],pick:[],tags:[],prox:[],tick:null,hud:null,ground:null,water:null};
-  D.build(P,s);if(PUP[id]){PUP[id](P,s);paoJoin(s)}if(D.yawLim==null)pbackdrop(P,s,id.length*7+id.charCodeAt(0));for(const p of P.prox)p.fix=true;for(const h of P.hots)if(!h.noProx)pprox(P,h,h.x,.1,h.z,h.pr||.24);
+  D.build(P,s);if(PUP[id]){PUP[id](P,s);paoJoin(s)}if(D.yawLim==null)pbackdrop(P,s,id.length*7+id.charCodeAt(0));pplants(s);for(const p of P.prox)p.fix=true;for(const h of P.hots)if(!h.noProx)pprox(P,h,h.x,.1,h.z,h.pr||.24);
   for(const h of P.hots){if(h.tag!==false){const sp=ptag(h.tn||h.n,h.ts);sp.position.set(h.x,(h.ty||.45),h.z);s.add(sp);P.tags.push({sp,h,sx:sp.scale.x,sy:sp.scale.y})}}
   return PXC[id]=P}
 function enterPlace(id,fromWalk){const D=PLD[id];if(!D||PX.on)return;
   const fd=$('pfade');fd.classList.add('on');SND.whoosh&&SND.whoosh();
-  setTimeout(()=>{const P=buildPlace(id);PX.on=true;PX.id=id;PX.P=P;PX.fromWalk=!!fromWalk;
+  setTimeout(()=>pready(()=>{const P=buildPlace(id);PX.on=true;PX.id=id;PX.P=P;PX.fromWalk=!!fromWalk;
     const st=D.start;Object.assign(PX,{x:st[0],z:st[1],a:st[2],v:0,want:0,go:null,hot:null,busy:null,t:0,petT:null,yaw:0,swim:0,mini:null,cyc:0,po:0,iw:1,cnOk:0});$('pquit').textContent=fromWalk?'산책 계속하기':'집으로 돌아가기';
     PX.camSave={near:cam.near,far:cam.far,zm:ZM};cam.near=.03;cam.far=60;cam.updateProjectionMatrix();ZM=1;
     document.body.classList.add('walking','placing');$('whud').hidden=true;$('phud').hidden=false;$('pname').textContent=D.n;closeAct&&WK.on&&closeAct();
     if(D.enter)D.enter(P);hudPlace();closePanel();drawPlace(0,true);
     $('phint').textContent=D.hint||'';T.sayT=0;
-    setTimeout(()=>fd.classList.remove('on'),60);if(D.hello)setTimeout(()=>{if(PX.on&&PX.id===id)hush(D.hello())},500)},320)}
+    setTimeout(()=>fd.classList.remove('on'),60);if(D.hello)setTimeout(()=>{if(PX.on&&PX.id===id)hush(D.hello())},500)}),320)}
 function exitPlace(){if(!PX.on)return;cutEnd();const fd=$('pfade');fd.classList.add('on');closePanel();save();
   setTimeout(()=>{const D=PX.P.D;if(D.leave)D.leave(PX.P);PX.on=false;PX.mini=null;
     for(const f of PX.fx){PX.P.scene.remove(f.s);f.s.material.dispose()}PX.fx=[];
@@ -2914,7 +3283,7 @@ function drawPlace(dt,snap){const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
     const hh=tk*dc;g.sp.scale.set(hh*4,hh,1);
     const q=_tq.copy(g.sp.position);q.y+=.1;q.project(cam);const ex=Math.min(q.x+1,1-q.x)/2*vw_;
     g.sp.material.opacity=PX.hot===g.h&&!$('pact').hidden?0:Math.max(0,Math.min(1,(2.8-d)/.8))*Math.max(0,Math.min(1,(dc-dT+.35)/.35))*Math.max(0,Math.min(1,(.84-q.y)/.1))*Math.max(0,Math.min(1,(ex-tpx*1.5)/(tpx*.7)))*.95*(1-CUT.k)}
-  if(P.draw)P.draw(dt||0);if(P.live)for(const f of P.live)f(dt||0);if(P.flies)pfliesDraw(P);{const sw=P.scene.userData.sway;if(sw)for(const w of sw){w.o.rotation.z=Math.sin(tm*1.1+w.ph)*.035*w.k;w.o.rotation.x=Math.sin(tm*.8+w.ph*1.7)*.025*w.k}}
+  (P.scene.userData.focus||(P.scene.userData.focus=V())).set(PX.x,gy+.14,PX.z);PLANTS.U.time.value=tm;if(P.draw)P.draw(dt||0);if(P.live)for(const f of P.live)f(dt||0);if(P.flies)pfliesDraw(P);{const sw=P.scene.userData.sway;if(sw)for(const w of sw){w.o.rotation.z=Math.sin(tm*1.1+w.ph)*.035*w.k;w.o.rotation.x=Math.sin(tm*.8+w.ph*1.7)*.025*w.k}}
   const bb=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);bb.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';bb.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';bb.classList.add('on')}else bb.classList.remove('on');
   ren.render(P.scene,cam)}
 
@@ -3201,7 +3570,7 @@ const pray=new THREE.Raycaster(),pndc=new THREE.Vector2();
 function tapPlace(e){const P=PX.P,r=cv.getBoundingClientRect();pndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);pray.setFromCamera(pndc,cam);
   if(PX.mini)return;
   if(pray.intersectObject(P.t.o,true)[0]){if(PX.t-(PX.petT==null?-9:PX.petT)>1.5){PX.petT=PX.t;S.mood=cl(S.mood+.4);S.bond=cl(S.bond+.15)}say(['헤헤','좋아요!','여기 재밌어요'][Math.random()*3|0]);pfxAt('h',.2,2);SND.happy();return}
-  let hit=pray.intersectObjects(P.prox.map(p=>p.m),false)[0]||null;if(!hit)for(const i of pray.intersectObjects(P.scene.children,true)){if(i.object.userData.proxy)continue;const o=i.object;if(o.isSprite)continue;let q=o,ok=true;while(q){if(q===P.t.o||(!q.visible&&!o.userData.proxy)){ok=false;break}q=q.parent}if(ok){hit=i;break}}
+  let hit=pray.intersectObjects(P.prox.map(p=>p.m),false)[0]||null;if(!hit)for(const i of pray.intersectObjects(P.scene.children,true)){if(i.object.userData.proxy||i.object.userData.soft)continue;const o=i.object;if(o.isSprite)continue;let q=o,ok=true;while(q){if(q===P.t.o||(!q.visible&&!o.userData.proxy)){ok=false;break}q=q.parent}if(ok){hit=i;break}}
   if(hit){let o=hit.object;while(o&&!o.userData.hot)o=o.parent;const h=o&&o.userData.hot;
     if(h&&h.on===false){if(!PX.busy){PX.hot=null;pwalkTo(hit.point.x,hit.point.z)}return}
     if(h&&!PX.busy){if(h.st){const sa=padj(h.st[0],h.st[1]);if(PX.hot===h&&Math.hypot(sa[0]-PX.x,sa[1]-PX.z)<.08){openPanel(h);return}closePanel();PX.hot=null;pwalkTo(h.st[0],h.st[1],h);SND.boop();return}}
@@ -3267,15 +3636,15 @@ function pscatter(P,s,o){o=o||{};const A=o.area||[-3.4,3.4,-2.2,2.8],r=rng(o.see
   if(!pts.length)return;
   const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),Sc=new THREE.Vector3(),Po=new THREE.Vector3();
   const put=(im,i,x,y,z,rx,ry,rz,sx,sy,sz)=>{E.set(rx,ry,rz);Q.setFromEuler(E);M.compose(Po.set(x,y,z),Q,Sc.set(sx,sy,sz));im.setMatrixAt(i,M)};
-  const mk=(geo,cnt,rough)=>{const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:rough==null?.9:rough}),cnt);im.receiveShadow=true;im.castShadow=false;s.add(im);return im};
-  const GC=['#4d9a40','#5aa84a','#3f8a38','#6ab552'].map(lc),blades=mk(new THREE.ConeGeometry(.011,.075,4),pts.length*3);let k=0;
-  for(const [x,z] of pts){const h=.7+r()*.9;for(let j=0;j<3;j++){const a=r()*6.283;put(blades,k,x+Math.cos(a)*.014,.0375*h,z+Math.sin(a)*.014,(r()-.5)*.7,a,(r()-.5)*.7,1,h,1);blades.setColorAt(k,GC[(r()*4)|0]);k++}}
+  const mk=(geo,cnt,rough,mat)=>{const im=new THREE.InstancedMesh(geo,mat||new THREE.MeshStandardMaterial({roughness:rough==null?.9:rough}),cnt);im.receiveShadow=true;im.castShadow=false;s.add(im);return im};
+  const GC=['#4d9a40','#5aa84a','#3f8a38','#6ab552'].map(lc),blades=mk(ptuft(),pts.length*2,0,pleafM());let k=0;
+  for(const [x,z] of pts){for(let j=0;j<2;j++){const a=r()*6.283,w=.8+r()*.7;put(blades,k,x+Math.cos(a)*.03*j,0,z+Math.sin(a)*.03*j,0,r()*6.283,0,w,w*(.7+r()*.8),w);blades.setColorAt(k,GC[(r()*4)|0]);k++}}
   blades.instanceColor.needsUpdate=true;
   // some of them carry a small wild flower
   const fl=pts.filter(([x,z])=>r()<(o.fl==null?.32:o.fl)&&(!o.flKeep||o.flKeep(x,z)));if(!fl.length)return;
-  const FC=(o.cols||['#ffffff','#ffd23f','#ff9ab5','#c9a6ff','#ff8a4c']).map(lc),stem=mk(new THREE.CylinderGeometry(.004,.004,1,5),fl.length),head=mk(new THREE.SphereGeometry(.022,8,6),fl.length,.7),eye=mk(new THREE.SphereGeometry(.009,6,5),fl.length,.7),SG=lc('#3f8a3a'),YE=lc('#ffd23f'),WH=lc('#fff6d8');
+  const FC=(o.cols||['#ffffff','#ffd23f','#ff9ab5','#c9a6ff','#ff8a4c']).map(lc),stem=mk(new THREE.CylinderGeometry(.004,.004,1,5),fl.length),head=mk(pdaisy(),fl.length,.6),eye=mk(new THREE.SphereGeometry(.009,6,5),fl.length,.7),SG=lc('#3f8a3a'),YE=lc('#ffd23f'),WH=lc('#fff6d8');
   fl.forEach(([x,z],i)=>{const h=.07+r()*.07,dx=(r()-.5)*.03,dz=(r()-.5)*.03,c=FC[(r()*FC.length)|0];put(stem,i,x+dx,h/2,z+dz,0,0,0,1,h,1);stem.setColorAt(i,SG);
-    put(head,i,x+dx,h,z+dz,(r()-.5)*.5,r()*6,(r()-.5)*.5,1,.45,1);head.setColorAt(i,c);put(eye,i,x+dx,h+.008,z+dz,0,0,0,1,1,1);eye.setColorAt(i,c.r>.9&&c.g>.6&&c.b<.3?WH:YE)});
+    put(head,i,x+dx,h,z+dz,(r()-.5)*.5,r()*6,(r()-.5)*.5,1,1,1);head.setColorAt(i,c);put(eye,i,x+dx,h+.008,z+dz,0,0,0,1,1,1);eye.setColorAt(i,c.r>.9&&c.g>.6&&c.b<.3?WH:YE)});
   for(const im of [stem,head,eye])im.instanceColor.needsUpdate=true}
 function pflies(P,s,list){P.flies=[];
   // a wing: a big front lobe and a small back one, hinged along the body
@@ -3428,7 +3797,6 @@ function compostActs(G){const n=pday(G);return[{t:'퇴비 퍼 오기',dis:n.comp
 /* ======================= the other places: shared bits ======================= */
 function pwater(P,s,geo,x,y,z,deep,shal){const m=pwaterMat(deep,shal),me=pmk(s,geo,m,x,y,z,{rx:-Math.PI/2,ns:true});me.castShadow=false;me.receiveShadow=false;(P.wm||(P.wm=[])).push(m);return me}
 function pwaterTick(P,dt){if(P.wm)for(const m of P.wm)m.uniforms.t.value+=dt}
-function preed(s,x,z){for(let i=0;i<4;i++){const h=.22+Math.random()*.14;pcy(s,.006,.008,h,'#5f8f3a',x+(Math.random()-.5)*.08,0,z+(Math.random()-.5)*.08);if(i<2)pcy(s,.014,.014,.06,'#7a4a2a',x+(i-.5)*.03,h*.7,z)}}
 function pgrass(P,s,w,d,col){const m=new THREE.MeshStandardMaterial({map:ptx('grass'),roughness:.95,color:lc(col||'#ffffff')});return pfloor(P,pmk(s,new THREE.PlaneGeometry(w||30,d||30),m,0,0,0,{rx:-Math.PI/2,ns:true}))}
 function pnpc(s,x,z,ry,kind){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;s.add(g);
   const c=kind==='bear'?'#a8743f':kind==='bunny'?'#f4efe6':'#e8c26a';
@@ -3555,7 +3923,7 @@ PLD.pond={n:'연못',bounds:[-1.95,1.95,-1.5,1.35],start:[0,1.2,Math.PI/2],sky:[
       start:()=>{if(!ppay(2))return false;for(const k of P.koi){k.tx=.55+(Math.random()-.5)*.2;k.tz=.05+(Math.random()-.5)*.15;k.tt=7}pfx('#c98a4a',.55,.3,.2,10,{g:1.5,v0:.4,s:.03})},
       go:()=>{pgain({mood:5,bond:.5});hush('잉어들이 우르르 몰려와 냠냠 먹어요!')}},{t:'물고기 구경',an:'lookdown',d:2.6,go:()=>{pgain({mood:2});hush('빨간 잉어가 꼬리를 흔들어요.')}}]},[dk]);
     // three sparkly pebbles, once a day each
-    P.peb=[];for(const [i,x,z] of [[0,-1.5,.35],[1,1.6,-.55],[2,-.75,.78]]){const m=pmk(s,new THREE.DodecahedronGeometry(.035,0),new THREE.MeshStandardMaterial({color:lc('#bfe6ff'),roughness:.15,metalness:.3,emissive:lc('#4fa3d8'),emissiveIntensity:.35}),x,.03,z);
+    P.peb=[];for(const [i,x,z] of [[0,-1.5,.35],[1,1.6,-.55],[2,-.75,.78]]){const m=pmk(s,new THREE.SphereGeometry(.035,18,12),new THREE.MeshPhysicalMaterial({color:lc('#bfe6ff'),roughness:.12,metalness:.15,clearcoat:1,clearcoatRoughness:.08,emissive:lc('#4fa3d8'),emissiveIntensity:.3}),x,.024,z,{s:[1.15,.6,.9]});
       const h=phot(P,{n:'반짝 조약돌',x,z,st:[x,z+.24],fa:Math.PI/2,ty:.3,ts:.6,desc:()=>'햇빛에 반짝거려요.',acts:()=>[{t:'줍기',an:'eat',cs:'pick',d:1.2,go:()=>{const n=pday(st);if(n['pb'+i])return;n['pb'+i]=1;pearn(2,`반짝 조약돌을 주웠어요! 코인 2개예요. (오늘 ${['pb0','pb1','pb2'].filter(k=>n[k]).length}/3)`);closePanel();PX.hot=null}}]},[m]);
       P.peb.push({m,h,i})}
     // skipping stones from a flat rock on the shore
@@ -3588,9 +3956,13 @@ PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],s
     pfence(s,-2.05,-1.55,2.05,-1.55,'#ffd76a');pfence(s,-2.05,-1.55,-2.05,1.45,'#ffd76a');pfence(s,2.05,-1.55,2.05,1.45,'#ffd76a');
     for(let i=0;i<6;i++)ptree(s,-3.3+i*1.3,-2.6-(i%2)*.5,1.3+(i%3)*.3,i%2?'#4f9a45':'#5aa34c');ptree(s,-3,1,1.3);ptree(s,3.1,.6,1.4);
     // sandbox
-    const sb=new THREE.Group();sb.position.set(-1.1,0,-.55);s.add(sb);for(const [w,d,x,z] of [[1.2,.06,0,-.45],[1.2,.06,0,.45],[.06,.96,-.6,0],[.06,.96,.6,0]])pbx(sb,w,.07,d,'#4fa3d8',x,0,z);
+    const sb=new THREE.Group();sb.position.set(-1.1,0,-.55);s.add(sb);for(const [w,d,x,z] of [[1.28,.08,0,-.46],[1.28,.08,0,.46],[.08,.84,-.6,0],[.08,.84,.6,0]])pbx(sb,w,.085,d,'#b98a58',x,0,z);
+    {const tr=new THREE.Shape();tr.moveTo(0,0);tr.lineTo(.24,0);tr.lineTo(0,.24);tr.closePath();const tg=new THREE.ExtrudeGeometry(tr,{depth:.016,bevelEnabled:false});tg.rotateX(-Math.PI/2);
+      for(const [sx,sz,ry] of [[-1,1,0],[1,1,Math.PI/2],[1,-1,Math.PI],[-1,-1,-Math.PI/2]])pmk(sb,tg,pfin('#c9a06c'),sx*.64,.085,sz*.5,{ry});
+      const sm=new THREE.MeshStandardMaterial({map:ptx('sand'),roughness:1});for(const [x,z,w] of [[.1,.12,.2],[-.28,-.16,.15],[.32,.2,.12]])pmk(sb,new THREE.SphereGeometry(1,20,10),sm,x,.03,z,{s:[w,.035,w*.8],ns:true}).userData.noCut=1}
     pmk(sb,new THREE.PlaneGeometry(1.14,.84),new THREE.MeshStandardMaterial({map:ptx('sand'),roughness:1}),0,.03,0,{rx:-Math.PI/2,ns:true});
-    pcy(sb,.07,.05,.07,'#e8564a',.35,.03,-.25);pcone(sb,.06,.1,'#3fb6a8',-.35,.03,.25);P.castle=new THREE.Group();P.castle.position.set(-1.1,.03,-.75);P.castle.visible=false;s.add(P.castle);
+    {const bk=new THREE.Group();bk.position.set(.35,.03+.05,-.25);bk.scale.setScalar(1.2);bk.rotation.y=.6;sb.add(bk);CPROP.bucket(bk,{col:'#e8564a'});bk.traverse(m=>{if(m.isMesh)m.castShadow=true});
+      pmk(sb,new THREE.CylinderGeometry(.007,.007,.13,8),pfin('#3fb6a8'),-.35,.05,.25,{rz:1.3,ry:.5});pmk(sb,new THREE.SphereGeometry(1,12,8),pfin('#3fb6a8'),-.4,.038,.277,{s:[.034,.007,.027],ry:.5})}P.castle=new THREE.Group();P.castle.position.set(-1.1,.03,-.75);P.castle.visible=false;s.add(P.castle);
     pcy(P.castle,.1,.12,.1,'#e8d29c',0,0,0);for(let i=0;i<4;i++){const a=i*1.57+.78;pcy(P.castle,.035,.04,.14,'#e8d29c',Math.cos(a)*.1,0,Math.sin(a)*.1);pcone(P.castle,.04,.05,'#dcc38a',Math.cos(a)*.1,.14,Math.sin(a)*.1)}pbx(P.castle,.005,.08,.005,'#7a5232',0,.1,0);pbx(P.castle,.05,.03,.003,'#e8564a',.025,.16,0);
     phot(P,{n:'모래놀이터',x:-1.1,z:-.55,st:[-1.1,-.4],fa:Math.PI/2,ty:.45,desc:()=>`모래 속에 뭔가 숨어 있을지도 몰라요. 오늘 ${pcapLeft(st,'dig',3)}번 더 찾을 수 있어요.`,acts:()=>[
       {t:'모래 파기',sub:pcapLeft(st,'dig',3)?`${pcapLeft(st,'dig',3)}번`:'',an:'dig',d:2,say:'파바박!',go:()=>{if(!pcapLeft(st,'dig',3)){pgain({mood:2});note('모래만 나왔어요. 그래도 재밌어요!');return}pcapHit(st,'dig');const r=Math.random();
@@ -3642,8 +4014,9 @@ PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],s
       start:()=>SND.whoosh&&setTimeout(()=>SND.whoosh(),3300),go:()=>{pgain({mood:6});hush('슝~ 미끄럼틀 재밌어요!');closePanel();PX.hot=null}}]},[sl]);
     P.obs.push({x:X0,z:Z,r:.28},{x:X0+.36,z:Z,r:.22},{x:X0-.42,z:Z,r:.25},{x:X0-.82,z:Z,r:.25});
     // seesaw
-    const ss=new THREE.Group();ss.position.set(.7,0,.45);s.add(ss);pmk(ss,new THREE.CylinderGeometry(.06,.1,.3,3),pm('#3f8fd0'),0,.08,0,{rx:Math.PI/2});
-    P.plank=new THREE.Group();P.plank.position.y=.17;ss.add(P.plank);pbx(P.plank,1.1,.03,.3,'#ffcf2e',0,-.015,0);for(const x of [-.5,.5])pbx(P.plank,.02,.08,.24,'#e8564a',x,.015,0);
+    const ss=new THREE.Group();ss.position.set(.7,0,.45);s.add(ss);{const tb=pfin('#3f8fd0');for(const z of [-.17,.17])for(const sg of [-1,1]){pmk(ss,new THREE.CylinderGeometry(.014,.014,.2,12),tb,sg*.045,.085,z,{rz:sg*.5});pcy(ss,.03,.034,.012,'#3f8fd0',sg*.092,0,z)}
+      pmk(ss,new THREE.CylinderGeometry(.012,.012,.4,12),pfin('#9aa3ab'),0,.165,0,{rx:Math.PI/2});for(const x of [-.52,.52])pmk(ss,new THREE.TorusGeometry(.05,.022,8,16,Math.PI),pm('#2b2b2f',.95),x,0,0)}
+    P.plank=new THREE.Group();P.plank.position.y=.17;ss.add(P.plank);prb(P.plank,1.1,.03,.28,.05,pfin('#ffcf2e'),0,-.015,0).geometry.type='BoxGeometry';for(const x of [-.5,.5]){pmk(P.plank,new THREE.TorusGeometry(.07,.009,8,18,Math.PI),pfin('#e8564a'),x,.015,0,{ry:Math.PI/2});prb(P.plank,.2,.008,.2,.03,pm('#33343a',.92),x*.72,.015,0)}
     P.duck=new THREE.Group();P.duck.position.set(.38,.015,0);P.plank.add(P.duck);psp(P.duck,.06,'#fff3a8',0,.05,0,{s:[1.2,.9,1]});psp(P.duck,.04,'#fff3a8',.04,.12,0);pcone(P.duck,.015,.03,'#f39a2c',.08,.11,0,{rz:-Math.PI/2},6);
     // where the turtle is on the seesaw at time t: [x, height, nose-up tilt, the plank's tilt]. It hops on, rides three rocks, hops off.
     const seeAt=t=>{const R=.25,r=t>.6&&t<3.9?-Math.sin((t-.6)*Math.PI*3/3.3)*.2:0;let x,y,k;
@@ -3658,8 +4031,11 @@ PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],s
       tick:(dt,b)=>{P.rock=seeAt(b.t)[3]},go:()=>{P.rock=0;pgain({mood:5,bond:.5});hush('오리랑 시소를 탔어요. 쿵덕쿵덕!')}}]},[ss]);
     P.obs.push({x:.7,z:.45,r:.16},{x:1.12,z:.45,r:.16},{x:.95,z:.45,r:.14},{x:.4,z:.45,r:.16});
     // benches, swing frame for show
-    const sw=new THREE.Group();sw.position.set(1.35,0,1.0);sw.rotation.y=Math.PI/2;s.add(sw);for(const dx of [-.4,.4])for(const dz of [-.15,.15])pmk(sw,new THREE.CylinderGeometry(.015,.015,.75,6),pm('#3f8fd0'),dx,.36,dz*1.3,{rx:dz>0?.3:-.3});pmk(sw,new THREE.CylinderGeometry(.02,.02,.85,8),pm('#3f8fd0'),0,.72,0,{rz:Math.PI/2});
-    P.swing=new THREE.Group();P.swing.position.y=.72;sw.add(P.swing);for(const dx of [-.12,.12])pbx(P.swing,.008,.52,.008,'#8a8a8a',dx,-.52,0);pbx(P.swing,.3,.025,.12,'#e8564a',0,-.54,0);
+    const sw=new THREE.Group();sw.position.set(1.35,0,1.0);sw.rotation.y=Math.PI/2;s.add(sw);{const tb=pfin('#3f8fd0');
+      for(const dx of [-.4,.4]){for(const sg of [-1,1]){pmk(sw,new THREE.CylinderGeometry(.016,.016,.76,14),tb,dx,.36,sg*.126,{rx:-sg*.306});pcy(sw,.03,.034,.01,'#3f8fd0',dx,0,sg*.24)}
+        pmk(sw,new THREE.CylinderGeometry(.011,.011,.29,10),tb,dx,.3,0,{rx:Math.PI/2});psp(sw,.024,tb,dx,.72,0)}
+      pmk(sw,new THREE.CylinderGeometry(.02,.02,.82,14),tb,0,.72,0,{rz:Math.PI/2})}
+    P.swing=new THREE.Group();P.swing.position.y=.72;sw.add(P.swing);for(const dx of [-.12,.12]){pmk(P.swing,new THREE.CylinderGeometry(.004,.004,.5,6),pfin('#8a8a8a'),dx,-.27,0);pmk(P.swing,new THREE.TorusGeometry(.012,.004,6,12),pfin('#8a8a8a'),dx,-.012,0,{ry:Math.PI/2});pbx(P.swing,.02,.02,.1,'#8a8a8a',dx,-.535,0)}prb(P.swing,.3,.022,.13,.03,pm('#c8372d',.62),0,-.547,0);
     P.obs.push({x:1.35,z:.6,r:.1},{x:1.35,z:1.4,r:.1});
     pscatter(P,s,{seed:45,keep:(x,z)=>Math.abs(x)>2.14||z>1.56||z<-1.64});
     pflies(P,s,[[-2.4,.5,'#ffffff',.45,.4],[2.5,.9,'#ffd27a',.4,.4]]);
@@ -3677,7 +4053,8 @@ PLD.tree={n:'정자나무',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2
     pmk(T_,new THREE.CylinderGeometry(.19,.31,1.5,14),bk,0,.75,0);for(const a of [.5,2.64,3.6,4.6,5.6])pmk(T_,new THREE.CylinderGeometry(.035,.11,.55,8),bk,Math.cos(a)*.27,.06,Math.sin(a)*.27,{rz:Math.cos(a)*1.0,rx:-Math.sin(a)*1.0});
     pmk(T_,new THREE.CylinderGeometry(.06,.1,.7,8),bk,.3,1.35,.1,{rz:-.9});pmk(T_,new THREE.CylinderGeometry(.05,.09,.6,8),bk,-.28,1.4,-.05,{rz:.9});
     const cr_=new THREE.Group();cr_.position.y=1.2;T_.add(cr_);(s.userData.sway||(s.userData.sway=[])).push({o:cr_,ph:1,k:.45});
-    [[0,.6,0,.88,0,.82],[.6,.4,.22,.62,1,.95],[-.55,.45,-.1,.66,2,.9],[.1,1.0,-.2,.6,1,1.1],[-.2,.32,.52,.56,0,1.0],[.32,.42,-.56,.56,2,.88],[-.3,.9,.25,.42,0,1.18],[.45,.85,.25,.4,1,1.15]].forEach(([x,y,z,r,i,k])=>pblob(cr_,r,pshade('#4d8f3f',k),x,y,z,.85,i));
+    if(PLANTS.P){T_.traverse(m=>{if(m.isMesh&&m.position.y>.3){m.visible=false;m.userData.cutOnly=1}});(s.userData.plants||(s.userData.plants=[])).push({k:'big',x:-.9,z:-.75,s:.44,ry:.6,tint:[.96,1,.94]})}
+    else [[0,.6,0,.88,0,.82],[.6,.4,.22,.62,1,.95],[-.55,.45,-.1,.66,2,.9],[.1,1.0,-.2,.6,1,1.1],[-.2,.32,.52,.56,0,1.0],[.32,.42,-.56,.56,2,.88],[-.3,.9,.25,.42,0,1.18],[.45,.85,.25,.4,1,1.15]].forEach(([x,y,z,r,i,k])=>pblob(cr_,r,pshade('#4d8f3f',k),x,y,z,.85,i));
     phot(P,{n:'정자나무',x:-.9,z:-.75,st:[-.9,-.2],fa:Math.PI/2,ty:1.0,desc:()=>`수백 살 된 큰 나무예요. 오늘 도토리 ${pday(st).ac||0}/8개 주웠어요.`,acts:()=>[
       {t:'나무에 등 긁기',an:'scratch',d:2.6,say:'아~ 시원해',go:()=>{pgain({mood:4});hush('등이 시원해졌어요!')}},
       {t:'나무 흔들기',an:'nod',cs:'push',d:1.4,say:'흔들흔들!',go:()=>{let k=0;for(let i=0;i<2;i++)if(acornDrop(P,st))k++;note(k?'도토리가 우수수 떨어졌어요!':(pday(st).ac||0)>=8?'오늘 도토리는 다 주웠어요.':'나뭇잎만 흔들려요.')}}]},[T_]);
@@ -3734,11 +4111,11 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
     pfence(s,-2.05,-1.15,-2.05,1.45,'#ffffff');pfence(s,2.05,-1.15,2.05,1.45,'#ffffff');pfence(s,-2.05,1.45,-.4,1.45,'#ffffff');pfence(s,.4,1.45,2.05,1.45,'#ffffff');
     for(let i=0;i<5;i++)ptree(s,-3.4+i*1.7,-2.9-(i%2)*.4,1.4+(i%3)*.3,i%2?'#4f9a45':'#5aa34c');
     // a paddling pool, a mat, and three places to hide behind
-    pcy(s,.42,.42,.07,'#ff8fb0',1.1,0,-.5);pmk(s,new THREE.TorusGeometry(.4,.045,10,32),pm('#ff8fb0',.5),1.1,.07,-.5,{rx:Math.PI/2});for(let i=0;i<8;i++)psp(s,.03,'#fffbef',1.1+Math.cos(i*.785)*.4,.1,-.5+Math.sin(i*.785)*.4,{s:[1,.6,1]});pwater(P,s,new THREE.CircleGeometry(.37,32),1.1,.075,-.5,'#49a6d6','#bfeaf5');P.obs.push({x:1.1,z:-.5,r:.44});
+    {const vy=c=>new THREE.MeshPhysicalMaterial({color:lc(c),roughness:.3,clearcoat:.8,clearcoatRoughness:.15});pcy(s,.4,.4,.02,vy('#7fd0ee'),1.1,0,-.5);for(const [c,y] of [['#ff8fb0',.036],['#fffbef',.104]])pmk(s,new THREE.TorusGeometry(.41,.037,14,48),vy(c),1.1,y,-.5,{rx:Math.PI/2});pmk(s,new THREE.CylinderGeometry(.012,.012,.02,10),pm('#fffbef',.5),1.555,.1,-.5,{rz:Math.PI/2})}pwater(P,s,new THREE.CircleGeometry(.37,32),1.1,.075,-.5,'#49a6d6','#bfeaf5');P.obs.push({x:1.1,z:-.5,r:.44});
     pmk(s,new THREE.PlaneGeometry(.55,.4),pm('#ffd76a'),.35,.004,.05,{rx:-Math.PI/2,ns:true});
     pbush(s,HIDE[0].hx,HIDE[0].hz,1.6,'#4f9a45');P.obs.push({x:HIDE[0].hx,z:HIDE[0].hz,r:.3});
     pcy(s,.17,.15,.38,pmt('plank',3,1,{c:'#6f93b5',rot:Math.PI/2}),HIDE[1].hx,0,HIDE[1].hz);for(const y of [.07,.3])pcy(s,.176,.17,.025,'#3e5568',HIDE[1].hx,y,HIDE[1].hz);pmk(s,new THREE.CircleGeometry(.15,18),pm('#7fb6d6',.15),HIDE[1].hx,.372,HIDE[1].hz,{rx:-Math.PI/2,ns:true});P.obs.push({x:HIDE[1].hx,z:HIDE[1].hz,r:.2});
-    pcy(s,.02,.025,.4,'#7a5232',HIDE[2].hx,0,HIDE[2].hz);prb(s,.24,.14,.17,.04,pm('#d9573f',.5),HIDE[2].hx,.4,HIDE[2].hz);pmk(s,new THREE.CylinderGeometry(.085,.085,.24,14,1,false,0,Math.PI),pm('#d9573f',.5),HIDE[2].hx,.52,HIDE[2].hz,{rz:Math.PI/2,ry:Math.PI/2});pbx(s,.1,.012,.01,'#fffbef',HIDE[2].hx,.47,HIDE[2].hz+.088);pbx(s,.012,.1,.05,'#ffd23f',HIDE[2].hx+.13,.5,HIDE[2].hz);P.obs.push({x:HIDE[2].hx,z:HIDE[2].hz,r:.1});
+    pcy(s,.02,.025,.4,'#7a5232',HIDE[2].hx,0,HIDE[2].hz);prb(s,.24,.14,.17,.04,pfin('#d9573f'),HIDE[2].hx,.4,HIDE[2].hz);pmk(s,new THREE.CylinderGeometry(.085,.085,.24,14,1,false,0,Math.PI),pfin('#d9573f'),HIDE[2].hx,.52,HIDE[2].hz,{rz:Math.PI/2,ry:Math.PI/2});pbx(s,.1,.012,.01,'#fffbef',HIDE[2].hx,.47,HIDE[2].hz+.088);pbx(s,.012,.1,.05,'#ffd23f',HIDE[2].hx+.13,.5,HIDE[2].hz);P.obs.push({x:HIDE[2].hx,z:HIDE[2].hz,r:.1});
     pscatter(P,s,{seed:69,keep:(x,z)=>!(Math.abs(x)<.42&&z>-.3)&&Math.hypot(x-1.1,z+.5)>.52&&z>-1.02&&!(Math.abs(x-.35)<.34&&Math.abs(z-.05)<.26)&&Math.abs(Math.abs(x)-2.05)>.1&&Math.abs(z-1.45)>.09});
     [-1.1,-.9,-.7,-.5,-.3,.35,.55,.75].forEach((x,i)=>pflower(s,x,-1.08,FLW[i%5],.13+(i%3)*.02));
     pflies(P,s,[[-1.0,.2,'#ffb3c7',.6,.4],[1.2,.6,'#fff3a8',.6,.36]]);
@@ -3750,7 +4127,7 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
     Object.defineProperty(h,'st',{get(){const f=P.fr,dx=PX.x-f.x,dz=PX.z-f.z,d=Math.hypot(dx,dz)||1;return[f.x+dx/d*.42,f.z+dz/d*.42]}});P.frH=h;
     P.tick=dt=>{pwaterTick(P,dt);friendStep(P,dt)};
     P.draw=dt=>{h.tagOff=!!P.hs;const f=P.fr,yo=animPeng(f.t,f.cyc,f.v,false,dt,f.an,f.at);f.t.o.position.set(f.x,yo,f.z);f.t.o.rotation.y=f.a;if(!P.hs){h.x=f.x;h.z=f.z}P.frOb.x=f.x;P.frOb.z=f.z}},
-  enter(P){const f=P.fr;Object.assign(f,{x:.35,z:.05,go:null,hide:-1,an:'',v:0});P.hs=null;P.ball.visible=false;f.t.o.visible=true},
+  enter(P){const f=P.fr;Object.assign(f,{x:.35,z:.05,go:null,onArrive:null,hide:-1,an:'',v:0});P.hs=null;P.ball.visible=false;f.t.o.visible=true},
   inv(){const F=pst('friend');return[`페더스와 우정 ${+F.f||0}`,F.bq?`꽃다발 ${F.bq}`:'']},hello:()=>'페더스의 집에 왔어요. 페더스가 반가워해요!'};
 function friendSay(P,t){const f=P.fr;f.an='nod';f.at=0;f.anT=1.2;say(t)}
 function friendStep(P,dt){const f=P.fr;f.at+=dt;if(f.anT>0){f.anT-=dt;if(f.anT<=0&&f.an!=='nap')f.an=''}
@@ -3762,10 +4139,10 @@ function friendStep(P,dt){const f=P.fr;f.at+=dt;if(f.anT>0){f.anT-=dt;if(f.anT<=
       else if(f.wt<=0){f.wt=3+Math.random()*4;const a=Math.random()*6.283,r=Math.random()*.4;f.go=[Math.max(-.8,Math.min(.8,.3+Math.cos(a)*r)),Math.max(-.2,Math.min(.6,.15+Math.sin(a)*r))];f.fast=false}}}
   f.cyc+=dt*(f.v>.03?gaitHz(f.v,.95):0)}
 function friendActs(P,F){const n=pday(F),f=P.fr;
-  if(P.hs&&P.hs.ph==='pick')return HIDE.map((o,i)=>({t:o.n,go:()=>{const ok=i===P.hs.i;P.hs=null;f.t.o.visible=true;
+  if(P.hs&&P.hs.ph==='pick')return HIDE.map((o,i)=>({t:o.n,go:()=>{const ok=i===P.hs.i;P.hs=null;f.t.o.visible=true;f.onArrive=null;
       const hp=HIDE[P.hsI];f.x=hp.hx+(hp.x-hp.hx)*.6;f.z=hp.hz+(hp.z-hp.hz)*.6;f.go=[.35,.05];f.fast=true;
       if(ok){const left=pcapLeft(F,'hide',3);if(left){pcapHit(F,'hide');pearn(3,'찾았다! 페더스가 코인 3개를 줬어요.')}else note('찾았다! 페더스가 날개를 파닥여요.');F.f=(+F.f||0)+2;pgain({mood:5})}
-      else{note(`땡! 페더스는 ${HIDE[P.hsI].n}에 있었어요.`);pgain({mood:2})}say(ok?'찾았다!':'아깝다!')}})).concat([{t:'그만하기',go:()=>{P.hs=null;f.t.o.visible=true;const hp=HIDE[P.hsI];f.x=hp.x;f.z=hp.z;f.go=[.35,.05]}}]);
+      else{note(`땡! 페더스는 ${HIDE[P.hsI].n}에 있었어요.`);pgain({mood:2})}say(ok?'찾았다!':'아깝다!')}})).concat([{t:'그만하기',go:()=>{P.hs=null;f.t.o.visible=true;f.onArrive=null;const hp=HIDE[P.hsI];f.x=hp.x;f.z=hp.z;f.go=[.35,.05]}}]);
   const snack=S.food.lettuce>0?'lettuce':S.food.berry>0?'berry':null;
   return[
     {t:'인사하기',an:'nod',csCam:{two:1,az:1.42,dist:.8},d:1.6,start:()=>friendSay(P,'안녕, 페더스야!'),go:()=>{if(!n.hi){n.hi=1;F.f=(+F.f||0)+1}pgain({bond:.5,mood:2});hush('페더스가 고개를 끄덕여요.')}},
@@ -3773,7 +4150,7 @@ function friendActs(P,F){const n=pday(F),f=P.fr;
       go:()=>{if(!snack||S.food[snack]<=0)return;S.food[snack]--;if(!n.snack){n.snack=1;F.f=(+F.f||0)+3}pgain({mood:5,hunger:5});hush('페더스랑 사이좋게 나눠 먹었어요.')}},
     {t:'꽃다발 선물',sub:F.bq?`${F.bq}개`:'',dis:F.bq?'':'꽃집에서 꽃다발을 사 와요.',an:'nod',cs:'give',d:2,start:()=>friendSay(P,'선물이야!'),go:()=>{if(!(F.bq>0))return;F.bq--;F.f=(+F.f||0)+10;pgain({mood:8,bond:1});pearn(4,'페더스가 정말 좋아해요! 답례로 코인 4개를 줬어요.');pfx('h',f.x,.25,f.z,6)}},
     {t:'숨바꼭질',sub:pcapLeft(F,'hide',3)?`보상 ${pcapLeft(F,'hide',3)}번`:'',an:'nap',cs:'count',d:3.2,say:'하나, 둘, 셋…',start:()=>{const i=Math.random()*3|0;P.hsI=i;P.hs={i,ph:'hide'};f.go=[HIDE[i].hx+(HIDE[i].x-HIDE[i].hx)*-.15,HIDE[i].hz+(HIDE[i].z-HIDE[i].hz)*-.15];f.fast=true;f.onArrive=()=>{f.t.o.visible=false}},
-      go:()=>{f.t.o.visible=false;f.go=null;f.x=HIDE[P.hsI].hx;f.z=HIDE[P.hsI].hz;P.hs.ph='pick';say('어디 숨었지?')}},
+      go:()=>{f.t.o.visible=false;f.go=null;f.onArrive=null;f.x=HIDE[P.hsI].hx;f.z=HIDE[P.hsI].hz;P.hs.ph='pick';say('어디 숨었지?')}},
     {t:'공놀이',d:4.8,cs:'ball',csCam:{two:1,az:1.42,dist:1},start:()=>{P.playing=1;P.ball.visible=true},tick:(dt,b)=>{const k=(b.t%1.6)/1.6,leg=Math.floor(b.t/1.6)%2,z=size(),fs=f.t.o.scale.x,[mx,mz]=mouthAt(1.06),fx=f.x,fz=f.z,fh=(f.t.top+.012)*fs+.06,near=leg?k:1-k;f.t.sqz=Math.max(0,1-near*5)*.1;
         // the ball bounces from the top of one head to the top of the other, and never sinks into either
         const a=leg?[fx,fz,fh]:[mx,mz,.13*z+.068],c=leg?[mx,mz,.13*z+.068]:[fx,fz,fh];
@@ -3785,15 +4162,15 @@ function start(data){
   try{thumbs()}catch(e){console.warn('thumbs',e)}
   $('meters').innerHTML=ST.map(([k,n,c])=>`<div class="st"><div class="sl"><span>${n}</span><b id="v-${k}"></b></div><div class="bar"><i id="b-${k}" style="background:${c}"></i></div></div>`).join('');
   $('tray').innerHTML=Object.entries(FOODS).map(([k,f])=>`<button class="fd" data-food="${k}">${fimg(k)}<span>${f.n} <b id="c-${k}"></b></span></button>`).join('');
-  $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-food]');if(b)setFood(b.dataset.food)});
+  $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-food]');if(!b)return;if(b.dataset.food==='pellet')pourStart();else setFood(b.dataset.food)});   // pellets go into the dish; the rest is put where the floor is pressed
   $('ttray').innerHTML=Object.entries(TOYS).map(([k,t])=>`<button class="fd" data-toy="${k}" aria-pressed="false">${TIMG[k]?`<img class="ic" src="${TIMG[k]}" alt="">`:'<span class="ic"></span>'}<span>${t.n}</span></button>`).join('');
   $('ttray').addEventListener('click',e=>{const b=e.target.closest('[data-toy]');if(!b)return;const k=b.dataset.toy,t=TOYS[k];
     if(TY.k===k){hush(toyNear()?`${jo(t.n,'이','가')} 바로 앞에 있어요. 눌러서 집어 보세요.`:`${jo(t.n,'은','는')} 멀리 있어요. 바닥을 누르면 가져와요.`);return}
     if(TY.st==='held')handAt(0,0,false);spawnToy(k);SND.boop();hush(`${jo(t.n,'을','를')} 꺼냈어요. ${t.d}${bat(t.d)?'이에요':'예요'}.`)});
-  setMode('pet',true);setFood('pellet');clock();setInterval(clock,10000);
+  setMode('pet',true);setFood('lettuce');clock();setInterval(clock,10000);
   {const m=W.food.lettuce.clone();scene.add(m);const f={t:'lettuce',x:.15,z:-.45,y:hAt(.15,-.45),vy:0,land:true,wet:false,m,bite:0,ph:0,dx:0,dz:0};m.position.set(f.x,f.y,f.z);F.push(f)}
   T.y=hAt(T.x,T.z);camLook.set(T.x,T.y+.06,T.z);cam.position.set(T.x+.5,T.y+.5,T.z+1.4);
-  ui();save();setInterval(()=>{reqEnsure();if(!RC.on&&!WK.on)save()},3000);ready=true;$('load').remove();if(!S.tip.intro){S.tip.intro=1;setTimeout(()=>noteSeq(['아래 메뉴에서 먹이·장난감·경주·산책을 골라요.','빈 곳을 끌면 방을 둘러보고, 두 손가락이나 휠로 확대해요.','말하기 버튼을 누르고 이름을 불러 보세요. 여러 번 부르면 알아들어요.']),900)}trst();vbar();
+  bowlBuild();ui();save();setInterval(()=>{reqEnsure();if(!RC.on&&!WK.on)save()},3000);ready=true;$('load').remove();S.tip.intro=1;if(TU.arm)TU.arm();trst();vbar();
   window.claude?.hot?.snapshot?.(()=>S);
   requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame)});
 }

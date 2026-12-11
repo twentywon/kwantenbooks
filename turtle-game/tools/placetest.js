@@ -8,7 +8,7 @@ await p.route('https://cdn.jsdelivr.net/**',r=>{const u=r.request().url();const 
 await p.route('**/game.js',r=>{let s=fs.readFileSync('site/game.js','utf8');s=s.replace(/\}\s*$/,'window.__D={T,W,cam,get S(){return S},ui,save};window.__P={PX,PLD,PXC,enterPlace,exitPlace,farm,farmTick,runPAct,miniStop};}\n');r.fulfill({body:s,contentType:'application/javascript'})});
 
 const errs=[];p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,300))});
-await p.goto('http://localhost:8765/');await p.waitForFunction(()=>!document.getElementById('load'),null,{timeout:120000});
+await p.addInitScript(()=>{try{if(!localStorage.getItem("turtle-pet-1"))localStorage.setItem("turtle-pet-1",JSON.stringify({name:"꼬북이",tut:{st:"done",ack:1}}))}catch(e){}});await p.goto('http://localhost:8765/');await p.waitForFunction(()=>!document.getElementById('load'),null,{timeout:180000});if(await p.$('#intro')){await p.waitForSelector('#intro.rdy',{timeout:20000});await p.click('#intro');await p.waitForTimeout(900)}
 if(errs.length)console.log("LOAD ERRS",errs.join("\n"));await p.evaluate(()=>{__D.S.coins=60});
 const ev=(t,x,y)=>p.evaluate(([t,x,y])=>document.querySelector('#stage canvas').dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:1,pointerType:'mouse',isPrimary:true,bubbles:true,cancelable:true,buttons:t==='pointerup'?0:1})),[t,x,y]);
 const tap=async(x,y)=>{await ev('pointerdown',x,y);await ev('pointerup',x,y)};

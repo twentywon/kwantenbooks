@@ -9,7 +9,7 @@ await p.route('**/game.js',r=>{let s=fs.readFileSync('site/game.js','utf8');
   
   s=s.replace(/\}\s*$/,'window.__D={T,W,cam,PX,PLD,CUT,enterPlace,runPAct,pst,pday,size,farm,cutEnv,cutAny,cutScan,pgroundY,get S(){return S}};}\n');r.fulfill({body:s,contentType:'application/javascript'})});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,300))});
-await p.goto('http://localhost:8765/');await p.waitForFunction(()=>!document.getElementById('load'),null,{timeout:120000});await p.waitForTimeout(1200);
+await p.addInitScript(()=>{try{if(!localStorage.getItem("turtle-pet-1"))localStorage.setItem("turtle-pet-1",JSON.stringify({name:"꼬북이",tut:{st:"done",ack:1}}))}catch(e){}});await p.goto('http://localhost:8765/');await p.waitForFunction(()=>!document.getElementById('load'),null,{timeout:180000});if(await p.$('#intro')){await p.waitForSelector('#intro.rdy',{timeout:20000});await p.click('#intro');await p.waitForTimeout(900)}await p.waitForTimeout(1200);
 await p.evaluate(pl=>{const D=__D,S=D.S;S.coins=80;S.hunger=40;S.food.lettuce=3;S.food.berry=2;
   const G=D.farm();G.can=0;G.fert=3;G.seed.lettuce=2;G.seed.carrot=2;const now=Date.now()/6e4;
   Object.assign(G.plots[0],{c:'carrot',g:1,t:now,f:0,weed:0,wet:0});Object.assign(G.plots[1],{c:'lettuce',g:.4,t:now,f:0,weed:1,wet:0});Object.assign(G.plots[2],{c:null});Object.assign(G.plots[3],{c:'berry',g:1,t:now,f:0,weed:0,wet:0});Object.assign(G.plots[4],{c:'sun',g:1,t:now,f:0,weed:0,wet:0});

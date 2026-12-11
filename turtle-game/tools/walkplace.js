@@ -9,7 +9,7 @@ await p.route('**/game.js',r=>{let s=fs.readFileSync('site/game.js','utf8');
   s=s.replace('else if(WK.on){tm+=dt;decay(dt);stepWalk(dt);drawWalk(dt)}','else if(WK.on){tm+=dt;decay(dt);const n=window.__WS||1;for(let i=0;i<n;i++)stepWalk(dt);drawWalk(dt)}');if(!s.includes('__WS'))throw 'nohook';
   s=s.replace(/\}\s*$/,'window.__D={T,WK,WP,get VW(){return VW},get S(){return S},cam,planSet};window.__P={PX,pwalkTo};}\n');r.fulfill({body:s,contentType:'application/javascript'})});
 const errs=[];p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,300))});
-await p.goto('http://localhost:8765/');await p.waitForFunction(()=>!document.getElementById('load'),null,{timeout:120000});
+await p.addInitScript(()=>{try{if(!localStorage.getItem("turtle-pet-1"))localStorage.setItem("turtle-pet-1",JSON.stringify({name:"꼬북이",tut:{st:"done",ack:1}}))}catch(e){}});await p.goto('http://localhost:8765/');await p.waitForFunction(()=>!document.getElementById('load'),null,{timeout:180000});if(await p.$('#intro')){await p.waitForSelector('#intro.rdy',{timeout:20000});await p.click('#intro');await p.waitForTimeout(900)}
 await p.evaluate(()=>{__D.S.hunger=60;__D.S.coins=40});
 await p.click('#menu');await p.click('#walkb');await p.evaluate(s=>__D.planSet(s),stops);await p.waitForFunction(()=>__D.VW,null,{timeout:120000});
 console.log('plan list',await p.evaluate(()=>[...document.querySelectorAll('.course li')].map(l=>l.textContent).join(' > ')));
