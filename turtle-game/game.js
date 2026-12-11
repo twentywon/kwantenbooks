@@ -1,5 +1,6 @@
 {
 const $=id=>document.getElementById(id);
+const OVL=document.getElementsByClassName('ov'),ovOn=()=>{for(let i=0;i<OVL.length;i++)if(OVL[i].classList.contains('on'))return true;return false};   // the sheets (live list)
 if(!window.THREE||!THREE.GLTFLoader||!THREE.RGBELoader){{const i=$('intro');if(i)i.remove()}$('load').textContent='3D 엔진을 불러오지 못했어요. 페이지를 새로 고쳐 주세요.';throw new Error('three missing')}
 const A='assets/',KEY='turtle-pet-1',LM_SCALE=4;
 const POOL={x:1.25,z:-.85,r:.58},STONE={x:-1.25,z:-1.05},LAMP=new THREE.Vector3(-1.25,.56,-1.05),WATER=.045,BR=.035;
@@ -224,7 +225,7 @@ function loadBin(name,onBuf,onProg){const fl=new THREE.FileLoader(mgr);fl.setRes
 loadBin('env-hdr.b64.txt',(buf,done)=>{const d=new THREE.RGBELoader().parse(buf);
   const hdr=new THREE.DataTexture(d.data,d.width,d.height,THREE.RGBAFormat,d.type);hdr.encoding=THREE.LinearEncoding;hdr.minFilter=hdr.magFilter=THREE.LinearFilter;hdr.generateMipmaps=false;hdr.flipY=true;hdr.mapping=THREE.EquirectangularReflectionMapping;hdr.needsUpdate=true;
   const pm=new THREE.PMREMGenerator(ren);scene.environment=pm.fromEquirectangular(hdr).texture;hdr.dispose();pm.dispose();done()});
-loadBin('scene-glb.b64.txt',(buf,done)=>{new THREE.GLTFLoader().parse(buf,A,g=>{W.gltf=g;done()},e=>{loadErr(e);done()})},e=>{if(e.total){glbPct=e.loaded/e.total;showLoad()}});
+loadBin('scene-glb.b64.txt',(buf,done)=>{const dl=mkDraco(mgr);new THREE.GLTFLoader().setDRACOLoader(dl).parse(buf,A,g=>{W.gltf=g;dl.dispose();done()},e=>{dl.dispose();loadErr(e);done()})},e=>{if(e.total){glbPct=e.loaded/e.total;showLoad()}});
 mgr.onLoad=()=>{if(W.gltf)build(W.gltf)};
 
 function build(g){
@@ -1094,12 +1095,14 @@ function approachPt(L){const p=TY.p,d=TOYS[TY.k],tg=TY.wet?null:topAt(p.x,p.z,p.
   return best}
 function mouthL(){const m=mouthPos();return Math.hypot(m.x-T.x,m.z-T.z)}
 function dropFromMouth(){if(TY.st!=='mouth')return;TY.st='free';TY.p.copy(mouthPos());TY.v.set(0,.1,0);FT.st=''}
-function sampleSun(){
-  const ray=W.ray;ray.set(new THREE.Vector3(T.x,1,T.z),new THREE.Vector3(0,-1,0));
+// the baked sunlight on the floor under the turtle; the cast through the room's ~20k triangles is only made again once the turtle has moved 2 cm (the light follows it smoothly anyway)
+const SSN={x:1e9,z:1e9,v:0,o:V(),d:V().set(0,-1,0)};
+function sampleSun(){if(Math.abs(T.x-SSN.x)<.02&&Math.abs(T.z-SSN.z)<.02)return SSN.v;SSN.x=T.x;SSN.z=T.z;SSN.v=0;
+  const ray=W.ray;ray.set(SSN.o.set(T.x,1,T.z),SSN.d);
   const h=ray.intersectObjects([W.room_floor,W.room_props].filter(Boolean),false)[0];
   if(!h||!h.uv)return 0;const px=sunPix[h.object===W.room_floor?'room_floor':'room_props'];if(!px)return 0;
   const i=Math.min(px.w-1,Math.max(0,Math.floor(h.uv.x*px.w))),j=Math.min(px.h-1,Math.max(0,Math.floor(h.uv.y*px.h))),k=(j*px.w+i)*4;
-  return Math.pow(px.d[k+1]/255,2.2)*LM_SCALE}
+  return SSN.v=Math.pow(px.d[k+1]/255,2.2)*LM_SCALE}
 
 function step(dt){
   tm+=dt;decay(dt);const z=size();
@@ -2030,7 +2033,7 @@ function buildVLife(s,splat,lmPix){
     for(let i=0;i<9;i++){const a=i/9*6.283+r()*.6,h=.055+r()*.075,w=.009+r()*.005,ln=.5+r()*.9,cx=Math.cos(a),cz=Math.sin(a),px=-cz*w,pz=cx*w,x0=cx*.03*r(),z0=cz*.03*r(),x1=x0+cx*h*ln*.45,z1=z0+cz*h*ln*.45,x2=x0+cx*h*ln,z2=z0+cz*h*ln;
       P.push(x0-px,0,z0-pz,x0+px,0,z0+pz,x1+px*.7,h*.55,z1+pz*.7, x0-px,0,z0-pz,x1+px*.7,h*.55,z1+pz*.7,x1-px*.7,h*.55,z1-pz*.7, x1-px*.7,h*.55,z1-pz*.7,x1+px*.7,h*.55,z1+pz*.7,x2,h,z2);
       C.push(...b0,...b0,...b1,...b0,...b1,...b1,...b1,...b1,...b2)}
-    const n=3600,im=new THREE.InstancedMesh(geo(P,C),sway(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),.3),n);let c=0;
+    const n=[1500,3600,3600][lv],im=new THREE.InstancedMesh(geo(P,C),sway(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),.3),n);let c=0;
     for(let i=0;i<n*3&&c<n;i++){const p=near(.12,3.4,1.7);if(!p)continue;const sc=.8+r()*.9;M.compose(Pv.set(p[0],0,p[1]),Q.setFromEuler(E.set(0,r()*6.283,0)),Sv.set(sc,sc*(.8+r()*.5),sc));im.setMatrixAt(c,M);
       light(p[0],p[1],L);const v=.85+r()*.35;im.setColorAt(c,col.setRGB(L.r*v*(.9+r()*.25),L.g*v,L.b*v*(.8+r()*.3)));c++}
     im.count=c;im.frustumCulled=false;s.add(im);life.tufts=im;life.tn=c}
@@ -2237,7 +2240,7 @@ function beginWalk(){const R=planPts();say(['산책이다!','가 보자~','신�
   VW.t.o.scale.setScalar(size());WK.yaw=0;
   const [x1,z1]=ptAt(1.4);WK.a=Math.atan2(-(z1-WK.z),x1-WK.x);WK.cyaw=WK.a;
   closeAct();camAim(1,true);document.body.classList.add('walking');$('whud').hidden=false;$('wquit').disabled=false;$('wload').hidden=true;$('wfast').setAttribute('aria-pressed',WK.fast);
-  $('minisvg').innerHTML=mapBase()+`<g id="mnr"></g><g id="mnt"><path d="M-1.6 -1.3L1.9 0L-1.6 1.3Z" fill="#f2553f" stroke="#fffbef" stroke-width=".5" stroke-linejoin="round"/></g>`;
+  MM.vb=MM.tf='';$('minisvg').innerHTML=mapBase()+`<g id="mnr"></g><g id="mnt"><path d="M-1.6 -1.3L1.9 0L-1.6 1.3Z" fill="#f2553f" stroke="#fffbef" stroke-width=".5" stroke-linejoin="round"/></g>`;
   $('mnr').innerHTML=routeSvg(.28,WK.pts,WK.marks);hudWalk();SND.happy();hush(`${jo(NM(),'와','과')} 산책을 나가요! 화면을 끌면 주위를 둘러볼 수 있어요.`)}
 const FRH=[-4.3,18.9];
 function wfx(kind,x,y,z,n){const P_=WFXP[kind]||WFXP.h,tex=typeof P_.t==='function'?P_.t():P_.t;
@@ -2458,7 +2461,7 @@ function placeEnc(){for(const k in VW.ec)VW.ec[k].g.visible=false;WK.encs=[];WK.
     const k=types[WK.encs.length],E=VW.ec[k];E.g.position.set(x,groundY(x,z),z);E.g.rotation.y=k==='butterfly'||k==='snail'?0:Math.random()*6.3;E.g.visible=true;E.reset();WK.encs.push({k,s,x,z,done:false,E})}
   WK.encs.sort((a,b)=>a.s-b.s)}
 
-function stepWalk(dt){if(document.querySelector('.ov.on'))return;WK.t+=dt;VSH.time.value+=dt;if(T.sayT>0)T.sayT-=dt;T.blink-=dt;if(T.blink<-.12)T.blink=2+Math.random()*3;
+function stepWalk(dt){if(ovOn())return;WK.t+=dt;VSH.time.value+=dt;if(T.sayT>0)T.sayT-=dt;T.blink-=dt;if(T.blink<-.12)T.blink=2+Math.random()*3;
   const nx=WK.marks[WK.mi+1],sp0=WSPEED*(WK.fast?1.9:1)*(S.hunger<15?.8:1),z=size();
   freePace(WK,dt);WK.turn=false;WK.want=0;
   WK.glT-=dt;if(WK.glT<=0){WK.glT=1.5+Math.random()*3;WK.gl=Math.random()<.5?(Math.random()-.5)*1.1:0}
@@ -2566,7 +2569,9 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   VW.sky.position.copy(cam.position);camAim(dt,false);vlifeDraw();
   ren.render(VW.scene,cam);
   const b=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);b.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';b.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';b.classList.add('on')}else b.classList.remove('on');
-  const mv_=$('minisvg'),R=19;mv_.setAttribute('viewBox',`${f2(WK.x-R)} ${f2(WK.z-R)} ${R*2} ${R*2}`);const mt=$('mnt');if(mt)mt.setAttribute('transform',`translate(${f2(WK.x)} ${f2(WK.z)}) rotate(${(-WK.a*180/Math.PI).toFixed(0)})`)}
+  const R=19,vb=`${f2(WK.x-R)} ${f2(WK.z-R)} ${R*2} ${R*2}`,tf=`translate(${f2(WK.x)} ${f2(WK.z)}) rotate(${(-WK.a*180/Math.PI).toFixed(0)})`;
+  if(vb!==MM.vb){MM.vb=vb;$('minisvg').setAttribute('viewBox',vb)}if(tf!==MM.tf){MM.tf=tf;const mt=$('mnt');if(mt)mt.setAttribute('transform',tf)}}
+const MM={vb:'',tf:''};
 function finishWalk(done){if(!WK.on||WK.phase==='over')return;WK.phase='over';WK.act=null;closeAct();const m=WK.walked;
   const g={mood:Math.min(14,2+m/12),bond:Math.min(5,1+m/90),hunger:-Math.min(10,m/30),clean:-Math.min(8,m/45)};gainAdd(g);
   S.walks=(+S.walks||0)+1;S.walkM=(+S.walkM||0)+Math.round(m);
@@ -2710,7 +2715,7 @@ function tutSpec(){const st=S.tut.st,fan=!$('fan').hidden,nm=NM(),mic=!!VC.d&&!V
     case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! 이제 ‘훈련’ 버튼을 누르고, 방금 한 동작에 붙일 말을 한 번 말해 주세요. (예: 엎드려)',c:TR.on?'훈련 · 붙일 말을 말해요':'훈련 · ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go,skip]};
     case 'tr4':return{id:'tr4',t:'훈련 한 번 완료!',x:`같은 동작을 시키고 같은 말을 붙이기를 ${VNB}번 하면, 그 뒤로는 말만 해도 동작을 해요. 가르칠 수 있는 동작과 방법은 ‘훈련’ 수첩에 모여 있어요.`,c:'훈련 완료',tg:'#bookb',b:[['알겠어요','end',1]]}}
   return null}
-function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||POUR.on||!!document.querySelector('.ov.on'),sp=hide?null:tutSpec();
+function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||POUR.on||!!ovOn(),sp=hide?null:tutSpec();
   // the pop-up waits for a quiet moment: not over a trick in progress, and not while the microphone is listening
   const pop=!!sp&&sp.id!==TU.seen&&(TU.open||(!T.trick&&VC.st==='idle')),tg=sp&&!pop&&sp.tg?document.querySelector(sp.tg):null;
   if(TU.tgt&&TU.tgt!==tg)TU.tgt.classList.remove('tutp');if(tg&&!tg.hidden)tg.classList.add('tutp');TU.tgt=tg;TU.sp=sp;
@@ -2767,7 +2772,7 @@ $('shopb').addEventListener('click',()=>{shop();show('shop')});
 $('nmb').addEventListener('click',()=>{ui();show('stat')});$('nm2').addEventListener('click',openName);
 document.addEventListener('click',e=>{const ov=e.target.closest('.ov');if(!ov)return;if(e.target.closest('[data-close]')||e.target===ov){if(ov.id==='ov-res')quitRace();else if(ov.id==='ov-wres')endWalk();else closeAll()}});
 document.addEventListener('keydown',e=>{
-  if(RC.on&&(e.code==='Space'||e.key===' ')&&!e.repeat&&!document.querySelector('.ov.on')){e.preventDefault();stroke();return}
+  if(RC.on&&(e.code==='Space'||e.key===' ')&&!e.repeat&&!ovOn()){e.preventDefault();stroke();return}
   if(e.key==='Escape'){if($('ov-res').classList.contains('on'))quitRace();else if($('ov-wres').classList.contains('on'))endWalk();else{closeAll();closeFan()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(S){awayDecay();reqEnsure();save();ui()}});
 
@@ -3206,11 +3211,17 @@ function enterPlace(id,fromWalk){const D=PLD[id];if(!D||PX.on)return;
     setTimeout(()=>fd.classList.remove('on'),60);if(D.hello)setTimeout(()=>{if(PX.on&&PX.id===id)hush(D.hello())},500)}),320)}
 function exitPlace(){if(!PX.on)return;cutEnd();const fd=$('pfade');fd.classList.add('on');closePanel();save();
   setTimeout(()=>{const D=PX.P.D;if(D.leave)D.leave(PX.P);PX.on=false;PX.mini=null;
-    for(const f of PX.fx){PX.P.scene.remove(f.s);f.s.material.dispose()}PX.fx=[];
+    for(const f of PX.fx){PX.P.scene.remove(f.s);f.s.material.dispose()}PX.fx=[];try{gpuFree(PX.P.scene)}catch(e){console.error(e)}
     cam.near=PX.camSave.near;cam.far=PX.camSave.far;cam.updateProjectionMatrix();ZM=PX.camSave.zm;
     document.body.classList.remove('placing');$('phud').hidden=true;$('bub').classList.remove('on');
     if(PX.fromWalk&&WK.on){$('whud').hidden=false;camAim(1,true);leaveStop()}else{document.body.classList.remove('walking');ui()}
     setTimeout(()=>fd.classList.remove('on'),60)},320)}
+
+// free the graphics memory held by a scene's geometry and textures, except what the room or the village also shows; the objects stay, and three.js uploads them again when they are next drawn
+function gpuFree(root){const keep=new Set(),tex=(m,f)=>{for(const k in m){const v=m[k];if(v&&v.isTexture)f(v)}},mats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
+  const mark=o=>{if(o.geometry)keep.add(o.geometry);for(const m of mats(o))tex(m,v=>keep.add(v))};scene.traverse(mark);if(VW&&VW.scene)VW.scene.traverse(mark);
+  const done=new Set(),free=x=>{if(!keep.has(x)&&!done.has(x)){done.add(x);x.dispose()}};
+  root.traverse(o=>{if(o.geometry)free(o.geometry);for(const m of mats(o))tex(m,free)})}
 
 /* --- moving about: tap the ground to walk there, tap something to go and use it --- */
 const PRT=.13;   // the turtle's own radius, for bumping into things
@@ -3231,7 +3242,7 @@ function pplan(tx,tz){const sx=PX.x,sz=PX.z;if(segClear(sx,sz,tx,tz))return[[tx,
 function pwalkTo(x,z,hot){[x,z]=padj(x,z);PX.go={x,z,hot:hot||null,t:0,path:pplan(x,z)};if(!hot)closePanel()}
 function pface(x,z){return Math.atan2(-(z-PX.z),x-PX.x)}
 function pturn(a,dt,rate){let df=a-PX.a;df=Math.atan2(Math.sin(df),Math.cos(df));PX.a+=Math.sign(df)*Math.min(Math.abs(df),dt*rate);if(Math.abs(df)>.05)PX.turn=true;return Math.abs(df)}
-function stepPlace(dt){if(document.querySelector('.ov.on'))return;const P=PX.P,D=P.D,z=size();PX.t+=dt;PX.turn=false;PX.want=0;
+function stepPlace(dt){if(ovOn())return;const P=PX.P,D=P.D,z=size();PX.t+=dt;PX.turn=false;PX.want=0;
   if(T.sayT>0)T.sayT-=dt;T.blink-=dt;if(T.blink<-.12)T.blink=2+Math.random()*3;
   PX.glT-=dt;if(PX.glT<=0){PX.glT=1.5+Math.random()*3;PX.gl=Math.random()<.5?(Math.random()-.5)*1:0}
   if(P.tick)P.tick(dt);
