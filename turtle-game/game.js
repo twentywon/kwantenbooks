@@ -51,7 +51,7 @@ const FM={on:false,arr:false,wide:false,tx:0,tz:0,dx:0,dz:1,idle:0,react:0,lx:0,
 const B={on:false,p:new THREE.Vector3(),v:new THREE.Vector3(),wet:false,rest:0,snd:0};
 const FIMG={};
 // stages of growing up: an egg, a baby with its yolk sac that lives in the tank, a young turtle in the room (slow on its feet), the grown turtle
-const GST=[{n:'알',sz:.3,head:1},{n:'아기 거북이',sz:.34,need:300,head:1.24},{n:'어린 거북이',sz:.6,need:1500,head:1.1},{n:'어른 거북이',sz:1,head:1}];
+const GST=[{n:'알',sz:.3,head:1},{n:'아기 거북이',sz:.34,need:48*3600,head:1.24},{n:'어린 거북이',sz:.6,need:72*3600,head:1.1},{n:'어른 거북이',sz:1,head:1}];
 const gst=()=>GST[S&&S.stage>=0&&S.stage<=3?S.stage:3];let GRK=1;
 const size=()=>gst().sz*GRK*(.8+Math.min(100,S.bond)/100*.3);
 const gSpd=()=>S&&S.stage===2?.5:1;
@@ -353,7 +353,7 @@ function boot(hot){
   if(src&&typeof src==='object'&&(!src.tut||typeof src.tut!=='object')&&S.name)S.tut={st:S.voice&&S.voice.tr&&Object.keys(S.voice.tr).length?'done':'wait',ack:1};   // a turtle from before the guide: only training is still to be shown
   if(!S.name&&S.stage>=1)S.tut.st='name';if(S.stage===0&&!/^(egg|warm|fuel|pump|boil|incub)$/.test(S.tut.st))S.tut.st=S.egg?'incub':'egg';S.lamp=!!S.lamp;S.snd=S.snd!==false;S.born=+S.born||now();S.last=+S.last||now();
   if(src&&typeof src==='object'&&(!src.tip||typeof src.tip!=='object'))S.tip={intro:1,pet:1,feed:1,brush:1,play:1,hand:1};   // a keeper from before has seen the how-to lines
-  vEnsure();{const gap=Math.min(Math.max(0,(now()-S.last)/1000),43200);awayDecay();if(S.stage<2)envAway(gap);else if(S.stage===2&&S.hunger>=20)S.grow+=Math.min(gap,4*3600)*.25}
+  vEnsure();{const gap=Math.min(Math.max(0,(now()-S.last)/1000),7*86400),h0=S.hunger;awayDecay();if(S.stage<2)envAway(gap,h0);else if(S.stage===2)S.grow=Math.min(GST[2].need-.5,S.grow+Math.min(gap,Math.max(0,(h0-30)/10*3600)))}
 }
 const hush=()=>{};   // lines that only narrated what the player can see stay unsaid
 let toastT=0,noteN=0;function note(t){noteN++;const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>m.classList.remove('on'),3800)}
@@ -798,7 +798,7 @@ function vTick(){const n=performance.now(),dt=Math.min(1,(n-vLast)/1000);vLast=n
   if(VC.st==='listening'){VC.idle+=dt;if(VC.idle>25){VC.idle=0;try{VC.d.stop().catch(()=>{})}catch(e){}}}}
 function vList(){const N=S.voice.name,li=(b,e,how,p,done)=>`<li${done?' class="done"':''}><b>${b}</b><em>${e}</em><span class="how">${how}</span><div class="rbar"><i style="width:${Math.round(p*100)}%"></i></div></li>`,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   let got=0,all=0;const sec=lv=>{let h='';for(const k in TRK){const D=TRK[k];if(D.lv!==lv)continue;const r=S.voice.tr[k],nd=vNeed(k),n=r?r.n:0,w=r&&r.w[0],sk=S.voice.sk[k]||0;all++;if(n>=nd)got++;
-      h+=li(D.n+(w?` <small>말 ${wq(esc(w))}</small>`:''),(n>=nd?'배웠어요':r?'배우는 중':sk?'연습 중':'아직')+(r?` <button class="x vfg" data-forget="${k}">잊기</button>`:''),`${D.how} → ${D.act}`+(lv?` <i class="vsk">손으로 성공 ${sk}번 · 지금 성공률 ${Math.round(skOdds(k)*100)}%</i>`:''),n/nd,n>=nd)}return h};
+      h+=li(D.n+(w?` <small>말 ${wq(esc(w))}</small>`:''),(n>=nd?'배웠어요':r?'배우는 중':sk?'연습 중':'아직')+(r?` <button class="x vfg" data-forget="${k}">잊기</button>`:''),(n>=nd?`${D.how} → ${D.act}`:r||sk?'몸으로 찾아낸 동작이에요. 다 배우면 방법이 수첩에 적혀요.':'어떻게 하는지는 아직 몰라요. 거북이에게 여러 손동작을 해 보며 찾아보세요.')+(lv?` <i class="vsk">손으로 성공 ${sk}번 · 지금 성공률 ${Math.round(skOdds(k)*100)}%</i>`:''),n/nd,n>=nd)}return h};
   const b=sec(0),a=sec(1);
   const h=`<p class="sub">배운 훈련 <b>${got}/${all}</b> · 부른 뒤 손으로 동작을 시키면 훈련 버튼이 떠요. 누르고 그 동작에 붙일 말을 한 번 말해요. 동작과 말을 여러 번 되풀이하면 배워요.</p><ul class="reql">`+li(`이름 ${wq(esc(S.name))}`,vName()?'알아들어요':`${N.n}/${VN}`,vName()?'말하기를 누르고 이름을 부르면 다가와요.':'말하기를 누르고 이름을 여러 번 불러요.',N.n/VN,vName())+
     `</ul><h3 class="vh">초급 훈련 <small>몇 번 되풀이하면 배워요</small></h3><ul class="reql">${b}</ul><h3 class="vh">고급 훈련 <small>처음엔 가끔만 성공해요 · 오래 되풀이해야 배워요</small></h3><ul class="reql">${a}</ul>`;
@@ -2127,6 +2127,24 @@ function vRetint(geo,roof){const c=geo.attributes.color;if(!c)return;const k0=ro
   for(let i=0;i<c.count;i++){const r=c.getX(i),g=c.getY(i),b=c.getZ(i),l=.3*r+.59*g+.11*b,k=k0*(b>r&&b>g*.9?.4:g>r*1.25&&g>b?.55:1),m=roof?.88:1;c.setXYZ(i,(l+(r-l)*k)*m,(l+(g-l)*k)*m,(l+(b-l)*k)*m)}
   c.needsUpdate=true}
 // drops the triangles of a merged mesh that lie inside the given boxes [x,y0,z,rx,h,rz]
+// the gaps in the picket fences that the paths go through (the home gate, the vegetable garden's): k is the axis that is fixed along the fence (c its value),
+// s the axis it runs along, a..b the opening. The fence was baked with its two rails running straight across; the parts of them in the opening are cut away.
+const VGATES=[{k:'x',c:-26.3,s:'z',a:7.34,b:8.66},{k:'z',c:4.5,s:'x',a:29.34,b:30.66}];
+function vGateCut(geo){const ix=geo.index,A=geo.attributes,P=A.position;if(!ix||!P)return;const names=Object.keys(A).filter(n=>!A[n].isInterleavedBufferAttribute),src=ix.array,out=[],nv=[];
+  const ax={x:0,y:1,z:2},at=(i,k)=>P.getComponent?P.getComponent(i,k):[P.getX(i),P.getY(i),P.getZ(i)][k];
+  for(let t=0;t<src.length;t+=3){const v=[src[t],src[t+1],src[t+2]];let G=null;
+    for(const q of VGATES){let on=true,lo=1e9,hi=-1e9;for(const i of v){const c=at(i,ax[q.k]),y=at(i,1),s=at(i,ax[q.s]);if(Math.abs(c-q.c)>.14||y<.1||y>.8){on=false;break}lo=Math.min(lo,s);hi=Math.max(hi,s)}
+      if(on&&hi-lo>.3&&lo<q.b&&hi>q.a){G=q;break}}
+    if(!G){out.push(v[0],v[1],v[2]);continue}
+    // keep the part of the triangle on each side of the opening: clipped against one plane at a time, new corners made between two old ones
+    for(const side of [-1,1]){const lim=side<0?G.a:G.b,f=i=>(at(i,ax[G.s])-lim)*side,poly=[];
+      for(let e=0;e<3;e++){const i=v[e],j=v[(e+1)%3],fi=f(i),fj=f(j);if(fi>=0)poly.push(i);if((fi>=0)!==(fj>=0)){const k=fi/(fi-fj);poly.push(P.count+nv.length);nv.push([i,j,k])}}
+      for(let e=1;e+1<poly.length;e++)out.push(poly[0],poly[e],poly[e+1])}}
+  if(!nv.length)return;
+  for(const n of names){const a=A[n],w=a.itemSize,C=a.array.constructor,arr=new C((a.count+nv.length)*w);arr.set(a.array);const intT=!(a.array instanceof Float32Array||a.array instanceof Float64Array);
+    nv.forEach(([i,j,k],m)=>{for(let c=0;c<w;c++){const x=a.array[i*w+c]+(a.array[j*w+c]-a.array[i*w+c])*k;arr[(a.count+m)*w+c]=intT?Math.round(x):x}});
+    geo.setAttribute(n,new THREE.BufferAttribute(arr,w,a.normalized))}
+  geo.setIndex(out)}
 function vCutBoxes(geo,B){const p=geo.attributes.position,ix=geo.index;if(!ix)return;const a=ix.array,out=[];
   for(let i=0;i<a.length;i+=3){const x=(p.getX(a[i])+p.getX(a[i+1])+p.getX(a[i+2]))/3,y=(p.getY(a[i])+p.getY(a[i+1])+p.getY(a[i+2]))/3,z=(p.getZ(a[i])+p.getZ(a[i+1])+p.getZ(a[i+2]))/3;let hit=false;
     for(const b of B)if(Math.abs(x-b[0])<b[3]+.06&&Math.abs(z-b[2])<b[5]+.06&&y>b[1]-.1&&y<b[1]+b[4]+.1){hit=true;break}
@@ -2160,6 +2178,7 @@ function buildVillage(g,lms,tiles,splat){
   const root=g.scene;root.traverse(o=>{if(!o.isMesh)return;let p=o,grp='';while(p){if(/^(vg_|water_|sign_)/.test(p.name)){grp=p.name.replace(/_\d+$/,'');break}p=p.parent}
     const mn=(o.material&&o.material.name)||'';if(mn==='v_terrain'&&o.geometry.attributes.color)o.geometry.deleteAttribute('color');
     if(mn==='v_roof'||mn==='v_paint')vRetint(o.geometry,mn==='v_roof');
+    if(grp==='vg_props')vGateCut(o.geometry);
     if(PLANTS.P&&grp==='vg_props'&&mn==='v_leaf'&&VG.shrubs)vCutBoxes(o.geometry,VG.shrubs);
     if(PLANTS.P&&grp==='vg_far'){o.visible=false;return}
     o.material=matFor(grp.startsWith('vg_ground')?'vg_ground':grp.startsWith('water_stream')?'water_stream':grp,mn);o.castShadow=o.receiveShadow=false;if(mn==='v_water')o.renderOrder=2});
@@ -2721,12 +2740,12 @@ function tutSpec(){const st=S.tut.st,fan=!$('fan').hidden,nm=NM(),mic=!!VC.d&&!V
   switch(st){
     case 'egg':return null;
     case 'warm':return{id:'warm',t:'알을 따뜻하게',x:`알이 깨어나려면 수조 온도가 ${TLO}~${THI}°C로 유지돼야 해요. 지금은 ${S.nur.t.toFixed(0)}°C예요. 먼저 ‘장작 패기’를 눌러 마당에서 장작을 패 와요.`,c:'따뜻하게 · ‘장작 패기’',tg:'#nchop',b:[go]};
-    case 'fuel':return{id:'fuel',t:'난로에 장작 넣기',x:`장작이 생겼어요! ‘장작 넣기’를 누르면 난로에 장작이 들어가요. 장작 하나는 1분쯤 타요. 너무 많이 넣으면 ${THI}°C를 넘어 더워지니 조심해요.`,c:'따뜻하게 · ‘장작 넣기’',tg:'#nfuel',b:[go]};
-    case 'pump':return{id:'pump',t:'촉촉하게',x:`알은 습도 ${HLO}% 이상에서 잘 자라요. 난로 위 냄비에 물을 끓이면 김이 나서 촉촉해져요. ‘물 긷기’를 눌러 펌프에서 물을 길어 와요.`,c:'촉촉하게 · ‘물 긷기’',tg:'#npump',b:[go]};
-    case 'boil':return{id:'boil',t:'냄비에 물 붓기',x:'물을 길어 왔어요! ‘물 붓기’를 누르면 냄비에 물이 들어가요. 난로에 불이 타고 있어야 물이 끓어요.',c:'촉촉하게 · ‘물 붓기’',tg:'#npour',b:[go]};
-    case 'incub':return S.tut.ack?null:{id:'incub',t:'이제 지켜봐요',x:`온도 ${TLO}~${THI}°C와 습도 ${HLO}% 이상이 함께 맞으면 알이 자라요. 오른쪽 위 막대에서 확인해요. 장작과 냄비 물은 시간이 지나면 줄어드니 떨어지기 전에 채워 주세요.`,c:'부화 기다리기',b:[['알겠어요','ack',1]]};
+    case 'fuel':return{id:'fuel',t:'난로에 장작 넣기',x:`장작이 생겼어요! ‘장작 넣기’를 누르면 난로에 장작이 들어가요. 장작 하나는 3시간쯤 타요. 하나면 26°C쯤, 셋이면 29°C쯤 돼요. 넷 넘게 넣으면 ${THI}°C를 넘어 더워지니 조심해요.`,c:'따뜻하게 · ‘장작 넣기’',tg:'#nfuel',b:[go]};
+    case 'pump':return{id:'pump',t:'촉촉하게',x:`알은 습도 ${HLO}% 이상에서 잘 자라요. 난로 위 주전자에 물을 끓이면 김이 나서 촉촉해져요. ‘물 긷기’를 눌러 펌프에서 물을 길어 와요.`,c:'촉촉하게 · ‘물 긷기’',tg:'#npump',b:[go]};
+    case 'boil':return{id:'boil',t:'주전자에 물 붓기',x:'물을 길어 왔어요! ‘물 붓기’를 누르면 주전자에 물이 들어가요. 난로에 불이 타고 있어야 물이 끓어요.',c:'촉촉하게 · ‘물 붓기’',tg:'#npour',b:[go]};
+    case 'incub':return S.tut.ack?null:{id:'incub',t:'이제 지켜봐요',x:`온도 ${TLO}~${THI}°C와 습도 ${HLO}% 이상이 함께 맞으면 알이 자라요. 오른쪽 위 막대에서 확인해요. 장작 하나와 물 한 동이는 각각 3시간쯤 가요. 알이 깨어나려면 며칠이 걸리니, 하루에 몇 번씩 들러서 떨어지기 전에 채워 주세요.`,c:'부화 기다리기',b:[['알겠어요','ack',1]]};
     case 'nfeed':return{id:'nfeed',t:'아기에게 밥 주기',x:`${jo(nm,'이','가')} 배가 고파요. 메뉴에서 ‘먹이’를 고르고, 아래에서 먹이를 고른 다음 수조 바닥을 눌러 떨어뜨려 주세요.`,c:mode!=='feed'?'밥 주기 · 메뉴에서 ‘먹이’':'밥 주기 · 수조 바닥을 눌러요',tg:mode!=='feed'?via('[data-mode="feed"]'):null,b:[go]};
-    case 'grow':return S.tut.ack?null:{id:'grow',t:'쑥쑥 자라요',x:`따뜻하고 촉촉한 수조에서 배불리 먹으면 ${jo(nm,'이','가')} 자라요. 다 자라면 수조 밖으로 나올 수 있어요. 쓰다듬어 주는 것도 잊지 마세요!`,c:'아기 키우기',b:[['알겠어요','ack',1]]};
+    case 'grow':return S.tut.ack?null:{id:'grow',t:'쑥쑥 자라요',x:`따뜻하고 촉촉한 수조에서 배불리 먹으면 ${jo(nm,'이','가')} 자라요. 배가 고프면 자라지 않으니 하루에 몇 번씩 밥을 주세요. 며칠 지나 다 자라면 수조 밖으로 나올 수 있어요.`,c:'아기 키우기',b:[['알겠어요','ack',1]]};
     case 'name':if(TU.cand)return{id:'name?'+TU.cand,t:'이름 짓기',x:`${rago(TU.cand)} 들렸어요. 이 이름으로 할까요?`,c:'이름 짓기',b:[['이 이름으로 할게요','ok',1],[mic?'다시 말하기':'다시 적기','again'],['직접 적기','type']]};
       return{id:'name',t:'이름을 지어 주세요',x:(S.stage===1?'알에서 막 깨어난 아기 거북이예요. 아직 이름이 없어요. ':'새 가족이 된 거북이예요. 아직 이름이 없어요. ')+(mic?'‘말하기’ 버튼을 누르고, 지어 줄 이름을 또렷하게 말해 주세요.':'‘말하기’ 버튼을 누르고, 지어 줄 이름을 적어 주세요.'),c:'이름 짓기 · ‘말하기’를 눌러요',tg:'#callb',b:[[mic?'목소리로 짓기':'이름 적기','voice',1],['직접 적기','type']]};
     case 'call':return{id:'call',t:'이름을 가르쳐 주세요',x:`‘말하기’를 누르고 ${wq(nm)} 하고 ${mic?'불러':'적어'} 주세요. ${VN}번 불러 주면 자기 이름을 알아듣고 다가와요.`,n:`${S.voice.name.n}/${VN}`,c:`이름 부르기 ${S.voice.name.n}/${VN}`,tg:'#callb',b:[go]};
@@ -2737,7 +2756,7 @@ function tutSpec(){const st=S.tut.st,fan=!$('fan').hidden,nm=NM(),mic=!!VC.d&&!V
     case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 제법 친해졌어요! ‘쓰다듬기’ 상태에서 ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:mode!=='pet'?'훈련 · 메뉴에서 ‘쓰다듬기’':'훈련 · 이름을 불러요',tg:mode!=='pet'?via('[data-mode="pet"]'):'#callb',b:[go,skip]};
     case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go,skip]};
     case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! 이제 ‘훈련’ 버튼을 누르고, 방금 한 동작에 붙일 말을 한 번 말해 주세요. (예: 엎드려)',c:TR.on?'훈련 · 붙일 말을 말해요':'훈련 · ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go,skip]};
-    case 'tr4':return{id:'tr4',t:'훈련 한 번 완료!',x:`같은 동작을 시키고 같은 말을 붙이기를 ${VNB}번 하면, 그 뒤로는 말만 해도 동작을 해요. 가르칠 수 있는 동작과 방법은 ‘훈련’ 수첩에 모여 있어요.`,c:'훈련 완료',tg:'#bookb',b:[['알겠어요','end',1]]}}
+    case 'tr4':return{id:'tr4',t:'훈련 한 번 완료!',x:`같은 동작을 시키고 같은 말을 붙이기를 ${VNB}번 하면, 그 뒤로는 말만 해도 동작을 해요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 완료',tg:'#bookb',b:[['알겠어요','end',1]]}}
   return null}
 function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||POUR.on||!!ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0||(S.stage===0&&!S.egg),sp=hide?null:tutSpec();
   // the pop-up waits for a quiet moment: not over a trick in progress, and not while the microphone is listening
@@ -4209,9 +4228,15 @@ const EGG={pink:{n:'핑크',c:'#f9c3d3',d:'#e0819f',hue:.63,sat:.78,say:'분홍�
   green:{n:'초록',c:'#d8efbf',d:'#8fc274',hue:0,sat:1,say:'연둣빛 알이에요. 아기도 풀빛을 닮을 거예요.'},
   sky:{n:'하늘',c:'#c6e7f8',d:'#74b6e0',hue:.29,sat:.9,say:'하늘빛 점박이 알이에요. 아기도 하늘빛을 닮을 거예요.'}};
 const EGGK=['pink','green','sky'];
-const HATCH=240,TLO=26,THI=30,HLO=80,AMB=21,JUVMAX=55,FUELMAX=5,WOODMAX=12,WATERMAX=3,BURN=60,POTS=90;
+// a day-long pace: a log burns for three hours, a bucket of water boils for three hours, the egg needs a day and a half of the right warmth and damp
+const HATCH=36*3600,TLO=26,THI=30,HLO=80,AMB=21,JUVMAX=55,FUELMAX=5,WOODMAX=12,WATERMAX=3,BURN=3*3600,POTS=3*3600,POTMAX=3;
+// the kettle's outline, from the bottom up (radius, height), and its inside radius at a height
+const KP=[[.062,0],[.074,.004],[.084,.026],[.086,.046],[.08,.07],[.066,.09],[.052,.104],[.047,.11],[.047,.116]];
+function kr(y){for(let i=1;i<KP.length;i++)if(y<=KP[i][1]){const a=KP[i-1],b=KP[i],k=(y-a[1])/(b[1]-a[1]||1);return a[0]+(b[0]-a[0])*k-.004}return KP[KP.length-1][0]-.004}
+// how long the stove and the kettle last, as words
+function hm(sec){sec=Math.max(0,sec);const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);return d?`${d}일${h?' '+h+'시간':''}`:h?`${h}시간${m?' '+m+'분':''}`:m?`${m}분`:'1분 미만'}
 // where the nursery stands: a low stand with the tank in front of the back wall, the stove against the wall to its right, logs and buckets beside the stove
-const NL={sx:-.2,sz:-1.72,sw:.98,sd:.42,sh:.4,tx:-.31,tw:.6,td:.34,th:.32,kx:.34,kz:-2.2,bx:.17,wx:.64,wz:-1.92,ux:.9,uz:-1.86};
+const NL={sx:-.4,sz:-1.72,sw:.98,sd:.42,sh:.4,tx:-.51,tw:.6,td:.34,th:.32,kx:.34,kz:-2.2,bx:-.03,wx:.64,wz:-1.92,ux:.9,uz:-1.86};
 NL.fy=NL.sh+.02+.035;NL.ix=NL.tw/2-.03;NL.iz=NL.td/2-.03;
 const NEST={x:.02,z:.01};
 const NUR={ok:false,busy:false,g:null,cam:'tank',camT:0,yaw:0,pitch:0,drag:null,egg:null,eggs:[],sel:'',pickT:0,hatch:-1,cup:null,cap:null,crackN:-1,
@@ -4222,18 +4247,20 @@ const envOK=N=>N.t>=TLO&&N.t<=THI&&N.h>=HLO;
 const grow=n=>{if(S&&(S.stage===1||S.stage===2)&&!NUR.evo)S.grow+=n};
 
 /* --- the tank's weather: logs burn down, the stove warms the room towards a level set by what is burning, water on the hot plate boils into steam --- */
+// one log holds the tank at about 26 degrees, two at 28, three at 29; a fourth tips it past 30 for a while, so the most for a night is four
 function envStep(N,dt){
   if(N.fuel>0)N.fuel=Math.max(0,N.fuel-dt/BURN);
   const f=N.fuel>0?Math.min(1,.35+N.fuel*.22):0;N.fire=f;
-  const teq=AMB+12*(1-Math.exp(-.45*N.fuel));N.t+=(teq-N.t)*Math.min(1,dt/14);
-  N.potK=Math.max(0,Math.min(1,N.potK+(f>.15?dt/6:-dt/12)));
+  const teq=N.fuel>0?AMB+(4.3+1.2*N.fuel)*(1-Math.exp(-4*N.fuel)):AMB;N.t+=(teq-N.t)*Math.min(1,dt/(teq>N.t?30:120));
+  N.potK=Math.max(0,Math.min(1,N.potK+(f>.15?dt/40:-dt/300)));
   const boil=N.pot>0&&N.potK>=1?1:0;N.boil=boil;if(boil)N.pot=Math.max(0,N.pot-dt/POTS);
-  N.h+=(50-8*f-N.h)*Math.min(1,dt/150)+boil*1.6*dt;N.h=Math.max(25,Math.min(99,N.h))}
-// time away from the screen: the stove goes on burning and the egg (or baby) goes on growing while the room stays right; the step that ends it is left for the player to see
-function envAway(sec){if(!S||S.stage>1)return;const N=S.nur;sec=Math.min(sec,6*3600);const st=2;
-  for(let t=0;t<sec;t+=st){envStep(N,st);if(S.stage===0&&S.egg&&envOK(N))S.grow=Math.min(HATCH-.5,S.grow+st);else if(S.stage===1&&envOK(N)&&S.hunger>=25)S.grow=Math.min(GST[1].need-.5,S.grow+st)}}
+  N.h+=boil?(92-N.h)*Math.min(1,dt/60):(50-8*f-N.h)*Math.min(1,dt/1800);N.h=Math.max(25,Math.min(99,N.h))}
+// time away from the screen: the stove goes on burning and the egg (or baby) goes on growing while the tank stays right, the baby only while it is still fed
+// (its hunger falls as it does in decay); the step that ends a stage is left for the player to see
+function envAway(sec,h0){if(!S||S.stage>1)return;const N=S.nur;sec=Math.min(sec,7*86400);const st=sec>86400?20:sec>3600?5:2;let h=h0==null?S.hunger:h0;
+  for(let t=0;t<sec;t+=st){envStep(N,st);h-=10*st/3600;if(S.stage===0&&S.egg&&envOK(N))S.grow=Math.min(HATCH-.5,S.grow+st);else if(S.stage===1&&envOK(N)&&h>=25)S.grow=Math.min(GST[1].need-.5,S.grow+st)}}
 function nurFix(){const N=S.nur&&typeof S.nur==='object'?S.nur:(S.nur={}),num=(v,d,a,b)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
-  N.t=num(N.t,AMB,0,45);N.h=num(N.h,55,20,99);N.fuel=num(N.fuel,0,0,FUELMAX);N.wood=Math.floor(num(N.wood,0,0,WOODMAX));N.pot=num(N.pot,0,0,1);N.potK=num(N.potK,0,0,1);N.water=Math.floor(num(N.water,0,0,WATERMAX))}
+  N.t=num(N.t,AMB,0,45);N.h=num(N.h,55,20,99);N.fuel=num(N.fuel,0,0,FUELMAX);N.wood=Math.floor(num(N.wood,0,0,WOODMAX));N.pot=num(N.pot,0,0,POTMAX);N.potK=num(N.potK,0,0,1);N.water=Math.floor(num(N.water,0,0,WATERMAX))}
 
 /* --- the egg's colour carried into the turtle: shell and skin are turned round the colour wheel where they are green, and left alone where they are not --- */
 const TINT={hue:{value:0},sat:{value:1},ok:false};
@@ -4251,7 +4278,7 @@ function yolkMake(){if(W.yolk||!W.body)return;const pl=W.hitBody[1]||W.hitBody[0
   const bb=new THREE.Box3();if(pl){pl.geometry.computeBoundingBox();bb.copy(pl.geometry.boundingBox).applyMatrix4(pl.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(W.body.matrixWorld).invert())}
   const s=W.turtle.scale.x||1,cx=pl?(bb.min.x+bb.max.x)/2:0,by=pl?bb.min.y:-.03,len=pl?(bb.max.x-bb.min.x):.3*s;
   const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshPhysicalMaterial({color:lc('#f3b236'),roughness:.32,clearcoat:.7,clearcoatRoughness:.18,sheen:.6,sheenColor:new THREE.Color(1,.86,.5),emissive:lc('#7a4300'),emissiveIntensity:.22}));
-  const r=len*.27;m.scale.set(r*1.18,r*.86,r*1.08);m.position.set(cx-len*.05,by-r*.12,0);m.castShadow=true;W.body.add(m);W.yolk=m;m.visible=false;
+  const r=len*.115;m.scale.set(r*1.15,r*.8,r*1.05);m.position.set(cx-len*.04,by+r*.25,0);m.castShadow=true;W.body.add(m);W.yolk=m;m.visible=false;
   // how far the sac hangs below the feet: the baby stands that much higher, resting on it
   W.turtle.updateMatrixWorld(true);const yb=new THREE.Box3().setFromObject(m),inv=new THREE.Matrix4().copy(W.turtle.matrixWorld).invert(),lo=V().set(0,yb.min.y,0);lo.x=W.turtle.position.x;lo.z=W.turtle.position.z;lo.applyMatrix4(inv);NUR.yolkR=Math.max(0,-lo.y)*.85}
 
@@ -4289,6 +4316,30 @@ function mistTex(){const c=document.createElement('canvas');c.width=256;c.height
   for(let i=0;i<260;i++){const a=r()*256,b=r()*128,s=.8+r()*2.6;x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(a,b,s,0,7);x.fill();x.fillStyle='rgba(120,140,150,.25)';x.beginPath();x.arc(a+s*.3,b+s*.4,s*.7,0,7);x.fill()}
   for(let i=0;i<14;i++){const a=r()*256,b=r()*60,l=30+r()*70;const g2=x.createLinearGradient(0,b,0,b+l);g2.addColorStop(0,'rgba(255,255,255,0)');g2.addColorStop(1,'rgba(255,255,255,.9)');x.clearRect(a,b,2.2,l);x.fillStyle=g2;x.fillRect(a+2.2,b+l-6,2,6)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+// fire brick for the firebox: rows of bricks with dark joints, sooted towards the top
+function brickTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),r=rng(41);x.fillStyle='#3d2f27';x.fillRect(0,0,256,256);
+  for(let row=0;row<8;row++)for(let i=-1;i<5;i++){const bx=i*64+(row%2)*32+2,by=row*32+2,v=r();x.fillStyle=`rgb(${150+v*40|0},${70+v*25|0},${45+v*18|0})`;x.fillRect(bx,by,60,28);
+    for(let k=0;k<14;k++){x.fillStyle=`rgba(${r()<.5?60:200},${r()<.5?30:120},20,.18)`;x.fillRect(bx+r()*56,by+r()*25,2+r()*3,2+r()*2)}}
+  const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'rgba(12,8,6,.82)');g.addColorStop(.55,'rgba(20,12,8,.45)');g.addColorStop(1,'rgba(20,12,8,.15)');x.fillStyle=g;x.fillRect(0,0,256,256);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+// the bed of embers: grey ash with coals that glow when the fire is in
+function coalTex(){const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d'),r=rng(77);x.fillStyle='#4a4440';x.fillRect(0,0,256,256);
+  for(let i=0;i<220;i++){const a=r()*256,b=r()*256,s=3+r()*9,h=r();const g=x.createRadialGradient(a,b,0,a,b,s);
+    g.addColorStop(0,h<.55?`rgba(255,${150+r()*80|0},60,1)`:'rgba(70,60,55,1)');g.addColorStop(.6,h<.55?'rgba(220,70,20,.9)':'rgba(40,34,30,.9)');g.addColorStop(1,'rgba(30,24,20,0)');x.fillStyle=g;x.beginPath();x.arc(a,b,s,0,7);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+// charred bark: black with glowing cracks, the cracks used as the glow
+function charTex(){const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d'),r=rng(13);x.fillStyle='#000';x.fillRect(0,0,256,128);x.lineCap='round';
+  for(let i=0;i<46;i++){let a=r()*256,b=r()*128;x.strokeStyle=`rgba(255,${120+r()*90|0},40,${.5+r()*.5})`;x.lineWidth=1+r()*2.2;x.beginPath();x.moveTo(a,b);for(let k=0;k<4;k++){a+=(r()-.5)*30;b+=6+r()*10;x.lineTo(a,b)}x.stroke()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+// the flames over the logs, drawn afresh a dozen times a second
+function flameDraw(x,f){x.clearRect(0,0,128,128);if(f<=0)return;
+  for(let i=0;i<7;i++){const cx=14+i*16.5+Math.sin(tm*5+i*1.7)*4,h=(52+60*f)*(.62+.38*Math.sin(tm*(8+i*.9)+i*2.1)),w=10+5*Math.sin(tm*6+i);
+    const g=x.createLinearGradient(0,126,0,126-h);g.addColorStop(0,'rgba(255,240,190,.95)');g.addColorStop(.28,'rgba(255,185,70,.9)');g.addColorStop(.68,'rgba(235,85,20,.5)');g.addColorStop(1,'rgba(190,35,10,0)');
+    x.fillStyle=g;x.beginPath();x.moveTo(cx-w,126);x.quadraticCurveTo(cx-w*.7,126-h*.45,cx+Math.sin(tm*7+i)*6,126-h);x.quadraticCurveTo(cx+w*.7,126-h*.45,cx+w,126);x.fill()}}
+// running water for the stream from the bucket: pale streaks along it
+function streamTex(){const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d'),r=rng(9);x.fillStyle='#bfe5f1';x.fillRect(0,0,128,32);
+  for(let i=0;i<40;i++){x.fillStyle=`rgba(255,255,255,${.25+r()*.5})`;x.fillRect(r()*128,r()*32,8+r()*30,1+r()*2)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t}
 /* --- building the nursery: stand, tank, basket of eggs, stove with its pot and chimney, the log pile and the water buckets --- */
 const LOGM={};
 function logMats(){if(LOGM.side)return LOGM;LOGM.side=pmt('bark',1,1.2,{c:'#a88664'});
@@ -4355,33 +4406,63 @@ function nurBuild(){if(NUR.g)return;const g=new THREE.Group();g.name='nursery';s
   for(let i=0;i<16;i++){const a=i/16*6.28,s=new THREE.Mesh(new THREE.CylinderGeometry(.0015,.0015,.05,4),pm('#e8cf8a',.9));s.position.set(Math.cos(a)*.085,.06,Math.sin(a)*.085);s.rotation.set(Math.random()-.5,0,1.2+Math.random()*.4);bk.add(s)}
   NUR.eggs=[];EGGK.forEach((k,i)=>{const m=eggMesh(k),p=[[-.046,.066,.022],[.046,.066,.022],[0,.07,-.034]][i];m.position.set(p[0],p[1],p[2]);m.rotation.set(0,i*.7,i===2?1.3:-1.25*(i?1:-1));
     bk.add(m);NUR.eggs.push({k,m,home:m.position.clone(),rz:m.rotation.z,lift:0});NUR.pk.eggs.push(m)});
-  // the stove: cast iron on four legs, a door with a little window on the fire, a pot on the hot plate and a pipe up to the wall
+  // the stove: cast iron on four legs. Its front is a frame round the mouth of a firebox lined with fire brick, where the logs lie on a grate;
+  // the door has a glass window onto that fire. A kettle sits on the hot plate and a pipe runs up to the wall.
   const iron=new THREE.MeshStandardMaterial({color:lc('#2c2d31'),roughness:.52,metalness:.62}),iron2=new THREE.MeshStandardMaterial({color:lc('#3d3f45'),roughness:.38,metalness:.72});
   const sv=new THREE.Group();sv.position.set(NL.kx,0,NL.kz);g.add(sv);NUR.stove=sv;
   for(const x of [-1,1])for(const z of [-1,1])pmk(sv,new THREE.CylinderGeometry(.02,.026,.13,12),iron,x*.16,.065,z*.13);
-  const body=prb(sv,.4,.34,.34,.025,iron,0,.13,0),top=prb(sv,.44,.026,.38,.01,iron2,0,.47,0);NUR.pk.stove.push(body,top);
-  for(let i=0;i<4;i++)pbx(sv,.006,.2,.022,iron2,-.203,.2,-.12+i*.08);
-  const door=new THREE.Group();door.position.set(-.125,.3,.172);sv.add(door);NUR.door=door;pbx(door,.25,.19,.016,iron2,.125,-.095,0);
-  const fc=document.createElement('canvas');fc.width=128;fc.height=80;const ft=new THREE.CanvasTexture(fc);ft.encoding=THREE.sRGBEncoding;NUR.fire={x:fc.getContext('2d'),t:ft,acc:1};
-  const win=new THREE.Mesh(new THREE.PlaneGeometry(.17,.105),new THREE.MeshBasicMaterial({map:ft,toneMapped:false}));win.position.set(.125,-.005,.0085);door.add(win);
-  const wf=new THREE.Mesh(new THREE.TorusGeometry(.1,.006,4,4),iron);wf.rotation.z=Math.PI/4;wf.scale.set(.89,.55,1);wf.position.set(.125,-.005,.01);door.add(wf);
-  pmk(door,new THREE.CylinderGeometry(.008,.008,.05,10),iron2,.225,-.005,.03,{rx:Math.PI/2});psp(door,.013,'#8a6a48',.225,-.005,.055);NUR.pk.stove.push(door.children[0]);
-  pbx(sv,.22,.04,.012,iron2,0,.15,.172);
+  const FB=NUR.FB={x:.105,y0:.215,y1:.385,z0:-.04,z1:.17};
+  const rr=(sh,x0,y0,x1,y1,r)=>{sh.moveTo(x0+r,y0);sh.lineTo(x1-r,y0);sh.quadraticCurveTo(x1,y0,x1,y0+r);sh.lineTo(x1,y1-r);sh.quadraticCurveTo(x1,y1,x1-r,y1);sh.lineTo(x0+r,y1);sh.quadraticCurveTo(x0,y1,x0,y1-r);sh.lineTo(x0,y0+r);sh.quadraticCurveTo(x0,y0,x0+r,y0);return sh};
+  const hole=(x0,y0,x1,y1)=>{const h=new THREE.Path();h.moveTo(x0,y0);h.lineTo(x0,y1);h.lineTo(x1,y1);h.lineTo(x1,y0);h.lineTo(x0,y0);return h};
+  const back=prb(sv,.4,.34,.13,.025,iron,0,.13,-.105);
+  const fs=rr(new THREE.Shape(),-.2,.13,.2,.47,.025);fs.holes.push(hole(-FB.x,FB.y0,FB.x,FB.y1));
+  const fg=new THREE.ExtrudeGeometry(fs,{depth:.213,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelOffset:-.006,bevelSegments:2,curveSegments:4});fg.translate(0,0,-.049);
+  const front=pmk(sv,fg,iron,0,0,0),top=prb(sv,.44,.026,.38,.01,iron2,0,.47,0);
+  // the firebox: brick walls, a grate, a bed of embers, the logs burning on it and the flames over them
+  const brick=new THREE.MeshStandardMaterial({map:brickTex(),roughness:.95,emissive:lc('#ff5a1a'),emissiveIntensity:0});NUR.brickM=brick;
+  const FW=FB.x*2,FH=FB.y1-FB.y0,FD=FB.z1-FB.z0,fmy=(FB.y0+FB.y1)/2,fmz=(FB.z0+FB.z1)/2;
+  const lin=(w,h,x,y,z,rx,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),brick);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);m.receiveShadow=true;sv.add(m);return m};
+  lin(FW,FH,0,fmy,FB.z0+.001);lin(FD,FH,-FB.x+.001,fmy,fmz,0,Math.PI/2);lin(FD,FH,FB.x-.001,fmy,fmz,0,-Math.PI/2);lin(FW,FD,0,FB.y1-.001,fmz,Math.PI/2,0);lin(FW,FD,0,FB.y0+.001,fmz,-Math.PI/2,0);
+  for(let i=0;i<5;i++)pmk(sv,new THREE.CylinderGeometry(.0035,.0035,FD-.02,6),iron2,-.08+i*.04,FB.y0+.006,fmz,{rx:Math.PI/2,ns:true});
+  const coal=new THREE.Mesh(new THREE.PlaneGeometry(FW-.012,FD-.03),new THREE.MeshBasicMaterial({map:coalTex(),toneMapped:false}));coal.rotation.x=-Math.PI/2;coal.position.set(0,FB.y0+.011,fmz);sv.add(coal);NUR.coal=coal;
+  const charM=new THREE.MeshStandardMaterial({color:lc('#3b2616'),roughness:.9,emissive:lc('#ff5512'),emissiveMap:charTex(),emissiveIntensity:0}),charE=new THREE.MeshStandardMaterial({color:lc('#4a2e1c'),roughness:.9,emissive:lc('#ff6a20'),emissiveIntensity:0});NUR.charM=charM;NUR.charE=charE;
+  NUR.SL=[[-.062,0,.065,-.06],[.062,0,.065,.07],[0,0,.07,-.03],[-.031,1,.06,.1],[.031,1,.06,-.08]];NUR.inLog=[];
+  for(let i=0;i<FUELMAX;i++){const [x,row,z,rz]=NUR.SL[i],m=new THREE.Mesh(new THREE.CylinderGeometry(.0235,.0245,.17,14),[charM,charE,charE]);m.rotation.set(Math.PI/2,0,rz);m.position.set(x,FB.y0+.03+row*.042,z);m.visible=false;m.castShadow=true;sv.add(m);NUR.inLog.push(m)}
+  const flc=document.createElement('canvas');flc.width=128;flc.height=128;const flt=new THREE.CanvasTexture(flc);flt.encoding=THREE.sRGBEncoding;NUR.fl={x:flc.getContext('2d'),t:flt,acc:1,q:[]};
+  const flm=new THREE.MeshBasicMaterial({map:flt,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
+  for(const [x,z,s] of [[-.042,.05,1],[.042,.075,.92],[0,.105,.8]])for(const ry of [-.55,.55]){const geo=new THREE.PlaneGeometry(.12*s,.15*s);geo.translate(0,.075*s,0);const m=new THREE.Mesh(geo,flm);m.position.set(x,FB.y0+.028,z);m.rotation.y=ry;m.renderOrder=7;sv.add(m);NUR.fl.q.push({m,ph:Math.random()*6.3})}
+  // the door: hinged on the left, a window of heat-proof glass in it, a handle with a wooden knob on the right
+  const door=new THREE.Group();door.position.set(-.125,.3,FB.z1);sv.add(door);NUR.door=door;
+  const ds=rr(new THREE.Shape(),0,-.095,.25,.095,.012),WX0=.05,WX1=.2,WY0=-.052,WY1=.044;ds.holes.push(hole(WX0,WY0,WX1,WY1));
+  const dg=new THREE.ExtrudeGeometry(ds,{depth:.01,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelOffset:-.003,bevelSegments:2,curveSegments:4});dg.translate(0,0,.003);const dslab=pmk(door,dg,iron2,0,0,0);
+  for(const [w,h,x,y] of [[WX1-WX0+.016,.007,(WX0+WX1)/2,WY1+.0035],[WX1-WX0+.016,.007,(WX0+WX1)/2,WY0-.0035],[.007,WY1-WY0,WX0-.0035,(WY0+WY1)/2],[.007,WY1-WY0,WX1+.0035,(WY0+WY1)/2]])pmk(door,new THREE.BoxGeometry(w,h,.005),iron,x,y,.0175);
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(WX1-WX0+.004,WY1-WY0+.004),new THREE.MeshPhysicalMaterial({color:lc('#ffd6a0'),roughness:.06,metalness:0,transparent:true,opacity:.2,clearcoat:1,clearcoatRoughness:.05,depthWrite:false}));gl.position.set((WX0+WX1)/2,(WY0+WY1)/2,.008);gl.renderOrder=8;door.add(gl);
+  pmk(door,new THREE.CylinderGeometry(.008,.008,.05,10),iron2,.225,-.005,.03,{rx:Math.PI/2});psp(door,.013,'#8a6a48',.225,-.005,.055);
+  for(const y of [-.06,.06])pmk(door,new THREE.CylinderGeometry(.0065,.0065,.03,10),iron2,0,y,.008);
+  pbx(sv,.22,.04,.012,iron2,0,.15,FB.z1+.002);for(let i=0;i<4;i++)pbx(sv,.006,.2,.022,iron2,-.203,.2,-.12+i*.08);
+  NUR.pk.stove.push(back,front,top,dslab);
   const ch=pmk(sv,new THREE.CylinderGeometry(.046,.046,1.46,20),iron,0,.495+.73,-.1);pmk(sv,new THREE.CylinderGeometry(.052,.052,.04,20),iron2,0,.515,-.1);
   pmk(sv,new THREE.CylinderGeometry(.046,.046,.2,20),iron,0,1.93,-.19,{rx:Math.PI/2});pmk(sv,new THREE.TorusGeometry(.05,.008,8,20),iron2,0,1.93,-.28);
+  // the kettle: red enamel with a dark rim, a lid hinged at the back, a spout to the front left and a handle at the back
   const pot=new THREE.Group();pot.position.set(.07,.496,.03);sv.add(pot);NUR.pot=pot;
-  const enamel=new THREE.MeshStandardMaterial({color:lc('#c94a3b'),roughness:.28,metalness:.05}),inner=new THREE.MeshStandardMaterial({color:lc('#f1ede2'),roughness:.35});
-  const pw=new THREE.Mesh(new THREE.LatheGeometry([V2(.074,0),V2(.084,.006),V2(.086,.1),V2(.09,.104)],30),enamel);pw.castShadow=true;pot.add(pw);
-  const pi=new THREE.Mesh(new THREE.LatheGeometry([V2(0,.008),V2(.076,.008),V2(.08,.1),V2(.09,.104)],30),inner);pi.material.side=THREE.BackSide;pot.add(pi);
-  pmk(pot,new THREE.CircleGeometry(.075,24),enamel,0,.001,0,{rx:Math.PI/2,ns:true});
-  for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.016,.004,6,14,Math.PI),pm('#2c2d31',.4));h.position.set(s*.094,.085,0);h.rotation.z=-s*Math.PI/2;h.rotation.y=Math.PI/2;pot.add(h)}
-  const pwt=new THREE.Mesh(new THREE.CircleGeometry(.078,28),new THREE.MeshStandardMaterial({color:lc('#9fcbd6'),roughness:.05,metalness:.15,transparent:true,opacity:.88}));pwt.rotation.x=-Math.PI/2;pot.add(pwt);NUR.potW=pwt;NUR.pk.pot.push(pw,pi);
-  NUR.bub=[];for(let i=0;i<10;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.006,8,6),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.1,transparent:true,opacity:.7}));b.visible=false;pot.add(b);NUR.bub.push({m:b,t:Math.random()})}
-  const lt=new THREE.PointLight(0xff8a3c,0,2.6,2);lt.position.set(0,.3,.34);sv.add(lt);NUR.light=lt;
+  const enamel=new THREE.MeshStandardMaterial({color:lc('#c94a3b'),roughness:.26,metalness:.05}),cream=new THREE.MeshStandardMaterial({color:lc('#f1ede2'),roughness:.35,side:THREE.BackSide}),rim=new THREE.MeshStandardMaterial({color:lc('#23262b'),roughness:.35,metalness:.3});
+  const kb=new THREE.Mesh(new THREE.LatheGeometry(KP.map(p=>V2(p[0],p[1])),32),enamel);kb.castShadow=true;pot.add(kb);
+  pot.add(new THREE.Mesh(new THREE.LatheGeometry(KP.map(p=>V2(Math.max(.001,p[0]-.003),p[1])),32),cream));
+  pmk(pot,new THREE.CircleGeometry(.063,24),enamel,0,.001,0,{rx:Math.PI/2,ns:true});pmk(pot,new THREE.CircleGeometry(.07,24),cream.clone(),0,.004,0,{rx:-Math.PI/2,ns:true}).material.side=THREE.FrontSide;
+  pmk(pot,new THREE.TorusGeometry(.047,.0028,6,32),rim,0,.116,0,{rx:Math.PI/2});
+  const kw=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshStandardMaterial({color:lc('#9fcbd6'),roughness:.05,metalness:.15,transparent:true,opacity:.9}));kw.rotation.x=-Math.PI/2;kw.visible=false;pot.add(kw);NUR.potW=kw;
+  const lidP=new THREE.Group();lidP.position.set(0,.116,-.047);pot.add(lidP);NUR.lid=lidP;
+  const lidM=enamel.clone();lidM.side=THREE.DoubleSide;const lid=new THREE.Mesh(new THREE.SphereGeometry(.052,24,8,0,Math.PI*2,0,Math.PI*.42),lidM);lid.scale.y=.42;lid.position.set(0,-.004,.047);lid.castShadow=true;lidP.add(lid);
+  psp(lidP,.011,rim,0,.023,.047);pmk(lidP,new THREE.CylinderGeometry(.004,.006,.008,10),rim,0,.017,.047);
+  const sp=new THREE.Group();sp.position.set(-.056,.04,.056);sp.rotation.y=Math.PI/4;pot.add(sp);const sg=new THREE.CylinderGeometry(.008,.015,.085,14,1,true);sg.translate(0,.0425,0);
+  const spm=new THREE.Mesh(sg,enamel.clone());spm.material.side=THREE.DoubleSide;spm.rotation.z=.85;spm.castShadow=true;sp.add(spm);NUR.tip=V().set(-.101,.096,.101);NUR.tipD=V().set(-.531,.657,.531);
+  const hd=new THREE.Mesh(new THREE.TorusGeometry(.036,.0055,8,20,Math.PI),rim);hd.position.set(0,.065,-.058);hd.rotation.set(0,Math.PI/2,-Math.PI/2);hd.castShadow=true;pot.add(hd);
+  NUR.pk.pot.push(kb,lid,spm);
+  const lt=new THREE.PointLight(0xff8a3c,0,2.6,2);lt.position.set(0,.29,.12);sv.add(lt);NUR.light=lt;
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1),new THREE.MeshBasicMaterial({map:pglowTex(),color:0xff8a3c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.set(0,.005,.45);sv.add(glow);NUR.glow=glow;
   pao(g,NL.kx,NL.kz,.56,.5);
   NUR.steamM=new THREE.SpriteMaterial({map:pglowTex(),color:0xffffff,transparent:true,opacity:0,depthWrite:false});NUR.steam=[];
-  for(let i=0;i<18;i++){const s=new THREE.Sprite(NUR.steamM.clone());s.visible=false;g.add(s);NUR.steam.push({s,t:1,l:1})}
+  for(let i=0;i<22;i++){const s=new THREE.Sprite(NUR.steamM.clone());s.visible=false;g.add(s);NUR.steam.push({s,t:1,l:1,vx:0,vy:0,vz:0})}
   // the log pile beside the stove: as many logs as are ready to burn
   const wp=new THREE.Group();wp.position.set(NL.wx,0,NL.wz);g.add(wp);NUR.pile=[];
   const LP=[[-.105,0,0],[-.035,0,0],[.035,0,0],[.105,0,0],[-.07,1,.01],[0,1,-.01],[.07,1,.01],[-.035,2,0],[.035,2,.01],[0,3,0],[-.17,-1,.11],[.17,-1,.1]];
@@ -4398,7 +4479,7 @@ function nurBuild(){if(NUR.g)return;const g=new THREE.Group();g.name='nursery';s
 // show what the save says: which eggs, how many logs and buckets, the egg in its nest
 function nurLook(first){if(!NUR.g)return;const N=S.nur;
   for(let i=0;i<NUR.pile.length;i++)NUR.pile[i].visible=i<N.wood;
-  NUR.bk.forEach((b,i)=>{b.visible=i<Math.max(1,N.water);b.userData.water.visible=i<N.water});
+  NUR.bk.forEach((b,i)=>{if(b.parent===NUR.g)b.visible=true;b.userData.water.visible=i<N.water});
   const pick=S.stage===0&&!S.egg;NUR.basket.visible=pick||NUR.pickT>0;
   if(S.stage===0&&S.egg&&!NUR.egg&&NUR.hatch<0){const m=eggMesh(S.egg);m.position.set(NL.tx+NEST.x,NL.fy+.02,NL.sz+NEST.z);m.rotation.set(0,.4,1.38);NUR.g.add(m);NUR.egg=m;NUR.crackN=-1}
   if(S.stage===1&&!NUR.cup&&first){const C=eggShell(S.egg||'green');C.cup.position.set(NL.tx+NEST.x+.05,NL.fy+.012,NL.sz+NEST.z+.03);C.cup.rotation.set(.3,0,1.2);NUR.g.add(C.cup);NUR.cup=C.cup}}
@@ -4417,7 +4498,7 @@ function nurStep(dt){const N=S.nur;
   for(let i=P.length-1;i>=0;i--)if(P[i].l<=0){P[i].s.parent.remove(P[i].s);P[i].s.material.dispose();P.splice(i,1)}
   T.sayT-=dt;T.blink-=dt;if(T.blink<-.14)T.blink=2+Math.random()*3.5;
   if(!NUR.ok)return;
-  NUR.camT-=dt;if(NUR.camT<=0&&NUR.cam==='stove'&&!NUR.anim)NUR.cam=S.stage===0&&!S.egg?'pick':'tank';
+  NUR.camT-=dt;if(NUR.camT<=0&&/^(stove|fuel|pour)$/.test(NUR.cam)&&!NUR.anim)NUR.cam=S.stage===0&&!S.egg?'pick':'tank';
   if(NUR.anim)nurAnimStep(dt);
   nurFoodStep(dt);
   if(NUR.hatch>=0)hatchStep(dt);else if(S.stage===1)babyStep(dt);
@@ -4449,9 +4530,9 @@ function babyStep(dt){const B=NUR.B,N=S.nur,z=size(),cold=N.t<TLO-1,hot=N.t>THI+
   B.cyc+=dt*(B.v>.008?gaitHz(B.v,z):B.turn?2.4:0);B.gk+=((B.v>.008||B.turn?1:0)-B.gk)*Math.min(1,dt*8);
   B.look+=((B.busy>0?B.look:0)-B.look)*Math.min(1,dt*2)}
 function babyBite(f){const d=FOODS[f.k],B=NUR.B;f.bite++;if(f.bite===1)reqHit('eat_'+f.k);tutEvent('eat');S.hunger=cl(S.hunger+d.fill*(f.k==='pellet'?.6:.8));S.mood=cl(S.mood+d.mood*.6);S.bond=cl(S.bond+.35);
-  B.chomp=.45;B.lunge=.3;B.busy=.6;grow(6);puff('c',f.m.position,3,ctex(d.crumb));SND.chomp();
+  B.chomp=.45;B.lunge=.3;B.busy=.6;grow(180);puff('c',f.m.position,3,ctex(d.crumb));SND.chomp();
   if(f.bite>=f.bites){NUR.F.splice(NUR.F.indexOf(f),1);f.m.parent&&f.m.parent.remove(f.m);if(Math.random()<.5){puff('h',headPos(),1);say(d.say)}}else{f.m.scale.multiplyScalar(.72);f.m.rotation.y+=.6}save()}
-function babyPet(p){const B=NUR.B;S.mood=cl(S.mood+1.4);S.bond=cl(S.bond+.4*(1-S.bond/115));B.joy=1;B.nod=.4;B.sleep=0;grow(.6);reqHit('pet');
+function babyPet(p){const B=NUR.B;S.mood=cl(S.mood+1.4);S.bond=cl(S.bond+.4*(1-S.bond/115));B.joy=1;B.nod=.4;B.sleep=0;grow(15);reqHit('pet');
   puff('h',headPos(),1);if(Math.random()<.3){SND.boop();if(T.sayT<=0)say(['헤헤','간지러워요','좋아요~'][Math.random()*3|0])}}
 function tankHit(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);W.ray.setFromCamera(ndc,cam);
   const v=W.ray.ray.intersectPlane(NUR.floor,NV.w);if(!v)return null;const x=v.x-NL.tx,z=v.z-NL.sz;if(Math.abs(x)>NL.ix+.03||Math.abs(z)>NL.iz+.03)return null;
@@ -4471,7 +4552,7 @@ function eggStep(dt){const k=S.grow/HATCH,e=NUR.egg;NUR.eggT-=dt;
   if(NUR.eggT<=0){NUR.wob=k>.55?.9:0;NUR.eggT=k>.85?1.6+Math.random()*1.5:k>.55?3+Math.random()*4:5;if(NUR.wob)SND.boop()}
   NUR.wob=Math.max(0,(NUR.wob||0)-dt);const a=NUR.wob>0?Math.sin(NUR.wob*22)*(.05+.18*Math.max(0,k-.55))*NUR.wob:0;e.rotation.x=a;
   const n=k<.8?0:k<.88?1:k<.95?2:3;if(n!==NUR.crackN){if(NUR.crackN>=0&&n>NUR.crackN)SND.crack();NUR.crackN=n;const m=e.material;if(m.map)m.map.dispose();m.map=eggTex(S.egg,n);m.needsUpdate=true}}
-function eggTouch(){NUR.wob=.5;const N=S.nur;note(envOK(N)?'알이 따뜻하고 촉촉해요. 조금씩 자라고 있어요.':N.t<TLO?'알이 차가워요. 난로에 장작을 넣어 주세요.':N.t>THI?'너무 뜨거워요! 장작이 다 탈 때까지 기다려 주세요.':'알이 말라 가요. 냄비에 물을 끓여 주세요.')}
+function eggTouch(){NUR.wob=.5;const N=S.nur;note(envOK(N)?'알이 따뜻하고 촉촉해요. 조금씩 자라고 있어요.':N.t<TLO?'알이 차가워요. 난로에 장작을 넣어 주세요.':N.t>THI?'너무 뜨거워요! 장작이 다 탈 때까지 기다려 주세요.':'알이 말라 가요. 주전자에 물을 끓여 주세요.')}
 function eggChoose(k){if(!EGG[k]||S.egg||NUR.anim)return;NUR.sel=k;SND.boop();epickUI()}
 function eggConfirm(){const k=NUR.sel;if(!EGG[k]||S.egg||NUR.anim||!NUR.ok)return;const E=NUR.eggs.find(o=>o.k===k);if(!E)return;
   S.egg=k;S.grow=0;tintSet();NUR.g.attach(E.m);NUR.anim={k:'place',t:0,d:1.6,E,from:E.m.position.clone(),r0:E.m.rotation.clone()};NUR.cam='tank';SND.whoosh();epickUI();save()}
@@ -4490,55 +4571,65 @@ function hatchStep(dt){const t=(NUR.hatch+=dt),e=NUR.egg,B=NUR.B,nx=NL.tx+NEST.x
   if(t>4.2){NUR.hatch=-1;NUR.babyK=1;S.stage=1;S.grow=0;S.hunger=Math.min(S.hunger,62);S.born=now();B.busy=0;B.idle=2;bWander();save();stageUI();
     puff('h',headPos(),5);SND.fanfare();say('안녕!');evoShow(1)}}
 
-/* --- the stove: logs from the pile through the door, water from a bucket into the pot --- */
+/* --- the stove: a log from the pile in through the door onto the grate, a bucket of water poured into the kettle --- */
 function nurFuel(){if(!nurOn()||!NUR.ok||NUR.anim||NUR.hatch>=0)return;const N=S.nur;
   if(N.wood<=0){note('장작이 없어요. ‘장작 패기’로 장작을 만들어 주세요.');return}
   if(N.fuel>FUELMAX-1){note('난로가 꽉 찼어요. 장작이 조금 타고 나면 넣어 주세요.');return}
-  N.wood--;const top=NUR.pile[N.wood],m=logMesh(.034,.25);top.getWorldPosition(m.position);m.quaternion.copy(top.getWorldQuaternion(new THREE.Quaternion()));top.visible=false;NUR.g.add(m);
-  NUR.anim={k:'fuel',t:0,d:1.55,m,from:m.position.clone(),q0:m.quaternion.clone()};NUR.cam='stove';NUR.camT=2.4;SND.boop();save()}
+  N.wood--;const top=NUR.pile[N.wood],m=logMesh(.03,.215),slot=Math.min(FUELMAX-1,Math.ceil(N.fuel-1e-6)),sv=NUR.stove,SLt=NUR.SL[slot],FB=NUR.FB;
+  top.getWorldPosition(m.position);m.quaternion.copy(top.getWorldQuaternion(new THREE.Quaternion()));top.visible=false;NUR.g.add(m);
+  const dest=sv.localToWorld(V().set(SLt[0],FB.y0+.03+SLt[1]*.042,SLt[2])),mouth=sv.localToWorld(V().set(SLt[0]*.6,FB.y0+.06+SLt[1]*.042,FB.z1+.15));
+  NUR.anim={k:'fuel',t:0,d:1.95,m,slot,from:m.position.clone(),q0:m.quaternion.clone(),q1:NUR.inLog[slot].quaternion.clone(),mouth,dest};NUR.cam='fuel';NUR.camT=2.6;SND.boop();save()}
 function nurPour(){if(!nurOn()||!NUR.ok||NUR.anim||NUR.hatch>=0)return;const N=S.nur;
   if(N.water<=0){note('길어 온 물이 없어요. ‘물 긷기’로 펌프에서 물을 길어 오세요.');return}
-  if(N.pot>.55){note('냄비에 물이 아직 넉넉해요. 조금 끓고 나면 부어 주세요.');return}
-  N.water--;const src=NUR.bk[N.water],b=bucketMesh();src.getWorldPosition(b.position);b.rotation.y=src.rotation.y;src.visible=false;NUR.g.add(b);
-  const st=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,1,10,1,true),new THREE.MeshStandardMaterial({color:lc('#b9e2ee'),roughness:.05,transparent:true,opacity:.75}));st.visible=false;NUR.g.add(st);
-  NUR.anim={k:'pour',t:0,d:2.1,b,st,from:b.position.clone(),lv:N.pot};NUR.cam='stove';NUR.camT=2.9;SND.boop();save()}
+  if(N.pot>POTMAX-1+.05){note(`주전자에 물이 넉넉해요. (${hm(N.pot*POTS)} 동안 끓을 양) 조금 줄면 부어 주세요.`);return}
+  const i=N.water-1,b=NUR.bk[i],home=b.position.clone(),hr=b.rotation.y;N.water--;
+  // the bucket hangs from its rim on the side that pours, so it tips over that lip and the water leaves from it
+  const rig=new THREE.Group();NUR.g.add(rig);rig.position.copy(home).add(NV.a.set(-.088,.163,0));NUR.g.remove(b);rig.add(b);b.position.set(.088,-.163,0);b.rotation.y=0;
+  const K=NUR.pot.localToWorld(V().set(0,.116,0));
+  NUR.anim={k:'pour',t:0,d:3.55,b,rig,home,hr,from:rig.position.clone(),r0:V().set(K.x+.12,K.y+.095,K.z),r1:V().set(K.x+.06,K.y+.058,K.z),K,lv:N.pot};NUR.cam='pour';NUR.camT=3.9;SND.boop();save()}
+// a quadratic arc from a through a raised middle to b
+function qarc(out,a,b,k,lift,dx){const mx=(a.x+b.x)/2+(dx||0),my=Math.max(a.y,b.y)+lift,mz=(a.z+b.z)/2,u=1-k;out.set(u*u*a.x+2*k*u*mx+k*k*b.x,u*u*a.y+2*k*u*my+k*k*b.y,u*u*a.z+2*k*u*mz+k*k*b.z);return out}
 function nurAnimStep(dt){const A=NUR.anim,t=(A.t+=dt),e=x=>x<=0?0:x>=1?1:x*x*(3-2*x),c=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),N=S.nur;
-  if(A.k==='fuel'){NUR.door.rotation.y=-1.75*(e(c(0,.35))-e(c(.95,1.35)));
-    const k=e(c(.15,.85)),to=NV.b.set(NL.kx-.02,.29,NL.kz+.04),mid=NV.a.copy(A.from).lerp(to,.5);mid.y+=.32;mid.z+=.12;
-    const p=A.m.position;p.copy(A.from).multiplyScalar((1-k)*(1-k)).addScaledVector(mid,2*k*(1-k)).addScaledVector(to,k*k);A.m.rotation.x+=dt*(k<1?3:0);
-    if(t>.85&&A.m.visible){A.m.visible=false;N.fuel=Math.min(FUELMAX,N.fuel+1);NUR.flare=1;SND.fire();puff('s',NV.a.set(NL.kx,.32,NL.kz+.22),4);tutTick()}}
-  else if(A.k==='pour'){const b=A.b,pot=NV.b.set(NL.kx+.07,.62,NL.kz+.03),up=e(c(0,.6))-e(c(1.55,2.05)),tilt=e(c(.55,.8))-e(c(1.35,1.6));
-    b.position.copy(A.from).lerp(NV.a.set(pot.x+.13,pot.y,pot.z+.04),up);b.rotation.z=1.9*tilt;
-    const fl=t>.75&&t<1.45;A.st.visible=fl;if(fl){const lip=NV.a.set(b.position.x-.08,b.position.y+.14,b.position.z),dw=V().subVectors(NV.b.set(pot.x,.51+.08*N.pot,pot.z),lip),L=dw.length();
-      A.st.position.copy(lip).addScaledVector(dw,.5);A.st.scale.set(1,L,1);A.st.quaternion.setFromUnitVectors(NV.c.set(0,1,0),dw.normalize());if(!A.snd){A.snd=1;SND.pour()}
-      N.pot=Math.min(1,A.lv+(1-A.lv)*c(.75,1.45));N.potK=Math.min(N.potK,.45)}}
+  if(A.k==='fuel'){NUR.door.rotation.y=-1.7*(e(c(0,.4))-e(c(1.45,1.85)));const m=A.m;
+    if(t<.9){const k=e(c(.12,.9));qarc(m.position,A.from,A.mouth,k,.22,.05);m.quaternion.copy(A.q0).slerp(A.q1,e(c(.2,.85)));m.scale.setScalar(1-.2*k)}
+    else{m.position.copy(A.mouth).lerp(A.dest,e(c(.9,1.3)));m.quaternion.copy(A.q1);m.scale.setScalar(.8)}
+    if(t>1.3&&m.visible){m.visible=false;N.fuel=Math.min(FUELMAX,N.fuel+1);NUR.flare=1;SND.fire();puff('s',NV.a.copy(A.mouth).setY(A.mouth.y+.04),3);tutTick()}}
+  else if(A.k==='pour'){const R=A.rig,b=A.b,tl=e(c(.75,1.15))-e(c(2.35,2.75));NUR.lidK=e(c(.35,.75))-e(c(2.6,3.0));
+    if(t<.75)qarc(R.position,A.from,A.r0,e(c(0,.75)),.06,.1);else if(t<2.75)R.position.copy(A.r0).lerp(A.r1,tl);else qarc(R.position,A.r0,A.from,e(c(2.75,3.45)),.04,.12);
+    R.rotation.z=1.95*tl;b.userData.water.visible=t<.9;
+    const fl=t>1.12&&t<2.38;
+    if(fl&&!A.st){const lip=R.position.clone(),wy=.006+.088*Math.min(1,(A.lv+1)/POTMAX)*.8,end=NUR.pot.localToWorld(V().set(.012,wy,0)),ctl=V().set(lip.x-.025,lip.y,lip.z);
+      const geo=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(lip,ctl,end),24,.0068,10,false),tx=streamTex();tx.repeat.set(3,1);
+      A.st=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tx,color:lc('#d4f0f8'),roughness:.05,metalness:.1,transparent:true,opacity:.82}));A.st.renderOrder=6;NUR.g.add(A.st);A.end=end}
+    if(A.st){A.st.visible=fl;A.st.material.map.offset.x-=dt*2.4}
+    if(fl){N.pot=Math.min(POTMAX,A.lv+c(1.15,2.3));N.potK=Math.min(N.potK,.5);if(!A.snd){A.snd=1;SND.pour()}if(Math.random()<dt*14)puff('c',NV.a.copy(A.end).setY(A.end.y+.01),1,ctex('#e4f6fb'))}}
   else if(A.k==='place'){const E=A.E,m=E.m,k=e(c(0,1.1)),to=NV.b.set(NL.tx+NEST.x,NL.fy+.02,NL.sz+NEST.z),mid=NV.a.copy(A.from).lerp(to,.5);mid.y+=.16;
     m.position.copy(A.from).multiplyScalar((1-k)*(1-k)).addScaledVector(mid,2*k*(1-k)).addScaledVector(to,k*k);m.rotation.set(A.r0.x*(1-k),A.r0.y+(.4-A.r0.y)*k,A.r0.z+(1.38-A.r0.z)*k);
     const bs=1-e(c(1,1.5));NUR.basket.scale.setScalar(Math.max(.001,bs));if(t>1.1&&!A.land){A.land=1;SND.plop(0);puff('s',to,3)}}
-  if(t>=A.d){if(A.k==='fuel')NUR.g.remove(A.m);if(A.k==='pour'){NUR.g.remove(A.b,A.st);A.st.geometry.dispose()}
+  if(t>=A.d){if(A.k==='fuel')NUR.g.remove(A.m);
+    if(A.k==='pour'){const b=A.b;A.rig.remove(b);NUR.g.add(b);b.position.copy(A.home);b.rotation.set(0,A.hr,0);NUR.g.remove(A.rig);if(A.st){NUR.g.remove(A.st);A.st.geometry.dispose();A.st.material.map.dispose();A.st.material.dispose()}NUR.lidK=0}
     if(A.k==='place'){NUR.egg=A.E.m;NUR.crackN=-1;NUR.basket.visible=false;NUR.basket.scale.setScalar(1);for(const o of NUR.eggs)if(o!==A.E)o.m.parent&&o.m.parent.remove(o.m);NUR.eggs=[];tutSet('warm');note(`${EGG[S.egg].n} 알을 수조에 눕혔어요. 따뜻하고 촉촉하게 지켜 주세요!`)}
     NUR.anim=null;nurLook();tutTick();save()}}
 
 /* --- drawing --- */
-function fireDraw(x,f,fuel){const W_=128,H=80;x.fillStyle='#130b07';x.fillRect(0,0,W_,H);const n=Math.min(4,Math.ceil(fuel));
-  if(fuel>0||f>0){const g=x.createRadialGradient(64,74,4,64,70,70);g.addColorStop(0,`rgba(255,${120+80*f|0},40,${.5+.5*f})`);g.addColorStop(1,'rgba(60,15,5,0)');x.fillStyle=g;x.fillRect(0,0,W_,H)}
-  for(let i=0;i<n;i++){x.fillStyle='#2a160b';x.beginPath();x.ellipse(30+i*22,70-(i%2)*6,20,7,(i%2?-.25:.2),0,7);x.fill();x.strokeStyle=`rgba(255,${90+100*f|0},30,${.4+.5*f})`;x.lineWidth=2;x.stroke()}
-  if(f>0)for(let i=0;i<6;i++){const cx=20+i*17+Math.sin(tm*5+i)*3,h=(22+26*f)*(.7+.3*Math.sin(tm*(9+i)+i*2)),w=9+4*Math.sin(tm*6+i);
-    const g=x.createLinearGradient(0,70,0,70-h);g.addColorStop(0,'rgba(255,240,170,.95)');g.addColorStop(.4,'rgba(255,170,50,.85)');g.addColorStop(1,'rgba(230,60,10,0)');
-    x.fillStyle=g;x.beginPath();x.moveTo(cx-w,70);x.quadraticCurveTo(cx-w*.6,70-h*.5,cx+Math.sin(tm*7+i)*4,70-h);x.quadraticCurveTo(cx+w*.6,70-h*.5,cx+w,70);x.fill()}
-  else if(fuel<=0){x.fillStyle='rgba(120,110,100,.35)';x.beginPath();x.ellipse(64,72,40,6,0,0,7);x.fill()}}
 const STM=[];
 function nurDraw(dt,snap){const N=S.nur;
   if(NUR.ok){const f=N.fire||0,fl=Math.min(1.3,f*(.84+.16*Math.sin(tm*13)*Math.sin(tm*7.3+1))+(NUR.flare||0)*.45);NUR.flare=Math.max(0,(NUR.flare||0)-dt*1.2);
-    NUR.light.intensity=2.2*fl;NUR.glow.material.opacity=.3*fl;
-    NUR.fire.acc+=dt;if(NUR.fire.acc>.07){NUR.fire.acc=0;fireDraw(NUR.fire.x,Math.min(1,fl),N.fuel);NUR.fire.t.needsUpdate=true}
-    const wy=.012+.08*N.pot;NUR.potW.visible=N.pot>.02;NUR.potW.position.y=wy;
-    const simmer=N.pot>.02?(N.boil?1:Math.max(0,(N.potK-.6)/.4)*.35):0;
-    for(const b of NUR.bub){if(simmer>0){b.t+=dt*(1.5+2*simmer);if(b.t>1){b.t=0;if(Math.random()>simmer){b.m.visible=false;continue}const a=Math.random()*6.28,r=Math.random()*.06;b.m.position.set(Math.cos(a)*r,wy+.002,Math.sin(a)*r);b.m.visible=true}b.m.scale.setScalar(.3+b.t*.9)}else b.m.visible=false}
-    // steam: thick when boiling, a wisp when the water is only hot
-    NUR.stE=(NUR.stE||0)+dt*(N.boil?11:simmer*6);while(NUR.stE>1){NUR.stE-=1;const s=NUR.steam.find(o=>!o.s.visible);if(!s)break;s.s.visible=true;s.t=0;s.l=1.8+Math.random();s.vx=(Math.random()-.5)*.04;s.vz=(Math.random()-.5)*.04+.01;
-      s.s.position.set(NL.kx+.07+(Math.random()-.5)*.08,.5+wy+.02,NL.kz+.03+(Math.random()-.5)*.08);s.s.scale.setScalar(.05)}
-    for(const s of NUR.steam){if(!s.s.visible)continue;s.t+=dt;const k=s.t/s.l;if(k>=1){s.s.visible=false;continue}s.s.position.x+=s.vx*dt;s.s.position.z+=s.vz*dt;s.s.position.y+=dt*(.16-.06*k);s.s.scale.setScalar(.05+.22*k);s.s.material.opacity=.32*Math.sin(Math.PI*k)}
+    const op=Math.min(1,Math.abs(NUR.door.rotation.y)/1.2);NUR.light.intensity=(1.1+1.5*op)*fl;NUR.glow.material.opacity=(.16+.2*op)*fl;
+    NUR.brickM.emissiveIntensity=.3*Math.min(1,fl);NUR.charM.emissiveIntensity=1.7*fl;NUR.charE.emissiveIntensity=.55*fl;const ck=.32+.95*Math.min(1,fl);NUR.coal.material.color.setRGB(ck,ck*.8,ck*.7);
+    // the logs on the grate: one for each log's worth left to burn, the oldest one burning down
+    const nl=Math.ceil(N.fuel-1e-6);NUR.inLog.forEach((m,i)=>{m.visible=i<nl;const k=i===0&&nl>0?.42+.58*(N.fuel-(nl-1)):1;m.scale.set(k,.75+.25*k,k)});
+    NUR.fl.acc+=dt;if(NUR.fl.acc>.075){NUR.fl.acc=0;flameDraw(NUR.fl.x,Math.min(1,fl));NUR.fl.t.needsUpdate=true}
+    for(const q of NUR.fl.q){q.m.visible=fl>.02;q.m.scale.set(.8+.25*Math.min(1,fl),(.45+.6*Math.min(1,fl))*(.88+.12*Math.sin(tm*9+q.ph)),1)}
+    // the kettle: water inside at its level, the lid lifted while it is filled and rattling when it boils
+    const wy=.006+.088*Math.min(1,N.pot/POTMAX)*.8,wr=kr(wy);NUR.potW.visible=N.pot>.01;NUR.potW.position.y=wy;NUR.potW.scale.setScalar(wr);
+    const lidk=NUR.lidK||0,rat=N.boil&&lidk<.01?Math.max(0,Math.sin(tm*29))*Math.max(0,Math.sin(tm*3.1))*.06:0;NUR.lid.rotation.x=-1.25*lidk-rat;
+    const simmer=N.pot>.01?(N.boil?1:Math.max(0,(N.potK-.6)/.4)*.35):0;
+    // steam: out of the spout in a plume when it boils, a wisp when the water is only hot
+    NUR.stE=(NUR.stE||0)+dt*(N.boil?10:simmer*5);while(NUR.stE>1){NUR.stE-=1;const s=NUR.steam.find(o=>!o.s.visible);if(!s)break;NUR.pot.localToWorld(s.s.position.copy(NUR.tip));
+      s.s.visible=true;s.t=0;s.l=1.6+Math.random()*.9;const v=.1+Math.random()*.05;s.vx=NUR.tipD.x*v+(Math.random()-.5)*.02;s.vy=NUR.tipD.y*v;s.vz=NUR.tipD.z*v+(Math.random()-.5)*.02;s.s.scale.setScalar(.025)}
+    for(const s of NUR.steam){if(!s.s.visible)continue;s.t+=dt;const k=s.t/s.l;if(k>=1){s.s.visible=false;continue}s.vx*=1-dt*1.5;s.vz*=1-dt*1.5;s.vy+=(.13-s.vy)*Math.min(1,dt*1.5);
+      s.s.position.x+=s.vx*dt;s.s.position.y+=s.vy*dt;s.s.position.z+=s.vz*dt;s.s.scale.setScalar(.025+.2*k);s.s.material.opacity=.34*Math.sin(Math.PI*Math.min(1,k*1.4))}
     const mk=Math.max(0,Math.min(1,(N.h-60)/32));NUR.mistM.opacity=.42*mk;
     NUR.dialT-=dt;if(NUR.dialT<=0){NUR.dialT=.35;const k=N.t.toFixed(1)+'|'+N.h.toFixed(0);if(k!==NUR.dialK){NUR.dialK=k;dialDraw(NUR.dial.x,N);NUR.dial.t.needsUpdate=true}}
     const lk=N.wood+'|'+N.water+'|'+S.egg+'|'+S.stage;if(lk!==NUR.lk&&!NUR.anim){NUR.lk=lk;nurLook()}
@@ -4559,7 +4650,10 @@ function babyDraw(dt){floorUndo();const B=NUR.B,z=size()*(S.stage===0?GST[1].sz/
 function nurCam(dt,snap){let cx,cy,cz,hw,hh,yaw=NUR.yaw,pt=.42;
   if(!NUR.ok){cx=NL.sx;cy=.5;cz=NL.sz;hw=.6;hh=.3}
   else if(NUR.hatch>=0){cx=NL.tx+NEST.x;cy=NL.fy+.03;cz=NL.sz+NEST.z+.02;hw=.16;hh=.1;pt=.55}
-  else if(NUR.cam==='stove'){cx=NL.kx+.12;cy=.36;cz=NL.kz+.12;hw=.48;hh=.36;yaw-=.15;pt=.32}
+  // at the stove: wide while the log or bucket is fetched, close on the door or the kettle while it goes in
+  else if(NUR.cam==='fuel'){const at=NUR.anim&&NUR.anim.k==='fuel'?NUR.anim.t:0;if(at>.55&&at<1.75){cx=NL.kx+.06;cy=.3;cz=NL.kz+.17;hw=.2;hh=.13;yaw+=.3;pt=.24}else{cx=NL.kx+.2;cy=.28;cz=NL.kz+.14;hw=.36;hh=.2;yaw+=.3;pt=.3}}
+  else if(NUR.cam==='pour'){const at=NUR.anim&&NUR.anim.k==='pour'?NUR.anim.t:0;if(at>.6&&at<2.85){cx=NL.kx+.12;cy=.66;cz=NL.kz+.03;hw=.17;hh=.13;yaw+=.35;pt=.42}else{cx=NL.kx+.26;cy=.42;cz=NL.kz+.1;hw=.36;hh=.4;yaw+=.34;pt=.3}}
+  else if(NUR.cam==='stove'){cx=NL.kx+.18;cy=.4;cz=NL.kz+.12;hw=.42;hh=.36;yaw+=.3;pt=.32}
   else if(NUR.cam==='pick'){cx=NL.sx+.03;cy=NL.sh+.1;cz=NL.sz;hw=.5;hh=.2;pt=.5}
   else if(S.stage===1){const B=NUR.B;cx=NL.tx+B.x*.6;cy=NL.fy+.045;cz=NL.sz+B.z*.45;hw=.2;hh=.13;pt=.34}
   else{cx=NL.tx+NEST.x*.5;cy=NL.fy+.06;cz=NL.sz;hw=.3;hh=.18;pt=.44}
@@ -4607,8 +4701,8 @@ function nurTap(e){if(!NUR.ok||NUR.anim||NUR.hatch>=0||ovOn())return;const X=e.c
   if(S.stage===1){const hb=hit(W.hitBody.concat(W.hitHead));if(hb&&W.turtle.visible){if(mode==='feed'){const p=tankHit(e);if(p){nurDrop(p.x,p.z);return}}babyPet(hb.point);return}}
   if(hit(NUR.pk.wood)){nurFuel();return}
   if(hit(NUR.pk.bucket)){nurPour();return}
-  if(hit(NUR.pk.pot)){const N=S.nur;note(N.pot<=.02?'냄비가 비었어요. 물동이를 눌러 물을 부어 주세요.':N.boil?'물이 보글보글 끓으며 김이 올라와요. 수조가 촉촉해져요.':N.fire>0?'물이 데워지고 있어요. 곧 끓어요.':'불이 꺼져서 물이 끓지 않아요. 장작을 넣어 주세요.');return}
-  if(hit(NUR.pk.stove)){const N=S.nur;note(N.fuel>0?`장작이 타고 있어요. (남은 장작 ${Math.ceil(N.fuel)}개 분량) 장작 더미를 누르면 하나 더 넣어요.`:'불이 꺼져 있어요. 장작 더미를 눌러 장작을 넣어 주세요.');return}
+  if(hit(NUR.pk.pot)){const N=S.nur;note(N.pot<=.01?'주전자가 비었어요. 물동이를 눌러 물을 부어 주세요.':N.boil?`물이 보글보글 끓으며 김이 올라와요. 앞으로 ${hm(N.pot*POTS)} 동안 끓을 물이 있어요.`:N.fire>0?'물이 데워지고 있어요. 곧 끓어요.':'불이 꺼져서 물이 끓지 않아요. 장작을 넣어 주세요.');return}
+  if(hit(NUR.pk.stove)){const N=S.nur;note(N.fuel>0?`장작이 타고 있어요. 앞으로 ${hm(N.fuel*BURN)} 동안 타요. 장작 더미를 누르면 하나 더 넣어요.`:'불이 꺼져 있어요. 장작 더미를 눌러 장작을 넣어 주세요.');return}
   if(S.stage===0&&NUR.egg&&hit([NUR.egg])){eggTouch();return}
   if(S.stage===1){const p=tankHit(e);if(!p)return;if(mode==='feed'){nurDrop(p.x,p.z);return}const B=NUR.B;if(B.sleep<=0&&!NUR.F.length){B.tx=p.x;B.tz=p.z;B.idle=3;B.nap=0;B.busy=0}}}
 
@@ -4619,7 +4713,7 @@ function growTick(dt){if(!S||!ready)return;
   if(S.stage<2){const w=now();if(NUR.wall&&w-NUR.wall>1500)envAway((w-NUR.wall)/1000);NUR.wall=w;envStep(S.nur,dt);
     if(S.stage===0&&S.egg&&NUR.ok&&NUR.hatch<0&&!NUR.anim){if(envOK(S.nur))S.grow=Math.min(HATCH,S.grow+dt);if(S.grow>=HATCH&&!MG.on&&!ovOn())hatchStart()}
     else if(S.stage===1&&NUR.hatch<0){S.clean=Math.max(S.clean,70);if(envOK(S.nur)&&S.hunger>=25)S.grow+=dt;if(S.grow>=GST[1].need&&!MG.on&&!NUR.evo)evoOffer()}}
-  else if(S.stage===2){if(S.hunger>=20&&!RC.on)S.grow+=dt;if(S.grow>=GST[2].need&&!RC.on&&!WK.on&&!pxOn()&&!NUR.evo)evoOffer()}}
+  else if(S.stage===2){if(S.hunger>=30&&!RC.on)S.grow+=dt;if(S.grow>=GST[2].need&&!RC.on&&!WK.on&&!pxOn()&&!NUR.evo)evoOffer()}}
 
 /* --- what the screen offers at each stage --- */
 function stageUI(){if(!S)return;const s=S.stage,nr=s<2,R=document.documentElement,key=s+'|'+(S.tut&&S.tut.st==='name')+'|'+mode;
@@ -4636,15 +4730,16 @@ function nurUI(){const el=$('nhud');if(!el||!S)return;const on=nurOn()&&NUR.ok&&
   const N=S.nur,tk=Math.max(0,Math.min(1,(N.t-15)/25)),hk=Math.max(0,Math.min(1,(N.h-30)/70)),tc=N.t<TLO?'lo':N.t>THI?'hi':'ok',hc=N.h<HLO?'lo':'ok';
   $('ntb').style.setProperty('--v',(tk*100).toFixed(1)+'%');$('ntb').className='nbar t '+tc;$('ntv').textContent=N.t.toFixed(1)+'°C';
   $('nhb').style.setProperty('--v',(hk*100).toFixed(1)+'%');$('nhb').className='nbar h '+hc;$('nhv').textContent=Math.round(N.h)+'%';
-  const k=S.stage===0?S.grow/HATCH:Math.min(1,S.grow/GST[1].need);$('ngl').textContent=S.stage===0?'부화':'성장';$('ngb').style.setProperty('--v',(k*100).toFixed(1)+'%');$('ngv').textContent=Math.floor(k*100)+'%';
+  const k=Math.min(1,S.stage===0?S.grow/HATCH:S.grow/GST[1].need),need=S.stage===0?HATCH:GST[1].need;$('ngl').textContent=S.stage===0?'부화':'성장';$('ngb').style.setProperty('--v',(k*100).toFixed(1)+'%');$('ngv').textContent=(Math.floor(k*1000)/10).toFixed(1)+'%';
+  $('nleft').textContent=`불 ${N.fuel>0?hm(N.fuel*BURN):'꺼짐'} · 물 ${N.pot>.01?hm(N.pot*POTS):'없음'}`;
   $('nwood').textContent=N.wood;$('nwater').textContent=N.water;
-  $('nadv').textContent=N.t<TLO?(N.fuel>0?'따뜻해지는 중… 장작이 더 있으면 빨라요':'추워요! 장작을 넣어 주세요'):N.t>THI?'너무 더워요! 장작이 탈 때까지 기다려요':N.h<HLO?(N.boil?'김이 올라오는 중… 조금만 기다려요':'건조해요! 냄비에 물을 끓여 주세요'):S.stage===0?'딱 좋아요. 알이 자라고 있어요':S.hunger<25?'배고파서 자라지 않아요. 먹이를 주세요':'딱 좋아요. 쑥쑥 자라고 있어요';
+  $('nadv').textContent=N.t<TLO?(N.fuel>0?'따뜻해지는 중… 장작이 더 있으면 빨라요':'추워요! 장작을 넣어 주세요'):N.t>THI?'너무 더워요! 장작이 탈 때까지 기다려요':N.h<HLO?(N.boil?'김이 올라오는 중… 조금만 기다려요':'건조해요! 주전자에 물을 끓여 주세요'):S.stage===0?`딱 좋아요. 이대로면 약 ${hm(need-S.grow)} 뒤에 깨어나요`:S.hunger<25?'배고파서 자라지 않아요. 먹이를 주세요':`딱 좋아요. 이대로면 약 ${hm(need-S.grow)} 뒤에 다 자라요`;
   $('nadv').className='nadv '+(envOK(N)&&(S.stage===0||S.hunger>=25)?'ok':'bad');
   $('nfuel').disabled=N.wood<=0;$('npour').disabled=N.water<=0}
 // the name card: the stage, and how far along it the turtle has come
 function growUI(){if(!S)return;const s=S.stage,g=$('hgst');if(!g)return;const gt=s===0?'알':s===1?'아기':s===2?'어린이':'';if(g.textContent!==gt)g.textContent=gt;$('hgrow').hidden=s>=3;
   const k=s===0?(S.egg?S.grow/HATCH:0):s===1?S.grow/GST[1].need:s===2?S.grow/GST[2].need:1;$('hgb').style.width=(Math.min(1,k)*100).toFixed(1)+'%';
-  $('stg').textContent=`${s}단계 · ${GST[s].n}`+(s<3?` (${Math.floor(Math.min(1,k)*100)}%)`:'');$('stgn').textContent=s===0?'따뜻하고(26~30°C) 촉촉하게(80% 이상) 지켜 주면 알이 깨어나요.':s===1?'수조를 따뜻하고 촉촉하게 지키고 배부르게 먹이면 자라요.':s===2?'배부르게 지내면 자라요. 아직 걸음이 느려서 멀리 산책하기는 힘들어요.':'다 자란 어른 거북이예요.'}
+  $('stg').textContent=`${s}단계 · ${GST[s].n}`+(s<3?` (${(Math.floor(Math.min(1,k)*1000)/10).toFixed(1)}%)`:'');$('stgn').textContent=s===0?'따뜻하고(26~30°C) 촉촉하게(80% 이상) 지켜 주면 알이 깨어나요.':s===1?'수조를 따뜻하고 촉촉하게 지키고 배부르게 먹이면 자라요.':s===2?'배부르게 지내면 자라요. 아직 걸음이 느려서 멀리 산책하기는 힘들어요.':'다 자란 어른 거북이예요.'}
 
 /* ============ the yard: two little games outside the back door, chopping logs on the stump and working the hand pump ============ */
 const MG={on:false,k:'',P:null,t:0,ph:'',fx:[],save:null};
@@ -4690,7 +4785,7 @@ function mgBuild(){if(MG.P)return MG.P;const s=new THREE.Scene();s.background=ps
   pao(s,C.x,C.z,.8,.8);pao(s,U.x,U.z,.6,.55);pplants(s);P.chip=ctex('#e7c79a');P.drop=ctex('#cfeefa');return MG.P=P}
 function mgOpen(k){if(MG.on||!nurOn()||!NUR.ok||NUR.anim||NUR.hatch>=0||ovOn())return;const N=S.nur;
   if(k==='chop'&&N.wood>=WOODMAX){note('장작이 가득 쌓였어요. 난로에 넣고 나서 다시 패 주세요.');return}
-  if(k==='pump'&&N.water>=WATERMAX){note('물동이가 모두 찼어요. 냄비에 붓고 나서 다시 길어 오세요.');return}
+  if(k==='pump'&&N.water>=WATERMAX){note('물동이가 모두 찼어요. 주전자에 붓고 나서 다시 길어 오세요.');return}
   closeFan();noteOff();const fd=$('pfade');fd.classList.add('on');SND.whoosh();
   setTimeout(()=>pready(()=>{const P=mgBuild();MG.on=true;MG.k=k;MG.P=P;MG.save={near:cam.near,far:cam.far,zm:ZM,p:cam.position.clone(),l:camLook.clone()};cam.near=.03;cam.far=60;cam.updateProjectionMatrix();ZM=1;
     document.documentElement.classList.add('mg');$('mghud').hidden=false;$('bub').classList.remove('on');stageUI();mgReset();mgDraw(0,true);setTimeout(()=>fd.classList.remove('on'),60)}),320)}
@@ -4716,7 +4811,7 @@ function logNew(first){const P=MG.P,L=logMats(),r=.1+Math.random()*.015,m=new TH
 function mgTap(){if(!MG.on||MG.closing||ovOn())return;if(MG.k==='chop')chopSwing();else pumpStroke()}
 function chopSwing(){if(MG.ph!=='aim'||!MG.log||!MG.log.land)return;const m=MG.m,q=m>=MG.pz[0]&&m<=MG.pz[1]?2:m>=MG.zone[0]&&m<=MG.zone[1]?1:0;MG.q=q;MG.ph='swing';MG.sw=0;MG.hit=false;SND.whoosh()}
 function chopHit(){const P=MG.P,q=MG.q,lg=MG.log,N=S.nur;MG.hit=true;
-  if(q>0){const n=Math.min(q,WOODMAX-N.wood);N.wood+=n;MG.got+=n;MG.res[q===2?'p':'g']++;grow(.5);SND.chop();setTimeout(()=>SND.crack(),40);
+  if(q>0){const n=Math.min(q,WOODMAX-N.wood);N.wood+=n;MG.got+=n;MG.res[q===2?'p':'g']++;grow(30);SND.chop();setTimeout(()=>SND.crack(),40);
     P.scene.remove(lg.m);P.logs.splice(P.logs.indexOf(lg.m),1);for(const s of [1,-1]){const h=halfLog(lg.r,.3);h.position.copy(lg.m.position);h.rotation.y=lg.m.rotation.y+(s>0?0:Math.PI);P.scene.add(h);P.halves.push(h);
       const a=h.rotation.y;Object.assign(h.userData,{v:V().set(Math.cos(a)*.75*(.8+Math.random()*.4),.9,-Math.sin(a)*.75*(.8+Math.random()*.4)),w:5+Math.random()*3,ax:a,ang:0,r:lg.r})}
     while(P.halves.length>16)P.scene.remove(P.halves.shift());MG.log=null;mgFx(P.chip,V().set(P.C.x,P.top+.3,P.C.z),10,.9);mgJudge(q===2?`완벽해요! 장작 +${n}`:`좋아요! 장작 +${n}`,q===2?'p':'g')}
@@ -4740,7 +4835,7 @@ function pumpStep(dt){const P=MG.P,N=S.nur;MG.pr=Math.max(0,MG.pr-28*dt);const p
   if(MG.ph==='aim'){MG.fill=Math.min(1,MG.fill+MG.flow*dt*.09);if(p>85&&MG.flow>.2){MG.wet=Math.min(1,MG.wet+dt*.3);if(Math.random()<dt*18)mgFx(P.drop,P.out,2,.9);mgHint('너무 세게 해서 물이 튀어요! 조금 천천히!')}
     else if(MG.taps>0&&p<25)mgHint('조금 더 빠르게 눌러 주세요!');else if(p>=45&&p<=85)mgHint('좋아요! 이 빠르기를 지켜요.');
     if(MG.flow>.1){MG.gT-=dt;if(MG.gT<=0){MG.gT=.28;SND.gush(MG.flow)}}
-    if(MG.fill>=1){MG.ph='swap';MG.swap=0;N.water=Math.min(WATERMAX,N.water+1);MG.got++;grow(.5);SND.happy();mgJudge('물동이 가득! +1','p');save();mgHud()}}
+    if(MG.fill>=1){MG.ph='swap';MG.swap=0;N.water=Math.min(WATERMAX,N.water+1);MG.got++;grow(30);SND.happy();mgJudge('물동이 가득! +1','p');save();mgHud()}}
   if(MG.ph==='swap'){MG.swap+=dt;const k=Math.min(1,MG.swap/.8),b=P.bk[0],tg=P.full[N.water-1];
     if(tg){const fx=P.U.x,fz=P.U.z+.17;b.position.set(fx+(tg.position.x-fx)*k,Math.sin(k*Math.PI)*.12,fz+(tg.position.z-fz)*k)}
     if(k>=1){if(tg)tg.visible=true;MG.fill=0;b.position.set(P.U.x,0,P.U.z+.17);b.userData.water.visible=false;MG.ph=N.water>=WATERMAX?'done':'aim'}}
