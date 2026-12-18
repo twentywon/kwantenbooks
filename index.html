@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>거북이 키우기</title>
+<meta name="theme-color" content="#154e40">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="거북이 키우기">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest">
+
+<link rel="icon" href="./icon-192.png">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:light;color:#163e34;background:#f9f7e9;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;
+ padding:max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
+ background:radial-gradient(ellipse at 50% 32%,#f4fcde 0%,transparent 59%),linear-gradient(#def3e7,#faf7e9 70%);word-break:keep-all}
+main{width:min(374px,100%);text-align:center}
+.art{position:relative;display:grid;place-items:center;width:100%;height:clamp(118px,26svh,200px)}
+.art img{width:clamp(110px,21svh,157px);height:auto;filter:drop-shadow(0 11px 9px #184e4824);border-radius:26%;position:relative;transform:rotate(-6deg)}
+.art:before,.art:after{content:"";position:absolute;border-radius:50%;border:2px solid #73bda461;width:75%;height:26%;bottom:2%}
+.art:after{width:54%;height:17%;bottom:7%;background:#95ccb82b}
+.art:before{box-shadow:0 0 0 13px #c3e8cc45}
+h1{font-weight:850;font-size:clamp(34px,7vw,43px);letter-spacing:-.06em;margin:18px 0 5px;line-height:1.25}
+h1 span{color:#3b8063}
+p{color:#49695d;font-weight:500;margin:.5em 0 1.45em}
+form{text-align:left;padding:20px;background:#ffffffbf;border:1px solid #d9e6d2;border-radius:24px;box-shadow:0 8px 28px #2b56460b}
+label{font-size:14px;font-weight:750;display:block;margin:0 3px 7px}
+input,button{font:inherit;border-radius:14px;min-height:50px;width:100%;padding:11px 14px}
+input{background:#f6faf4;color:#184632;border:1px solid #b3cfbd}
+button{border:0;background:#135b47;color:#fffdf4;font-weight:750;margin-top:13px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #e49d17;outline-offset:2px}
+#help{font-size:14px;margin:18px 9px 0}
+progress{width:85%;accent-color:#227555;height:10px;border:0}
+#error{color:#923e2a;margin:0 0 14px}
+@media(max-height:520px){.art{display:none}h1{margin:0;font-size:25px}form{padding:13px}p{margin:5px 0 10px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="art"><img alt="" src="./icon-192.png" width="156" height="156"></div>
+  <h1>거북이 <span>키우기</span></h1>
+  <p id="message" role="status">작은 친구를 만날 준비를 하고 있어요.</p>
+  <progress id="progress" aria-label="게임 불러오기"></progress>
+  <p id="error" role="alert" hidden></p>
+  <form hidden id="invite" autocomplete="off">
+    <label for="key">초대 링크</label>
+    <input type="password" id="key" placeholder="받은 링크 전체를 붙여 넣으세요" autocapitalize="off" autocomplete="off" spellcheck="false" required>
+    <button>게임 열기</button>
+  </form>
+  <p id="help" hidden>Safari의 공유 메뉴에서 ‘홈 화면에 추가’를 선택하면 앱처럼 열 수 있어요.</p>
+  <noscript>Safari 설정에서 JavaScript를 켜 주세요.</noscript>
+</main>
+<script>
+// The fragment is deliberately removed before any part of the game starts.
+// Only a non-exportable CryptoKey is remembered. No login or save API is used.
+(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const scope=new URL('./',location.href).href;
+  const cacheName='turtle-content:'+scope;
+  const cacheKey=scope+'last-good.bin';
+  const token=location.hash.slice(1);
+  const installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+  function showGate(error=''){
+    $('message').textContent='초대받은 기기에서만 열 수 있어요.';
+    $('error').textContent=error;$('error').hidden=!error;
+    $('invite').hidden=false;$('progress').hidden=true;
+    $('help').hidden=installed
+  }
+  function remember(operation,key){
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open('turtle-access:'+scope,1);
+      req.onerror=req.onblocked=()=>reject(new Error('Device storage unavailable'));
+      req.onupgradeneeded=()=>req.result.createObjectStore('access');
+      req.onsuccess=()=>{
+        const db=req.result;
+        const tx=db.transaction('access',operation==='read'?'readonly':'readwrite');
+        const store=tx.objectStore('access');
+        const q=operation==='read'?store.get('key'):operation==='forget'?store.delete('key'):store.put(key,'key');
+        tx.oncomplete=()=>{db.close();resolve(q.result)};
+        tx.onabort=()=>{db.close();reject(tx.error)}
+      }
+    })
+  }
+  async function parseKey(raw){
+    const token=raw.trim().split('#').pop();
+    if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw new Error('Invalid invite');
+    const bytes=Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+    return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+  }
+  async function check(){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),4500);
+    try{
+      const r=await fetch('./release.json?check='+Date.now(),{cache:'no-store',signal:controller.signal});
+      if(!r.ok)throw new Error('Release not available');
+      const {version}=await r.json();
+      if(!/^[a-f0-9]{64}$/.test(version))throw new Error('Invalid release');
+      return version
+    }finally{clearTimeout(timeout)}
+  }
+  async function getBundle(version){
+    $('message').textContent='게임을 내려받고 있어요.';
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),90000);
+    try{
+      const r=await fetch('./game.bin?v='+version,{cache:'no-store',signal:controller.signal});
+      if(!r.ok)throw new Error('Download failed');
+      const data=await r.arrayBuffer();
+      const hash=await crypto.subtle.digest('SHA-256',data);
+      const id=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+      if(id!==version)throw new Error('Incomplete release');
+      return data
+    }finally{clearTimeout(timer)}
+  }
+  const decrypt=(data,key)=>crypto.subtle.decrypt({
+    name:'AES-GCM',iv:new Uint8Array(data,0,12),
+    additionalData:new TextEncoder().encode('turtle-web-v1')
+  },key,new Uint8Array(data,12));
+  async function prepareShell(){
+    if(!('serviceWorker' in navigator))return false;
+    const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+    if(reg.active)return true;
+    return Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(resolve=>setTimeout(()=>resolve(false),8000))])
+  }
+  const shellReady=prepareShell().catch(()=>false);
+  let opening=false;
+  async function open(raw){
+    if(opening)return;
+    opening=true;
+    $('invite').hidden=$('error').hidden=$('help').hidden=true;
+    $('progress').hidden=false;
+    $('message').textContent='게임을 확인하고 있어요.';
+    try{
+      if(!window.crypto?.subtle){showGate('보안 연결을 지원하는 Safari에서 열어 주세요.');return}
+      let key;
+      if(raw){
+        try{key=await parseKey(raw)}
+        catch{showGate('초대 링크의 끝부분까지 모두 붙여 넣어 주세요.');return}
+      }else key=await remember('read').catch(()=>null);
+      if(!key){showGate();return}
+      const [cache,latest]=await Promise.all([
+        window.caches?.open(cacheName).catch(()=>null),
+        navigator.onLine===false?null:check().catch(()=>null)
+      ]);
+      const saved=await cache?.match(cacheKey).catch(()=>null);
+      let version=saved?.headers.get('X-Turtle-Version'),html,kept=!!saved;
+      if(latest&&latest!==version){
+        try{
+          const bytes=await getBundle(latest);
+          html=await decrypt(bytes,key);
+          version=latest;kept=false;
+          if(cache){
+            const entry=new Response(bytes,{headers:{'X-Turtle-Version':version,'Content-Type':'application/octet-stream'}});
+            kept=await cache.put(cacheKey,entry).then(()=>true,()=>false)
+          }
+        }catch(e){
+          if(!saved)throw e
+        }
+      }
+      if(!html&&saved)html=await decrypt(await saved.arrayBuffer(),key);
+      if(!html){showGate('처음에는 인터넷에 연결하고 초대 링크를 다시 열어 주세요.');return}
+      const remembered=!raw||await remember('save',key).then(()=>true,()=>false);
+      const offline=kept&&await shellReady;
+      window.TurtleApp={
+        version,
+        status:!remembered?'다음 실행 시 링크 필요':offline?'오프라인 준비 완료':'인터넷 연결 필요',
+        hasUpdate:async()=>await check()!==version,
+        lock:()=>remember('forget')
+      };
+      // Keep the actual document at its HTTPS origin for Safari, local storage,
+      // microphone permissions and the Add to Home Screen action.
+      const game=new TextDecoder().decode(html);
+      document.open();document.write(game);document.close()
+    }catch(e){
+      showGate(e.name==='OperationError'?'초대 링크가 맞는지 확인해 주세요.':'게임을 열지 못했어요. 인터넷 연결과 초대 링크를 확인해 주세요.')
+    }finally{opening=false}
+  }
+  $('invite').onsubmit=e=>{
+    e.preventDefault();
+    const input=$('key'),value=input.value.trim();
+    input.value='';if(value)open(value)
+  };
+  window.addEventListener('hashchange',()=>{
+    const value=location.hash.slice(1);
+    if(value){history.replaceState(null,'',location.pathname);open(value)}
+  });
+  open(token)
+})();
+
+</script>
+</body>
+</html>
