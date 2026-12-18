@@ -1,8 +1,7 @@
-// The shell never contains a key. The page separately caches one authenticated,
-// encrypted game for this scope after successfully opening it on this device.
+// Keep the launcher offline independently of the last verified game bundle.
 const base=self.registration.scope;
 const prefix='turtle-shell:'+base+':';
-const name=prefix+'a803963c18b284b5';
+const name=prefix+'public-fe43333e3036a4fe';
 const files=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
   .map(file=>new URL(file,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -11,8 +10,19 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
   await self.skipWaiting()
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==name)await caches.delete(k);
-  await self.clients.claim()
+  const previous=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==name);
+  const legacy=previous.some(k=>!k.startsWith(prefix+'public-'));
+  for(const k of previous)await caches.delete(k);
+  await self.clients.claim();
+  // An older worker may have just served the locked launcher. Refresh that
+  // launcher once when no game was downloaded. Leave active games alone.
+  if(legacy&&!await caches.match(base+'last-good.bin',{cacheName:'turtle-content:'+base})){
+    for(const client of await self.clients.matchAll({type:'window'})){
+      const url=new URL(client.url);
+      url.search='';url.hash='';
+      if(url.href===base||url.href===base+'index.html')client.navigate(base).catch(()=>{})
+    }
+  }
 })()));
 self.addEventListener('fetch',event=>{
   const {request}=event;
