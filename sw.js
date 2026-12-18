@@ -2,7 +2,7 @@
 // encrypted game for this scope after successfully opening it on this device.
 const base=self.registration.scope;
 const prefix='turtle-shell:'+base+':';
-const name=prefix+'d78c57aa2e356a3a';
+const name=prefix+'a803963c18b284b5';
 const files=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
   .map(file=>new URL(file,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
