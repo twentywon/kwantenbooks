@@ -10032,7 +10032,30 @@ const PetFamily=(()=>{
 
 const PetArt=(()=>{
   const models=new Map(),mats=new Map();
-  let sphere;
+  let sphere,plush,swatch;
+  function setFabric(src){plush=src}
+  // Original limbs keep their UVs. Custom shapes use a stitch-free square
+  // from the same plush atlas, tiled once for all small pets and shells.
+  function tile(src){
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+    const c=canvas.getContext('2d'),img=src.image;
+    for(const x of [0,128])for(const y of [0,128])
+      c.drawImage(img,392,456,128,128,x,y,128,128);
+    const t=new THREE.CanvasTexture(canvas);
+    t.encoding=src.encoding;t.flipY=src.flipY;return t
+  }
+  function fabric(hex,original=false){
+    const key='cloth:'+original+hex;
+    if(mats.has(key))return mats.get(key);
+    const m=plush.clone();
+    if(!original){
+      if(!swatch)swatch={map:tile(plush.map),normalMap:tile(plush.normalMap)};
+      Object.assign(m,swatch)
+    }
+    m.color.set(hex).convertSRGBToLinear().multiplyScalar(1.075);
+    m.normalScale.multiplyScalar(.74);m.sheen=.58;m.sheenRoughness=.53;
+    mats.set(key,m);return m
+  }
   function paint(hex){
     if(!mats.has(hex))mats.set(hex,new THREE.MeshStandardMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:.76}));
     return mats.get(hex)
@@ -10043,7 +10066,7 @@ const PetArt=(()=>{
   }
   function line(parent,c,r,path,n=18){
     const crv=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(...p)));
-    const m=new THREE.Mesh(new THREE.TubeGeometry(crv,n,r,8,false),paint(c));parent.add(m);return m
+    const m=new THREE.Mesh(new THREE.TubeGeometry(crv,n,r,8,false),typeof c==='string'?paint(c):c);parent.add(m);return m
   }
   function group(parent,x=0,y=0,z=0){
     const g=new THREE.Group();parent.add(g);g.position.set(x,y,z);return g
@@ -10090,7 +10113,10 @@ const PetArt=(()=>{
       uv.setXY(i,.5+x*k,.5+z*k)
     }
     mesh.geometry=geo;mesh.scale.y=giant?1.62:.98;
-    mesh.material=new THREE.MeshStandardMaterial({map:tex,roughness:.58})
+    const shell=fabric('#ffffff').clone();
+    shell.map=tex;shell.color.set(0xffffff);shell.name='turtle_shell';
+    shell.normalScale.multiplyScalar(.8);shell.sheen=.43;
+    mesh.material=shell
   }
   function longNeck(){
     // Rings normal to a rising curved centre line. The wide base meets the
@@ -10098,20 +10124,22 @@ const PetArt=(()=>{
     const path=new THREE.CatmullRomCurve3([
       [-.034,-.021],[.009,.007],[.035,.041],[.055,.085],[.088,.119]
     ].map(([x,y])=>new THREE.Vector3(x,y,0)));
-    const pos=[],idx=[],sides=24;
+    const pos=[],uv=[],idx=[],sides=24;
     for(let i=0;i<=24;i++){
       const t=i/24,c=path.getPoint(t),v=path.getTangent(t);
       const r=.047-.014*Math.sin(t*2.21)+.0014*Math.cos(t*11*Math.PI);
-      for(let j=0;j<sides;j++){
+      for(let j=0;j<=sides;j++){
         const a=j/sides*2*Math.PI,h=r*Math.cos(a);
         pos.push(c.x-v.y*h,c.y+v.x*h,r*Math.sin(a));
-        if(i===24)continue;
-        const n=i*sides+j,m=i*sides+(j+1)%sides;
-        idx.push(n,m,n+sides,m,m+sides,n+sides)
+        uv.push(j/sides,t);
+        if(i===24||j===sides)continue;
+        const n=i*(sides+1)+j,m=n+sides+1;
+        idx.push(n,n+1,m,n+1,m+1,m)
       }
     }
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     geo.setIndex(idx);geo.computeVertexNormals();return geo
   }
   function sliderFace(get,face,dx,dy){
@@ -10146,11 +10174,12 @@ const PetArt=(()=>{
       gold=giant?'#f3cd94':'#ffda64',dx=giant?.052:.009,dy=giant?.118:.026;
     o.userData.faceOffset=[dx,dy];
     carapace(get('shell'),giant);
-    get('plastron').material=paint(giant?'#ae7443':'#e8aa3f');
-    get('tail').material=paint(skin);
+    const coat=fabric(skin,true),trim=fabric(skin);
+    get('plastron').material=fabric(giant?'#ae7443':'#e8aa3f',true);
+    get('tail').material=coat;
     const head=get('head');
     for(const o of head.children)if(o.name!=='t_neck'){o.position.y+=dy;o.position.x+=dx}
-    get('skull').material=paint(skin);get('neck').material=paint(skin);
+    get('skull').material=coat;get('neck').material=giant?trim:coat;
     if(giant){
       get('neck').position.set(0,0,0);get('neck').geometry=longNeck()
     }
@@ -10163,7 +10192,7 @@ const PetArt=(()=>{
         oval(face,ink,.109,.004,side*.007,.002,.0016,.0014);
         oval(face,'#ef9078',.093,-.025,side*.043,.005,.004,.009).rotation.y=-side*.73;
       }else{
-        oval(face,'#f33533',.057,.002,side*.066,.029,.011,.007).rotation.z=.17;
+        oval(face,fabric('#f33533'),.057,.002,side*.066,.029,.011,.007).rotation.z=.17;
         for(const y of [-.017,-.031]){
           const pts=[];
           for(let i=0;i<=12;i++){
@@ -10176,13 +10205,13 @@ const PetArt=(()=>{
       }
       for(const end of ['F','B']){
         const leg=get('leg'+end+(side<0?'L':'R')),foot=leg.children[0],dir=end==='F'?1:-1;
-        foot.material=paint(skin);
+        foot.material=coat;
         const toes=group(leg);toes.name='breed';
         if(giant){
-          foot.scale.set(1.12,1.04,1.03);oval(toes,skin,dir*.014,-.01,side*.02,.039,.037,.038);
+          foot.scale.set(1.12,1.04,1.03);oval(toes,trim,dir*.014,-.01,side*.02,.039,.037,.038);
           for(let i=-1;i<=1;i++)oval(toes,gold,dir*(.049-.006*i*i),-.034,side*(.023+.016*i),.008,.009,.009)
         }else{
-          oval(toes,skin,dir*.007,-.008,side*.003,.026,.022,.038);
+          oval(toes,trim,dir*.007,-.008,side*.003,.026,.022,.038);
           for(const i of [0,1])line(toes,gold,.0023,[[dir*(.016+i*.011),.005,side*.01],[dir*(.025+i*.009),.001,side*.034],[dir*(.02+i*.008),-.012,side*.058]])
         }
       }
@@ -10212,7 +10241,7 @@ const PetArt=(()=>{
 
 
   function snail(){
-    const root=new THREE.Group(),pink='#ffa29e',coral='#ee7673',melon='#b4df78',lemon='#ffef96',dark='#371d27';
+    const root=new THREE.Group(),pink=fabric('#ffa29e'),coral=fabric('#ee7673'),melon=fabric('#b4df78'),lemon=fabric('#ffef96'),dark='#371d27';
     const body=group(root,-.023,.091,0),head=group(body,.121,.044,0);
     oval(body,pink,.011,-.062,0,.142,.032,.058);
     oval(body,pink,.088,-.027,0,.047,.074,.049).rotation.z=-.32;
@@ -10270,7 +10299,7 @@ const PetArt=(()=>{
     }
     return {root,hit,all,tick,pet}
   }
-  return {style,snail,terrarium,group,oval}
+  return {setFabric,style,snail,terrarium,group,oval}
 })();
 
 function buildPetShopArt({pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,cloneTurtle}){
@@ -10820,6 +10849,7 @@ function build(g){
   const plush=(src,col)=>{const m=new THREE.MeshPhysicalMaterial({map:src.map,normalMap:src.normalMap,normalScale:src.normalScale.clone().multiplyScalar(.6),roughness:.92,sheen:1,sheenRoughness:.42,sheenColor:new THREE.Color(1,1,1),envMapIntensity:.9});m.name=src.name;if(col)m.color.copy(lc(col));return m};
   const PM={};W.turtle.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const n=o.material&&o.material.name;
     if(n==='turtle_shell'||n==='turtle_skin')o.material=PM[n]||(PM[n]=plush(o.material,n==='turtle_shell'?SHELL:null));else if(o.material)o.material.envMapIntensity=1}});
+  PetArt.setFabric(PM.turtle_skin);
   W.base=W.turtle.clone(true);
   W.food={};for(const k in FOODS){const o=root.getObjectByName('food_'+k);if(o){o.parent.remove(o);o.traverse(c=>{if(c.isMesh){c.castShadow=true;if(c.material)c.material.side=THREE.DoubleSide}});W.food[k]=o}}
   W.deco={};for(const k in DECO){const o=root.getObjectByName('deco_'+k);if(o){o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true}});W.deco[k]=o}}
