@@ -9239,6 +9239,37 @@ const RaceTV=(()=>{
 
 </script>
 <script>
+// The live game and the time-away simulation both advance this same tank.
+const NurseryClimate=(()=>{
+  const TLO=26,THI=30,HLO=80,AMB=21,BURN=3*3600,POTS=3*3600;
+  // Time constants for gradual cooling and drying, not guaranteed hold times.
+  const coolSeconds=12*3600,drySeconds=6*3600;
+  const envOK=n=>n.t>=TLO&&n.t<=THI&&n.h>=HLO;
+
+  function step(n,dt){
+    n.fuel=Math.max(0,n.fuel-dt/BURN);
+    n.fire=n.fuel>0?Math.min(1,.35+n.fuel*.22):0;
+    const target=AMB+(4.3+1.2*n.fuel)*(1-Math.exp(-4*n.fuel));
+    // Warm up normally and shed excess heat quickly. A long offline step
+    // crossing 30 °C must enter the slower cooling regime at the boundary.
+    if(target>n.t)n.t+=(target-n.t)*Math.min(1,dt/30);
+    else if(n.t>THI)n.t=Math.max(THI,n.t+(target-n.t)*Math.min(1,dt/120));
+    else n.t+=(target-n.t)*Math.min(1,dt/(n.t>=TLO?coolSeconds:120));
+
+    n.potK=Math.max(0,Math.min(1,n.potK+(n.fire>.15?dt/40:-dt/300)));
+    n.boil=n.pot>0&&n.potK>=1?1:0;
+    if(n.boil){
+      n.pot=Math.max(0,n.pot-dt/POTS);
+      n.h+=(92-n.h)*Math.min(1,dt/60)
+    }else{
+      n.h+=(50-8*n.fire-n.h)*Math.min(1,dt/(n.h>=HLO?drySeconds:1800))
+    }
+    n.h=Math.max(25,Math.min(99,n.h))
+  }
+  return {TLO,THI,HLO,AMB,BURN,POTS,envOK,step}
+})();
+if(typeof module!=='undefined')module.exports=NurseryClimate;
+
 // Small-scale scenery built in metres. Static details are batched by material.
 // Only the moving pieces are kept separate from the meshes of the diorama.
 function createNurseryArt({pmk,pm,prb,pcy,pbx,lc,pmerge,rng,canvasTex,pglowTex,pao}){
@@ -16173,7 +16204,8 @@ const EGG={pink:{n:'핑크',c:'#f9c3d3',d:'#e0819f',hue:.63,sat:.78,say:'분홍�
   sky:{n:'하늘',c:'#c6e7f8',d:'#74b6e0',hue:.29,sat:.9,say:'하늘빛 점박이 알이에요. 아기도 하늘빛을 닮을 거예요.'}};
 const EGGK=['pink','green','sky'];
 // a day-long pace: a log burns for three hours, a bucket of water boils for three hours, the egg needs a day and a half of the right warmth and damp
-const HATCH=36*3600,TLO=26,THI=30,HLO=80,AMB=21,FUELMAX=5,WOODMAX=12,WATERMAX=3,BURN=3*3600,POTS=3*3600,POTMAX=3;
+const {TLO,THI,HLO,AMB,BURN,POTS,envOK}=NurseryClimate;
+const HATCH=36*3600,FUELMAX=5,WOODMAX=12,WATERMAX=3,POTMAX=3;
 // the kettle's outline, from the bottom up (radius, height), and its inside radius at a height
 const KP=[[.062,0],[.074,.004],[.084,.026],[.086,.046],[.08,.07],[.066,.09],[.052,.104],[.047,.11],[.047,.116]];
 function kr(y){for(let i=1;i<KP.length;i++)if(y<=KP[i][1]){const a=KP[i-1],b=KP[i],k=(y-a[1])/(b[1]-a[1]||1);return a[0]+(b[0]-a[0])*k-.004}return KP[KP.length-1][0]-.004}
@@ -16187,7 +16219,6 @@ const NUR={ok:false,busy:false,g:null,cam:'tank',camT:0,yaw:0,pitch:0,drag:null,
   B:{x:.05,z:.02,a:Math.PI/2,v:0,want:0,cyc:0,gk:0,tx:.05,tz:.02,idle:2,busy:0,chomp:0,nod:0,sleep:0,cool:6,joy:0,lunge:0,turn:false,look:0},
   F:[],fx:[],anim:null,fogK:-1,wall:0,evo:false,obs:[]};
 const nurOn=()=>!!S&&S.stage<2;
-const envOK=N=>N.t>=TLO&&N.t<=THI&&N.h>=HLO;
 const growthRate=()=>developer?720:1;
 // Care bonuses must also respect the baby's hunger threshold.
 function grow(n){
@@ -16196,16 +16227,10 @@ function grow(n){
   S.grow=Math.min(GST[S.stage].need,S.grow+n)
 }
 
-/* --- the tank's weather: logs burn down, the stove warms the room towards a level set by what is burning, water on the hot plate boils into steam --- */
-// one log holds the tank at about 26 degrees, two at 28, three at 29; a fourth tips it past 30 for a while, so the most for a night is four
 function envStep(N,dt){
   if(S.stage===0&&!S.egg){N.h=85;return}
-  if(N.fuel>0)N.fuel=Math.max(0,N.fuel-dt/BURN);
-  const f=N.fuel>0?Math.min(1,.35+N.fuel*.22):0;N.fire=f;
-  const teq=N.fuel>0?AMB+(4.3+1.2*N.fuel)*(1-Math.exp(-4*N.fuel)):AMB;N.t+=(teq-N.t)*Math.min(1,dt/(teq>N.t?30:120));
-  N.potK=Math.max(0,Math.min(1,N.potK+(f>.15?dt/40:-dt/300)));
-  const boil=N.pot>0&&N.potK>=1?1:0;N.boil=boil;if(boil)N.pot=Math.max(0,N.pot-dt/POTS);
-  N.h+=boil?(92-N.h)*Math.min(1,dt/60):(50-8*f-N.h)*Math.min(1,dt/1800);N.h=Math.max(25,Math.min(99,N.h))}
+  NurseryClimate.step(N,dt)
+}
 // time away from the screen: the stove goes on burning and the egg (or baby) goes on growing while the tank stays right, the baby only while it is still fed
 // (its hunger falls as it does in decay); the step that ends a stage is left for the player to see
 function envAway(sec,h0){if(!S||S.stage>1)return;const N=S.nur;sec=Math.min(sec,7*86400);const st=sec>86400?20:sec>3600?5:2;const fedUntil=fedSeconds(h0??S.hunger);
