@@ -774,6 +774,10 @@ body:is(.racing,.walking,.placing,.pouring) #byeb{display:none}
 #whud .wtop{max-width:calc(100% - 196px);flex-direction:row;align-items:center;flex-wrap:wrap}
 #whud .wcoin{padding:5px 12px;min-height:36px}
 #streetHint{bottom:32px;background:#0e382ede;text-shadow:none;max-width:min(470px,calc(100% - 330px));text-wrap:balance;padding:10px 15px;border-radius:16px}
+#bigArrow{pointer-events:none}
+#msvg[role=group]{cursor:crosshair;touch-action:manipulation}
+#msvg [data-door]{cursor:pointer}
+#msvg [data-door]:is(:hover,:focus-visible) circle[stroke]{fill:#ffe19c}
 #mapDistance{margin-left:auto;color:var(--line);font:21px Jua,sans-serif}
 #pBag{position:absolute;pointer-events:auto;right:12px;top:12px;background:#fcf9df;color:#19493f;min-height:42px;border-radius:16px}
 #pinteract small:empty{display:none}
@@ -1483,7 +1487,7 @@ html[data-rotate=true] #rotateForPlay{
     <button class="x" id="pBag" data-storage hidden>집 보관함</button>
     <div id="pstick" role="group" aria-label="이동 조이스틱 · 위로 전진, 아래로 후진, 좌우로 회전 · 방향키 또는 WASD 사용 가능"><i></i></div>
     <button id="pinteract" hidden aria-keyshortcuts="E"><small></small><span>상호작용</span></button>
-    <p class="phint" id="phint"></p>
+    <p class="phint" id="phint" hidden>장난감 가판대 앞 금빛 원으로 걸어가세요</p>
     <div class="pact" id="pact" role="group" aria-labelledby="pat" hidden>
       <div class="pah"><b id="pat"></b><span id="pad"></span></div>
       <div class="wab" id="pab"></div>
@@ -6838,6 +6842,20 @@ const Streets=(()=>{
       return result
     }
     function contains(x,z){return nearest(x,z).gap<=1e-6}
+    // Instant travel checks only the landing spot. Keep a precise tap on
+    // the road, and move taps on scenery to the nearest road centre.
+    function landing(x,z,clear){
+      const p={x,z},q=nearest(x,z);
+      if(q.gap<=0&&clear(p,p))return p;
+      const {road}=q;
+      for(let step=0;step<=road.len;step+=.25){
+        for(const t of [step,-step]){
+          const spot={x:q.x+road.dx*t,z:q.z+road.dz*t};
+          if(contains(spot.x,spot.z)&&clear(spot,spot))return spot
+        }
+      }
+      return null
+    }
     // Slide along a shoulder, including on the diagonal path to the garden.
     // Each candidate must also clear solid objects along the whole step.
     function advance(p,dx,dz,clear){
@@ -6943,7 +6961,7 @@ const Streets=(()=>{
       if(step===d)trip.path.shift();
       return step
     }
-    return {doors,contains,advance,home,homePath,headHome}
+    return {doors,contains,landing,advance,home,homePath,headHome}
   }
   function nearby(p,doors){
     return doors.find(d=>Math.hypot(p.x-d.x,p.z-d.z)<=d.r)||null
@@ -13915,7 +13933,7 @@ const TOYS={
   hand:{n:'잘린 손',price:22,d:'할로윈 고무 손 모형',r:.06,h:.019,co:.05,cy:0,snd:'squeak',e:.36,ew:.42,mu:.55,drag:.03},
   wand:{n:'고양이 낚싯대',price:16,d:'화면을 쓸어 깃털을 흔들어요'}};
 const ownedToys=()=>Object.keys(TOYS).filter(k=>S.toys[k]);
-const toyLesson=()=>S.stage===3&&!S.tip.toyShop&&!ownedToys().length;
+const toyLesson=()=>!developer&&S.stage===3&&!S.tip.toyShop&&!ownedToys().length;
 const hungryToPlay=()=>S.hunger<15&&S.tut.st!=='play';
 function toyTray(){
   $('ttray').innerHTML=ownedToys().map(k=>`<button class="fd" data-toy="${k}" aria-pressed="${TY.k===k}"><img class="ic" src="${TIMG[k]}" alt=""><span>${TOYS[k].n}</span></button>`).join('')
@@ -16102,12 +16120,16 @@ function mapBase(){if(MAPBASE)return MAPBASE;const o=[],G=VG.ground,pk=VG.park,p
   }
   return MAPBASE=o.join('')}
 const roads=Streets.create(VG);
+const canMapTravel=()=>developer&&WK.on&&WK.phase==='go'&&!PX.on&&!RC.on;
 function mapStops(small){
+  const travel=!small&&canMapTravel();
   const unit=small?.18:Math.max(.083,Math.min(.185,76/($('msvg').clientWidth||650)));
   return roads.doors.map(d=>{
     const shop=toyLesson()&&d.id==='bakery',color=shop?'#ef9c22':'#1d6453';
     const x=d.id==='home'?-31:d.x,z=d.z;
-    return '<g role="img" aria-label="'+d.n+'" transform="translate('+x+' '+z+') scale('+unit+')">'+
+    const role=travel?'role="button" tabindex="0" data-door="'+d.id+'"':'role="img"';
+    return '<g '+role+' aria-label="'+d.n+'" transform="translate('+x+' '+z+') scale('+unit+')">'+
+      (travel?'<circle r="18" fill="transparent"/>':'')+
       (shop?'<circle r="19" fill="#ffc541" opacity=".56"/>':'')+
       '<circle r="13" stroke="'+color+'" stroke-width="2.4" fill="#fff9eb"/>'+
       '<use href="#s-'+VSTOP[d.id].ic+'" x="-9" y="-9" width="18" height="18" color="'+color+'"/></g>'
@@ -16142,6 +16164,9 @@ function fullMap(){
     svg.innerHTML=mapBase().replace(/id="/g,'id="big-').replace(/url\(#/g,'url(#big-')+
       '<g id="bigEvents"></g><g id="bigStops"></g><g id="bigArrow">'+arrowShape+'</g>'
   }
+  const travel=canMapTravel();
+  $('wt').textContent=travel?'눌러서 이동':'우리 마을';
+  svg.setAttribute('role',travel?'group':'img');
   $('bigEvents').innerHTML=homeLine();
   $('bigArrow').setAttribute('transform',mapArrow());
   $('mapDistance').textContent=WK.walked.toFixed(1)+' m';
@@ -16149,6 +16174,39 @@ function fullMap(){
   mapWidth=0;sizeMapLabels()
 }
 $('miniMap').onclick=fullMap;
+function mapTravel(event){
+  if(!canMapTravel()||!mapIsOpen())return;
+  const id=event.target.closest('[data-door]')?.dataset.door;
+  const door=roads.doors.find(d=>d.id===id);
+  if(event.type==='keydown'){
+    if(!door||!['Enter',' '].includes(event.key))return;
+    event.preventDefault()
+  }
+  let target=door;
+  if(!target){
+    // Use the rendered SVG transform, including landscape rotation and letterboxing.
+    const svg=$('msvg'),matrix=svg.getScreenCTM();
+    if(!matrix)return;
+    const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+    const box=svg.viewBox.baseVal;
+    if(p.x<box.x||p.x>box.x+box.width||p.y<box.y||p.y>box.y+box.height)return;
+    target=roads.landing(p.x,p.y,streetClear)
+  }
+  if(!target||!streetClear(target,target))return;
+  const {x,z}=target;
+  const stop=Streets.nearby(target,roads.doors);
+  if(stop){
+    const place=VSTOP[stop.id];
+    const [u,v]=stop.id==='home'?VNODE[place.node]:place.look;
+    WK.a=Math.atan2(z-v,u-x)
+  }
+  // Place the turtle and camera together. Only real steps count toward the walk.
+  resetSteer();followSound(0);T.sayT=0;
+  Object.assign(WK,{x,z,y:groundY(x,z),v:0,want:0,turn:false,cyc:0,drag:null,yawOff:0,pitch:0});
+  closeAll();camAim(1,true);hudWalk();streetActions()
+}
+$('msvg').onclick=mapTravel;
+$('msvg').onkeydown=mapTravel;
 // Resize only the labels. Never re-open the sheet from its own resize callback.
 new ResizeObserver(()=>{
   if(mapIsOpen())sizeMapLabels()
@@ -18284,9 +18342,7 @@ function placeMarks(P){
   stick.hidden=hidden;
   const here=hidden?null:nearestAura(PX);
   interactionButton(here?.n,here?.exit?'나가기':'상호작용');
-  $('phint').hidden=hidden||!!here||!!PX.steer||(!guide&&PX.t>7);
-  const help=guide?'장난감 가판대 앞 금빛 원으로 걸어가세요':'빛나는 원에서 상호작용하세요. 붉은 원은 출구예요.';
-  if($('phint').textContent!==help)$('phint').textContent=help;
+  $('phint').hidden=!guide||hidden||!!here||!!PX.steer;
   for(const {h} of P.tags){
     const g=h.aura;g.visible=!hidden&&!!activeAura(h);
     if(!g.visible)continue;
