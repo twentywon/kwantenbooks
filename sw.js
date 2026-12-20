@@ -1,7 +1,7 @@
 // Keep the launcher offline independently of the last verified game bundle.
 const base=self.registration.scope;
 const prefix='turtle-shell:'+base+':';
-const name=prefix+'public-fe43333e3036a4fe';
+const name=prefix+'public-451c12be5e3fc058';
 const files=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
   .map(file=>new URL(file,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
