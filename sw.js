@@ -1,7 +1,7 @@
 // Keep the launcher offline independently of the last verified game bundle.
 const base=self.registration.scope;
 const prefix='turtle-shell:'+base+':';
-const name=prefix+'public-6f8005506aa96afe';
+const name=prefix+'public-2bf6da256a8995ce';
 const files=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png']
   .map(file=>new URL(file,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -33,7 +33,16 @@ self.addEventListener('fetch',event=>{
   if(!page&&!files.includes(url.href))return;
   event.respondWith((async()=>{
     const cache=await caches.open(name);
-    return (await cache.match(page?base:url.href))||fetch(request)
+    const key=page?base:url.href;
+    const saved=await cache.match(key);
+    if(saved)return saved;
+    // Storage pressure can evict the launcher without unregistering the worker.
+    // Restore the canonical file, even when entering via an old bookmark.
+    const response=await fetch(key,{cache:'reload'});
+    if(response.status===200&&!response.redirected){
+      try{await cache.put(key,response.clone())}catch{} // Still playable online if full.
+    }
+    return response
   })())
 });
 

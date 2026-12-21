@@ -8163,10 +8163,12 @@ const Footing=(()=>{
 
   // Offset a single leg along its parent's up-axis. At touchdown the
   // lowest point meets the surface, but retain the lift in the swing phase.
-  function plant(leg,j,height){
+  function plant(leg,j,height,previousParent,out={}){
     const pts=soles[j];if(!leg||!pts)return;
-    leg.updateWorldMatrix(true,false);
-    const m=leg.matrixWorld.elements,up=leg.parent.matrixWorld.elements[5];
+    // Sibling legs share a body. Its transforms are unchanged while we
+    // adjust individual soles, so propagate its ancestors just once.
+    leg.updateWorldMatrix(previousParent!==leg.parent,false);
+    const m=leg.matrixWorld.elements,body=leg.parent.matrixWorld.elements,up=body[5];
     if(up<=.05)return;
     let gap=Infinity,x,z;
     for(const p of pts){
@@ -8177,7 +8179,9 @@ const Footing=(()=>{
     const lift=Math.min(.022,.044*Math.abs(leg.rotation.x));
     const dy=clamp(lift+(.0008-gap)/up,-.037,.048);
     leg.position.y+=dy;
-    return {x,z,down:lift<.005&&Math.abs(gap+dy*up)<.009}
+    out.x=x+body[4]*dy;out.z=z+body[6]*dy;
+    out.down=lift<.005&&Math.abs(gap+dy*up)<.009;
+    return out
   }
 
   // The two diagonals touch down half a cycle apart. When backing up, a
@@ -8190,7 +8194,13 @@ const Footing=(()=>{
 
   // One draw call per visible trail. Individual pads age in place in a
   // circular buffer; the entire batch disappears after the last one dries.
-  const batches=new WeakMap(),actors=new WeakMap(),limit=48;
+  const batches=new WeakMap(),limit=48;
+  let actors=new WeakMap(),generation=0;
+  function reset(){
+    // Cached rooms keep their buffers, but a new save starts with dry feet
+    // and no remaining marks, even if it contains the same species.
+    actors=new WeakMap();generation++
+  }
   function createBatch(scene){
     const T=THREE,geo=new T.PlaneGeometry(1,1);
     const marks=new T.InstancedBufferAttribute(new Float32Array(limit*4),4);
@@ -8230,15 +8240,22 @@ const Footing=(()=>{
     const mesh=new T.InstancedMesh(geo,mat,limit);
     mesh.name='발자국';mesh.count=0;mesh.frustumCulled=false;
     mesh.userData.noCut=true;mesh.raycast=()=>{};scene.add(mesh);
-    const batch={mesh,marks,matrix:new T.Matrix4(),next:0,until:0};
+    const batch={mesh,marks,generation,matrix:new T.Matrix4(),next:0,until:0};
     batches.set(scene,batch);return batch
   }
+  function current(scene,now){
+    const b=batches.get(scene);
+    if(b&&(b.generation!==generation||b.until<=now)){
+      b.generation=generation;b.next=b.until=b.mesh.count=0
+    }
+    return b
+  }
   function tick(scene,now){
-    const b=batches.get(scene);if(!b)return;
+    const b=current(scene,now);if(!b)return;
     b.mesh.visible=b.until>now;b.mesh.material.uniforms.time.value=now
   }
   function stamp(scene,now,x,z,a,size,height,wet,snow,fade){
-    const b=batches.get(scene)||createBatch(scene),i=b.next;
+    const b=current(scene,now)||createBatch(scene),i=b.next;
     const c=Math.cos(a),s=Math.sin(a),w=.094*size,d=.082*size,y=height(x,z);
     const slope=(dx,dz)=>clamp(height(x+dx/2,z+dz/2)-height(x-dx/2,z-dz/2),-.03,.03);
     const life=snow?8:wet?4.3:5.6;
@@ -8255,15 +8272,17 @@ const Footing=(()=>{
     const {scene,now,weather,wet,inside,skip,water,owner}=options;
     let state=actors.get(root);
     // Changing the selected animal can reassign a previously wet rig.
-    if(!state||state.owner!==owner){state={owner,dry:-1,last:[],pending:[]};actors.set(root,state)}
+    if(!state||state.owner!==owner){state={owner,dry:-1,last:[],pending:[],contact:{}};actors.set(root,state)}
     const last=state.cycle;state.cycle=cycle;
     if(wet)state.dry=now+5;
     if(skip||wet||!height){state.pending.length=0;return}
     const damp=state.dry>now||weather==='rain',snow=weather==='snow';
-    const show=scene&&v>.025&&(!inside||damp);
+    const show=scene&&v>.025&&(!inside||state.dry>now);
     const size=root.scale.x;
+    let parent;
     for(let j=0;j<4;j++){
-      const q=plant(legs[j],j,height);
+      const q=plant(legs[j],j,height,parent,state.contact);
+      if(q)parent=legs[j].parent;
       if(!show||!q){state.pending[j]=false;continue}
       // Slow frames may straddle touchdown. Only stamp once a foot is down.
       if(touchdown(last,cycle,j,duty))state.pending[j]=true;
@@ -8272,12 +8291,13 @@ const Footing=(()=>{
       if(water?.(q.x,q.z))continue;
       const prev=state.last[j];
       if(prev&&now-prev.t<2&&Math.hypot(q.x-prev.x,q.z-prev.z)<.094*size)continue;
-      state.last[j]={x:q.x,z:q.z,t:now};
+      const entry=prev||(state.last[j]={});
+      entry.x=q.x;entry.z=q.z;entry.t=now;
       const a=root.rotation.y+(j%2?-.29:.29);
       stamp(scene,now,q.x,q.z,a,size,height,damp,snow,inside?clamp((state.dry-now)/2,0,1):1)
     }
   }
-  return {attitude,staircase,sampleSoles,plant,touchdown,tick,track}
+  return {attitude,staircase,sampleSoles,plant,touchdown,tick,track,reset}
 })();
 if(typeof module!=='undefined')module.exports=Footing;
 
@@ -8876,29 +8896,40 @@ const Swimmers=(()=>{
 // stats or save data, and don't become part of a cloned turtle or food asset.
 const WaterFX=(()=>{
   const fields=new WeakMap(),capacity=48,segments=14;
-  let clock=0;
+  let clock=0,generation=0;
+  // All kicks span the same angle. Rotate this fan once per wave sample
+  // instead of evaluating sin and cos for each of its vertices every frame.
+  const fan=Array.from({length:segments+1},(_,i)=>{
+    const t=2*i/segments-1;
+    return {c:Math.cos(t*1.18),s:Math.sin(t*1.18),fade:1-t*t}
+  });
   const clamp=x=>Math.max(0,Math.min(1,x));
   const smooth=x=>x*x*(3-2*x);
   // A cached pool or arena can be inactive for an entire outing.
   function current(scene){
     const f=fields.get(scene);
-    if(f&&clock-f.last>.53){f.waves.length=0;f.feet=new WeakMap();f.last=clock}
+    if(f&&(f.generation!==generation||clock-f.last>.53)){
+      f.waves.length=0;f.feet=new WeakMap();f.last=clock;f.generation=generation
+    }
     return f
   }
   function field(scene){
     let f=current(scene);
     if(f)return f;
     // A single, bounded batch even when all four racers accelerate together.
-    const geometry=new THREE.BufferGeometry();
-    for(const [key,n] of [['position',3],['color',4]]){
-      geometry.setAttribute(key,new THREE.BufferAttribute(new Float32Array(capacity*segments*6*n),n).setUsage(THREE.DynamicDrawUsage))
-    }
+    const geometry=new THREE.BufferGeometry(),vertices=capacity*fan.length*2;
+    const dynamic=(data,n)=>new THREE.BufferAttribute(data,n).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('position',dynamic(new Float32Array(vertices*3),3));
+    const color=dynamic(new Float32Array(vertices*4),4);
+    for(let i=0;i<vertices;i++)color.setXYZW(i,.71,.97,1,0);
+    geometry.setAttribute('color',color);
+    geometry.setIndex(dynamic(new Uint16Array(capacity*segments*6),1));
     geometry.setDrawRange(0,0);
     const material=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide});
     const mesh=new THREE.Mesh(geometry,material);
     mesh.name='paddle ripples';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.renderOrder=4;
     scene.add(mesh);
-    f={mesh,last:clock,sequence:0,feet:new WeakMap(),waves:[],local:new THREE.Vector3(),tip:new THREE.Vector3(),inverse:new THREE.Matrix4()};
+    f={mesh,generation,last:clock,sequence:0,feet:new WeakMap(),waves:[],local:new THREE.Vector3(),tip:new THREE.Vector3(),inverse:new THREE.Matrix4()};
     fields.set(scene,f);
     return f
   }
@@ -8909,9 +8940,10 @@ const WaterFX=(()=>{
     if(!root.visible)return;
     const f=field(scene),{tip,local,inverse}=f;
     root.updateWorldMatrix(true,false);inverse.copy(root.matrixWorld).invert();
+    let parent=root;
     for(let i=0;i<rig.legs.length;i++){
       const leg=rig.legs[i],side=i%2?1:-1;
-      leg.updateWorldMatrix(true,false);
+      leg.updateWorldMatrix(parent!==leg.parent,false);parent=leg.parent;
       tip.set(i<2?.033:-.037,-.024,side*(i<2?.057:.051)).applyMatrix4(leg.matrixWorld);
       local.copy(tip).applyMatrix4(inverse);
       let foot=f.feet.get(leg);
@@ -8921,11 +8953,11 @@ const WaterFX=(()=>{
       if(foot.seq===f.sequence-1&&f.dt>0){
         foot.cool-=f.dt;
         foot.last.applyMatrix4(root.matrixWorld);
-        const dx=tip.x-foot.last.x,dz=tip.z-foot.last.z,speed=Math.hypot(dx,dz)/f.dt;
+        const dx=tip.x-foot.last.x,dz=tip.z-foot.last.z,length=Math.hypot(dx,dz),speed=length/f.dt;
         // Emit a fan into the displaced water, not a ring glued to the body.
         if(foot.cool<=0&&speed>.056&&(!water||water(tip.x,tip.z))){
           if(f.waves.length===capacity)f.waves.shift();
-          f.waves.push({x:tip.x,z:tip.z,y:y+.006,dir:Math.atan2(dz,dx),strength:clamp(speed/.42),age:0,water});
+          f.waves.push({x:tip.x,z:tip.z,y:y+.006,c:dx/length,s:dz/length,strength:clamp(speed/.42),age:0,water});
           foot.cool=.19
         }
       }
@@ -8936,32 +8968,38 @@ const WaterFX=(()=>{
     const f=current(scene);
     if(!f)return;
     f.last=clock;f.dt=dt;f.sequence++;
-    const geo=f.mesh.geometry,{position,color}=geo.attributes;
-    let n=0;
+    const geo=f.mesh.geometry,{position,color}=geo.attributes,indices=geo.index.array;
+    let n=0,v=0;
     for(let j=f.waves.length-1;j>=0;j--){
       const w=f.waves[j],u=w.age/.53;
       if(u>=1){f.waves.splice(j,1);continue}
       const radius=.017+(.14+.08*w.strength)*u,width=(.005+.004*w.strength)*(1-.7*u);
       const alpha=(.43+.45*w.strength)*(1-u)*(1-u);
-      let valid=false,px,pz,qx,qz,prev;
-      for(let i=0;i<=segments;i++){
-        const t=2*i/segments-1,a=w.dir+t*1.18,c=Math.cos(a),s=Math.sin(a);
+      let valid=false;
+      for(const p of fan){
+        const c=w.c*p.c-w.s*p.s,s=w.s*p.c+w.c*p.s;
         const x=w.x+radius*c,z=w.z+radius*s;
-        const ox=x+c*width,oz=z+s*width,fade=alpha*(1-t*t);
+        const ox=x+c*width,oz=z+s*width,fade=alpha*p.fade;
         if(w.water&&(!w.water(x,z)||!w.water(ox,oz))){valid=false;continue}
+        // Adjacent triangles share a pair of vertices. Start a new strip
+        // whenever an edge is on land, so no triangle bridges the gap.
+        position.setXYZ(v,x,w.y,z);position.setXYZ(v+1,ox,w.y,oz);
+        color.setW(v,fade);color.setW(v+1,fade);
         if(valid){
-          position.setXYZ(n,px,w.y,pz);position.setXYZ(n+1,qx,w.y,qz);position.setXYZ(n+2,x,w.y,z);
-          position.setXYZ(n+3,x,w.y,z);position.setXYZ(n+4,qx,w.y,qz);position.setXYZ(n+5,ox,w.y,oz);
-          color.setXYZW(n,.71,.97,1,prev);color.setXYZW(n+1,.71,.97,1,prev);color.setXYZW(n+2,.71,.97,1,fade);
-          color.setXYZW(n+3,.71,.97,1,fade);color.setXYZW(n+4,.71,.97,1,prev);color.setXYZW(n+5,.71,.97,1,fade);
-          n+=6
+          indices[n++]=v-2;indices[n++]=v-1;indices[n++]=v;
+          indices[n++]=v;indices[n++]=v-1;indices[n++]=v+1
         }
-        px=x;pz=z;qx=ox;qz=oz;prev=fade;valid=true
+        v+=2;valid=true
       }
       w.age+=dt
     }
     geo.setDrawRange(0,n);f.mesh.visible=n>0;
-    if(n)position.needsUpdate=color.needsUpdate=true
+    if(n){
+      // Three r147 resets each range after bufferSubData. Upload just the
+      // live prefix even when a previous frame filled the entire batch.
+      position.updateRange.count=v*3;color.updateRange.count=v*4;geo.index.updateRange.count=n;
+      position.needsUpdate=color.needsUpdate=geo.index.needsUpdate=true
+    }
   }
   function dispose(scene){
     const f=fields.get(scene);if(!f)return;
@@ -9053,6 +9091,7 @@ const WaterFX=(()=>{
     }
   }
   function reset(){
+    generation++;
     for(const id of wet.keys())dry(id);
     for(const [mesh,m] of meals)if(m.finish)mesh.removeFromParent();
     meals.clear()
@@ -17425,7 +17464,7 @@ const MemoryBook=(()=>{
     return {id:roll+':'+kind+':'+event,roll,kind,subjects,time,extra}
   }
 
-  // A cursor over the index retrieves small contact sheets only. The full
+  // The roll index retrieves small contact sheets only. The full
   // JPEG is fetched on demand. Both records are committed in one transaction.
   function library(){
     let connection;
@@ -17438,13 +17477,16 @@ const MemoryBook=(()=>{
           req.result.createObjectStore('photos')
         };
         req.onerror=()=>fail(req.error);
-        req.onblocked=()=>fail(new Error('storage unavailable'));
+        let blocked=false;
+        req.onblocked=()=>{blocked=true;fail(new Error('storage unavailable'))};
         req.onsuccess=()=>{
           const store=req.result;
+          if(blocked){store.close();return}
+          store.onclose=()=>{connection=null};
           store.onversionchange=()=>{store.close();connection=null};
           ok(store)
         }
-      });
+      }).catch(error=>{connection=null;throw error});
       return connection
     }
     async function transaction(mode,run){
@@ -17453,7 +17495,13 @@ const MemoryBook=(()=>{
         const tx=store.transaction(['cards','photos'],mode);
         tx.oncomplete=()=>ok(request?.result);
         tx.onabort=()=>fail(tx.error);
-        const request=run(tx.objectStore('cards'),tx.objectStore('photos'))
+        let request;
+        try{request=run(tx.objectStore('cards'),tx.objectStore('photos'))}
+        catch(error){
+          // If a Blob cannot be cloned the second request can throw before
+          // IndexedDB has queued it. Do not commit a thumbnail on its own.
+          tx.abort();fail(error)
+        }
       })
     }
     async function put(card,image){
@@ -17463,7 +17511,7 @@ const MemoryBook=(()=>{
         });
         return true
       }catch(error){
-        if(error?.name==='ConstraintError')return true;
+        if(error?.name==='ConstraintError')return null;
         volatile.set(card.id,{card,image});return false
       }
     }
@@ -17487,6 +17535,7 @@ const MemoryBook=(()=>{
       return {blocked,rows:[...items.values()].filter(c=>!deleted.has(c.id)).sort((a,b)=>b.time-a.time)}
     }
     return {put,remove,list,temporary:id=>volatile.has(id),
+      keys:roll=>transaction('readonly',cards=>cards.index('byRoll').getAllKeys(roll)),
       get:id=>volatile.get(id)?.image||transaction('readonly',(_,photos)=>photos.get(id))}
   }
 
@@ -17501,7 +17550,18 @@ const MemoryBook=(()=>{
       }
     };
     let sheet='',entries=[],items=[],cursor=0,roll='',generation=0,after=null;
-    let editor=null,slideshow,flashTimer;
+    let editor=null,slideshow,flashTimer,loadedRoll;
+    // Include the keys of deleted milestones, without loading any JPEGs.
+    // Repeated interactions then cost no extra render or encoding on restart.
+    async function preload(){
+      const id=api.roll();
+      if(loadedRoll===id)return;
+      loadedRoll=id;
+      try{
+        const ids=await db.keys(id);
+        for(const value of ids)if(!value.startsWith(id+':manual:'))used.add(value)
+      }catch{if(loadedRoll===id)loadedRoll=null}
+    }
     const subjects=()=>api.family().map(p=>({key:key(p),name:p.name||'',egg:p.egg}));
     const display=p=>subjects().find(q=>q.key===p.key)?.name||p.name||PetFamily.names[p.egg]||'거북이';
     const names=card=>card.subjects.map(display).join(' · ');
@@ -17558,6 +17618,8 @@ const MemoryBook=(()=>{
       const small=resized(full,346);
       const saving=Promise.all([jpeg(full,.93),jpeg(small,.80)]).then(async([image,thumb])=>{
         const stored=await db.put({...card,thumb},image);
+        // Another tab may have written the same event since preload().
+        if(stored===null)return;
         if(!dlg.open&&card.kind!=='manual')badge(true);
         if(!stored&&!dlg.open)api.notify('사진 보관 공간이 부족해요. 앨범에서 사진을 따로 저장해 주세요.');
         return {...card,thumb}
@@ -17781,7 +17843,7 @@ const MemoryBook=(()=>{
         if(!dlg.open&&api.ready())grid()
       })
     }
-    return {key,capture,showFor,get active(){return dlg.open}}
+    return {key,capture,preload,showFor,dismiss(){after=null;close()},get active(){return dlg.open}}
   }
   return {key,entry,titles,library,create}
 })();
@@ -18213,7 +18275,21 @@ mgr.onProgress=(u,l,t)=>{items=[l,t];showLoad()};
 function showLoad(){const p=Math.round((glbPct*.7+items[0]/items[1]*.3)*100),t=`방을 꾸미는 중이에요... ${Math.min(99,p)}%`;$('load').textContent=t;const i=$('instart');if(i){i.textContent=t;i.style.setProperty('--pct',Math.min(99,p)+'%')}}
 const tl=new THREE.TextureLoader(mgr);
 const lmTex=(n,s)=>{const t=tl.load(`${A}${n}_lm_${s}.webp`);t.flipY=false;return t};
-function readPixels(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);return{w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data}}
+function readPixels(img){
+  const c=document.createElement('canvas'),w=c.width=img.width,h=c.height=img.height;
+  try{
+    const x=c.getContext('2d');
+    x.drawImage(img,0,0);
+    return {w,h,d:x.getImageData(0,0,w,h).data}
+  }finally{c.width=c.height=0}
+}
+// Lighting probes only sample green. Leave the full textures on the GPU,
+// and keep just one byte per texel for the CPU after constructing the scene.
+function lightProbe({w,h,d}){
+  const green=new Uint8Array(w*h);
+  for(let i=0;i<green.length;i++)green[i]=d[i*4+1];
+  return {w,h,green}
+}
 const groups=['room_floor','room_walls','room_props'];
 const LM={};for(const g of groups)LM[g]={base:lmTex(g,'base'),lamp:lmTex(g,'lamp'),sun:lmTex(g,'sun')};
 /* the artifact host serves binary models/HDR as base64 text; decode them here */
@@ -18252,7 +18328,7 @@ function build(g){
   for(const n of groups){const o=root.getObjectByName(n);if(!o)continue;const mesh=o.isMesh?o:o.children.find(c=>c.isMesh);
     mesh.material=roomMat(mesh.material.map,LM[n].base,LM[n].lamp,LM[n].sun);mesh.receiveShadow=true;mesh.castShadow=false;W[n]=mesh;
     if(n==='room_floor')mesh.material.defines.ROOM_FLOOR=1;
-    if(n!=='room_walls')sunPix[n]=readPixels(LM[n].sun.image)}
+    if(n!=='room_walls')sunPix[n]=lightProbe(readPixels(LM[n].sun.image))}
   moveBaskingSpot(W.room_props);
   const sky=root.getObjectByName('sky');if(sky)sky.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshBasicMaterial({color:0xe3f1fb,toneMapped:false})});
   try{roomLive(root,sky)}catch(e){console.error(e)}
@@ -18645,6 +18721,7 @@ function boot(hot,switching=false){
   if(switching){T.welcome=null;setDeveloper(developer)}
   else if(imported)setDeveloper(false);
   else try{developer=localStorage.getItem(devKey)===String(S.born)}catch{}
+  if(S.albumId)memories.preload();
   TU.seen=S.tut.seen||'';vEnsure();resumeCare()}
 function resumeCare(){
   const gap=Math.min(Math.max(0,(now()-S.last)/1000),7*86400);
@@ -20088,8 +20165,8 @@ function sampleSun(){if(Math.abs(T.x-SSN.x)<.02&&Math.abs(T.z-SSN.z)<.02)return 
 }
 function sunValue(h){
   if(!h||!h.uv)return 0;const px=sunPix[h.object===W.room_floor?'room_floor':'room_props'];if(!px)return 0;
-  const i=Math.min(px.w-1,Math.max(0,Math.floor(h.uv.x*px.w))),j=Math.min(px.h-1,Math.max(0,Math.floor(h.uv.y*px.h))),k=(j*px.w+i)*4;
-  return Math.pow(px.d[k+1]/255,2.2)*LM_SCALE}
+  const i=Math.min(px.w-1,Math.max(0,Math.floor(h.uv.x*px.w))),j=Math.min(px.h-1,Math.max(0,Math.floor(h.uv.y*px.h))),k=j*px.w+i;
+  return Math.pow(px.green[k]/255,2.2)*LM_SCALE}
 
 // Locations of sunlight are baked into the rug and floorboards. Sample those
 // triangles once; furnishings, other occupants and daylight change over time.
@@ -20547,8 +20624,8 @@ function draw(dt){
   if(ZM!==1){tmp.subVectors(camPos,camLook).divideScalar(ZM);camPos.copy(camLook).add(tmp);camPos.x=Math.max(-2.25,Math.min(2.25,camPos.x));camPos.y=Math.max(.06,Math.min(2.4,camPos.y));camPos.z=Math.max(-1.9,Math.min(camMode==='wide'?Math.max(2.43,2.98*1.94/cam.aspect-.55):2.08,camPos.z))}
   panStep(dt);cam.position.lerp(tmp.set(camPos.x+PAN.x,camPos.y,camPos.z+PAN.z),Math.min(1,dt*(FM.on?9:4.8)));cam.lookAt(tmp.set(camLook.x+PAN.x,camLook.y,camLook.z+PAN.z));
   stepBrush(dt);ren.render(scene,cam);
-  const b=$('bub');if(T.sayT>0){const p=headPos();p.y+=.11*z;p.project(cam);let bx=(p.x+1)/2*stage.clientWidth,by=(1-p.y)/2*stage.clientHeight;if(by<64){const sw=stage.clientWidth,o=Math.min(sw*.26,150);bx+=bx+o<sw-70?o:-o;by+=34}b.style.left=bx.toFixed(0)+'px';b.style.top=Math.max(64,by).toFixed(0)+'px';b.classList.add('on')}else b.classList.remove('on');
-  const hd=$('hand');if(T.handFood){const p=T.handFood.m.position.clone().project(cam);hd.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';hd.style.top=((1-p.y)/2*stage.clientHeight+6).toFixed(0)+'px';hd.removeAttribute('hidden')}else if(!drag)hd.setAttribute('hidden','');
+  const b=$('bub');if(T.sayT>0){const p=headPos();p.y+=.11*z;p.project(cam);let bx=(p.x+1)/2*stage.clientWidth,by=(1-p.y)/2*stage.clientHeight;if(by<64){const sw=stage.clientWidth,o=Math.min(sw*.26,150);bx+=bx+o<sw-70?o:-o;by+=34}b.style.left=bx.toFixed(0)+'px';b.style.top=Math.max(64,by).toFixed(0)+'px';b.classList.toggle('on',true)}else b.classList.toggle('on',false);
+  const hd=$('hand');if(T.handFood){const p=T.handFood.m.position.clone().project(cam);hd.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';hd.style.top=((1-p.y)/2*stage.clientHeight+6).toFixed(0)+'px';hd.toggleAttribute('hidden',false)}else if(!drag)hd.toggleAttribute('hidden',true);
 }
 
 /* ---------- HUD ---------- */
@@ -22379,7 +22456,7 @@ $('nms').addEventListener('click',()=>{
 function nameStep(){hush(`이제 이름은 ${S.name}${bat(S.name)?'이에요':'예요'}. 새 이름을 ${VN}번 불러서 가르쳐 주세요. (0/${VN})`);if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else vbar()}
 $('nmi').addEventListener('keydown',e=>{if(e.key==='Enter')$('nms').click()});
 function resetScene(next,locations){
-  if(!locations)WaterFX.reset();
+  if(!locations){WaterFX.reset();Footing.reset()}
   lounge.sync();
   extensions.resetCamera();
   cancelInstinct(T);T.welcome=null;T.leisure=null;T.bag=null;T.observeDelay=0;
@@ -22600,7 +22677,7 @@ $('gfxb').addEventListener('click',()=>{   // 자동 → 높음 → 보통 → �
 const ndc=new THREE.Vector2();
 function castXY(cx,cy,objs){const r=cv.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);W.ray.setFromCamera(ndc,cam);return W.ray.intersectObjects(objs,false)[0]}
 const cast=(e,o)=>castXY(e.clientX,e.clientY,o);
-function handAt(x,y,on){const h=$('hand');if(!on){h.setAttribute('hidden','');return}const r=stage.getBoundingClientRect();h.style.left=(x-r.left)+'px';h.style.top=(y-r.top)+'px';h.removeAttribute('hidden')}
+function handAt(x,y,on){const h=$('hand');if(!on){h.toggleAttribute('hidden',true);return}const r=stage.getBoundingClientRect();h.style.left=(x-r.left)+'px';h.style.top=(y-r.top)+'px';h.toggleAttribute('hidden',false)}
 /* zoom: mouse wheel on a computer, two-finger pinch on a touch screen */
 const ZMIN=.6,ZMAX=2.4,PT=new Map();let pinch=null,pinchLock=false,zt=0;
 function setZoom(z){if(FM.on||NUR.called)return;const n=Math.max(WK.on?.35:ZMIN,Math.min(ZMAX,z));if(Math.abs(n-ZM)<1e-4)return;ZM=n;const el=$('zoomi');el.textContent=`${ZM<1?'축소':'확대'} ${ZM.toFixed(1)}배`;el.classList.add('on');clearTimeout(zt);zt=setTimeout(()=>el.classList.remove('on'),900)}
@@ -23365,7 +23442,7 @@ function buildVillage(g,lms,tiles,splat){
   let lit=.6;if(lmPix){const a=[];for(let i=0;i<4000;i++){const k=(Math.random()*lmPix.w*lmPix.h|0)*4;a.push(lmPix.d[k+1])}a.sort((p,q)=>p-q);lit=Math.max(.2,Math.pow(a[Math.floor(a.length*.85)]/255,2.2))}
   let life=null;try{life=buildVLife(s,splat,lmPix)}catch(e){console.error(e)}
   try{vwLamps(s)}catch(e){console.error(e)}
-  VW={scene:s,sky,sun:sl,climate:Climate.attach(THREE,s,sl),t,blob,fr,frTag,tags,coinG,coinM,lmPix,lit,root,life}}
+  VW={scene:s,sky,sun:sl,climate:Climate.attach(THREE,s,sl),t,blob,fr,frTag,tags,coinG,coinM,lmPix:lmPix&&lightProbe(lmPix),lit,root,life}}
 // street lamps beside the roads and paths: posts by day, and at night each one is a warm pool of light (the night pass reads userData.lamps: x, head y, z, ground y)
 function vwLamps(s){const L=[],N=VG.nodes,inB=(x,z)=>(VG.buildings||[]).some(b=>Math.abs(x-b.x)<b.w/2+.8&&Math.abs(z-b.z)<b.d/2+.8),wet=(x,z)=>(VG.stream||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<VG.streamW/2+1.2)||(VG.pond&&Math.hypot(VG.pond.x-x,VG.pond.z-z)<VG.pond.r+.6);
   VG.edges.forEach(([a,b,kind],ei)=>{if(kind==='bridge')return;const A=N[a],B=N[b],dx=B[0]-A[0],dz=B[1]-A[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,off=(kind==='path'?VG.pathW:VG.roadW)/2+.6,n=Math.max(1,Math.round(len/(kind==='path'?9:11)));
@@ -23378,7 +23455,7 @@ function vH(x,z){const h=VG.hgt;if(!h)return 0;const fx=Math.max(0,Math.min(h.nx
   return H(i,j)*(1-u)*(1-v)+H(i+1,j)*u*(1-v)+H(i,j+1)*(1-u)*v+H(i+1,j+1)*u*v}
 function groundY(x,z){const d=Math.max(BRG[0]-x,x-BRG[1]);if(d<BRR&&Math.abs(z)<(d>0?2.4:BRG[2])){if(d>0)return .12*Math.pow(1-d/BRR,1.7);return .12+.42*Math.sin(Math.PI*(x-BRG[0])/(BRG[1]-BRG[0]))}return 0}
 function shadeAt(x,z){if(!VW.lmPix||(x>BRG[0]&&x<BRG[1]&&Math.abs(z)<BRG[2]))return 1;const G=VG.ground,p=VW.lmPix,i=Math.max(0,Math.min(p.w-1,Math.floor((x-G.x0)/(G.x1-G.x0)*p.w))),j=Math.max(0,Math.min(p.h-1,Math.floor((z-G.z0)/(G.z1-G.z0)*p.h)));
-  return Math.max(.28,Math.min(1,Math.pow(p.d[(j*p.w+i)*4+1]/255,2.2)/VW.lit))}
+  return Math.max(.28,Math.min(1,Math.pow(p.green[j*p.w+i]/255,2.2)/VW.lit))}
 
 /* --- the walk itself --- */
 const angD=(a,b)=>{const d=a-b;return Math.atan2(Math.sin(d),Math.cos(d))};
@@ -23732,7 +23809,7 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   WaterFX.drops(VW.scene,t,S.petId);
   if(WK.firstOuting){WK.firstOuting=false;memories.capture('walk',S)}
   ren.render(VW.scene,cam);
-  const b=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);b.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';b.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';b.classList.add('on')}else b.classList.remove('on');
+  const b=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);b.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';b.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';b.classList.toggle('on',true)}else b.classList.toggle('on',false);
   const R=14,vb=`${f2(WK.x-R)} ${f2(WK.z-R)} ${R*2} ${R*2}`,tf=mapArrow();
   if(vb!==MM.vb){MM.vb=vb;$('minisvg').setAttribute('viewBox',vb)}if(tf!==MM.tf){MM.tf=tf;const mt=$('mnt');if(mt)mt.setAttribute('transform',tf)}}
 const MM={vb:'',tf:''};
@@ -24259,6 +24336,9 @@ const webExit=(()=>{
     }
     if(activity)stopActivity();finished=true;started=ready=false;
     dialog.close();
+    // A modal left in the top layer makes even a visible title screen inert.
+    memories.dismiss();
+    $('postcard').close();
     // Keep the close request inside the original tap, immediately after the
     // synchronous localStorage write. A refused close may silently do nothing.
     try{window.close()}catch{}
@@ -25562,7 +25642,7 @@ function drawPlace(dt,snap){const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
   if(P.climate)P.climate.update(dt,QS.lv,ren.domElement.height,DN.force);
   if(PX.mini)miniDraw(P,PX.mini);
   (P.scene.userData.focus||(P.scene.userData.focus=V())).set(PX.x,gy+.14,PX.z);PLANTS.U.time.value=tm;if(P.draw)P.draw(dt||0);if(P.live)for(const f of P.live)f(dt||0);if(P.flies)pfliesDraw(P,P.climate?.state);{const sw=P.scene.userData.sway;if(sw)for(const w of sw){w.o.rotation.z=Math.sin(tm*1.1+w.ph)*.035*w.k;w.o.rotation.x=Math.sin(tm*.8+w.ph*1.7)*.025*w.k}}
-  const bb=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);bb.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';bb.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';bb.classList.add('on')}else bb.classList.remove('on');
+  const bb=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);bb.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';bb.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';bb.classList.toggle('on',true)}else bb.classList.toggle('on',false);
   WaterFX.drops(P.scene,t,S.petId);
   if(PX.swim>.5&&!b&&P.water?.(PX.x,PX.z))WaterFX.stroke(P.scene,t,P.id==='gym'?-.013:.006,P.water);
   WaterFX.frame(P.scene,dt||0);
@@ -26075,12 +26155,12 @@ function openPanel(h){
   }
   $('pact').hidden=false;$('phint').hidden=true;refreshPanel();SND.boop()}
 function closePanel(){$('pact').hidden=true;$('pab').innerHTML='';PX.pabH=''}
-function refreshPanel(){const h=PX.hot;if(!h)return;$('pat').textContent=h.n;$('pad').textContent=h.desc?h.desc():'';
+function refreshPanel(){const h=PX.hot;if(!h)return;uiText($('pat'),h.n);uiText($('pad'),h.desc?.());
   const acts=h.acts?h.acts():[];PX.acts=acts;
   const html=acts.map((a,i)=>{const why=a.dis||'';return `<button class="wa${a.hi?' wl':''}" data-i="${i}"${why?' disabled title="'+why+'"':''}>${a.t}${a.sub?` <small>${a.sub}</small>`:''}</button>`}).join('')+
     `<button class="wa" data-x="1">닫기</button>`;
   if(html!==PX.pabH||!$('pab').firstChild){PX.pabH=html;$('pab').innerHTML=html}
-  const w=acts.find(a=>a.dis&&a.why);$('pwhy').textContent=w?w.dis:''}
+  const w=acts.find(a=>a.dis&&a.why);uiText($('pwhy'),w?.dis)}
 function runPAct(i){const a=PX.acts&&PX.acts[i];if(!a||a.dis||PX.busy)return;SND.boop();
   if(PX.mini)return;
   if(a.d){const cs=cutFor(a),duration=cs?.d||a.d;let went=false;const fin=()=>{if(went)return;went=true;if(a.go)a.go();hudPlace();save()};
@@ -26127,13 +26207,13 @@ function miniHUD(m){
   miniText('outFeedback',m.feedback);
   miniText('outClose',over?'닫기':'그만하기');
   $('outGame').classList.toggle('search',hunt);
-  meter.hidden=hide||ready||over||!!m.turn;
+  uiHidden(meter,hide||ready||over||m.turn);
   if(!meter.hidden){
     meter.firstElementChild.style.width=m.window*100+'%';
     meter.lastElementChild.style.left=m.progress*100+'%'
   }
-  go.hidden=hunt&&m.near<0;
-  go.disabled=!hide&&!ready&&!over&&(!!m.turn||m.hit!==null);
+  uiHidden(go,hunt&&m.near<0);
+  uiDisabled(go,!hide&&!ready&&!over&&(!!m.turn||m.hit!==null));
   go.classList.toggle('on',!meter.hidden&&m.progress>=1-m.window&&!go.disabled||hunt);
   miniText('outGo',over?'한 번 더':ready?(hide?'찾기 시작':stone?'돌 던지기':'공 받기 시작'):
     hide?'찾아보기':m.turn?'페더스 차례':stone?'튀기기':'받아치기')
@@ -26211,7 +26291,12 @@ function stopMini(){
   if(m.kind==='hide')restoreFriend(P,m,false);
   if(m.kind==='stone')P.stone.visible=P.target.visible=false;
   if(P.fr){P.ball.visible=false;P.fr.t.sqz=0}
-  PX.mini=null;PX.hot=null;PX.focus=0;PX.yaw=m.yaw;
+  PX.mini=null;PX.hot=null;PX.focus=0;
+  // The game can turn the turtle (especially on finding a friend). Resume
+  // from its current heading, not the orbit saved before the game.
+  PX.view.a=PX.a;PX.view.turnRate=0;
+  PX.yaw=angD(PX.a,Math.PI/2+(P.D.yaw||0));
+  PX.follow=true;
   document.body.classList.remove('playingOut');$('outGame').hidden=true;
   if(!PX.leaving){hudPlace();save()}
 }
@@ -26285,7 +26370,17 @@ function pfxAt(kind,h,n,o){pfx(kind,PX.x,pgroundY(PX.x,PX.z)+h*size()*.2,PX.z,n,
 
 
 /* --- head-up display --- */
-function hudPlace(){if(!PX.on)return;$('pcoins').textContent=coinBalance();const D=PX.P.D;$('pinv').innerHTML=D.inv?D.inv().filter(Boolean).map(s=>`<span>${s}</span>`).join(''):''}
+function hudPlace(){
+  if(!PX.on)return;
+  uiText($('pcoins'),coinBalance());
+  const list=$('pinv'),values=PX.P.D.inv?.().filter(Boolean)||[];
+  // Keep existing spans stable while the panel refreshes twice a second.
+  while(list.childElementCount>values.length)list.lastElementChild.remove();
+  for(const [i,value] of values.entries()){
+    const label=list.children[i]||list.appendChild(document.createElement('span'));
+    uiText(label,value)
+  }
+}
 $('pab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.x){closePanel();PX.hot=null;return}runPAct(+b.dataset.i)});
 $('cskip').addEventListener('click',cutSkip);
 
@@ -27954,7 +28049,7 @@ function nurDraw(dt,snap){
   for(const k in DECO)if(W.deco[k])W.deco[k].visible=!!S.deco[k];
   tankTick(dt);
   homeWater(dt);greenDraw();roomLiveDraw();roomLight(dt);nurCam(dt,snap);ren.render(scene,cam);supplyGuide();
-  const bb=$('bub');if(T.sayT>0&&W.turtle.visible){const p=headPos();p.y+=.06;p.project(cam);const bx=(p.x+1)/2*stage.clientWidth,by=(1-p.y)/2*stage.clientHeight;bb.style.left=bx.toFixed(0)+'px';bb.style.top=Math.max(64,by).toFixed(0)+'px';bb.classList.add('on')}else bb.classList.remove('on')}
+  const bb=$('bub');if(T.sayT>0&&W.turtle.visible){const p=headPos();p.y+=.06;p.project(cam);const bx=(p.x+1)/2*stage.clientWidth,by=(1-p.y)/2*stage.clientHeight;bb.style.left=bx.toFixed(0)+'px';bb.style.top=Math.max(64,by).toFixed(0)+'px';bb.classList.toggle('on',true)}else bb.classList.toggle('on',false)}
 function babyDraw(dt){floorUndo();const B=NUR.B,z=babySize()*(S.stage===0?GST[1].sz/GST[0].sz:1)*(NUR.babyK||1),C2=B.cyc*Math.PI*2,stp=B.gk*Math.min(1,B.v/.06+(B.turn?.5:0));W.body.rotation.z=0;
   W.turtle.position.set(NL.tx+B.x,NL.fy,NL.sz+B.z);W.turtle.rotation.set(0,B.a,0);W.turtle.scale.setScalar(z);
   W.body.position.y=W.bodyY+Math.abs(Math.sin(C2))*.003*stp;W.body.rotation.set(0,0,0);W.body.rotation.x=Math.sin(C2)*.04*stp;

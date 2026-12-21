@@ -83,8 +83,9 @@ progress{width:85%;accent-color:#227555;height:10px;border:0}
   async function prepareShell(){
     if(!('serviceWorker' in navigator))return false;
     const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
-    if(reg.active)return true;
-    return Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise(resolve=>setTimeout(()=>resolve(false),8000))])
+    if(!reg.active)await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(resolve,8000))]);
+    // The registration can survive a partial eviction or failed cache write.
+    return !!reg.active&&!!await caches.match(scope)
   }
   async function loadGame(cache,latest){
     const saved=await cache?.match(cacheKey).catch(()=>null);
