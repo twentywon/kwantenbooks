@@ -8255,16 +8255,88 @@ const PetArt=(()=>{
       }
     }
   }
+  // Stitch the brows and smile onto the actual curved face, including the
+  // slider's upturned snout. This runs once per species, never during play.
+  function tetoFace(model,key){
+    const get=n=>model.getObjectByName('t_'+n),skull=get('skull'),mouth=get('mouth');
+    const slider=key==='slider',giant=key==='giant';
+    const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(-1,0,0));
+    function surface(mesh){
+      // Work in the mesh's own coordinates, independent of the current pose.
+      const shape=new THREE.Mesh(mesh.geometry,mesh.material);
+      return (y,z)=>{
+        ray.ray.origin.set(.3,y,z);
+        const hit=ray.intersectObject(shape,false)[0];
+        return new THREE.Vector3(hit?.point.x??0,y,z)
+      }
+    }
+    const skin=surface(skull);
+    const front=(y,z)=>skin(y-skull.position.y,z).add(skull.position);
+    for(const side of [-1,1]){
+      const eye=get(side<0?'eyeL':'eyeR');
+      // Shape the beads themselves so blinking and sleepy poses still work.
+      const g=eye.geometry=eye.geometry.clone(),pos=g.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const y=pos.getY(i),z=pos.getZ(i);
+        pos.setY(i,y*(slider?.91:y>0?.62:.91)+side*z*(slider?.09:.17))
+      }
+      g.computeVertexNormals();g.computeBoundingSphere();
+      // The slider's high, protruding eyes need the brows on the beads,
+      // where they follow a blink. The other breeds wear them on the plush.
+      const anchor=group(slider?eye:get('head'));anchor.name='breed';
+      const bead=slider&&surface(eye),path=[];
+      for(let i=0;i<=8;i++){
+        const t=i/8,lift=side>0?1:0,arch=Math.sin(Math.PI*t);
+        const point=slider
+          ?bead(.003+.002*lift+.006*t+.002*arch,side*(.024*t-.014))
+          :front(eye.position.y+(giant?.011:.009)+.0035*lift+.008*t+.0037*arch,side*(.016+.029*t));
+        point.x+=.0008;
+        path.push(point.toArray())
+      }
+      const brow=line(anchor,'#38241f',.0028,path,16);
+      brow.name='teto-brow';
+      // A broad inner stitch, tapering to a soft point at the outer tip.
+      const {parameters,attributes}=brow.geometry,point=new THREE.Vector3();
+      for(let i=0;i<=16;i++){
+        const t=i/16,c=parameters.path.getPointAt(t);
+        for(let j=0;j<=8;j++){
+          const k=i*9+j;
+          point.fromBufferAttribute(attributes.position,k).lerp(c,.82*t*t*t);
+          attributes.position.setXYZ(k,point.x,point.y,point.z)
+        }
+      }
+      brow.geometry.computeVertexNormals()
+    }
+    // Keep the original mouth pivot for feeding, chewing and yawning.
+    if(slider)mouth.clear();
+    mouth.updateMatrix();
+    const toMouth=mouth.matrix.clone().invert(),arc=[];
+    for(let i=0;i<=12;i++){
+      const t=i/12,z=(t-.5)*.031,y=mouth.position.y+.003*(1-t)**4+.008*t**3;
+      const point=front(y,z);point.x+=.0008;
+      arc.push(point.applyMatrix4(toMouth))
+    }
+    mouth.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc),20,.00185,8,false);
+    mouth.material=paint('#492922')
+  }
+
   // Preserve the animated bones and raycast meshes when re-skinning
   // an existing room, village, venue or fitting room.
-  function style(root,key,base,tint){
-    if(root.userData.species===key)return;
+  function style(root,key,base,tint,personality){
+    const teto=personality==='teto';
+    if(root.userData.species===key&&root.userData.teto===teto)return;
     if(!models.has(key)){
       const src=base.clone();
       if(key==='slider'||key==='giant')breed(src,key==='giant');else tint(src,key);
       models.set(key,src)
     }
-    const src=models.get(key),old=[];
+    const variant=teto?key+':teto':key;
+    if(!models.has(variant)){
+      const copy=models.get(key).clone();
+      tetoFace(copy,key);
+      models.set(variant,copy)
+    }
+    const src=models.get(variant),old=[];
     root.traverse(o=>{if(o.name==='breed')old.push(o)});
     old.forEach(o=>o.removeFromParent());
     src.traverse(o=>{
@@ -8274,7 +8346,7 @@ const PetArt=(()=>{
       dst.geometry=o.geometry;dst.material=o.material;dst.position.copy(o.position);
       dst.quaternion.copy(o.quaternion);dst.scale.copy(o.scale)
     });
-    root.userData.species=key;root.userData.faceOffset=src.userData.faceOffset||null
+    root.userData.species=key;root.userData.teto=teto;root.userData.faceOffset=src.userData.faceOffset||null
   }
 
 
@@ -16263,6 +16335,141 @@ const Instincts=(()=>{
     return {bond,advance:s.stage>=2&&bond>=.32 ? .18+.44*bond : 0,hearts:bond>=.72?3:bond>=.32?1:0,
       text:bond>=.72?'보고 싶었어요!':bond>=.32?'다녀왔어요?':'안녕!'}
   }
+  // Only authored turtle lines get a different voice. Preserve the meaning
+  // of care requests, and keep player-taught words out of this table.
+  const tetoLines={
+    '안녕!':'반갑다, 친구.',
+    '다녀왔어요?':'왔어? 기다렸어.',
+    '보고 싶었어요!':'보고 싶었어. 진짜로.',
+    '네!':'응, 맡겨 둬.',
+    '왜요?':'무슨 일이야?',
+    '여기 있어요':'네 옆에 있지.',
+    '나 부르는 거예요?':'나 불렀어?',
+    '왜 불렀어요?':'뭐든 말해 봐.',
+    '또 불러요!':'부르면 바로 올게.',
+    '나왔다!':'세상 구경 좀 해 볼까?',
+    '다 컸어요!':'다 컸어. 이제 내게 맡겨.',
+    '배고파요…':'배고파. 밥부터 먹자.',
+    '배가 고파요':'일단 배부터 채우자.',
+    '등이 간지러워요…':'등이 간지러워. 씻자.',
+    '추워요…':'좀 춥네. 불 부탁해.',
+    '건조해요…':'건조해. 물 좀 부탁해.',
+    '심심해요…':'심심한데, 한판 할까?',
+    '밥이다!':'좋아, 든든하게 먹자.',
+    '냠?':'한 입 줄래?',
+    '배불러요':'든든해. 이만하면 돼.',
+    '잘 먹었어요!':'잘 먹었어. 고마워.',
+    '상추 좋아요!':'역시 상추가 최고지.',
+    '사료 좋아요!':'이 사료, 내 취향이야.',
+    '건새우 좋아요!':'건새우? 못 참지.',
+    '딸기 좋아요!':'딸기라니, 날 잘 아네.',
+    '달콤해!':'오늘 딸기 꽤 달다.',
+    '풀장으로 갈게요':'풀장에서 보자.',
+    '반짝반짝!':'어때, 광이 나지?',
+    '시원해요':'제대로 풀리네.',
+    '거기거기!':'그래, 딱 거기.',
+    '더 해줘요':'조금만 더 부탁해.',
+    '헤헤':'훗, 기분 좋은데?',
+    '좋아요':'좋아. 딱 이거야.',
+    '좋아요~':'이 맛에 쉬지.',
+    '기분 최고':'오늘 기분 끝내준다.',
+    '따뜻해요~':'따뜻하네. 좀 쉴까?',
+    '이게 뭐지?':'흠, 살펴볼까?',
+    '놀러 갈래요!':'몸 좀 풀고 올게.',
+    '심심해요~':'슬슬 움직여 볼까?',
+    '엉금엉금~':'한 바퀴 돌고 올게.',
+    '납작~':'낮게, 더 낮게.',
+    '발라당!':'이 정도야.',
+    '빙글!':'한 바퀴. 깔끔하지?',
+    '영차!':'어때, 꽤 크지?',
+    '도리도리~':'이렇게? 문제없지.',
+    '으랏차!':'균형은 내 특기지.',
+    '빙글빙글!':'눈 떼지 마.',
+    '데굴데굴~':'한 번 더 구른다!',
+    '실룩실룩~':'박자는 나한테 맡겨.',
+    '으읏…':'아직 안 끝났어.',
+    '어려워요':'쉽진 않네. 다시 가자.',
+    '아이쿠!':'아깝다. 한 번 더.',
+    '다시 할래요':'이번엔 해낼게.',
+    '놓을게요':'자, 받아.',
+    '잡으러 갈게요!':'내가 잡을게.',
+    '저기다!':'포착했어.',
+    '기다려!':'거기 서!',
+    '가져왔어요!':'약속대로 가져왔어.',
+    '또 던져 주세요!':'한 번 더. 멀리 던져 봐.',
+    '헤헤, 여기요':'받아. 어렵지 않네.',
+    '잡았다!':'잡았다. 봤지?',
+    '찾았다!':'역시 여기 있었네.',
+    '못 찾겠어요…':'놓쳤네. 다시 해 보자.',
+    '조금 쉴래요':'잠깐 숨 좀 고를게.',
+    '좀 쉴래요':'한숨 돌리고 가자.',
+    '헥헥, 좀 쉴래요':'후… 잠깐 쉬자.',
+    '가자!':'가자. 길은 내가 알아.',
+    '히히':'보폭 맞춰 줄게.',
+    '같이 걸어요':'내가 앞장설게.',
+    '진료받으러 왔어요!':'진료받고 가자.',
+    '친구 만나러 왔어요!':'친구들 보러 왔어.',
+    '준비됐어요!':'준비 끝. 가자.',
+    '구경해 볼까?':'쓸 만한 게 있나 볼까?',
+    '시원해요!':'물이 딱 좋네.',
+    '신난다!':'제대로 놀아 보자.',
+    '텃밭이다!':'텃밭 일은 내게 맡겨.',
+    '그늘이 좋아요':'그늘 좋다. 쉬었다 가자.',
+    '페더스야, 안녕!':'페더스, 잘 지냈어?',
+    '다녀왔어요!':'다녀왔어. 수고했어.',
+    '좋아요!':'좋아. 마음에 들어.',
+    '여기 재밌어요':'여기, 꽤 재밌는데?',
+    '들어줬어요. 고마워요!':'덕분에 해냈어. 고마워.',
+    '얘들아~':'다들 모여 봐.',
+    '둥실둥실…':'물결에 맡겨 볼까?',
+    '영차영차':'성은 내가 지을게.',
+    '야호!':'바람 좀 가르자!',
+    '올라간다~':'간다. 꽉 잡아!',
+    '흔들흔들!':'내 힘 좀 보여 줄까?',
+    // Replies to Feathers, in greeting and activity order.
+    '개울을 건너 텃밭까지!':'개울 건너 텃밭까지. 가뿐했지.',
+    '그럼 내일 여기서 만나!':'내일 여기서 봐. 내가 길을 알거든.',
+    '빨간 장갑?':'빨간 장갑. 한눈에 알겠는데?',
+    '세상에 하나뿐인 모자네!':'너니까 어울리는 모자네.',
+    '누가 이겼어?':'그래서, 승자는?',
+    '둘 다 쉬는 건 정말 빠르네.':'쉬는 속도는 둘 다 챔피언이네.',
+    '옆에 있는 건 네 부리 같아!':'그 옆은 네 부리네. 딱 봐도.',
+    '바람이 불어도 같이 가자.':'바람이 불어도 옆에 있을게.',
+    '살금살금 걸어왔지.':'발소리 숨기는 건 내 특기지.',
+    '내가 먼저 술래 할게!':'그럼 내가 술래다. 잘 숨어.',
+    '반씩 나눠 먹자.':'반씩 먹자. 큰 쪽은 네 거야.',
+    '널 위해 가져왔어.':'네 거야. 네 생각이 나서.',
+    '눈 감고 셀게. 하나, 둘…':'눈 감았다. 하나, 둘…',
+    '내 쪽으로 올 때 받아칠게.':'내 쪽은 맡겨. 다 받아칠게.'
+  };
+  function line(s,text){
+    return s.personality==='teto'&&Object.hasOwn(tetoLines,text)?tetoLines[text]:text
+  }
+  function replies(s,lines){
+    // Feathers opens every exchange. Outing reuses its script arrays.
+    if(s.personality!=='teto'||!lines)return lines;
+    return lines.map((text,i)=>i%2?line(s,text):text)
+  }
+  const tetoRequests={
+    eat_pellet:'오늘은 사료로 든든하게 가자',
+    eat_lettuce:'아삭한 상추, 오늘은 그거야',
+    eat_shrimp:'오늘은 건새우가 당기네',
+    eat_berry:'딸기 좀 부탁해',
+    hand:'네 손으로 직접 먹여 줄래?',
+    fetch:'장난감 꺼내 봐. 내가 잡을게',
+    fetch_ball:'공 던져 봐. 내가 물어 올게',
+    pet:'등 좀 오래 쓰다듬어 줄래?',
+    scratch:'머리 살살 긁어 줘',
+    shine:'등껍질에 광 좀 내 볼까?'
+  };
+  function request(s,key,goal,place,normal){
+    if(s.personality!=='teto')return normal;
+    if(place)return `${place}까지 가자. 내가 앞장설게`;
+    if(key==='distance')return `오늘은 ${goal}m 걷자. 나만 따라와`;
+    if(key==='stops')return `마을 ${goal}곳을 같이 돌아보자`;
+    if(key==='race')return `수영 경주 ${goal}번, 다 완주해 보자`;
+    return tetoRequests[key]??normal
+  }
   // One set of destination rules for the selected turtle and its housemates.
   // Leaving a favourite spot is important: a pool visit should be a swim,
   // not an endless series of very short walks in the same corner.
@@ -16416,7 +16623,7 @@ const Instincts=(()=>{
       h.position.x+=.018*k
     }
   }
-  return {favorite,taste,choose,enthusiasm,purchase,greeting,destination,pause,wantsCompany,next,begin,brightest,pose,drowse,duration}
+  return {favorite,taste,choose,enthusiasm,purchase,greeting,line,replies,request,destination,pause,wantsCompany,next,begin,brightest,pose,drowse,duration}
 })();
 if(typeof module!=='undefined')module.exports=Instincts;
 
@@ -18860,9 +19067,10 @@ function need(p=S){const n=jo(p.name||'거북이','이','가');
 
   if(p.clean<60)return `${n} 잘 지내요. 등껍질에 때가 조금 꼈네요.`;
   return `${n} 기분 좋은 하루를 보내고 있어요.`}
-function say(t){
+function bubble(t){
   $('bub').textContent=t;T.sayT=2.2;
 }
+function say(t){bubble(Instincts.line(S,t))}
 function headPos(){const v=V();W.skull.getWorldPosition(v);return v}
 function puff(k,p,n,tex){for(let i=0;i<n;i++){if(P.length>90){const o=P.shift();o.s.parent.remove(o.s);o.s.material.dispose()}
   const c=k==='c',s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex||TEX[k],transparent:true,depthWrite:false}));const sc=(c?.008:k==='b'?.03:.045)*(.7+Math.random()*.6)*(FM.on&&!c?.55:1);s.scale.set(sc,sc,1);
@@ -19423,8 +19631,8 @@ function trainHear(txt,h){const k=TR.k,r=S.voice.tr[k];let bad='';
 function trainRep(txt,h){const k=TR.k,D=TRK[k];let r=S.voice.tr[k];if(!r)r=S.voice.tr[k]={n:0,w:[]};
   if(!r.w.some(w=>vkey(w)===h)&&r.w.length<4)r.w.push(txt);r.n=Math.min(vNeed(k),r.n+1);S.mood=cl(S.mood+1.5);PetFamily.gainBond(S,.4*(1-S.bond/115));puff('h',headPos(),3);T.nod=.5;if(T.pose&&D.hold===T.pose&&!T.trick)T.poseT=Math.min(T.poseT,1.4);   // it gets up again, ready for the next go
   TR.on=false;TR.offer=null;TR.offT=0;tutEvent('word');const w=r.w[0],nd=vNeed(k);   // one lesson for one go: the next needs the trick to be led again
-  if(r.n>=nd){SND.fanfare();puff('s',headPos(),6);reqHit('teach');say(w+'!');learned(`${wq(w)}${bat(w)?'을':'를'} 배웠어요!`,`이제 ${rago(w)} 말하면 ${D.act}.`)}
-  else{SND.happy();say(w+(r.n*2>=nd?'!':'…?'))}
+  if(r.n>=nd){SND.fanfare();puff('s',headPos(),6);reqHit('teach');bubble(w+'!');learned(`${wq(w)}${bat(w)?'을':'를'} 배웠어요!`,`이제 ${rago(w)} 말하면 ${D.act}.`)}
+  else{SND.happy();bubble(w+(r.n*2>=nd?'!':'…?'))}
   trst();vbar();save();ui()}
 // the message in the middle of the screen when a word has been learned
 let learnT=0;function learned(a,b){const m=$('learn');m.innerHTML='<b></b><span></span>';m.firstChild.textContent=a;m.lastChild.textContent=b||'';m.hidden=false;m.classList.remove('on');void m.offsetWidth;m.classList.add('on');
@@ -19958,7 +20166,7 @@ function syncCompanions(positions=new Map()){
   const nav=companionNav(adults.some(([,p])=>p.egg==='giant'));
   const floor=[];
   for(const [key,profile] of adults){
-    const r=cloneTurtle(null,profile.egg);
+    const r=cloneTurtle(null,profile.egg,profile.personality);
     if(profile.stage===3)Wardrobe.apply(r.o,profile.wear);
     const z=bodySize(profile);
     r.o.scale.setScalar(z);r.head.scale.setScalar(GST[profile.stage].head);
@@ -20431,7 +20639,10 @@ function step(dt){
     else if(FM.react>0){FM.react-=dt;if(FM.react<=0){say('!');T.nod=.4}}
     else if(can){if(!FM.arr){const r=steer(FM.tx,FM.tz,.02,dt,sp*1.1,false);if(r.arr&&Math.hypot(T.x-FM.tx,T.z-FM.tz)<.05){FM.arr=true;FM.idle=0;FM.tx=T.x;FM.tz=T.z;trst();
         if(FM.spontaneous){say('쓰다듬어 주세요!');puff('h',headPos(),2)}
-        else if(!Object.keys(S.voice.tr).length&&!FM.q)hush('가까이 왔어요! 밀거나 톡톡 치거나 원을 그려 보세요. 방법은 훈련 수첩에 있어요.')}}
+        else if(!FM.q){
+          if(S.personality==='teto')say('불렀어? 나 왔어.');
+          if(!Object.keys(S.voice.tr).length)hush('가까이 왔어요! 밀거나 톡톡 치거나 원을 그려 보세요. 방법은 훈련 수첩에 있어요.')
+        }}}
       else{turnTo(Math.atan2(-FM.dz,FM.dx),dt);if(FM.q){const k=FM.q;FM.q=null;voiceTrick(k,S.voice.tr[k]?S.voice.tr[k].w[0]:'')}}}
     if(FM.arr&&FM.idle>FMWAIT&&!/^tr[23]$/.test(S.tut.st)&&!T.trick&&!T.pose&&!T.handFood&&!TR.on&&VC.st==='idle'&&!VC.typed&&!TU.open&&T.busy<=0){endFace(true);goPlay()}
     else if(FM.idle>75&&!/^tr[23]$/.test(S.tut.st))endFace(true)}
@@ -21299,7 +21510,7 @@ function woodlandRig(p,departing){
     const o=eggMesh(p.egg);o.scale.setScalar(2);
     return {o,egg:true,shadow:pao(new THREE.Group(),0,0,.21,.17)}
   }
-  const scale=Math.max(.48,bodySize(p)),r=cloneTurtle(null,p.egg);
+  const scale=Math.max(.48,bodySize(p)),r=cloneTurtle(null,p.egg,p.personality);
   r.o.scale.setScalar(scale);
   r.shadow=pao(new THREE.Group(),0,0,.51*scale,.36*scale);
   r.long=p.egg==='giant';
@@ -21660,7 +21871,7 @@ function showMeetPhoto(profile,id,ci){
   // rigs and clothes from the trophy, even if the player changed turtles.
   let actors=RC.order;
   if(!RC.on){
-    const winner=cloneTurtle(null,p.egg);
+    const winner=cloneTurtle(null,p.egg,profile.personality);
     const worn=Object.keys(p.wear||{}).filter(k=>Object.hasOwn(Wardrobe.product,k)&&p.wear[k]);
     Wardrobe.apply(winner.o,Object.fromEntries(worn.map(k=>[k,true])));
     actors=[winner,...p.others.map(i=>Swimmers.racer(ci,i,cloneTurtle))]
@@ -21783,7 +21994,7 @@ function startRace(ci){
   $('rprog').innerHTML=RC.rs.map(r=>'<i class="'+(r.me?'me':'')+'" style="background:'+r.col+';left:0%"></i>').join('');
   if(practice){
     RC.drillRun=practiceRun(sport);
-    if(RC.drillRun.previous)RC.drillRun.ghost=Practice.ghost(cloneTurtle(null,S.egg),PX.P.scene);
+    if(RC.drillRun.previous)RC.drillRun.ghost=Practice.ghost(cloneTurtle(null,S.egg,S.personality),PX.P.scene);
     $('matchHud').hidden=!course;stepRace(0)
   }
   else RaceTV.start(c.n,RC.rs,SND.soundtrack(),sport,RC.game?.course,S)
@@ -22731,16 +22942,16 @@ const REQD={
   stops:{c:'out',t:'마을 구경을 하고 싶어요',how:'산책 중 여러 장소에 들러요. 한 번의 산책에서는 한 번씩만 세요.',goal:2,coins:18},
   race:{c:'out',t:'경주를 완주하고 싶어요',how:'산책 중 체육관에서 수영 경주를 완주해요.',goal:1,coins:15}};
 for(const st of VILLAGE.stops)if(st.id!=='home')   // VSTOP is set up further down, so read the village data itself
-  REQD['walk_'+st.id]={c:'out',t:`${st.n}까지 산책 가요`,how:`산책 중 ${st.n}에 들러 주세요.`,goal:1,coins:20};
+  REQD['walk_'+st.id]={c:'out',place:st.n,t:`${st.n}까지 산책 가요`,how:`산책 중 ${st.n}에 들러 주세요.`,goal:1,coins:20};
 const reqDay=()=>{const d=new Date(now()-5*36e5);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function rng(a){a>>>=0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 // Lock the targets for the day so earning a reward cannot move the other goals.
 function requestDetails(q){
   const d=REQD[q.k],lv=S.req.level;
   const goal=Favors.goal(q.k,d.goal,lv);
-  return {...d,goal,coins:d.coins+lv*4,
-    t:q.k==='distance'?`오늘 ${goal}m 걸어 볼래요`:q.k==='stops'?`마을 ${goal}곳에 들러 볼래요`:
-      q.k==='race'?`수영 경주 ${goal}번 완주할래요`:d.t}
+  const title=q.k==='distance'?`오늘 ${goal}m 걸어 볼래요`:q.k==='stops'?`마을 ${goal}곳에 들러 볼래요`:
+    q.k==='race'?`수영 경주 ${goal}번 완주할래요`:d.t;
+  return {...d,goal,coins:d.coins+lv*4,t:Instincts.request(S,q.k,goal,d.place,title)}
 }
 function reqMake(day){
   const r=rng(parseInt(hash5(day+'|'+S.born),36)),level=Favors.level(S.favors);
@@ -22796,7 +23007,7 @@ function reqList(){const L=S.req.list,left=L.filter(q=>!q.done).length;
   $('reqs').textContent=left?`${jo(NM(),'이','가')} 오늘 이런 걸 하고 싶대요.`:`오늘 부탁을 다 들어줬어요. ${jo(NM(),'이','가')} 아주 기뻐해요!`;
   $('reql').innerHTML=L.map(q=>{const d=requestDetails(q),pc=Math.round(100*Math.min(1,q.prog/d.goal));
     return `<li class="${q.done?'done':''}"><b>“${d.t}”</b><em><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg>${q.done?'받았어요':'+'+d.coins}</em>`+
-      `<span class="how">${q.done?'들어줬어요. 고마워요!':d.how+(d.goal>1?` (${q.prog}/${d.goal}${q.k==='distance'?'m':''})`:'')}</span>`+
+      `<span class="how">${q.done?Instincts.line(S,'들어줬어요. 고마워요!'):d.how+(d.goal>1?` (${q.prog}/${d.goal}${q.k==='distance'?'m':''})`:'')}</span>`+
       (d.goal>1&&!q.done?`<span class="rbar" role="progressbar" aria-label="진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></span>`:'')+'</li>'}).join('')}
 
 /* ---------- graphics setting: automatic, or one fixed level ---------- */
@@ -23340,10 +23551,11 @@ function animPeng(r,cyc,v,turn,dt,an,t){t=t||0;const mv=v>.04||turn,z=Math.min(1
   r.feet.forEach((f,i)=>{const ph=C+i*Math.PI,st=k*Math.min(1,v/.2+(turn?.5:0));f.position.x=.005+Math.sin(ph)*.02*st;f.position.y=.008+Math.max(0,Math.cos(ph))*.013*st;f.rotation.z=Math.max(0,Math.cos(ph))*.35*st});
   const bl=an==='nap'||Math.sin(tm*.9+1)>.985?.12:1;r.eyes.forEach(e=>{e.scale.y=bl});
   return 0}
-function cloneTurtle(shell,key){
+// An explicit species alone denotes an NPC or rival, never the selected pet.
+function cloneTurtle(shell,key,personality=key?null:S.personality){
   const o=W.base.clone(true);o.visible=true;
   if(!shell){
-    stylePet(o,key||S.egg);
+    stylePet(o,key||S.egg,personality);
     if(!key&&S.stage===3)Wardrobe.apply(o,S.wear)
   }
   o.traverse(m=>{if(m.isMesh){m.castShadow=false;m.receiveShadow=false;if(shell&&m.material&&/shell/i.test(m.material.name)){m.material=m.material.clone();m.material.color.copy(lc(shell))}}});
@@ -26353,7 +26565,7 @@ function refreshPanel(){const h=PX.hot;if(!h)return;uiText($('pat'),h.n);uiText(
 function runPAct(i){const a=PX.acts&&PX.acts[i];if(!a||a.dis||PX.busy)return;SND.boop();
   if(PX.mini)return;
   if(a.d){const cs=cutFor(a),duration=cs?.d||a.d;let went=false;const fin=()=>{if(went)return;went=true;if(a.go)a.go();hudPlace();save()};
-    const lines=a.talk?Outing.dialogue(a.talk,pst('friend')):null;
+    const lines=a.talk?Instincts.replies(S,Outing.dialogue(a.talk,pst('friend'))):null;
     const seconds=Outing.duration(cs?.key,lines);
     PX.busy={t:0,d:duration,elapsed:0,seconds,lines,talk:a.talk,game:a.game,an:cs&&cs.f?'':a.an||'',face:a.face,tick:(dt,b)=>{if(a.tick)a.tick(dt,b);if(cs&&cs.goAt&&b.t>=cs.goAt)fin()},y:a.y,mv:a.mv,cs,done:fin};
     $('pab').innerHTML='';PX.pabH='';if(a.say)say(a.say);if(a.start&&a.start()===false){PX.busy=null;refreshPanel()}else if(cs){cutStart(cs,a);if(lines)sceneSpeech(PX.P,PX.busy)}}
@@ -27405,7 +27617,7 @@ function tintInit(root,key){
         'vec3 tRgb(vec3 c){vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.);return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y);}\n'+
         sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(tHue!=0.){vec3 hv=tHsv(diffuseColor.rgb);float tw=smoothstep(.1,.15,hv.x)*(1.-smoothstep(.48,.54,hv.x));hv.x=fract(hv.x+tHue*tw);hv.y*=mix(1.,tSat,tw);diffuseColor.rgb=tRgb(hv);}')};
     m.customProgramCacheKey=()=>'ttint';m.needsUpdate=true})}
-function stylePet(root,key){PetArt.style(root,key||'green',W.base,tintInit)}
+function stylePet(root,key,personality=S.personality){PetArt.style(root,key||'green',W.base,tintInit,personality)}
 function tintSet(){stylePet(W.turtle,S.egg)}
 
 /* --- the yolk sac: under the baby's belly, between its legs --- */
@@ -27425,9 +27637,9 @@ function yolkMake(){
   m.position.set((bb.min.x+bb.max.x)/2+.015,Math.max(-W.bodyY+.012,bb.min.y),0);
   m.castShadow=true;m.visible=false;W.body.add(m);W.yolk=m
 }
-function babyRig(key){
+function babyRig(key,personality){
   yolkMake();
-  const r=cloneTurtle(null,key),sac=W.yolk.clone();
+  const r=cloneTurtle(null,key,personality),sac=W.yolk.clone();
   sac.visible=true;r.body.add(sac);return r
 }
 
@@ -27879,7 +28091,7 @@ function syncResidents(){
     }
     let item=NUR.models.get(id);
     if(!item){
-      const rig=p.stage?babyRig(p.egg):null,root=rig?rig.o:eggMesh(p.egg);
+      const rig=p.stage?babyRig(p.egg,p.personality):null,root=rig?rig.o:eggMesh(p.egg);
       const hit=[];root.traverse(o=>{if(o.isMesh)hit.push(o)});
       const r=rig ? .06*scale : .036;
       const shadow=pao(NUR.g,NL.tx+x,NL.sz+z,r*2.7,r*2.25,NL.fy-.002);
