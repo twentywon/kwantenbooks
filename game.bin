@@ -1482,15 +1482,13 @@ html[data-rotate=true] #rotateForPlay{
 .wingCard svg{height:clamp(58px,21vh,124px)}
 .wingCard h3{color:#153f39;margin:0;font-size:clamp(17px,2.3vw,22px)}
 .wingCard small{font-size:clamp(12px,1.7vw,15px);color:#527163;flex-grow:1}
-.wingCard button,.wingLock,#wingHUD button{font:17px Jua,sans-serif;border:0;border-radius:12px;min-height:36px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;touch-action:manipulation}
-.wingCard button,.wingLock{width:100%;padding:4px 2px}
+.wingCard button,#wingHUD button{font:17px Jua,sans-serif;border:0;border-radius:12px;min-height:36px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;touch-action:manipulation}
+.wingCard button{width:100%;padding:4px 2px}
 .wingCard .wingVisit,#wingActions button{background:#10735c;box-shadow:0 3px #074938;color:#fff9e3}
 .wingCard .wingVisit:disabled{background:#dde6d9;color:#677365;box-shadow:0 3px #c3d3c1}
-.wingCard .wingLatch,.wingLock{font-size:15px;border-radius:12px;color:#5f6f64;background:#f4f2de}
-.wingCard .wingLatch:before{content:"";display:block;width:10px;height:10px;border-radius:50%;background:#adada1}
-.wingCard [aria-pressed=true]:before{background:#2ad089}
-.wingCard [aria-pressed=true]{color:#0c6857;background:#daf8de}
-.wingLock{opacity:.8;background:none;cursor:default}
+.wingCard footer{width:100%;display:flex;gap:5px}
+.wingCard .wingCancel{background:#f4f2de;color:#42594f;width:42%;flex-shrink:0}
+#wingFoot:empty{display:none}
 #wingFoot{text-align:center;color:#406257;margin:0;font-size:16px}
 #wingHUD{position:absolute;inset:0;z-index:2;pointer-events:none;font-family:Jua,sans-serif}
 #wingHUD [hidden],#wingRoam[hidden]{display:none!important}
@@ -1539,8 +1537,8 @@ body.winging #roster{z-index:3}
   #ov-wings .sheet{max-height:calc(100dvh - 14px);padding:8px 12px}
   #wingGrid{gap:6px;margin:7px 0}
   .wingCard{gap:4px;padding:6px}
-  .wingCard svg{height:clamp(44px,calc(100dvh - 270px),95px)}
-  .wingCard button,.wingLock{font-size:15px;min-height:32px}
+  .wingCard svg{height:clamp(44px,calc(100dvh - 228px),95px)}
+  .wingCard button{font-size:15px;min-height:32px}
   #wingFoot{font-size:14px}
   #ov-wings .x{min-height:36px}
 }
@@ -12097,9 +12095,21 @@ const Hatchlings=(()=>{
       const score=Math.min(.135,distance)+(nav.clear(b,q) ? .12 : 0)+Math.random()*.07;
       if(score>best){best=score;to=q}
     }
+    // In a crowded tank the random samples may all be occupied. Check
+    // short steps around this baby before waiting for a neighbour to move.
+    if(!to){
+      for(let i=0;i<12;i++){
+        const angle=b.a+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/6;
+        const q={x:b.x+.038*Math.cos(angle),z:b.z-.038*Math.sin(angle)};
+        if(!nav.free(q)||!nav.clear(b,q)||obstacle(group,b,q,.004))continue;
+        if(away&&gap(q,away)<gap(b,away)+.014)continue;
+        to=q;break
+      }
+    }
     b.tx=to?.x??b.x;b.tz=to?.z??b.z;
     b.idle=to ? .7+Math.random()*2.4 : .3;
-    b.nap=0;b.sleep=0;b.wait=0;b.blocked=0
+    b.nap=0;b.sleep=0;b.wait=0;b.blocked=0;
+    return !!to
   }
   // Reserve only a walker's own next step. A blocked walker can turn or
   // yield, but never changes another turtle's coordinates.
@@ -15268,20 +15278,13 @@ function HomeGallery(tools){
     pbx(g,.112,.167,.162,walnut,x,0,z);
     pbx(g,.122,.024,.172,oak,x,.167,z)
   }
-  const doors=[];
+  const entries=[];
   function entry(id,x,z,color){
     const frame=child(group,x,z),infill=child(group,x,z);
     wall(infill,-.62,.62,0);pmerge(infill);
     for(const side of [-1,1])jamb(frame,side*.681,0);
     mat(frame,id,color,z);pmerge(frame);
-    // Pocket doors slide inside the wall rather than into the pet's path.
-    const panels=[-1,1].map(side=>{
-      const panel=child(group,x+side*.31,z);
-      pbx(panel,.618,.112,.07,color,0,.002,0);
-      pbx(panel,.057,.017,.078,gold,-side*.257,.105,0);
-      return panel
-    });
-    doors.push({id,x,z,frame,infill,panels,slide:0})
+    entries.push({id,frame,infill})
   }
   const home=child(fixed,0,north);mat(home,'home',teal,north);
   for(const side of [-1,1])jamb(home,side*1.311,0);
@@ -15298,20 +15301,13 @@ function HomeGallery(tools){
     wall(fixed,pos,edge,z)
   }
   pmerge(fixed);
-  function update(owned,open,x,z,dt,actors=[]){
-    for(const d of doors){
-      const have=owned(d.id);
-      d.frame.visible=have;d.infill.visible=!have;
-      const near=Math.abs(x-d.x)<1.25&&Math.abs(z-d.z)<.92||actors.some(p=>Math.abs(p.x-d.x)<1.25&&Math.abs(p.z-d.z)<.92);
-      const target=have&&(open(d.id)||near)?1:0;
-      d.slide+=Math.sign(target-d.slide)*Math.min(Math.abs(target-d.slide),dt*4.8);
-      for(let i=0;i<2;i++){
-        const panel=d.panels[i];panel.visible=have&&d.slide<1;
-        panel.position.x=d.x+(2*i-1)*(.31+.627*d.slide)
-      }
+  function update(owned){
+    for(const {id,frame,infill} of entries){
+      frame.visible=owned(id);
+      infill.visible=!frame.visible
     }
   }
-  update(()=>false,()=>false,0,0,0);
+  update(()=>false);
   return {group,update}
 }
 
@@ -15666,25 +15662,22 @@ const HomeWings=(()=>{
     {id:'play',name:'놀이방',price:2000,caption:'터널 · 미끄럼틀',actions:['터널','미끄럼틀'],color:'#f4b0a3'}
   ];
   const byId=id=>rooms.find(r=>r.id===id);
-  const open=(s,id)=>s.wings[id]===2,owned=(s,id)=>s.wings[id]===1||open(s,id);
+  // Both legacy values represent a paid room. Store 2 so older clients
+  // also allow free passage after reading a new save.
+  const owned=(s,id)=>s.wings[id]===1||s.wings[id]===2;
   function normalize(s){
     const old=s.wings||{},w=s.wings={};
     if(old.furniture)w.furniture=old.furniture;
-    for(const {id} of rooms)if(old[id]===1||old[id]===2)w[id]=old[id];
+    for(const {id} of rooms)if(old[id]===1||old[id]===2)w[id]=2;
     w.leaves=Math.max(0,Math.min(4,old.leaves|0));w.watered=Math.max(0,+old.watered||0)
   }
   function buy(s,id,pay){
     const room=byId(id);
     if(!room||owned(s,id)||!pay(room.price))return false;
-    s.wings[id]=1;return true
-  }
-  function toggle(s,id){
-    if(!byId(id)||!owned(s,id))return false;
-    const was=open(s,id);
-    s.wings[id]=was?1:2;return !was
+    s.wings[id]=2;return true
   }
   function choices(s,last,actors=[]){
-    const available=rooms.filter(r=>open(s,r.id)&&r.id!==last);
+    const available=rooms.filter(r=>owned(s,r.id)&&r.id!==last);
     const quiet=available.filter(r=>!actors.some(a=>a.destination===r.id||zone(a)===r.id));
     return (quiet.length?quiet:available).map(r=>r.id)
   }
@@ -15778,22 +15771,18 @@ const HomeWings=(()=>{
         const action=have?'공간 보기':ask?'구매 확정':price.toLocaleString('ko-KR')+' 코인';
         return `<section class="wingCard" style="--wing:${color}">
          <div>${miniature(id)}</div><h3>${name}</h3><small>${caption}</small>
-         <button class="wingVisit" data-wing="${id}" ${have||canPay(price)?'':'disabled'}>${action}</button>
-         ${have?`<button class="wingLatch" aria-pressed="${open(s,id)}" data-doorwing="${id}">문 ${open(s,id)?'열림':'닫힘'}</button>`:
-           ask?'<button class="wingLatch" data-reconsider>취소</button>':'<span class="wingLock">미보유</span>'}
+         <footer>
+           ${ask?'<button class="wingCancel" data-reconsider>취소</button>':''}
+           <button class="wingVisit" data-wing="${id}" ${have||canPay(price)?'':'disabled'}>${action}</button>
+         </footer>
         </section>`
       }).join('');
       $('wingFoot').textContent=session.menu?byId(session.menu).name+' 확장에 '+byId(session.menu).price.toLocaleString('ko-KR')+'코인을 사용할까요?':
-        '문을 열어 두면 거북이들이 스스로 거실과 열린 공간을 오가요.'
+        ''
     }
     function menu(){
       if(!session.id&&!canEnter())return;
       session.menu='';paintPlan();show()
-    }
-    function latch(id){
-      const value=toggle(state(),id);
-      save();session.cool=1;session.menu='';
-      paintPlan();cue('switch');return value
     }
     $('wingb').onclick=menu;
     $('wingRoam').onclick=()=>{close();watch(null)};
@@ -15801,12 +15790,11 @@ const HomeWings=(()=>{
       const el=e.target.closest('button');if(!el||el.disabled)return;
       const id=el.dataset.wing;
       if(el.hasAttribute('data-reconsider')){session.menu='';paintPlan();return}
-      if(el.dataset.doorwing){latch(el.dataset.doorwing);return}
       if(!byId(id))return;
       if(owned(state(),id)){close();watch({room:id});return}
       if(session.menu!==id){session.menu=id;paintPlan();return}
       if(!buy(state(),id,pay))return;
-      if(session.id)buildFloor();
+      if(session.id)buildFloor();else session.cool=1;
       session.menu='';coin();save();paintPlan()
     };
     // Camera changes are independent of all of the residents' routes.
@@ -15965,10 +15953,14 @@ const HomeWings=(()=>{
       if(!session.id)return;
       for(const room of cache.values())room.reset();
       const {actors,after,preferred}=session;
+      // A pinned view follows its resident home without holding the
+      // entire household in the travel loop. Care takes precedence.
+      const pinned=session.until===Infinity&&session.view?.key;
       Object.assign(session,{actors:[],id:'',view:null,floor:null,after:null,returning:false,cool:15+Math.random()*16});
       document.body.classList.remove('winging');hud.hidden=true;instruction('');
       finish(actors);save();
       if(after)after();
+      else if(pinned)api.focus(pinned);
       else if(preferred!==undefined){session.preferred=preferred;setView(preferred)}
     }
     function forCare(after){
@@ -15982,8 +15974,9 @@ const HomeWings=(()=>{
       for(const p of session.actors)if(!p.act)route(p,'home')
     }
     function needed(dt){
-      if(session.id||session.pending||session.cool>0){session.cool-=dt;return false}
-      return rooms.some(r=>open(state(),r.id))
+      if(session.id||session.pending)return false;
+      session.cool=Math.max(0,session.cool-dt);
+      return !session.cool&&rooms.some(r=>owned(state(),r.id))
     }
     const speeds={slide:3.7,tunnel:3.25,dive:2.3,sun:7};
     function go(p,x,z,then){return assign(p,world(zone(p),x,z),then)}
@@ -16024,8 +16017,7 @@ const HomeWings=(()=>{
     function decide(p){
       if(p.act)return;
       const id=zone(p);
-      const closing=p.destination&&p.destination!=='home'&&!open(state(),p.destination);
-      if(session.returning||closing||!p.destination&&byId(id)&&!open(state(),id)){
+      if(session.returning){
         if(!p.returned&&p.destination!=='home')route(p,'home');
         return
       }
@@ -16155,7 +16147,7 @@ const HomeWings=(()=>{
           else{
             const delta=Math.atan2(-dz,dx)-p.a,angle=Math.atan2(Math.sin(delta),Math.cos(delta));
             p.a+=Math.max(-6*dt,Math.min(6*dt,angle));p.turn=Math.abs(angle)>.1;
-            const pace=p.swim?p.swimSpeed:p.stride*(session.returning?Activities.walkSpeed:p.destination?p.pace:p.then?.78:p.yieldUntil>session.time?.72:.34);
+            const pace=p.stride*(session.returning?Activities.walkSpeed:p.destination?p.pace:p.then?.78:p.yieldUntil>session.time?.72:.34);
             const step=Math.min(d,Math.max(0,Math.cos(angle))*dt*pace);
             const x=x0+dx/d*step,z=z0+dz/d*step;
             if(reserve(p,{x,z})){p.x=x;p.z=z;p.stall=0}
@@ -16230,7 +16222,7 @@ const HomeWings=(()=>{
           move(p,dt)
         }else display(p,0)
       }
-      if(dt&&session.id&&(session.returning||!session.view?.key&&session.time>9)&&!session.watering&&
+      if(dt&&session.id&&(session.returning||session.time>9&&(!session.view?.key||session.until===Infinity))&&!session.watering&&
           session.actors.every(p=>p.returned&&zone(p)==='home'&&p.z<=.94)){
         leave();return
       }
@@ -16246,7 +16238,7 @@ const HomeWings=(()=>{
       actor:()=>observer()||session.actors.find(a=>a.key===state().petId),get on(){return !!session.id}}
   }
 
-  return {create,rooms,normalize,open,owned,buy,toggle,choices,water,interval,plan,zone,roomAt,world,local,floorPlan}
+  return {create,rooms,normalize,owned,buy,choices,water,interval,plan,zone,roomAt,world,local,floorPlan}
 })();
 if(typeof module!=='undefined')module.exports=HomeWings;
 
@@ -21344,13 +21336,10 @@ function syncCompanions(positions=new Map()){
     }
     const shadow=W.blob.clone();shadow.material=W.blob.material.clone();shadow.scale.setScalar(z);
     shadow.rotation.set(-Math.PI/2,0,0,'XYZ');
-    const hit=[];
     r.o.traverse(o=>{
-      if(!o.isMesh)return;
-      if(o.name.startsWith('t_'))o.castShadow=o.receiveShadow=true;
-      hit.push(o)
+      if(o.isMesh&&o.name.startsWith('t_'))o.castShadow=o.receiveShadow=true
     });
-    const p={r,key,kind:profile.egg,size:z,head:GST[profile.stage].head,hit,shadow,x:start.x,z:start.z,a:start.a??-1,cyc:0,v:0,
+    const p={r,key,kind:profile.egg,size:z,head:GST[profile.stage].head,shadow,x:start.x,z:start.z,a:start.a??-1,cyc:0,v:0,
       pause:1+Math.random()*3,goal:null,lift:0,pitch:0,nuzzle:0};
     homePets.others.push(p);scene.add(r.o,shadow);drawCompanion(p,0)
   }
@@ -21493,7 +21482,7 @@ function wanderCompanion(p,dt,nav){
     p.goal=nav.nearest(Instincts.destination(profile.personality,p,STONE,POOL));
     p.patience=17
   }
-  const speed=PetFamily.pace(profile)*(inPool(p.x,p.z)?Swim.freeSpeed(profile.endurance):.17+.08*p.size);
+  const speed=PetFamily.pace(profile)*(.17+.08*p.size);
   const via=p.goal&&Details.avoid(p,p.goal,nav,homePets.others,nurOn()?null:T,size());
   if(!via||PetRoom.approach(p,via,dt,nav,speed)&&via===p.goal||(p.patience-=dt)<0){
     p.goal=null;p.pause=Instincts.pause(profile.personality,p,STONE,1.5+Math.random()*4)
@@ -21548,7 +21537,7 @@ function playCompanion(p,dt,nav,profile){
   }
   const a=p.a,speed=profile.stage===2?.61:.84+.04*p.size;
   if(play.via&&PetRoom.gap(p,play.via)>(play.via===play.spot ? .025 : .009)){
-    PetRoom.approach(p,play.via,dt,nav,PetFamily.pace(profile)*(inPool(p.x,p.z)?Swim.freeSpeed(profile.endurance):chase||carrying?speed:.42));
+    PetRoom.approach(p,play.via,dt,nav,PetFamily.pace(profile)*(chase||carrying?speed:.42));
   }else{
     if(play.via&&play.via!==play.spot)play.next=0;
     const angle=PetRoom.towards(p,target)-a;
@@ -21779,9 +21768,10 @@ function steer(tx,tz,stop,dt,sp,face,free){
   const wob=free?freeWob(FREE,FREE.wt)*free*Math.min(1,(d-stop)/.35):0;
   let df=Math.atan2(-dz,dx)+wob-T.a;df=Math.atan2(Math.sin(df),Math.cos(df));T.a+=Math.sign(df)*Math.min(Math.abs(df),7*dt);if(Math.abs(df)>.05)T.turn=true;
   if(d<=stop+.004)return{arr:true,df};
-  const wet=inPool(T.x,T.z),pace=PetFamily.pace(S)*(wet?Swim.freeSpeed(S.endurance):sp*(free?1+(FREE.pace-1)*free:1));
+  // At home the shore changes the gait, but preserves momentum and the activity's pace.
+  const pace=PetFamily.pace(S)*sp*(free?1+(FREE.pace-1)*free:1);
   T.want=pace*Math.max(0,Math.cos(df))*Math.min(1,(d-stop)/.3+.2);
-  const s=Math.min(d-stop,(wet?T.want:Math.min(T.v,pace))*dt),next={x:T.x+Math.cos(T.a)*s,z:T.z-Math.sin(T.a)*s};
+  const s=Math.min(d-stop,Math.min(T.v,pace)*dt),next={x:T.x+Math.cos(T.a)*s,z:T.z-Math.sin(T.a)*s};
   if(nav.free(next)&&nav.clear(T,next)&&Math.abs(df)<.6&&d>.04)Object.assign(T,next);
   else if(Math.abs(df)<1.3){T.x+=dx*s/d;T.z+=dz*s/d}
   return{arr:false,df}}
@@ -22563,7 +22553,12 @@ function setMode(m,quiet){
   if(m!=='pet'&&camMode==='display')camMode='wide';
   if(m==='brush'||m==='play'){resetPeek();ZM=1}
   if(m==='feed'&&nurOn()&&NUR.cam!=='tank')focusHabitat('tank');
-  mode=m;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));document.body.className='mode-'+m;$('tray').hidden=m!=='feed';$('ttray').hidden=m!=='play';if(m==='brush')endFace(false);
+  // Mode changes also happen during autonomous trips. Keep the active
+  // camera, watch overlay and other independent UI classes intact.
+  document.body.classList.replace('mode-'+mode,'mode-'+m);
+  mode=m;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  $('tray').hidden=m!=='feed';$('ttray').hidden=m!=='play';if(m==='brush')endFace(false);
   if(m!=='play'){if(TY.wand){TY.wand.pointer=null;TY.wand.active=false}if(TY.st==='held'){TY.st='free';TY.v.set(0,0,0);handAt(0,0,false)}dropFromMouth();FT.st=''}
   if(m==='play'&&ready){endFace(false);FT.st='';FT.cool=0;if(!TY.g)spawnToy(ownedToys()[0])}if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m])}}}
 function clock(){const d=new Date(),h=d.getHours();$('ampm').textContent=h<12?'오전':'오후';$('time').textContent=`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;$('tod').setAttribute('href',dnNow()>.5?'#i-sun':'#i-moon');$('date').textContent=$('date2').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`}
@@ -23189,7 +23184,7 @@ function hitFamily(e){
   let closest=first?.distance??Infinity,chosen=null;
   for(const p of homePets.others){
     if(!p.r.o.visible)continue;
-    const h=cast(e,p.hit);
+    const h=visibleHit(e,[p.r.o]);
     if(h&&h.distance<closest){closest=h.distance;chosen=p}
   }
   if(NUR.g?.visible){
@@ -24310,7 +24305,7 @@ function resetScene(next,locations){
 $('newGame').onclick=()=>{closeAll();show('restart')};
 $('rst').onclick=()=>{
   checkpoint('새로 시작 전');endFace(false);setDeveloper(false);
-  S=fresh();Tournament.normalize(S,CUPS);toyTray();reqEnsure(true);
+  S=fresh();HomeWings.normalize(S);Tournament.normalize(S,CUPS);toyTray();reqEnsure(true);
   resetScene()
 };
 
@@ -25733,12 +25728,14 @@ function tapHouse(e){
   }
   if(extensions.on){
     const rect=cv.getBoundingClientRect();
-    let best=22,pick=null;
+    let best=22,pick=null,nearest=Infinity;
     for(const p of extensions.session.actors){
       const v=tmp.copy(p.r.o.position);v.y+=.09*p.size;v.project(cam);
       if(v.z<0||v.z>1)continue;
       const d=Math.hypot(rect.left+(1+v.x)*rect.width/2-e.clientX,rect.top+(1-v.y)*rect.height/2-e.clientY);
-      if(d<best||visibleHit(e,[p.r.o])){pick=p.key;best=d}
+      const hit=visibleHit(e,[p.r.o]);
+      if(hit&&hit.distance<nearest){pick=p.key;nearest=hit.distance}
+      else if(nearest===Infinity&&d<best){pick=p.key;best=d}
     }
     if(pick)watchResident(pick,true);
     else if(homePets.tank?.root.visible&&cast(e,homePets.tank.all))extensions.forCare(openSnail);
@@ -26231,7 +26228,10 @@ const webExit=(()=>{
     if((installedApp()||history.length===1)&&window.CloseWatcher){
       try{
         watcher=new CloseWatcher();
-        watcher.onclose=ask;
+        watcher.onclose=()=>{
+          if($('watchExit').hidden){ask();return}
+          watcher=null;exitWatch();enter()
+        };
         return
       }catch{} // Fall through to the title/play history pair.
     }
@@ -29767,7 +29767,8 @@ function bSteer(tx,tz,stop,sp,dt,B=NUR.B){
   B.a+=Math.sign(df)*Math.min(Math.abs(df),3*dt);if(Math.abs(df)>.05)B.turn=true;B.want=PetFamily.pace(B===NUR.B?S:S.family[B.id])*sp*Math.max(0,Math.cos(df))*Math.min(1,.35+d/.06);return false}
 function bFree(x,z,r){if(Math.abs(x)>NL.ix-r||Math.abs(z)>NL.iz-r)return false;for(const o of NUR.obs)if(o.egg!==S.petId&&Math.hypot(x-o.x,z-o.z)<o.r+r)return false;return true}
 function bWander(B=NUR.B){
-  Hatchlings.wander(NUR.babies,B,babyNav());
+  // Only schedule a nap at an actual destination, never on a failed search.
+  if(!Hatchlings.wander(NUR.babies,B,babyNav()))return;
   const pet=B===NUR.B?S:S.family[B.id];
   if(pet?.personality==='social')B.idle*=.38;
   const sleepy=RL.weather&&Routines.night(RL.weather.hour);
@@ -30243,7 +30244,14 @@ function growTick(dt,visible=true){
   if(GRK<1)GRK=Math.min(1,GRK+(1-GRK)*Math.min(1,dt*1.2)+dt*.02);
   advanceHouse(dt);
   if(S.stage===1)S.clean=Math.max(S.clean,70);
-  if(!visible||TU.intro||extensions.on)return;
+  if(!visible||TU.intro)return;
+  if(extensions.on){
+    // A new hatch or growth milestone shouldn't wait through multiple
+    // visits. Keep the current selection and never overwrite queued care.
+    if(!extensions.session.returning&&!ovOn()&&
+        (S.stage===2&&S.grow>=GST[2].need||Hatchlings.due(S,HATCH)))extensions.forCare(wholeRoom);
+    return
+  }
   if(NUR.evoN&&!$('ov-evo').classList.contains('on'))evoDone();
   // A due egg stays queued in its own profile until its scene completes.
   // Wait for a free room, including the previous birth and naming dialogs.
@@ -30513,7 +30521,7 @@ const wingTools={THREE,pmt,pimTex,pmk,pcy,pbx,psp,prb,pfin,pmerge,pao,pblob,ppla
 const floorGroup=new THREE.Group();
 scene.add(floorGroup);
 let gallery,houseLight,threshold,thresholdKey='';
-const hasWing=id=>HomeWings.owned(S,id),doorOpen=id=>HomeWings.open(S,id);
+const hasWing=id=>HomeWings.owned(S,id);
 function syncThreshold(){
   const enabled=HomeWings.rooms.some(r=>hasWing(r.id));
   if(!enabled){if(threshold)threshold.visible=false;floorGroup.visible=false;thresholdKey='';return}
@@ -30555,7 +30563,7 @@ function furnishHouse(cache){
   floorGroup.visible=true;
   gallery.group.visible=HomeWings.rooms.some(r=>hasWing(r.id));
   houseLight.visible=extensions.on;
-  gallery.update(hasWing,doorOpen,T.x,T.z,1)
+  gallery.update(hasWing)
 }
 // The window's painted sky stands outside the old lounge at x=-3.6,
 // which is now inside the playroom. Hide it while viewing the whole floor.
@@ -30568,7 +30576,7 @@ function restoreHouseCamera(){
   if(cam.near!==.02){cam.near=.02;cam.updateProjectionMatrix()}
 }
 function houseDraw(session,dt){
-  const p=session.actors[0]||T,view=session.view,k=1-Math.exp(-dt*5.7);
+  const view=session.view,k=1-Math.exp(-dt*5.7);
   floorGroup.visible=true;
   const expanded=HomeWings.rooms.some(r=>hasWing(r.id));
   gallery.group.visible=expanded;
@@ -30611,7 +30619,6 @@ function houseDraw(session,dt){
   if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   houseLight.visible=room!=='home';
   houseLight.intensity+=(.77+.45*day-houseLight.intensity)*k;
-  gallery.update(hasWing,doorOpen,p.x,p.z,dt,session.actors);
   greenDraw();tankTick(dt);roomLiveDraw();
   if(NUR.g?.visible)drawNurseryProps(dt,S.nur);
   for(const m of roomMats)m.uniforms.dayK.value=DN.k;
@@ -30635,7 +30642,7 @@ const extensions=HomeWings.create({
       scene,now:tm,owner:p.key,inside:id!=='yard',wet:p.swim,skip:p.act==='sun'||p.y!=null,water:home?inPool:null
     })
   },
-  connect:furnishHouse,paused:ovOn,
+  connect:furnishHouse,paused:ovOn,focus:id=>focusResident(id,true),
   viewChanged(){
     resetPeek();
     if(extensions.browsing&&!gallery)furnishHouse(new Map());
@@ -30670,8 +30677,7 @@ const extensions=HomeWings.create({
     r.head.position.y=W.headY;
     if(main&&W.openMouth)W.openMouth.visible=false;
     if(r.openMouth)r.openMouth.visible=false;
-    return {r,shadow,profile:p,size:bodySize(p),personality:p.personality,stride:PetFamily.pace(p),
-      swimSpeed:Swim.freeSpeed(p.endurance)*PetFamily.pace(p),src}
+    return {r,shadow,profile:p,size:bodySize(p),personality:p.personality,stride:PetFamily.pace(p),src}
   },
   animate(p,dt,time){
     const r=p.r,basking=p.act==='sun',swimming=p.swim;
