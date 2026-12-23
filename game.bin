@@ -948,10 +948,12 @@ body.playingOut .ptop,body.playingOut .phint{display:none}
 #fishCue,#fishMeter{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 #fishCue{top:max(12px,env(safe-area-inset-top));padding:10px 16px}
 #fishMeter{width:clamp(210px,39vw,370px);bottom:var(--dockY);padding:10px 15px 13px}
-.fishCount{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-#fishTime{color:#ffdf79;font-variant-numeric:tabular-nums}
+.fishProgress{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#fishPercent{color:#ffdf79;font-variant-numeric:tabular-nums}
 .fishTrack{border-radius:12px;background:#082622;box-shadow:inset 0 1px 3px #0007;overflow:hidden}
-#fishFill{display:block;transform-origin:left;transition:transform 75ms linear;height:13px;border-radius:12px;background:linear-gradient(#a2f5c3,#37d496)}
+#fishFill{display:block;transform-origin:left;height:16px;border-radius:12px;background:linear-gradient(#a2f5c3,#37d496)}
+#fishMeter.low #fishFill{background:linear-gradient(#ffb48c,#ff6655)}
+#fishMeter.low #fishStatus{color:#ffbba1}
 #fishGame #fishTap{position:absolute;bottom:var(--dockY);right:var(--dockX);height:clamp(84px,24vh,124px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;border:3px solid #fff7d0;border-radius:50%;background:#ffdb62;color:#563414;box-shadow:0 5px 0 #976022,0 8px 16px #06272750;font-size:1.12em}
 #fishGame #fishTap:disabled{color:#f6efd7;background:#24554ee8;border-color:#d6ebdabb;box-shadow:0 4px 0 #123f38;font-size:.9em;cursor:default}
 #fishGame #fishTap:active:not(:disabled){transform:translateY(3px) scale(.95);box-shadow:0 2px 0 #976022}
@@ -1967,8 +1969,8 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <button id="fishQuit">그만하기</button>
       </div>
       <div id="fishCue" role="status"></div>
-      <div id="fishMeter" hidden>
-        <div class="fishCount"><span id="fishCount"></span><span id="fishTime"></span></div>
+      <div id="fishMeter" role="progressbar" aria-label="끌어올리기" aria-valuemin="0" aria-valuemax="100" hidden>
+        <div class="fishProgress"><span id="fishStatus"></span><span id="fishPercent"></span></div>
         <div class="fishTrack"><i id="fishFill"></i></div>
       </div>
       <button id="fishTap" aria-keyshortcuts="E Space" disabled>
@@ -7633,7 +7635,7 @@ const Streets=(()=>{
   // Filter angular velocity, never the travel distance. A released stick can
   // ease out of a turn but cannot keep a turtle moving into a wall or aura.
   // The critically damped response retains its momentum across reversals.
-  const walkRate=Math.PI/1.3,omega=36;
+  const walkRate=Math.PI/1.8,omega=36; // 100 degrees/s at full deflection
   function walk(actor,dt){
     const target=(actor.steer?.turn||0)*walkRate;
     const v=actor.turnRate||0,slope=actor.turnSlope||0;
@@ -8121,38 +8123,39 @@ const FishingArt={
 
 </script>
 <script>
-// Each cast is paid for once at the pier. A bite has one fixed-length
-// reeling window, so a higher tap target always means a harder catch.
+// A pull always recovers the same amount. Stronger catches take line
+// back faster, so the outcome depends on the player's rhythm.
 const Fishing=(()=>{
-  const cost=5,windowSeconds=3.5;
+  const cost=5,startGauge=40,pull=9;
   const species=[
-    {id:'minnow',  name:'송사리',reward:3, taps:4, weight:32},
-    {id:'crucian', name:'붕어',  reward:6, taps:7, weight:24},
-    {id:'carp',    name:'잉어',  reward:9, taps:10,weight:18},
-    {id:'frog',    name:'개구리',reward:12,taps:13,weight:10},
-    {id:'crayfish',name:'가재',  reward:12,taps:13,weight:10},
-    {id:'turtle',  name:'거북이',reward:30,taps:17,weight:6}
+    {id:'minnow',  name:'송사리',reward:3, drain:10,weight:32},
+    {id:'crucian', name:'붕어',  reward:6, drain:17,weight:24},
+    {id:'carp',    name:'잉어',  reward:9, drain:24,weight:18},
+    {id:'frog',    name:'개구리',reward:12,drain:31,weight:10},
+    {id:'crayfish',name:'가재',  reward:12,drain:31,weight:10},
+    {id:'turtle',  name:'거북이',reward:30,drain:38,weight:6}
   ];
   function cast(random=Math.random){
     let roll=random()*100;
     const target=species.find(s=>(roll-=s.weight)<0)||species[species.length-1];
     return {kind:'fishing',state:'wait',catch:target,wait:2+random()*2.5,
-      time:windowSeconds,taps:0,age:0,tug:0,won:false,settled:false}
+      gauge:startGauge,taps:0,age:0,tug:0,won:false,settled:false}
   }
   function advance(m,dt){
     m.age+=dt;m.tug=Math.max(0,m.tug-6*dt);
     if(m.state==='wait'&&m.age>=m.wait){
-      // Show the bite before starting its countdown, even on slow frames.
+      // Give the player the full initial gauge on the first visible bite frame.
       m.state='bite';m.age=0;return 'bite'
     }
     if(m.state!=='bite')return;
-    m.time=Math.max(0,m.time-dt);
-    if(m.time<=1e-8){m.time=0;m.state='over';m.age=0;return 'lost'}
+    m.gauge-=m.catch.drain*dt;
+    if(m.gauge<=1e-8){m.gauge=0;m.state='over';m.age=0;return 'lost'}
   }
   function press(m){
     if(m.state!=='bite')return false;
-    m.taps++;m.tug=1;
-    if(m.taps>=m.catch.taps){m.state='over';m.won=true;m.age=0}
+    m.taps++;m.tug=1; // Drive the physical reel and button animation.
+    m.gauge+=pull;
+    if(m.gauge>=100-1e-8){m.gauge=100;m.state='over';m.won=true;m.age=0}
     return true
   }
 
@@ -8308,7 +8311,7 @@ const Fishing=(()=>{
     reset();
     return {show,pose,camera,reset,bob:float.position}
   }
-  return {cost,windowSeconds,species,cast,advance,press,rig}
+  return {cost,startGauge,pull,species,cast,advance,press,rig}
 })();
 if(typeof module!=='undefined')module.exports=Fishing;
 
@@ -30511,7 +30514,7 @@ function startFishing(){
   PX.v=PX.want=PX.iw=0;
   const m=PX.mini=Fishing.cast();
   pgain({hunger:-Fishing.cost});hudPlace();save();
-  P.fish.lure(m.wait+Fishing.windowSeconds);
+  P.fish.lure(Infinity); // Released on catch, escape or cancellation.
   document.body.classList.add('playingOut');
   $('fishGame').hidden=false;$('fishPlay').hidden=false;$('fishResult').hidden=true;
   $('fishPlay').classList.remove('bite');
@@ -30522,9 +30525,13 @@ function startFishing(){
   SND.whoosh()
 }
 function fishGauge(m){
-  uiText($('fishCount'),m.taps+' / '+m.catch.taps+'회');
-  $('fishFill').style.transform='scaleX('+m.taps/m.catch.taps+')';
-  $('fishTap').querySelector('svg').style.transform='rotate('+m.taps*85+'deg)'
+  const meter=$('fishMeter'),percent=Math.min(99,Math.max(1,Math.floor(m.gauge)));
+  $('fishFill').style.transform='scaleX('+m.gauge/100+')';
+  if(meter.getAttribute('aria-valuenow')===String(percent))return;
+  meter.setAttribute('aria-valuenow',percent);
+  uiText($('fishPercent'),percent+'%');
+  meter.classList.toggle('low',percent<=20);
+  uiText($('fishStatus'),percent<=20?'놓치기 직전!':'끌어올리기')
 }
 function fishSplash(r){
   const P=PX.P,{x,z}=P.rod.bob;
@@ -30540,16 +30547,17 @@ function fishStep(m,dt){
     $('fishPlay').classList.add('bite');
     $('fishMeter').hidden=false;$('fishTap').disabled=false;
     uiText($('fishLabel'),'연타!');
-    uiText($('fishCue'),'물었어요! 빠르게 연타하세요');
-    fishGauge(m);fishSplash(.32);SND.splash(.43)
+    uiText($('fishCue'),'연타해서 게이지를 가득 채우세요!');
+    fishSplash(.32);SND.splash(.43)
   }
-  if(m.state==='bite')uiText($('fishTime'),(Math.ceil(m.time*10)/10).toFixed(1)+'초');
+  if(m.state==='bite')fishGauge(m);
   if(event==='lost')endFishing(m)
 }
 function reelFish(m){
   if(!Fishing.press(m))return;
-  fishGauge(m);
   if(m.won){endFishing(m);return}
+  fishGauge(m);
+  $('fishTap').querySelector('svg').style.transform='rotate('+m.taps*85+'deg)'
   const {x,z}=PX.P.rod.bob;
   PX.P.fish.ripple(x,z,.17);SND.plop()
 }
@@ -31325,7 +31333,7 @@ PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.
     P.fish=Pond.create(s,canvasTex,rng);
     pondShore(P,s);pondPier(P,s);
     phot(P,{n:'낚시터',...fishingSpot,st:[fishingSpot.x,fishingSpot.z],fa:Math.PI/2,ty:.55,
-      desc:()=>'입질이 오면 빠르게 연타하세요. · 배부름 '+Math.floor(S.hunger),
+      desc:()=>'연타로 게이지를 채우세요. · 배부름 '+Math.floor(S.hunger),
       acts:()=>[{t:'낚시하기',sub:'배부름 −'+Fishing.cost,game:'fishing',why:true,
         dis:S.hunger<Fishing.cost?'배부름이 5 이상이어야 해요.':''}]});
     const granite=new THREE.MeshStandardMaterial({map:prock(),bumpMap:prock(),bumpScale:.008,roughness:.93});
