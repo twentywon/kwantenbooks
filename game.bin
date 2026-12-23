@@ -17467,8 +17467,8 @@ const Instincts=(()=>{
     if(roll<lampChance&&near(lamp)>.2){
       return {x:lamp.x+(random()-.5)*.08,z:lamp.z+(random()-.5)*.08}
     }
-    if(roll>=lampChance&&roll<lampChance+(social?.55:shy?.07:.20)&&near(pool)>.57){
-      const a=random()*Math.PI*2,d=.11+random()*.25;
+    if(roll>=lampChance&&roll<lampChance+(social?.55:shy?.07:.20)&&near(pool)>pool.r-.01){
+      const a=random()*Math.PI*2,d=pool.r*(.19+random()*.43);
       return {x:pool.x+Math.cos(a)*d,z:pool.z+Math.sin(a)*d}
     }
     if(!social&&roll>.47&&roll<.79){
@@ -19244,7 +19244,7 @@ const Routines=(()=>{
     {id:'window',name:'창가',x:-3.49,z:-.36},
     {id:'nook',name:'창가 구석',x:-2.08,z:-.5},
     {id:'pillow',name:'쿠션 옆',x:3.27,z:-.65},
-    {id:'lamp',name:'전등 밑',x:-2.59,z:-.808},
+    {id:'lamp',name:'전등 밑',x:-2.70,z:-.808},
     {id:'corner',name:'방 한켠',x:.61,z:.39}
   ];
   // Local coordinates, clear of thresholds, ball returns and play equipment.
@@ -19627,8 +19627,10 @@ const Surprises=(()=>{
       const h=a.habitat;
       // Stay far enough in front of the cabinet to see the snail over its rim.
       const z=h.z+h.hz+.71+.23*scale;
-      for(const [dx,dz] of [[0,0],[.48,0],[-.48,0],[0,.36],[.72,.36],[-.72,.36]]){
-        const q={x:h.x+dx,z:z+dz},path=flat(q)&&route(floor,t,q);
+      // Greet the snail from dry ground beside the paddling pool.
+      const edge=a.pool.outer+.23*scale;
+      for(const dz of [0,.36,.64])for(const side of [-1,1]){
+        const q={x:a.pool.x+side*edge,z:z+dz},path=flat(q)&&route(floor,t,q);
         if(path)return Object.assign(e,{path,look:new THREE.Vector3(h.x,h.y+.145,h.z)})
       }
     }
@@ -20140,11 +20142,15 @@ function saveScope(){
 }
 const storagePrefix=saveScope();
 const A='assets/',KEY=storagePrefix+'turtle-pet-1',LM_SCALE=4;
-const TULIPS={x:.72,z:-1.82};
+const TULIPS={x:3.03,z:-.32};
 // Fixed furniture shares the same coordinates for rendering, walking and toys.
 const PLANT={x:-3.46,z:-2.04},CUSHION={x:3.10,z:-1.30,scale:1.20},LAMP_BASE={x:-2.66,z:-1.5};
 const SIDEBOARD={x:2.04,z:-2.21,hx:.88,hz:.28,top:.936},BENCH={x:-2.36,z:-2.32,hx:.6032,hz:.174,top:.48};
-const POOL={x:1.25,z:-.85,r:.58},STONE={x:-2.59,z:-.808},LAMP=new THREE.Vector3(STONE.x,.88,STONE.z),WATER=.045;
+// Source dimensions are shared by the baked meshes and their lighting atlas.
+const RUG={x:-.67,z:-.51,rx:1.66,rz:1.23};
+const RUG_SCALE={x:RUG.rx/.95,z:RUG.rz/.95},POOL_SCALE=1.30;
+const POOL={x:1.96,z:-.78,r:.58*POOL_SCALE,outer:.70*POOL_SCALE};
+const STONE={x:-2.70,z:-.808},LAMP=new THREE.Vector3(STONE.x,.88,STONE.z),WATER=.045;
 const SUN_DIR=new THREE.Vector3(.7827,-.582,.2208).normalize(),SUN_COS=.582;
 const SHELL='#d4f0b2',lc=h=>new THREE.Color(h).convertSRGBToLinear();
 const FOODS={
@@ -20162,11 +20168,18 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const fresh=()=>({albumId:'',practiceData:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowl:0,food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false,flower:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
-const rugH=(x,z)=>Math.hypot(x+.45,z+.75)<.95?.01:0;
+function rugH(x,z){
+  const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
+  if(r2>=1)return 0;
+  if(r2<(.925/.95)**2)return .01;
+  // Follow both slopes of the stitched edge.
+  const r=.95*Math.sqrt(r2);
+  return r<.943?.01-.0025*(r-.925)/.018:.0075*(.95-r)/.007
+}
 const stoneH=(x,z)=>{const dx=(x-STONE.x)/.33,dz=(z-STONE.z)/.27,r2=dx*dx+dz*dz;return r2<1?-.005+.09*Math.sqrt(1-r2*r2*r2):-1};
-const poolH=(x,z)=>{const r=Math.hypot(x-POOL.x,z-POOL.z);return r<.58?.008:r<.7?.008+.08*Math.sin(Math.PI*(r-.58)/.12):-1};
+const poolH=(x,z)=>{const r=Math.hypot(x-POOL.x,z-POOL.z);return r<POOL.r?.008:r<POOL.outer?.008+.08*Math.sin(Math.PI*(r-POOL.r)/(POOL.outer-POOL.r)):-1};
 const hAt=(x,z)=>Math.max(rugH(x,z),stoneH(x,z),poolH(x,z));
-const inPool=(x,z)=>Math.hypot(x-POOL.x,z-POOL.z)<.56;
+const inPool=(x,z)=>Math.hypot(x-POOL.x,z-POOL.z)<POOL.r-.02;
 let ZM=1,S,mode='pet',sel='lettuce',drag=null,tm=0,last=0,acc=0,camMode='wide',sunK=0,ready=false;
 const T={x:-.35,z:-.25,y:.01,a:2.6,tx:STONE.x,tz:STONE.z,idle:2,busy:0,hide:0,hideT:0,ph:0,chomp:0,nod:0,blink:3,sayT:0,cool:0,bask:0,mv:false,needT:6,lunge:0,scr:0,kick:0,tired:0,plays:0,wasWet:false,rt:0,handFood:null,v:0,want:0,turn:false,dip:0,cyc:0,gk:0,bk:0,trick:null,face:0,pit:0,rol:0,pose:null,poseT:0,pw:{down:0,flip:0,stand:0},fdir:1,chain:null};
 // free-spirited pottering: the pace drifts, the line wobbles, and now and then the turtle stops to sniff or look about
@@ -20442,13 +20455,14 @@ varying vec2 floorXZ;
 #include <shadowmask_pars_fragment>
 vec3 dec(vec4 t){return pow(t.rgb,vec3(2.2))*lmScale;}
 void main(){vec3 a=texture2D(albedo,vUv).rgb;
-// The light atlases contain the furniture's baked shadows. Only stretch
-// the unoccupied margins of the two widened panels. Other UV islands
-// (trim, rug, window) have panelX=0 and keep their original mapping.
+// The light atlases contain the furniture's baked shadows. Only remap
+// the enlarged panels. Other UV islands keep their original mapping.
 vec2 lightUV=vUv;
 #if defined(ROOM_FLOOR) || defined(ROOM_BACK)
   #ifdef ROOM_FLOOR
     const float span=4.2, oldSpan=2.6, uvPerMetre=.76474/5.2;
+    vec2 rugUV=vec2(-.45,-.75)+(floorXZ-vec2(${RUG.x},${RUG.z}))/vec2(${RUG_SCALE.x},${RUG_SCALE.z});
+    vec2 bakedXZ=rugUV;
   #else
     const float span=4.35, oldSpan=2.75, uvPerMetre=-.58857/5.5;
   #endif
@@ -20463,8 +20477,6 @@ vec2 lightUV=vUv;
     float baked=rear;
     #ifdef ROOM_FLOOR
       // The lamp and stone sit closer to the window than the bench.
-      // Fade back to the original pool and rug mapping in front of them.
-      // Keep the central light map under the rug and pool unchanged.
       // Each side has a narrow strip of bare floor for extending the planks.
       if(x>0.)rear=clamp((x-2.04)*(.76/.88)+1.30,.28,2.54);
       float mid=side;
@@ -20472,6 +20484,21 @@ vec2 lightUV=vUv;
       if(x>1.80)mid=1.80;
       baked=mix(rear,mid,x>0.?smoothstep(-2.00,-1.94,floorXZ.y):smoothstep(-1.87,-1.71,floorXZ.y));
       baked=mix(baked,side,smoothstep(-1.31,-1.18,floorXZ.y));
+      bakedXZ=vec2(baked,floorXZ.y);
+      if(x<=.53){
+        // Carry the window light across the rug edge onto the boards.
+        float width=smoothstep(-2.94,-2.62,x)*(1.-smoothstep(.21,.53,x));
+        float depth=smoothstep(-1.34,-1.13,floorXZ.y)*(1.-smoothstep(1.43,1.85,floorXZ.y));
+        bakedXZ=mix(bakedXZ,rugUV,width*depth);
+      }else{
+        // The .53 strip lies between the rug and pool in the original atlas.
+        vec2 poolUV=vec2(1.25,-.85)+(floorXZ-vec2(${POOL.x},${POOL.z}))/${POOL_SCALE};
+        float weight=smoothstep(-1.89,-1.68,floorXZ.y)*(1.-smoothstep(.18,.63,floorXZ.y));
+        poolUV.x=clamp(poolUV.x,.53,2.56);
+        bakedXZ=mix(bakedXZ,poolUV,weight);
+      }
+      baked=bakedXZ.x;
+      lightUV.x+=uvPerMetre*(floorXZ.y-bakedXZ.y);
     #else
       // Match the cabinet doors, bench and both frames to their new size.
       float h=(.84561-vUv.x)/.10702;
@@ -20492,7 +20519,7 @@ vec3 base=dec(texture2D(lmBase,lightUV)),lamp=dec(texture2D(lmLamp,lightUV))*lam
 // was baked. Restore their illumination without replacing either texture.
 float pillow=length(floorXZ-vec2(3.10,-1.30));
 base*=mix(.42,1.,smoothstep(.14,.34,pillow));
-vec2 d=floorXZ-vec2(-1.25,-1.05);
+vec2 d=bakedXZ-vec2(-1.25,-1.05);
 float restore=1.0-smoothstep(.985,1.16,length(d/vec2(.336,.274)));
 if(restore>0.0){
   float windowLight=smoothstep(.10,.18,d.y+.43*d.x)*smoothstep(-.306,-.235,d.x);
@@ -20635,7 +20662,7 @@ function moveBaskingSpot(mesh){
   mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere()
 }
 // The baked asset batches each surface. Move the shell's side vertices,
-// preserving the circular rug, central fixtures and each window's proportions.
+// then resize the rug and paddling pool separately from the surrounding floor.
 function widenLounge(){
   const extra=HomeWings.layout.half-2.6;
   for(const mesh of [W.room_floor,W.room_walls,W.room_props]){
@@ -20644,11 +20671,18 @@ function widenLounge(){
       const x=p.getX(i);
       if(mesh!==W.room_props){
         if(Math.abs(x)>2.31)p.setX(i,x+Math.sign(x)*extra);
+        else if(mesh===W.room_floor){
+          p.setX(i,RUG.x+(x+.45)*RUG_SCALE.x);
+          p.setZ(i,RUG.z+(p.getZ(i)+.75)*RUG_SCALE.z)
+        }
         continue
       }
       // The bench, pictures, cabinet and its ornaments are baked into one mesh.
       const y=p.getY(i),z=p.getZ(i);
-      if(z< -1.95&&x<0){
+      if(y<.12&&(x-1.25)**2+(z+.85)**2<.72**2){
+        // The ring, liner, pebbles and valve keep their original heights.
+        p.setXYZ(i,POOL.x+(x-1.25)*POOL_SCALE,y,POOL.z+(z+.85)*POOL_SCALE)
+      }else if(z< -1.95&&x<0){
         const picture=y>1;
         p.setXYZ(i,BENCH.x+(x+.75)*BENCH.hx/.52,picture?1.63+(y-1.63)*1.13:y*BENCH.top/.4,
           picture?z:BENCH.z+(z+2.35)*BENCH.hz/.15)
@@ -20742,7 +20776,7 @@ function poolSurface(){
   });
   flow.wrapS=flow.wrapT=THREE.RepeatWrapping;
   const env=scene.environment,uniforms={
-    flow:{value:flow},clock:RL.t,room:{value:env},day:{value:1},
+    flow:{value:flow},clock:RL.t,room:{value:env},day:{value:1},poolRadius:{value:POOL.r},
     wake:{value:new THREE.Vector3()}
   };
   const vertexShader=`varying vec2 p;varying vec3 world;
@@ -20752,14 +20786,14 @@ function poolSurface(){
   // Deform the pattern on the printed vinyl liner, below the pebbles.
   const caustic=new THREE.Mesh(new THREE.CircleGeometry(POOL.r,80),new THREE.ShaderMaterial({
     uniforms,vertexShader,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    fragmentShader:`varying vec2 p;uniform sampler2D flow;uniform float clock,day;
+    fragmentShader:`varying vec2 p;uniform sampler2D flow;uniform float clock,day,poolRadius;
       void main(){
         vec2 uv=p*1.12;
         vec2 warp=texture2D(flow,uv*.52+clock*.016).rg-.5;
         vec2 a=uv+clock*vec2(.013,.006)+warp*.037;
         vec2 b=uv.yx*1.16-clock*vec2(.009,.012)-warp*.041;
         float beam=texture2D(flow,a).b+.74*texture2D(flow,b).b;
-        float strength=beam*(1.-smoothstep(.42,.575,length(p)))*(.046+.115*day);
+        float strength=beam*(1.-smoothstep(poolRadius-.16,poolRadius-.005,length(p)))*(.046+.115*day);
         gl_FragColor=vec4(.85,1.,.96,strength);
       }`
   }));
@@ -20771,13 +20805,13 @@ function poolSurface(){
       CUBEUV_MAX_MIP:Math.log2(env.image.height/4).toFixed(1)},
     fragmentShader:`#include <cube_uv_reflection_fragment>
       uniform sampler2D room,flow;
-      uniform float clock,day;
+      uniform float clock,day,poolRadius;
       uniform vec3 wake;
       varying vec2 p;varying vec3 world;
       void main(){
         vec2 q=p-wake.xy;
         float radius=length(p),d=length(q);
-        float rim=smoothstep(.565,.58,radius);
+        float rim=smoothstep(poolRadius-.015,poolRadius,radius);
         vec2 a=texture2D(flow,p*.80+clock*vec2(.022,.010)).rg-.5;
         vec2 b=texture2D(flow,p.yx*1.23-clock*vec2(.012,.026)).gr-.5;
         float ripple=sin(d*99.-clock*6.5)*exp(-d*5.4)*wake.z;
@@ -20789,7 +20823,7 @@ function poolSurface(){
         float glint=smoothstep(.25,.95,dot(reflection,vec3(.34,.56,.1)));
         float sheen=.1+.52*grazing+(.11+.11*day)*glint;
         float foam=max(0.,ripple)*.72;
-        float edge=1.-smoothstep(.562,.579,radius);
+        float edge=1.-smoothstep(poolRadius-.018,poolRadius-.001,radius);
         vec3 tint=mix(vec3(.021,.25,.25),vec3(.029,.45,.52),edge);
         vec3 color=mix(tint,reflection*(.68+.47*day),sheen)+foam;
         gl_FragColor=vec4(color,min(.87,.26+sheen+foam*.38));
@@ -20852,7 +20886,7 @@ function poolLilies(root){
       const center=new THREE.Mesh(petal,new THREE.MeshStandardMaterial({color:0xffc439}));
       center.scale.set(.009,.012,.009);center.position.y=.019;o.add(center)
     }
-    o.position.set(POOL.x+x,WATER+.0015,POOL.z+z);scene.add(o);
+    o.position.set(POOL.x+x*POOL_SCALE,WATER+.0015,POOL.z+z*POOL_SCALE);scene.add(o);
     return {o,p:o.position.clone(),ph}
   })
 }
@@ -21135,7 +21169,7 @@ function puff(k,p,n,tex){for(let i=0;i<n;i++){if(P.length>90){const o=P.shift();
 const ringGeo=new THREE.PlaneGeometry(1,1);
 // a ripple is cut off at the water's edge, however close to the rim it starts
 const ringClip=m=>{m.onBeforeCompile=sh=>{sh.vertexShader='varying vec2 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.0)).xz;');
-    sh.fragmentShader='varying vec2 vWp;\n'+sh.fragmentShader.replace('void main() {',`void main() {\nif(distance(vWp,vec2(${POOL.x.toFixed(3)},${POOL.z.toFixed(3)}))>.572)discard;`)};return m};
+    sh.fragmentShader='varying vec2 vWp;\n'+sh.fragmentShader.replace('void main() {',`void main() {\nif(distance(vWp,vec2(${POOL.x.toFixed(3)},${POOL.z.toFixed(3)}))>${(POOL.r-.008).toFixed(3)})discard;`)};return m};
 function ring(x,z,s){if(RP.length>24){const o=RP.shift();scene.remove(o.m);o.m.material.dispose()}
   const m=new THREE.Mesh(ringGeo,ringClip(new THREE.MeshBasicMaterial({map:ringTex,transparent:true,depthWrite:false,opacity:.6,color:0xeefaff})));m.rotation.x=-Math.PI/2;m.position.set(x,WATER+.003,z);m.renderOrder=3;scene.add(m);RP.push({m,t:0,s:s||1})}
 function kill(o){scene.remove(o)}
@@ -21262,8 +21296,8 @@ function decoUp(root){
 function greenDraw(){for(const s of GREEN.sway){const o=s.o,a=Math.sin(tm*.9+s.ph)*s.amp,b=Math.cos(tm*.63+s.ph*1.3)*s.amp*.6;if(s.leaf){o.rotation.z=s.rz+a;o.rotation.x=s.rx+b}else{o.rotation.z=a;o.rotation.x=b}}}
 
 /* ---------- the feeding dish: pellets are poured into it, and the turtle plods over to eat ---------- */
-const BOWL={x:-.5,z:.42},BOWLN=4,BOWLV=new THREE.Vector3(BOWL.x,.04,BOWL.z),POUR={on:false,t:0,g:null,bag:null,mound:null,bits:null,n:28,fill:0};
-function bowlBuild(){const g=new THREE.Group();g.position.set(BOWL.x,0,BOWL.z);scene.add(g);POUR.g=g;const V2=(x,y)=>new THREE.Vector2(x,y);
+const BOWL={x:-.5,z:.42},bowlY=rugH(BOWL.x,BOWL.z),BOWLN=4,BOWLV=new THREE.Vector3(BOWL.x,bowlY+.04,BOWL.z),POUR={on:false,t:0,g:null,bag:null,mound:null,bits:null,n:28,fill:0};
+function bowlBuild(){const g=new THREE.Group();g.position.set(BOWL.x,bowlY,BOWL.z);scene.add(g);POUR.g=g;const V2=(x,y)=>new THREE.Vector2(x,y);
   // a low terracotta saucer, glazed inside
   const clay=new THREE.MeshStandardMaterial({color:lc('#c9774a'),roughness:.82}),glaze=new THREE.MeshStandardMaterial({color:lc('#f2e6cf'),roughness:.35,envMapIntensity:.7});
   const out=new THREE.Mesh(new THREE.LatheGeometry([V2(0,0),V2(.07,0),V2(.086,.012),V2(.094,.03),V2(.09,.034),V2(.084,.03)],36),clay);out.castShadow=true;out.receiveShadow=true;g.add(out);
@@ -21281,7 +21315,7 @@ function bowlBuild(){const g=new THREE.Group();g.position.set(BOWL.x,0,BOWL.z);s
   restoreBowl()}
 function restoreBowl(bite=1){
   POUR.chew=0;
-  if(S.bowl>0)F.push({t:'pellet',bowl:true,x:BOWL.x,z:BOWL.z,y:0,vy:0,land:true,wet:false,m:POUR.mound,bite,ph:0,dx:0,dz:0});
+  if(S.bowl>0)F.push({t:'pellet',bowl:true,x:BOWL.x,z:BOWL.z,y:bowlY,vy:0,land:true,wet:false,m:POUR.mound,bite,ph:0,dx:0,dz:0});
   bowlShow()
 }
 // how full the dish looks: f while pouring, otherwise what is left
@@ -21295,11 +21329,11 @@ function pourStart(){if(POUR.on||!ready||RC.on||WK.on||pxOn())return;const d=FOO
 const _pm=new THREE.Matrix4(),_pq=new THREE.Quaternion(),_ps=new THREE.Vector3(1,.7,1.15),_pv=new THREE.Vector3(),_pe=new THREE.Euler();
 // about three seconds: the pouch comes down and tips, pellets fall into the dish, the pouch goes away, and the turtle sets off to eat
 function pourStep(dt){const P=POUR,t=(P.t+=dt),bag=P.bag,e=x=>x*x*(3-2*x),c=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
-  const inK=e(c(0,.45)),tip=e(c(.3,.75))*(1-e(c(2.05,2.4))),out=e(c(2.3,2.75)),mx=BOWL.x-.075,my=.2+(1-inK)*.3+out*.35,mz=BOWL.z;
+  const inK=e(c(0,.45)),tip=e(c(.3,.75))*(1-e(c(2.05,2.4))),out=e(c(2.3,2.75)),mx=BOWL.x-.075,my=bowlY+.2+(1-inK)*.3+out*.35,mz=BOWL.z;
   bag.visible=true;bag.position.set(mx-.05*(1-tip),my,mz);bag.rotation.set(0,0,-2.15*tip);
   const n=P.n,T0=.72,GAP=1.25/n,FL=.3;let live=0,landed=0;
   for(let i=0;i<n;i++){const u=(t-T0-i*GAP)/FL;if(u>=1){landed++;continue}if(u<0)continue;const a=i*2.4,r=.04*Math.sqrt(((i*7)%n+.5)/n);
-    _pv.set(mx+.02+(BOWL.x+Math.cos(a)*r-mx-.02)*u,my-.02-(my-.02-.025)*u*u,mz+Math.sin(a)*r*u);_pe.set(i+t*9,i*1.7+t*7,i);_pq.setFromEuler(_pe);_pm.compose(_pv,_pq,_ps);P.bits.setMatrixAt(live++,_pm)}
+    _pv.set(mx+.02+(BOWL.x+Math.cos(a)*r-mx-.02)*u,my-.02-(my-.02-.025-bowlY)*u*u,mz+Math.sin(a)*r*u);_pe.set(i+t*9,i*1.7+t*7,i);_pq.setFromEuler(_pe);_pm.compose(_pv,_pq,_ps);P.bits.setMatrixAt(live++,_pm)}
   P.bits.count=live;P.bits.instanceMatrix.needsUpdate=true;bowlShow(landed/n);
   if(t>=2.85){P.on=false;document.body.classList.remove('pouring');bag.visible=false;P.bits.count=0;S.bowl=BOWLN;restoreBowl(0);
     T.joy=1;say(S.hunger<96?'밥이다!':'배불러요');save()}}
@@ -21323,7 +21357,7 @@ function grazeStep(a,dt){
 function lowerToFood(a,f,dt){
   const g=a.graze,p=f.m.position;
   g.x=f.bowl?f.x:p.x;g.z=f.bowl?f.z:p.z;
-  g.y=p.y+(f.bowl?.021:foodHeight[f.k||f.t])*f.m.scale.y;
+  g.y=p.y+(f.bowl?bowlY+.021*f.m.scale.y:foodHeight[f.k||f.t]*f.m.scale.y);
   g.t=Math.min(.46,g.t+dt);g.active=true;
   return g.t>=.46
 }
@@ -21473,7 +21507,7 @@ function stepFood(dt,house=false){
     bowlShow((S.bowl+sm01(POUR.chew/.22))/BOWLN)
   }
   for(const f of F){
-    const pr=Math.hypot(f.x-POOL.x,f.z-POOL.z),pool=pr<.55;
+    const pool=inPool(f.x,f.z);
     const water=f.surface?.water??(pool?WATER:null);
     if(water!=null&&(f.wet||f.y<=water)){
       if(!f.wet){f.wet=true;f.land=true;if(pool)ring(f.x,f.z,.7);f.vy*=.15}
@@ -21481,7 +21515,7 @@ function stepFood(dt,house=false){
       if(!house){
         f.x+=f.dx*dt;f.z+=f.dz*dt;
         const r=Math.hypot(f.x-POOL.x,f.z-POOL.z);
-        if(r>.48){f.dx-=(f.x-POOL.x)/r*.02*dt*20;f.dz-=(f.z-POOL.z)/r*.02*dt*20}
+        if(r>POOL.r-.1){f.dx-=(f.x-POOL.x)/r*.02*dt*20;f.dz-=(f.z-POOL.z)/r*.02*dt*20}
       }
       f.m.position.set(f.x,f.y+Math.sin(tm*2.2+f.ph)*.0015,f.z);
       f.m.rotation.y+=dt*.15;f.m.rotation.x=Math.sin(tm*1.7+f.ph)*.06;
@@ -21769,8 +21803,9 @@ function rollStep(q,dt){let v=Math.hypot(q.vx,q.vz);
       if(nx<-3.75||nx>3.75){q.vx=-q.vx*.8;nx=Math.max(-3.75,Math.min(3.75,nx));hit=true}
       if(nz<-2.2||nz>.9){q.vz=-q.vz*.8;nz=Math.max(-2.2,Math.min(.9,nz));hit=true}
       for(const [cx,cz,cr,dk] of TOBS)if(!dk||S.deco[dk]){const ox=nx-cx,oz=nz-cz,d=Math.hypot(ox,oz),R=cr+.02;if(d<R&&d>1e-6){const ux=ox/d,uz=oz/d,vn=q.vx*ux+q.vz*uz;if(vn<0){q.vx-=1.8*vn*ux;q.vz-=1.8*vn*uz}nx=cx+ux*R;nz=cz+uz*R;hit=true}}
-      {const ox=nx-POOL.x,oz=nz-POOL.z,d=Math.hypot(ox,oz)||1e-6,ux=ox/d,uz=oz/d,vn=q.vx*ux+q.vz*uz,ins=Math.hypot(T.x-POOL.x,T.z-POOL.z)<.6;   // the pool's soft rim: it bounces off it from either side
-        if(ins?d>.46:d<.74){if(ins?vn>0:vn<0){q.vx-=1.8*vn*ux;q.vz-=1.8*vn*uz}const R=ins?.46:.74;nx=POOL.x+ux*R;nz=POOL.z+uz*R;hit=true}}
+      {const ox=nx-POOL.x,oz=nz-POOL.z,d=Math.hypot(ox,oz)||1e-6,ux=ox/d,uz=oz/d,vn=q.vx*ux+q.vz*uz,ins=Math.hypot(T.x-POOL.x,T.z-POOL.z)<POOL.r+.02;
+        const R=ins?POOL.r-.12:POOL.outer+.04; // bounce on either side of the soft rim
+        if(ins?d>R:d<R){if(ins?vn>0:vn<0){q.vx-=1.8*vn*ux;q.vz-=1.8*vn*uz}nx=POOL.x+ux*R;nz=POOL.z+uz*R;hit=true}}
       const c=furnitureAt(nx,nz,.11);
       if(c){
         if(Math.abs(T.x-c.x)>=c.hx+.11){nx=c.x+Math.sign(T.x-c.x)*(c.hx+.11);q.vx*=-.8}
@@ -22056,7 +22091,7 @@ function makeToy(k){
   return{g,pick}}
 const eT=new THREE.Euler(),qT=new THREE.Quaternion(),qa=new THREE.Quaternion(),va=V();
 const nearRing=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:ringTex,transparent:true,depthWrite:false,color:0xffe08a,opacity:0}));nearRing.rotation.x=-Math.PI/2;nearRing.renderOrder=3;scene.add(nearRing);
-function gB(x,z){if(wingWater(x,z))return -.09;let g=Math.max(rugH(x,z),stoneH(x,z),Math.hypot(x-POOL.x,z-POOL.z)<.6?.008:0);if(Math.hypot(x-LAMP_BASE.x,z-LAMP_BASE.z)<.15)g=Math.max(g,.024);return g}
+function gB(x,z){if(wingWater(x,z))return -.09;let g=Math.max(rugH(x,z),stoneH(x,z),Math.hypot(x-POOL.x,z-POOL.z)<POOL.r ? .008 : 0);if(Math.hypot(x-LAMP_BASE.x,z-LAMP_BASE.z)<.15)g=Math.max(g,.024);return g}
 function hit(s){if(s<.3||TY.snd>0)return;TY.snd=.08;const k=TOYS[TY.k].snd;if(k==='bounce')SND.bounce(s);else if(k==='squeak'){if(s>.7)SND.squeak()}else SND.bounce(s*.4)}
 const toyNear=()=>PetRoom.gap(TY.p,TY.origin||PL)<=REACH;
 const canGrab=()=>TY.g&&((TY.st==='free'&&toyNear())||(TY.st==='mouth'&&Math.hypot(T.x-PL.x,T.z-PL.z)<=REACH+.15));
@@ -22239,7 +22274,7 @@ function topAt(x,z,y){let g=gB(x,z);TOPO=null;
   return g}
 // one substep for a loose toy; sim=true is a dry run for the aim preview (no turtle, no side effects)
 function toyPhys(p,v,d,dt,sim){const r=d.r,h=d.h;let ev=0,wet=false;
-  const dp=Math.hypot(p.x-POOL.x,p.z-POOL.z),deep=wingWater(p.x,p.z),inP=dp<.585||deep;
+  const dp=Math.hypot(p.x-POOL.x,p.z-POOL.z),deep=wingWater(p.x,p.z),inP=dp<POOL.r+.005||deep;
   const surface=deep?-.024:WATER;
   v.y-=9.8*dt;
   {const s=v.length();if(s>0)v.multiplyScalar(Math.max(0,1-d.drag*s*dt))}            // air drag: the beach ball is light
@@ -22253,7 +22288,9 @@ function toyPhys(p,v,d,dt,sim){const r=d.r,h=d.h;let ev=0,wet=false;
     if(!nav.free({x:nx,z:nz})){nz=p.z;ev=Math.max(ev,Math.abs(v.z));v.z*=-d.ew;v.x*=.85}
   }
   const nd=Math.hypot(nx-POOL.x,nz-POOL.z);
-  if(p.y-h<.09&&(dp<.6)!==(nd<.6)){const ux=(p.x-POOL.x)/(dp||1),uz=(p.z-POOL.z)/(dp||1),dot=v.x*ux+v.z*uz;v.x-=(1+d.ew)*dot*ux;v.z-=(1+d.ew)*dot*uz;ev=Math.max(ev,Math.abs(dot))}
+  // Low throws hit the near face of the ring, from water or from dry land.
+  const rimHit=dp>=POOL.outer&&nd<POOL.outer||dp<POOL.r&&nd>=POOL.r;
+  if(p.y-h<.09&&rimHit){const ux=(p.x-POOL.x)/(dp||1),uz=(p.z-POOL.z)/(dp||1),dot=v.x*ux+v.z*uz;v.x-=(1+d.ew)*dot*ux;v.z-=(1+d.ew)*dot*uz;ev=Math.max(ev,Math.abs(dot))}
   else{const gn=gB(nx,nz);if(gn>p.y-h+.02){const e=.01,gx=(gB(nx+e,nz)-gB(nx-e,nz))/(2*e),gz=(gB(nx,nz+e)-gB(nx,nz-e))/(2*e),l=Math.hypot(gx,gz)||1,ux=-gx/l,uz=-gz/l,dot=v.x*ux+v.z*uz;if(dot<0){v.x-=(1+d.ew)*dot*ux;v.z-=(1+d.ew)*dot*uz;ev=Math.max(ev,-dot)}}else{p.x=nx;p.z=nz}}
   // walls: bounce back (some energy lost, a little rub along the wall)
   const wall=(n)=>{ev=Math.max(ev,Math.abs(n));if(!sim&&!d.roll)TY.w.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(Math.abs(n)*9)};
@@ -22797,7 +22834,7 @@ function rareStep(dt,requested){
     const tank=S.snail.adopted&&homePets.tank;
     const can={mirror:true,feathers:true,toy:toys.length,stack:others.length>=2,snail:tank};
     const ctx={actor:T,scale:size(),key:S.egg,others,obstacles:[...roomObstacles(),{...BOWL,r:.16}],
-      tank,habitat,toys,floor:roomPath(),flat:p=>!inPool(p.x,p.z)&&hAt(p.x,p.z)<=.011};
+      tank,habitat,toys,pool:POOL,floor:roomPath(),flat:p=>!inPool(p.x,p.z)&&hAt(p.x,p.z)<=.011};
     const candidates=requested?[requested]:Surprises.order(can,lastRare);
     for(const kind of candidates){
       if(!can[kind])continue;
@@ -23004,7 +23041,15 @@ function sampleSun(){if(Math.abs(T.x-SSN.x)<.02&&Math.abs(T.z-SSN.z)<.02)return 
 }
 function sunValue(h){
   if(!h||!h.uv)return 0;const px=sunPix[h.object===W.room_floor?'room_floor':'room_props'];if(!px)return 0;
-  const i=Math.min(px.w-1,Math.max(0,Math.floor(h.uv.x*px.w))),j=Math.min(px.h-1,Math.max(0,Math.floor(h.uv.y*px.h))),k=j*px.w+i;
+  let {x:u,y:v}=h.uv;
+  if(h.object===W.room_floor&&h.point.y<.0001){
+    // Sample the projected window on bare floor in the same space as the rug.
+    const x=(h.point.x-RUG.x)/RUG_SCALE.x-.45,z=(h.point.z-RUG.z)/RUG_SCALE.z-.75;
+    if(x< -1.6||x>.2||z< -1.36||z>.8)return 0;
+    u=.75098-(z+2.5)*.76474/5.2;
+    v=.23441+(x+2.6)*.76474/5.2
+  }
+  const i=Math.min(px.w-1,Math.max(0,Math.floor(u*px.w))),j=Math.min(px.h-1,Math.max(0,Math.floor(v*px.h))),k=j*px.w+i;
   return Math.pow(px.green[k]/255,2.2)*LM_SCALE}
 
 // Locations of sunlight are baked into the rug and floorboards. Sample those
@@ -23132,8 +23177,10 @@ function homeInstinct(dt,sp){
     }else if(!T.observeDelay&&S.tip.curiosity?.length){
       T.instinct=inspectPurchase();T.observeDelay=3
     }else if(!(T.instinct=dailyChoice(T,S,dt))){
+      // Keep the next land gesture for when the swimmer reaches dry ground.
+      if(inPool(T.x,T.z))return false;
       const kind=Instincts.next(T,dt,DN.k,S.personality);
-      if(!kind||inPool(T.x,T.z))return false;
+      if(!kind)return false;
       if(kind==='bask'&&RL.weather?.rain>.4)return false;
       const goal=kind==='bask'?baskPoint():null;
       if(kind==='bask'&&!goal)return false;
@@ -24296,10 +24343,6 @@ function syncTank(){
   const offset=roomLog.z+1.78;
   if(W.deco.log)W.deco.log.position.z=offset;
   const log=OBB.find(o=>o.deco==='log');log.z0=roomLog.z-roomLog.hz;log.z1=roomLog.z+roomLog.hz;
-  const potX=2.67,potZ=-.32;
-  if(W.deco.flower)W.deco.flower.position.set(potX-.72,0,potZ+1.82);
-  const tulip=OBC.find(o=>o.deco==='flower');tulip.x=potX;tulip.z=potZ;
-  const flowers=TOBS.find(o=>o[3]==='flower');flowers[0]=potX;flowers[1]=potZ;
   if(!homePets.tank&&S.snail.adopted){
     const tank=homePets.tank=PetArt.terrarium(nurseryArt,W.food.lettuce,pao,()=>SND.chomp());
     tank.root.position.set(habitat.x,habitat.y,habitat.z);scene.add(tank.root)
