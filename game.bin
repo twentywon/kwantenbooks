@@ -7581,6 +7581,7 @@ VILLAGE.hgt={"x0":-52,"z0":-46,"st":2.0,"nx":53,"nz":46,"h":[374,360,349,349,345
 <script>
 // Free walking uses the actual width of each road, path and bridge in village.js.
 const Streets=(()=>{
+  const entranceRadius=.565;
   function create(village){
     const paths=[],junctions=new Map();
     function junction(x,z){
@@ -7606,7 +7607,7 @@ const Streets=(()=>{
     const doors=village.stops.map(s=>{
       const [x,z]=entries[s.id],p=village.nodes[s.node];
       if(x!==p[0]||z!==p[1])add(p,[x,z],s.id==='home'?.45:.78);
-      return {id:s.id,n:s.n,x,z,r:s.id==='home'?.45:.565}
+      return {id:s.id,n:s.n,x,z,r:s.id==='home'?.45:entranceRadius}
     });
     function nearest(x,z){
       let best=Infinity,result;
@@ -7840,7 +7841,7 @@ const Streets=(()=>{
     const mid=actor.a-angle*.5,sign=Math.sign(throttle);
     return {x:sign*Math.cos(mid),z:-sign*Math.sin(mid),speed:Math.abs(throttle)}
   }
-  return {create,nearby,controls,moveKnob,turn,drive,walk,walkRate}
+  return {entranceRadius,create,nearby,controls,moveKnob,turn,drive,walk,walkRate}
 })();
 if(typeof module!=='undefined')module.exports=Streets;
 
@@ -20686,6 +20687,7 @@ const NightFair=(()=>{
 // The flea market stays on the eastern curb. Night stalls face south
 // onto the street between the clinic and the turtle shop.
 const VillageMarkets=(()=>{
+  const {entranceRadius}=typeof module==='undefined'?Streets:require('./streets.js');
   const lot={x:7.35,z:-8.15,w:3.54,d:1.34,face:'w'};
   const entrance={x:4.91,z:lot.z,r:.94,id:'market'};
   const menu=[
@@ -20706,7 +20708,7 @@ const VillageMarkets=(()=>{
     ['snacks','간식 푸드트럭',-13.70,5.06,'#168786',['hotteok','sotteok','potato','twist']],
     ['pocha','포장마차',-7.90,5.15,'#d54d25',['pajeon','beer']],
     ['cotton','솜사탕 아저씨',-2.92,3.1,'#be537f',['floss']]
-  ].map(([stall,n,x,w,color,goods])=>({id:'market',stall,n,x,w,color,goods,z:15.12,r:1.27}));
+  ].map(([stall,n,x,w,color,goods])=>({id:'market',stall,n,x,w,color,goods,z:15.12,r:entranceRadius}));
   const stalls={
     night:{name:'야시장',hours:'매일 18:00 – 24:00',deals:menu},
     flea:{name:'주말 벼룩시장',hours:'토·일 09:00 – 18:00',deals:[
