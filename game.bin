@@ -1509,35 +1509,9 @@ html[data-rotate=true] #rotateForPlay{
 #wingFoot{text-align:center;color:#406257;margin:0;font-size:16px}
 #wingHUD{position:absolute;inset:0;z-index:2;pointer-events:none;font-family:Jua,sans-serif}
 #wingHUD [hidden]{display:none!important}
-#wingArrange{background:#ffe29a;color:#684129;border:0;border-radius:12px;padding:7px 13px;font:16px Jua,sans-serif;min-height:36px;cursor:pointer}
-body:has(#ov-furniture.on) #stage>:not(canvas){visibility:hidden!important}
-#ov-furniture{background:none;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;font:16px Jua,sans-serif}
-#furnitureFloor{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-#furnitureFloor:active{cursor:grabbing}
-#furnitureRack,#furnitureActions{position:absolute;top:50%;transform:translateY(-50%);border-radius:21px;border:2px solid var(--line);padding:10px;background:var(--cream);box-shadow:0 4px 0 #0d302c59;max-height:calc(100dvh - 14px);overflow:auto}
-#furnitureRack{left:max(10px,env(safe-area-inset-left))}
-#furnitureTitle{font:21px/1.1 Jua,sans-serif;text-align:center;margin:3px 0 9px}
-#furnitureActions{right:max(10px,env(safe-area-inset-right))}
-#furnitureList,#furnitureActions{display:grid;gap:7px}
-#ov-furniture button{font:16px/1.12 Jua,sans-serif;border:2px solid transparent;border-radius:12px;color:var(--ink);padding:7px;background:#edf1e5;display:flex;align-items:center;justify-content:center;gap:5px;min-height:43px;cursor:pointer;white-space:nowrap}
-#ov-furniture #furnitureList button{justify-content:flex-start;text-align:left}
-#ov-furniture button:disabled{opacity:.45;cursor:default}
-#ov-furniture #furnitureList svg{width:48px;height:36px}
-#ov-furniture small{display:block;margin-top:3px;font-size:13px;color:#547468}
-#ov-furniture #furnitureList [aria-pressed=true]{background:#d1edde;border-color:#19765c}
-#furnitureActions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#ov-furniture #furnitureSave{background:#11775d;color:white;margin-top:6px}
-#ov-furniture #furnitureCancel{background:transparent;border-color:#d6e2d6}
-#furnitureHint{pointer-events:none;position:absolute;top:max(10px,env(safe-area-inset-top));margin:0;background:#17493ff2;color:#fffcec;border-radius:18px;padding:8px 16px;text-align:center;max-width:52%;word-break:keep-all}
-#furnitureHint.warn{background:#a8492d}
 @media(max-width:760px),(max-height:350px){
   #ov-wings .sh{gap:5px;flex-wrap:wrap}
   #ov-wings .sh h2{font-size:20px}#ov-wings .sh button,#wingBalance{font-size:14px;padding:5px 7px}
-  #furnitureList,#furnitureActions{gap:4px}
-  #furnitureRack,#furnitureActions{padding:6px}
-  #ov-furniture button{font-size:14px;padding:6px}
-  #ov-furniture #furnitureList svg{width:32px;height:28px}
-  #furnitureHint{font-size:14px;top:5px;padding:5px 12px}
 }
 #wingHUD button{pointer-events:auto;padding:6px 12px;min-height:40px;box-shadow:0 3px 0 #123a32be}
 #wingTitle,#wingTip{color:#fff9df;background:#123c35df;border-radius:22px;padding:8px 13px;white-space:nowrap}
@@ -2096,24 +2070,10 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
 </div></div>
 <div class="ov" id="ov-wings" role="dialog" aria-modal="true" aria-labelledby="wingHeading">
   <div class="sheet">
-    <div class="sh"><h2 id="wingHeading">집 확장</h2><span id="wingBalance"></span><button id="wingArrange">가구 배치</button><button class="x" data-close>닫기</button></div>
+    <div class="sh"><h2 id="wingHeading">집 확장</h2><span id="wingBalance"></span><button class="x" data-close>닫기</button></div>
     <div id="wingGrid"></div>
     <p id="wingFoot" aria-live="polite"></p>
   </div>
-</div>
-<div class="ov" id="ov-furniture" role="dialog" aria-modal="true" aria-labelledby="furnitureTitle">
-  <canvas id="furnitureFloor" aria-label="거실 바닥에서 원하는 자리를 누르거나 가구를 끌어 옮기세요."></canvas>
-  <section id="furnitureRack">
-    <h2 id="furnitureTitle">거실 가구</h2>
-    <div id="furnitureList" role="group" aria-label="가구 선택"></div>
-  </section>
-  <div id="furnitureActions">
-    <button id="furnitureTurn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>돌리기</button>
-    <button id="furnitureStore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3zM5 9v11h14V9M10 13h4"/></svg>보관</button>
-    <button id="furnitureSave">저장</button>
-    <button id="furnitureCancel" data-close>취소</button>
-  </div>
-  <p id="furnitureHint" role="status"></p>
 </div>
 <div class="ov" id="ov-walk" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="sheet msheet">
   <div class="sh"><h2 id="wt">우리 마을</h2><strong id="mapDistance"></strong><button class="x" data-close>닫기</button></div>
@@ -7850,9 +7810,12 @@ if(typeof module!=='undefined')module.exports=Pond;
 <script>
 // Shop previews and the room use the same meshes, including the original lilies and driftwood.
 const RoomDecor=(()=>{
+  // The trunk runs along Z on the open floor left of the lounge rug.
+  const scale=1.42;
+  const driftwood={x:-2.82,z:.52,hx:.15*scale,hz:.38*scale,top:.12*scale,scale};
   const catalog={
     plant:{n:'연잎',price:50,d:'수영장에 띄우는 연잎과 꽃',c:'#3f8c3c'},
-    log:{n:'유목',price:65,d:'바닥에 눕힌 나무 등걸',c:'#7d5a3c'},
+    log:{n:'유목',price:65,d:'거실 왼쪽 바닥에 놓이는 나무 등걸이에요.',c:'#7d5a3c'},
     clock:{n:'오솔길 시계',price:90,d:'벽에서 솔방울 추가 흔들려요.',c:'#bd583b'},
     sail:{n:'돛단배 선반',price:80,d:'작은 나무 선반에 올려 둔 모형 배예요.',c:'#377ca4'},
     sea:{n:'바닷가 액자',price:95,d:'바다를 헤엄치는 거북이를 담았어요.',c:'#228b95'},
@@ -7991,7 +7954,7 @@ const RoomDecor=(()=>{
       if(mobile.visible)mobile.rotation.y=Math.sin(time*.61)*.62
     }
   }
-  return {catalog,buy,install}
+  return {catalog,buy,install,driftwood}
 })();
 if(typeof module!=='undefined')module.exports=RoomDecor;
 
@@ -9682,7 +9645,109 @@ const Swim=(()=>{
   }
   const drag=3.6;
   function kick(r,d){r.v+=drag*d;r.kick=.24}
-  return {lap,turn,lane,width,point,track,straight,half,perimeter,cups,stats,race,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz}
+  // The two courses use the same water depth in race metres. Three surfaces
+  // form a watertight channel, batched as one draw beneath a transparent sheet.
+  const depth=.64;
+  function basin(T,parent,{inner,outer,lanes,lip,z=0,y=0,units=1,steps=96}){
+    const bottom=y-depth*units,side=half*units;
+    function shell(sections){
+      const vertices=[],indices=[],uv=[];
+      for(const [r0,y0,r1,y1] of sections){
+        const wall=r0===r1,length=2*(2*side+Math.PI*r0);
+        // Keep the grout spacing consistent over the arcs, with a whole
+        // number of tiles so the last straight closes without a seam.
+        const count=Math.round(length/(.05*units));
+        function pair(s,a,d){
+          const x=s*Math.sin(a),b=s*Math.cos(a),i=vertices.length/3;
+          vertices.push(s*side+x*r0,y0,b*r0,s*side+x*r1,y1,b*r1);
+          const u=count*d/length;
+          uv.push(u,+wall,u,+wall);
+          if(d)indices.push(i-2,i-1,i,i,i-1,i+1)
+        }
+        for(const sign of [1,-1])for(let j=0;j<=steps;j++){
+          const a=Math.PI*j/steps;
+          pair(sign,a,(sign===1?0:length/2)+a*r0)
+        }
+        pair(1,0,length)
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      geo.setIndex(indices);return geo
+    }
+    const time={value:0};
+    function layer(name,sections,shader,transparent=false){
+      const material=new T.ShaderMaterial({
+        transparent,depthWrite:!transparent,extensions:{derivatives:true},
+        uniforms:{time,depth:{value:depth},scale:{value:units},level:{value:y},
+          halfTrack:{value:half},inner:{value:inner/units},outer:{value:outer/units},
+          laneWidth:{value:(outer-inner)/units/lanes}},
+        vertexShader:`
+          uniform float scale,level;
+          varying vec3 p,eye;
+          varying vec2 tiles;
+          void main(){
+            p=(position-vec3(0.,level,0.))/scale;
+            tiles=uv;
+            vec4 world=modelMatrix*vec4(position,1.);
+            eye=cameraPosition-world.xyz;
+            gl_Position=projectionMatrix*viewMatrix*world;
+          }`,
+        fragmentShader:`
+          uniform float time,depth,halfTrack,inner,outer,laneWidth;
+          varying vec3 p,eye;
+          varying vec2 tiles;
+          void main(){
+            float r=length(vec2(max(0.,abs(p.x)-halfTrack),p.z));
+            float edge=min(r-inner,outer-r);
+            vec2 wave=sin(p.xz*10.2+vec2(time,-time*.83)+sin(p.zx*15.6+time*.44));
+            ${shader}
+            #include <encodings_fragment>
+          }`
+      });
+      const mesh=new T.Mesh(shell(sections),material);
+      mesh.name=name;mesh.position.z=z;parent.add(mesh);
+      if(transparent)mesh.renderOrder=1
+    }
+    layer('pool lining',[[inner,lip,inner,bottom],[inner,bottom,outer,bottom],[outer,bottom,outer,lip]],`
+      float wall=tiles.y,h=clamp(-p.y/depth,0.,1.);
+      vec2 st=mix(p.xz*20.,vec2(tiles.x,p.y*20.),wall)+wave*.095*h;
+      vec2 grid=abs(fract(st)-.5);
+      float aa=max(.012,max(fwidth(st.x),fwidth(st.y))*.49);
+      float grout=smoothstep(.468-aa,.468+aa,max(grid.x,grid.y))*(1.-smoothstep(.14,.5,aa));
+      float glaze=fract(52.982*fract(dot(floor(st),vec2(.06711,.00584))));
+      float stripe=abs(fract((r-inner)/laneWidth)-.5);
+      float line=1.-smoothstep(.032,.053,stripe);
+      vec3 tile=mix(vec3(.13,.67,.73),vec3(.025,.253,.436),h);
+      tile*=.9+.2*glaze;
+      tile=mix(tile,vec3(.005,.075,.18),mix(line,1.-smoothstep(.015,.019,abs(p.y+.072)),wall)*.88);
+      tile+=vec3(.095,.19,.21)*grout*(1.-.64*h);
+      // Scattered light fades towards the dark junction of wall and bed.
+      float corner=mix(edge,depth+p.y,wall);
+      tile*=.60+.40*smoothstep(0.,.113,corner);
+      vec2 rays=st*.46+.49*wave;
+      float caustic=sin(rays.x*1.24+time)+cos(rays.y*.95-time*.7)+sin(rays.x+rays.y+time*.5);
+      tile+=vec3(.08,.20,.19)*pow(max(0.,1.-abs(caustic)*.55),6.)*(1.-.44*h);
+      gl_FragColor=vec4(tile,1.);
+    `);
+    layer('pool surface',[[inner,y,outer,y]],`
+      vec3 v=normalize(eye);
+      // Fine ripples sit on top of the slower swell. Their reflections
+      // slide over the stationary mosaics as the camera follows a swimmer.
+      vec2 ripple=sin(p.xz*42.+wave.yx*2.4+vec2(time*.93,-time*1.56));
+      vec2 slope=wave*.061+ripple*.038;
+      vec3 n=normalize(vec3(slope.x,1.,slope.y));
+      float fresnel=pow(1.-clamp(dot(v,n),0.,1.),3.);
+      float glint=pow(max(0.,ripple.x*ripple.y),11.)*(.55+.43*wave.y);
+      float crest=1.-smoothstep(0.,.26,abs(ripple.x+ripple.y+wave.x*.91));
+      float foam=1.-smoothstep(.002,.016+.006*wave.y,edge);
+      vec3 col=mix(vec3(.006,.25,.52),vec3(.58,.89,.99),fresnel);
+      col+=vec3(.004,.047,.054)*(wave.x+wave.y)+.5*glint+.3*foam+.135*crest;
+      gl_FragColor=vec4(col,clamp(.33+.4*fresnel+.24*glint+.22*foam+.045*crest,0.,.84));
+    `,true);
+    return time
+  }
+  return {lap,turn,lane,width,depth,basin,point,track,straight,half,perimeter,cups,stats,race,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz}
 })();
 if(typeof module!=='undefined')module.exports=Swim;
 
@@ -9739,31 +9804,11 @@ function ovalArena(T,environment){
     add(g,col,p.x,y,p.z,w,h,d,p.yaw,roll)
   }
   const cream='#fff5d9',navy='#104468',teal='#007d91',coral='#fc573d',gold='#ffca26';
-  const time={value:0};
-  const water=new T.ShaderMaterial({uniforms:{time,outer:{value:outer},inner:{value:inner},halfway:{value:Swim.half},laneWidth:{value:Swim.width}},
-    vertexShader:'varying vec3 wp;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:[
-      'uniform float time,outer,inner,halfway,laneWidth;varying vec3 wp;',
-      'void main(){vec2 p=wp.xz;float t=time;float r=length(vec2(max(0.,abs(p.x)-halfway),p.y));',
-      'vec2 uv=p*9.; uv+=vec2(sin(t+uv.y*.82),sin(uv.x*.76-t*.8))*.65;',
-      'float w=sin(uv.x*1.31+t)+cos(uv.y*.93-t*.7)+sin((uv.x+uv.y)*1.2+t*.5);',
-      'float light=pow(max(0.,1.-abs(w)*.38),7.);',
-      'float lane=abs(fract((r-inner)/laneWidth)-.5);',
-      'float edge=min(r-inner,outer-r);float deep=smoothstep(.0,.33,edge);',
-      'vec3 col=mix(vec3(.02,.62,.71),vec3(.005,.28,.64),deep*.72+.23*sin(r*4.));',
-      'col*=.78+.22*smoothstep(.01,.036,lane);',
-      'col+=vec3(.08,.22,.20)*light+vec3(.01,.042,.06)*w;',
-      'col+=.46*pow(max(0.,sin(uv.x*1.8-uv.y*2.6+t)*sin(uv.y*2.+t*.6)),18.);',
-      'gl_FragColor=vec4(col,1.);',
-      '#include <encodings_fragment>','}'
-    ].join('\n')
-  });
-  ring(inner,outer,0,water);
+  const time=Swim.basin(T,venue,{inner,outer,lanes:4,lip:.12});
   ring(0,inner-.16,.106,'#8ac944');ring(inner-.16,inner,.12,cream);
   ring(outer,outer+.18,.12,cream);ring(outer+.18,5.7,.09,'#ddbb88');
   ring(4.36,4.45,.094,teal);ring(4.48,4.51,.094,teal);
   for(const r of [inner,outer]){
-    wall(r,.04,.16,'#268d9d');
     for(let i=0;i<120;i++)around(cube,r+(r===inner?-.075:.075),i*tau/120,.115,i%10<5?cream:'#b9e0dd',Swim.perimeter(r)/120-.008,.022,.15)
   }
   for(let i=0;i<138;i++)around(cube,4.90,i*tau/138,.09,'#cab089',.009,.003,1.52);
@@ -12405,11 +12450,140 @@ if(typeof module!=='undefined')module.exports=Foley;
 
 </script>
 <script>
-// Windows in the village share two small panoramas. The view beyond a pane
-// and its reflection move in opposite directions as the camera turns.
-function buildGlazing({ptex,pmk,rng,day}){
+// Small furnished rooms for buildings that have no playable interior.
+// Only the inward faces of the walls are visible from the street.
+function buildResidentRoom(kind,{THREE:T,pm,pmk,pcy,loungeWood,pmerge,pao,lc,environment}){
+  const s=new T.Scene(),g=new T.Group(),pi=Math.PI;
+  s.name='resident-'+kind;
+  s.background=lc('#675647');s.environment=environment;s.add(g);
+  const key=new T.DirectionalLight(0xffecc8,1.75);
+  key.position.set(2.8,4,1.8);
+  s.add(new T.HemisphereLight(0xfff2d9,0x977f72,1.5),key);
+  const oak=loungeWood('#d9b182'),walnut=loungeWood('#925838');
+  const trim=pm('#51382e'),wall=pm('#eedabc'),paper=pm('#fff1cc');
+  const accent=pm(({friend:'#386888',post:'#24505a',shed:'#537e52',cottage:'#36867a'})[kind]);
+  const red=pm('#c24532'),gold=pm('#ecaa43'),green=pm('#609b46');
+  // At window scale plain boxes and low-poly turned shapes are sufficient.
+  const block=(mat,x,y,z,w,h,d,ry=0)=>pmk(g,new T.BoxGeometry(w,h,d),mat,x,y+h/2,z,{ry});
+  const drum=(mat,x,y,z,top,bottom,h)=>pcy(g,top,bottom,h,mat,x,y,z,null,16);
+  const oval=(mat,x,y,z,w,h,d)=>pmk(g,new T.SphereGeometry(1,12,8),mat,x,y,z,{s:[w,h,d]});
+  const shadow=(x,z,w,d)=>pao(s,x,z,w,d);
+  block(oak,0,-.04,.55,3.6,.04,3.9);
+  block(wall,0,1.85,.55,3.6,.04,3.9);
+  for(let i=1;i<16;i++)block(walnut,0,0,-1.4+i*3.9/16,3.6,.001,.006);
+  for(const [x,z,yaw,w] of [[0,-1.4,0,3.6],[0,2.5,pi,3.6],[-1.8,.55,pi/2,3.9],[1.8,.55,-pi/2,3.9]]){
+    const face=(mat,y,h,depth)=>pmk(g,new T.PlaneGeometry(w,h),mat,
+      x+depth*Math.sin(yaw),y+h/2,z+depth*Math.cos(yaw),{ry:yaw});
+    face(wall,0,1.85,0);face(accent,0,.58,.003);
+    for(const y of [.01,.56,1.76])face(walnut,y,.064,.008)
+  }
+  // Pendant with a warm opal diffuser.
+  drum(trim,0,1.57,.43,.012,.012,.28);
+  drum(accent,0,1.416,.43,.075,.262,.16);
+  drum(gold,0,1.4,.43,.262,.262,.018);
+  oval(new T.MeshBasicMaterial({color:0xffedb6}),0,1.41,.43,.205,.066,.205);
+
+  function table(x,z,w,d,h){
+    for(const i of [-1,1])for(const j of [-1,1])
+      block(walnut,x+i*(w/2-.07),0,z+j*(d/2-.07),.075,h-.06,.075);
+    block(oak,x,h-.06,z,w,.06,d);shadow(x,z,w*1.4,d*1.55)
+  }
+  function parcel(x,y,z,w,h,d){
+    block(oak,x,y,z,w,h,d);
+    block(walnut,x,y,z,.053,h+.004,d+.004);
+    block(paper,x+w*.19,y+h*.47,z+d/2,w*.21,h*.36,.005)
+  }
+  function plant(x,y,z,r){
+    drum(red,x,y,z,r,r*.72,r*1.1);
+    drum(oak,x,y+r,z,r*1.08,r*1.08,r*.16);
+    for(let i=0;i<5;i++){
+      const a=i*2.51;
+      const leaf=oval(i%2?green:accent,x+Math.sin(a)*r*.72,y+r*(1.83+i*.09),z+Math.cos(a)*r*.72,r*.44,r*1.19,r*.25);
+      leaf.rotation.set(.83,a,0,'YXZ')
+    }
+  }
+  if(kind==='post'){
+    // Letter pigeonholes, tie-wrapped parcels and a red service counter.
+    block(trim,0,.29,-1.265,2.77,1.21,.23);
+    for(let i=-4;i<=4;i++)block(oak,i*.34,.29,-1.102,.034,1.21,.179);
+    for(let i=0;i<=4;i++){
+      const y=.29+i*.29;
+      block(oak,0,y,-1.107,2.78,.041,.22);
+      if(i<4)for(let j=0;j<8;j++)if((j+i*3)%5){
+        block((i+j)%3?paper:gold,(j-3.5)*.34,y+.041,-1.05,.248,.045+.034*((i+2*j)%4),.18)
+      }
+    }
+    block(red,0,0,.42,2.16,.65,.5);block(walnut,0,.65,.42,2.25,.072,.579);
+    block(paper,0,.188,.675,.521,.31,.018);
+    for(const side of [-1,1])block(red,.122*side,.338,.686,.3,.028,.007).rotation.z=side*.53;
+    parcel(-.69,.722,.42,.53,.326,.41);parcel(-.69,1.048,.42,.406,.17,.286);
+    parcel(.75,.722,.42,.44,.31,.32);
+    shadow(0,.42,2.91,.99)
+  }else if(kind==='shed'){
+    table(0,-.79,2.88,.8,.69);
+    for(let i=-2;i<=2;i++)plant(i*.55,.69,-.79,.147+.021*(i%2));
+    for(const x of [-1.06,.9]){
+      const z=x<0?.4:1.22;
+      block(walnut,x,0,z,.85,.36,.56);
+      for(let j=0;j<3;j++)block(oak,x,.015+j*.119,z,.86,.091,.59);
+      for(let i=-1;i<=1;i++)for(const d of [-.122,.122])
+        oval(i===0?red:gold,x+i*.265,.393,z+d,.121,.118,.121);
+      shadow(x,z,1.24,.98)
+    }
+    plant(-1.26,0,1.76,.24)
+  }else{
+    const friend=kind==='friend';
+    // A striped folding screen in the playroom, books in the cottages.
+    for(let i=-1;i<=1;i++){
+      const x=i*.7,z=-1.1+.14*Math.abs(i);
+      block(walnut,x,0,z,.69,1.36,.147);
+      block(friend?(i?accent:gold):trim,x,.104,z+.08,.6,1.19,.034);
+      for(let j=0;j<4;j++){
+        const y=.102+j*.293;
+        if(friend)block(paper,x,y+.04,z+.101,.6,.047,.012);
+        else{
+          block(oak,x,y,z+.155,.667,.042,.288);
+          for(let k=0;k<5;k++)block([red,green,paper,gold,accent][(k+j+i+5)%5],
+            x+(k-2)*.114,y+.042,z+.188,.096,.134+(k*7+j)%4*.026,.149)
+        }
+      }
+    }
+    drum(accent,0,0,.84,1.041,1.041,.01);drum(gold,0,.01,.84,.928,.928,.004);
+    plant(1.434,0,-.74,.204);
+    if(friend){
+      // An open toy chest and a striped ball.
+      block(walnut,-.68,.018,.518,.884,.375,.609);
+      block(oak,-.68,.386,.518,.913,.052,.637);
+      block(red,-.68,.21,.829,.842,.096,.021);
+      block(gold,-.68,.292,.85,.104,.114,.02);
+      for(const [j,mat] of [accent,paper,red].entries())block(mat,-.933+j*.246,.438,.52,.202,.202,.202,j*.31);
+      for(const [mat,from,to] of [[red,0,.43],[paper,.43,.57],[red,.57,1]]){
+        const patch=new T.SphereGeometry(.36,20,mat===paper?3:6,0,2*pi,from*pi,(to-from)*pi);
+        pmk(g,patch,mat,.61,.372,1.08,{rz:-.29})
+      }
+      shadow(.61,1.08,1.04,1.04);shadow(-.68,.518,1.32,1)
+    }else{
+      table(0,.84,1.21,.769,.563);
+      plant(.08,.563,.84,.137);
+      for(const side of [-1,1]){
+        const x=side*.968;
+        table(x,.84,.536,.537,.36);
+        block(accent,x,.36,.84,.53,.095,.522);
+        block(accent,x+side*.226,.45,.84,.078,.397,.522)
+      }
+    }
+  }
+  pmerge(g,false);
+  return s
+}
+
+</script>
+<script>
+// The outer layer reflects the sky. The backing of each street-facing
+// window samples a camera looking through the corresponding interior.
+function buildGlazing({ptex,pmk,rng,day,interior}){
   const lights={value:1},layers=new Map();
-  let street,room;
+  let street;
   function outside(c,w,h){
     const random=rng(343),sky=c.createLinearGradient(0,0,0,h);
     sky.addColorStop(0,'#7cb8da');sky.addColorStop(.55,'#ecf8f3');sky.addColorStop(1,'#c3d9ae');
@@ -12467,57 +12641,34 @@ function buildGlazing({ptex,pmk,rng,day}){
       c.fillStyle='#fff9e3';c.fillRect(x-17,287,34,9)
     }
   }
-  function inside(c,w,h){
-    const random=rng(512),wall=c.createLinearGradient(0,0,0,h);
-    wall.addColorStop(0,'#291f22');wall.addColorStop(.42,'#a57d55');wall.addColorStop(1,'#453126');
-    c.fillStyle=wall;c.fillRect(0,0,w,h);
-    for(const x of [94,398,730]){
-      c.fillStyle='#352824';c.fillRect(x,178,194,225);
-      for(let j=0;j<3;j++){
-        const y=240+j*66;
-        for(let u=x+8;u<x+175;){
-          const width=8+random()*16,H=20+random()*38;
-          c.fillStyle=['#537577','#a05a40','#cf995b','#867456','#bca575'][random()*5|0];
-          c.fillRect(u,y-H,width,H);
-          c.fillStyle='#f5cf8877';c.fillRect(u,y-H+6,width,3);
-          u+=width+2
-        }
-        c.fillStyle='#986b41';c.fillRect(x,y,194,6);c.fillStyle='#4b332e';c.fillRect(x,y+6,194,4)
-      }
-    }
-    for(const x of [150,342,645,900]){
-      const y=94+random()*68;
-      c.fillStyle='#382c21';c.fillRect(x,0,3,y);
-      c.fillStyle='#ffda87';c.beginPath();c.ellipse(x,y,33,26,0,Math.PI,2*Math.PI);c.fill();
-      c.fillStyle='#fff7bc';c.fillRect(x-31,y,62,6);
-      const halo=c.createRadialGradient(x,y,10,x,y,145);
-      halo.addColorStop(0,'#ffd981db');halo.addColorStop(1,'#ffb14b00');
-      c.fillStyle=halo;c.fillRect(x-145,y-145,290,290)
-    }
-    c.fillStyle='#372c26';c.fillRect(0,406,w,h-406);
-    for(let x=0;x<w;x+=72){
-      c.fillStyle='#7e5b45';c.fillRect(x,416,66,94)
-    }
-  }
   function material(kind){
     if(layers.has(kind))return layers.get(kind);
     street??=ptex(1024,512,outside);
-    room??=ptex(1024,512,inside);
     const pane=kind==='glass';
     const mat=new THREE.ShaderMaterial({
-      name:'village-'+kind,transparent:pane,depthWrite:!pane,toneMapped:false,
-      uniforms:{view:{value:kind==='room'?room:street},day:lights},
+      name:'village-'+kind,transparent:pane,depthWrite:!pane,toneMapped:kind==='room',
+      uniforms:{view:kind==='room'?atlas:{value:street},day:lights},
       defines:{[kind.toUpperCase()]:1},
       vertexShader:`varying vec2 st;
+        #ifdef ROOM
+          attribute vec3 portal;
+          varying vec3 windowUV;
+        #endif
         varying vec3 eye,axis,point;
         void main(){
           vec4 p=modelMatrix*vec4(position,1.);
           eye=cameraPosition-p.xyz;axis=normalize(mat3(modelMatrix)*normal);
           point=p.xyz;st=uv;
+          #ifdef ROOM
+            windowUV=portal;
+          #endif
           gl_Position=projectionMatrix*viewMatrix*p;
         }`,
       fragmentShader:`uniform sampler2D view;
         uniform float day;
+        #ifdef ROOM
+          varying vec3 windowUV;
+        #endif
         varying vec2 st;
         varying vec3 eye,axis,point;
         void main(){
@@ -12535,20 +12686,20 @@ function buildGlazing({ptex,pmk,rng,day}){
             float fresnel=pow(1.-cosine,3.);
             vec3 color=sky*vec3(.82,.98,1.)+vec3(.11,.17,.20)+gleam*.17;
             gl_FragColor=vec4(color*mix(.25,1.,day),(.20+.46*fresnel+gleam*.12)*(1.-seal*.54));
+          #elif defined(ROOM)
+            float slot=floor(windowUV.z+.5);
+            vec2 tile=vec2(mod(slot,2.),floor(slot/2.));
+            vec2 uv=(tile+clamp(windowUV.xy,vec2(.006),vec2(.994)))/vec2(2.,3.);
+            vec3 inside=slot<0.?vec3(.099,.084,.068):texture2D(view,uv).rgb;
+            vec3 tint=mix(vec3(.86,.67,.42),vec3(.70,.75,.80),day);
+            gl_FragColor=vec4(inside*tint*(1.-.44*seal),1.);
+            #include <tonemapping_fragment>
           #else
-            vec2 uv=vec2((point.x*axis.z-point.z*axis.x)*.155,.10+.79*st.y)-slope*vec2(.14,.22);
-            #ifdef STREET
-              // Maintain a common horizon across tall doors and short transoms.
-              uv.x+=.5;
-              uv.y=.145+point.y*.327-slope.y*.18;
-            #endif
+            // Inside looking out. Align the horizon across adjacent panes.
+            vec2 uv=vec2(.5+(point.x*axis.z-point.z*axis.x)*.155,.145+point.y*.327)-slope*vec2(.14,.18);
             uv.y=clamp(uv.y,.015,.985);
             vec3 color=texture2D(view,uv).rgb;
-            #ifdef ROOM
-              color*=mix(vec3(1.79,1.37,.99),vec3(.62,.72,.77),day);
-            #else
-              color*=mix(vec3(.14,.21,.38),vec3(1.1,1.09,1.02),day);
-            #endif
+            color*=mix(vec3(.14,.21,.38),vec3(1.1,1.09,1.02),day);
             gl_FragColor=vec4(color*(1.-.48*seal),1.);
           #endif
           #include <encodings_fragment>
@@ -12584,19 +12735,158 @@ function buildGlazing({ptex,pmk,rng,day}){
       }
     }
     geo.setAttribute('uv',uv);mesh.material=material('glass');
+    // House trim is just 4.6 mm behind the glass. A larger recess
+    // would bury the room image in the opaque frame backing.
     const backing=geo.clone(),p=backing.attributes.position;
     for(let i=0;i<p.count;i++){
-      p.setX(i,p.getX(i)-normal.getX(i)*.01);p.setZ(i,p.getZ(i)-normal.getZ(i)*.01)
+      p.setX(i,p.getX(i)-normal.getX(i)*.003);p.setZ(i,p.getZ(i)-normal.getZ(i)*.003)
     }
     mesh.add(new THREE.Mesh(backing,material('room')))
   }
-  function update(){lights.value=day()}
-  return {pane,village,update}
+  // Each wall uses a single view through all of its windows. Door panes
+  // built separately from the exported walls share that same projection.
+  const cols=2,rows=3,atlas={value:null},tiles=[],worlds=new WeakMap();
+  const eye=new THREE.PerspectiveCamera(),frustum=new THREE.Frustum(),viewProj=new THREE.Matrix4();
+  const point=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+  const facing={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]};
+  let target;
+  function bind(scene,lots){
+    const faces=new Map();
+    scene.updateMatrixWorld(true);
+    scene.traverse(mesh=>{
+      if(!mesh.isMesh||mesh.material!==layers.get('room'))return;
+      const geo=mesh.geometry,{position,normal}=geo.attributes;
+      const uv=new THREE.BufferAttribute(new Float32Array(position.count*3),3);
+      geo.setAttribute('portal',uv);
+      const index=geo.index?.array;
+      // Both the original indexed quads and the merged triangle lists
+      // keep six consecutive indices per pane.
+      for(let q=0;q<(index?.length??position.count);q+=6){
+        const ids=Array.from({length:6},(_,j)=>index?index[q+j]:q+j);
+        const center=new THREE.Vector3();
+        for(const i of ids)center.add(point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld));
+        center.multiplyScalar(1/6);
+        const normalW=new THREE.Vector3().fromBufferAttribute(normal,ids[0]).transformDirection(mesh.matrixWorld);
+        const lot=lots.reduce((a,b)=>distance(b)<distance(a)?b:a);
+        function distance(b){return (b.x-center.x)**2+(b.z-center.z)**2}
+        const key=lot.id+'/'+Math.round(normalW.x*100)+'/'+Math.round(normalW.z*100);
+        if(!faces.has(key)){
+          const [fx,fz]=lot.yaw!=null?[Math.sin(lot.yaw),Math.cos(lot.yaw)]:facing[lot.face];
+          const forward=new THREE.Vector3(fx,0,fz);
+          const axis=new THREE.Vector3(normalW.dot(new THREE.Vector3(fz,0,-fx)),0,normalW.dot(forward));
+          const id=({cottage:'pets',hD:'gym',hE:'hospital'})[lot.id]||lot.id;
+          const side=Math.abs(axis.x)>.5;
+          // The clinic and pet shop have lower storefronts than the houses.
+          const height=lot.height||(axis.z>.9&&({hospital:2.04,pets:2.47})[id])||3;
+          faces.set(key,{id,axis,normal:normalW,right:new THREE.Vector3(normalW.z,0,-normalW.x),
+            origin:new THREE.Vector3(lot.x,0,lot.z),width:side?lot.d:lot.w,height,
+            depth:0,rect:new THREE.Box3(),panels:[],slot:-1,stamp:-Infinity,eye:new THREE.Vector3()})
+        }
+        const f=faces.get(key);
+        f.depth=Math.max(f.depth,point.copy(center).sub(f.origin).dot(f.normal));
+        const offset=center.y>3?center.y-1.8:0;
+        for(const i of ids){
+          point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);f.rect.expandByPoint(point);
+          const x=point.sub(f.origin).dot(f.right);
+          uv.setXYZ(i,.5+x/f.width,(point.y-offset)/f.height,-1)
+        }
+        f.panels.push({uv,ids})
+      }
+    });
+    worlds.set(scene,[...faces.values()])
+  }
+  function assign(f,slot){
+    f.slot=slot;
+    for(const {uv,ids} of f.panels){
+      for(const i of ids)uv.setZ(i,slot);
+      uv.needsUpdate=true
+    }
+  }
+  // Off-axis perspective. The near plane cuts just inside the matching
+  // wall, so even an oblique view sees the counters instead of the exit.
+  function expose(f,renderer,cam,slot,now){
+    const source=interior(f.id);
+    if(!source)return;
+    const {scene,width=3.6,depth=3.9,cz=.55,height=1.5}=source;
+    const n=f.axis,side=Math.abs(n.x)>.5;
+    const span=(side?depth:width)*.93;
+    const inset=(side?width:depth)/2-(source.inset??.165);
+    const ex=point.copy(cam.position).sub(f.origin).dot(f.right)*span/f.width;
+    const near=Math.max(span*.29,f.distance*span/f.width);
+    const low=f.id==='hospital'||f.id==='pets';
+    const level=low ? .43+.34*cam.position.y/3 : .55+.63*cam.position.y/f.height;
+    const ey=height*level+near*(source.slope??.09);
+    eye.position.set(n.x*(inset+near)+n.z*ex,ey,cz+n.z*(inset+near)-n.x*ex);
+    eye.rotation.set(0,Math.atan2(n.x,n.z),0);
+    eye.near=near;eye.far=near+(side?width:depth)+.15;
+    eye.projectionMatrix.makePerspective(-span/2-ex,span/2-ex,height-ey,-ey,near,eye.far);
+    eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+    const w=target.width/cols,h=target.height/rows;
+    target.viewport.set(slot%cols*w,Math.floor(slot/cols)*h,w,h);
+    target.scissor.copy(target.viewport);target.scissorTest=true;
+    const previous=renderer.getRenderTarget(),shadows=renderer.shadowMap.enabled;
+    const changed=[];
+    function show(o,value){
+      if(o&&o.visible!==value){changed.push([o,o.visible]);o.visible=value}
+    }
+    try{
+      // No visit, player double, interaction rings, or house UI in a window.
+      source.prepare?.(show);
+      renderer.shadowMap.enabled=false;
+      renderer.setRenderTarget(target);
+      renderer.render(scene,eye)
+    }finally{
+      renderer.setRenderTarget(previous);renderer.shadowMap.enabled=shadows;
+      for(let i=changed.length-1;i>=0;i--)changed[i][0].visible=changed[i][1]
+    }
+    if(tiles[slot]!==f){
+      if(tiles[slot])assign(tiles[slot],-1);
+      tiles[slot]=f;assign(f,slot)
+    }
+    f.eye.copy(cam.position);f.stamp=now;f.day=lights.value
+  }
+  function update(scene,renderer,cam,now,quality){
+    lights.value=day();
+    const faces=worlds.get(scene);
+    if(!faces?.length)return;
+    cam.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+    const visible=[];
+    for(const f of faces){
+      const d=f.rect.distanceToPoint(cam.position);
+      if(d>15||!frustum.intersectsBox(f.rect))continue;
+      f.distance=point.copy(cam.position).sub(f.origin).dot(f.normal)-f.depth;
+      if(f.distance<.02)continue;
+      f.range=d;visible.push(f)
+    }
+    if(!visible.length)return;
+    // Bounded mobile cost. Reuse the nearest six views, refreshing at
+    // most one changed wall per frame. Standing still needs no redraws.
+    const cap=cols*rows;
+    visible.sort((a,b)=>a.range-b.range);
+    if(visible.length>cap)visible.length=cap;
+    const f=visible.find(v=>v.slot<0)||visible.filter(v=>
+      now-v.stamp>(quality===0?.12:.065)&&
+      (v.eye.distanceToSquared(cam.position)>.0009||Math.abs(v.day-lights.value)>.04)
+    ).sort((a,b)=>a.stamp-b.stamp)[0];
+    if(!f)return;
+    if(!target){
+      const w=quality===0?384:640;
+      target=new THREE.WebGLRenderTarget(cols*w,rows*w/2);
+      atlas.value=target.texture
+    }
+    const slot=f.slot>=0?f.slot:tiles.length<cap?tiles.length:tiles.findIndex(v=>!visible.includes(v));
+    expose(f,renderer,cam,slot,now)
+  }
+  function invalidate(){
+    for(const f of tiles){f.eye.setScalar(Infinity);f.stamp=-Infinity}
+  }
+  return {pane,village,bind,update,invalidate}
 }
 
 </script>
 <script>
-function buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,pmt,pm,pwaterMat,Tournament,Swim,Swimmers,cloneTurtle,animTurtle}){
+function buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,pmt,pm,Tournament,Swim,Swimmers,cloneTurtle,animTurtle}){
   const navy='#143e4c',jade='#087966',blue='#29639d',gold='#ffbd43',
     cream='#fff4d7',mint='#a4d8ce',wood='#b66b37',coral='#e36135';
   const pi=Math.PI;
@@ -12729,27 +13019,11 @@ function buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,
     for(const r of [inner,outer]){
       const outside=r===outer,rim=outside?r+.14:r-.14;
       pmk(s,band(Math.min(r,rim),Math.max(r,rim),.007),lip,0,0,track.z,{ns:true});
-      pmk(s,band(r,r,outside?-.15:.007,outside?.007:-.15),pm('#7cc6cf',.27),0,0,track.z,{ns:true});
       const edge=outside?rim:rim-.035;
       pmk(s,band(edge,edge+.035,.006),navy,0,0,track.z,{ns:true})
     }
-    const mosaic=ptex(512,256,(c,w,h)=>{
-      const rand=rng(389);
-      c.fillStyle='#b5e1de';c.fillRect(0,0,w,h);
-      for(let y=0;y<h;y+=16)for(let x=0;x<w;x+=16){
-        c.fillStyle=['#4298b1','#52b8c4','#3393bc','#58b7c8'][Math.floor(rand()*4)];
-        c.fillRect(x,y,15,15)
-      }
-    },.44,.88);
-    const bed=band(inner,outer,-.144),{position,uv}=bed.attributes;
-    for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i),position.getZ(i));
-    pmk(s,bed,new THREE.MeshStandardMaterial({map:mosaic,roughness:.74}),0,0,track.z,{ns:true});
-    pmk(s,band(track.radius-.041,track.radius+.041,-.14),navy,0,0,track.z,{ns:true});
-    const surface=pwaterMat('#107bb1','#64cdd3');
-    surface.uniforms.opacity.value=.49;
-    const water=pmk(s,band(inner,outer,-.013),surface,0,0,track.z,{ns:true});
-    water.receiveShadow=false;water.renderOrder=2;
-    P.draw=dt=>{surface.uniforms.t.value+=dt};
+    const clock=Swim.basin(THREE,s,{inner,outer,lanes:1,units,z:track.z,y:-.013,lip:.007,steps:64});
+    P.draw=dt=>{clock.value+=dt};
     P.water=(x,z)=>{
       const r=Math.hypot(Math.max(0,Math.abs(x)-half),z-track.z);
       return r>inner&&r<outer
@@ -12771,15 +13045,15 @@ function buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,
     }
     pmerge(ropes,false);
     const rail=pm('#ccd7d6',.22,{metalness:.67,envMapIntensity:1.6});
-    const rails=group(s,0,0,track.z);
+    const rails=group(s,0,0,track.z),lastRung=.013+Swim.depth*units-.17;
     for(const x of [-half,half]){
       for(const d of [-.14,.14]){
-        const pts=[[.16,0],[.16,.172],[.11,.24],[-.005,.24],[-.106,.17],[-.106,-.1]];
+        const pts=[[.16,0],[.16,.172],[.11,.24],[-.005,.24],[-.106,.17],[-.106,-lastRung-.05]];
         const curve=new THREE.CatmullRomCurve3(pts.map(([z,y])=>new THREE.Vector3(x+d,y,-outer-z)));
         pmk(rails,new THREE.TubeGeometry(curve,20,.016,7,false),rail,0,0,0);
         pcy(rails,.032,.044,.023,rail,x+d,0,-outer-.16)
       }
-      for(const a of [-.073,.011])pbx(rails,.299,.018,.066,rail,x,a,-outer+.118);
+      for(let h=.09;h<=lastRung;h+=.21)pbx(rails,.299,.018,.066,rail,x,-h,-outer+.118);
       P.obs.push({x,z:track.z-outer-.032,hx:.163,hz:.157,camHeight:.35})
     }
     pmerge(rails)
@@ -15739,351 +16013,6 @@ function HomeGallery(tools){
 
 </script>
 <script>
-// The lounge has an open front. Furnish its sides while keeping the middle
-// clear for calls, the nursery ramp, snacks and all five returning residents.
-const LoungeFurniture=(()=>{
-  // Catalog dimensions describe the original meshes and saved placement limits.
-  const scale=1.15;
-  const catalog={
-    table:{name:'원목 탁자',w:.61,d:.37,h:.25,icon:
-      '<path d="M10 18h5v16h-5zm31 0h5v16h-5z" fill="#9b643a"/><rect x="5" y="13" width="46" height="8" rx="4" fill="#bf8050"/><rect x="5" y="10" width="46" height="8" rx="4" fill="#e4b575"/><path d="M12 14h26" stroke="#d69c56" stroke-width="2"/>'},
-    books:{name:'낮은 책장',w:.67,d:.26,h:.51,icon:
-      '<rect x="7" y="4" width="42" height="32" rx="3" fill="#c8915a"/><path fill="#8b5836" d="M10 7h36v11H10zm0 14h36v12H10z"/><path fill="#b3ddce" d="M12 9h5v9h-5zm23 16h4v8h-4z"/><path fill="#e17856" d="M18 8h4v10h-4zm-6 20h15v4H12z"/><path fill="#fcd576" d="M23 11h4v7h-4zm7 12h4v10h-4z"/><path fill="#ffe6bc" d="M33 17h11v-5H33zm-21 7h13v3H12z"/>'},
-  };
-  const snap=v=>Math.round(v*10)/10;
-  const footprint=(id,{x,z,turn=0},factor=scale)=>{
-    const {w,d,h}=catalog[id],side=turn%2;
-    return {id,x,z,hx:(side?d:w)*factor/2,hz:(side?w:d)*factor/2,top:h*factor}
-  };
-  function valid(plan,id,p,busy=[],factor=scale){
-    if(!Object.hasOwn(catalog,id)||!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
-    const a=footprint(id,p,factor),outer=Math.abs(a.x)+a.hx,inner=Math.abs(a.x)-a.hx;
-    const rear=a.z-a.hz,front=a.z+a.hz;
-    if(outer>3.94||inner<.93||front>2.23||rear<(a.x<0?.015:.17))return false;
-    // Keep the hall entrance and flower mat clear, even for future purchases.
-    if((front>1.6||a.x>0)&&inner<1.30)return false;
-    if(a.x>0&&rear<.82&&inner<1.49)return false;
-    for(const [other,q] of Object.entries(plan)){
-      if(other===id)continue;
-      const b=footprint(other,q,factor);
-      if(Math.abs(a.x-b.x)<a.hx+b.hx+.035&&Math.abs(a.z-b.z)<a.hz+b.hz+.035)return false
-    }
-    return !busy.some(b=>Math.abs(a.x-b.x)<a.hx+b.r&&Math.abs(a.z-b.z)<a.hz+b.r)
-  }
-  function normalize(raw){
-    // Reserve unchanged positions first. Relocate only formerly legal pieces
-    // that outgrew their spot, keeping rotation and using the editor's grid.
-    const plan={},original={},move=[];
-    for(const id of Object.keys(catalog)){
-      const q=raw?.[id];
-      if(!Number.isFinite(q?.x)||!Number.isFinite(q?.z))continue;
-      const p={x:snap(q.x),z:snap(q.z),turn:(q.turn|0)&3};
-      if(!valid(original,id,p,[],1))continue;
-      original[id]=p;
-      if(valid(plan,id,p))plan[id]=p;
-      else move.push(id)
-    }
-    for(const id of move){
-      const {x,z,turn}=original[id];
-      const next=closest(spots(plan,id,turn),x,z,Infinity);
-      if(next)plan[id]=next
-    }
-    return plan
-  }
-  const bounds=plan=>Object.entries(plan).map(([id,p])=>footprint(id,p));
-  // Trace a way back to the open rug for each resident near the side bays.
-  // Only rebuild a path when a proposed footprint cuts the original route.
-  function exits(plan,id,busy,nav){
-    if(!nav)return ()=>true;
-    const {pathfinder,walls}=nav,goal={x:0,z:0};
-    const obstacles=walls.concat(bounds(plan).filter(b=>b.id!==id));
-    const routes=[];
-    for(const p of busy){
-      if(!p.radius||Math.abs(p.x)<.6||p.z<-.35||p.z>p.front||Math.abs(p.x)>p.side)continue;
-      // All moveable pieces lie in the front half. Keep the path graph on
-      // this side of the rug, away from the far wall's many circular props.
-      const inside=q=>Math.abs(q.x)<p.side&&q.z>=-.65&&q.z<p.front;
-      const fixed=obstacles.filter(b=>b.z+(b.r??b.hz)+p.radius>=-.65);
-      if(p.dish)fixed.push(p.dish);
-      const base=pathfinder.build(fixed,p.radius,inside);
-      const path=base.route(p,goal);
-      if(path.at(-1)!==goal)continue;
-      const way=[p,...path];
-      routes.push(b=>{
-        const box={...b,hx:b.hx+p.radius,hz:b.hz+p.radius};
-        if(!path.some((q,i)=>pathfinder.blocked(way[i],q,box)))return true;
-        return pathfinder.build([...fixed,b],p.radius,inside).route(p,goal).at(-1)===goal
-      })
-    }
-    return b=>routes.every(clear=>clear(b))
-  }
-  function spots(plan,id,turn,busy=[],nav){
-    const open=exits(plan,id,busy,nav);
-    const result=[];
-    for(let z=1;z<=21;z++)for(let x=10;x<=38;x++)for(const sign of [-1,1]){
-      const p={x:sign*x/10,z:z/10,turn};
-      if(valid(plan,id,p,busy)&&open(footprint(id,p)))result.push(p)
-    }
-    return result
-  }
-  function closest(points,x,z,limit){
-    let best;
-    for(const p of points){
-      const d=Math.hypot(p.x-x,p.z-z);if(d<limit){best=p;limit=d}
-    }
-    return best
-  }
-
-  function model(id,{THREE,pbx,pcy,prb,pm,loungeWood,pmerge,pao}){
-    const g=new THREE.Group(),{w,d}=catalog[id];
-    g.name='lounge_'+id;
-    const oak=loungeWood('#d8bc95'),walnut=loungeWood('#a47854');
-    const brass=pm('#c59355',.38,{metalness:.54,envMapIntensity:.65});
-    const paper=pm('#ede1c9',.88),covers=['#c99268','#527f72','#ae5848','#d3ac65','#607991'].map(c=>pm(c,.79));
-    const table=id==='table',dx=table?.239:.258,dz=table?.125:.084;
-    for(const i of [-1,1])for(const j of [-1,1]){
-      pcy(g,.021,.014,table?.18:.05,walnut,i*dx,.009,j*dz);
-      pcy(g,.015,.014,.01,brass,i*dx,0,j*dz)
-    }
-    // Bound volumes have inset page blocks, cloth covers, and a rounded spine.
-    function book(x,y,z,w,h,d,cover,angle){
-      const binding=new THREE.Group();
-      binding.position.set(x,y,z);binding.rotation.y=angle;g.add(binding);
-      pbx(binding,w-.009,h-.006,d-.01,paper,0,.003,0);
-      for(const yy of [0,h-.003])pbx(binding,w,.003,d,cover,0,yy,0);
-      prb(binding,.012,h,d,.004,cover,-w/2+.005,0,0)
-    }
-    if(table){
-      prb(g,.54,.033,.30,.018,walnut,0,.146,0);
-      prb(g,w,.042,d,.05,oak,0,.178,0);
-      book(-.134,.22,.006,.132,.029,.17,covers[1],.17);
-      pbx(g,.014,.002,.032,covers[2],-.128,.234,.096,{ry:.17});
-      pcy(g,.056,.056,.007,walnut,.171,.22,.019);
-      pcy(g,.05,.05,.002,oak,.171,.227,.019)
-    }else{
-      pbx(g,.65,.434,.018,walnut,0,.052,-.114);
-      for(const i of [-1,1])pbx(g,.024,.414,.25,oak,i*.313,.063,0);
-      for(const y of [.046,.263,.478])prb(g,.666,.028,.26,.008,oak,0,y,0);
-      for(let row=0;row<2;row++){
-        const sign=row?1:-1,y=row?.291:.074;
-        for(let j=0;j<6;j++){
-          const x=sign*(.265-j*.056),h=.12+(j*7+row)%5*.012,z=.093+j%3*.005;
-          const cover=covers[(j+row)%covers.length];
-          pbx(g,.049,h-.007,.155,paper,x,y+.002,z-.085);
-          for(const side of [-1,1])pbx(g,.003,h,.163,cover,x+side*.025,y,z-.082);
-          prb(g,.053,h,.014,.006,cover,x,y,z-.007);
-          for(const v of [.17,.76])pbx(g,.046,.004,.002,brass,x,y+h*v,z+.0005)
-        }
-        for(let j=0;j<3;j++)book(-sign*.174,y+.041*j,.023,.179,.041,.15,covers[j+row],.06*(j-1))
-      }
-    }
-    pmerge(g);pao(g,0,0,w*1.45,d*1.6);
-    for(const i of [-1,1])for(const j of [-1,1])pao(g,i*dx,j*dz,.08,.072);
-    if(table)pao(g,-.134,0,.235,.225,.218);
-    g.scale.setScalar(scale);return g
-  }
-
-  function create(tools,api){
-    const {THREE}=tools,root=new THREE.Group(),items={},boxes=[];
-    const camera=new THREE.OrthographicCamera(-3,3,3,-3,.1,30);
-    root.name='loungeFurniture';api.scene.add(root);
-    camera.position.set(0,8,5);camera.lookAt(0,0,0);camera.updateMatrixWorld();
-    const $=id=>document.getElementById(id);
-    const layer=$('furnitureFloor'),hint=$('furnitureHint'),list=$('furnitureList');
-    const hold=$('furnitureStore'),turn=$('furnitureTurn');
-    const point=new THREE.Vector3(),ray=new THREE.Raycaster(),floor=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-    let draft=null,selection,rotation,dirty,drag,options,busy,nav,rejected;
-    // The preview reuses actual meshes but never changes the saved coordinates
-    // or collision volumes. Cancel, Escape and an interrupted editor all undo it.
-    function display(plan){
-      for(const id of Object.keys(catalog)){
-        const p=plan[id];
-        if(!p){if(items[id])items[id].visible=false;continue}
-        if(!items[id]){items[id]=model(id,tools);root.add(items[id])}
-        const o=items[id];o.visible=true;
-        o.position.set(p.x,0,p.z);o.rotation.y=-p.turn*Math.PI/2
-      }
-    }
-    function sync(){
-      const w=api.state().wings,plan=normalize(w.furniture);
-      if(w.furniture)w.furniture=plan;
-      display(plan);
-      const next=bounds(plan);
-      if(JSON.stringify(boxes)===JSON.stringify(next))return;
-      boxes.splice(0,boxes.length,...next);
-      api.rebuild(boxes)
-    }
-    function cancel(){
-      if(!draft)return;
-      draft=drag=null;display(normalize(api.state().wings.furniture))
-    }
-    function message(msg,warn=false){
-      hint.textContent=msg;hint.classList.toggle('warn',warn)
-    }
-    function refresh(recalculate=true){
-      const placed=draft[selection];
-      hold.disabled=!placed;
-      for(const b of list.children){
-        const id=b.dataset.piece;
-        b.setAttribute('aria-pressed',id===selection);
-        b.querySelector('small').textContent=draft[id]?'배치 중':'보관함'
-      }
-      // The selected piece is excluded from the collision checks. Dragging
-      // this same piece therefore never invalidates the mask.
-      if(recalculate)options=spots(draft,selection,rotation,busy,nav);
-      rejected=null;
-      if(!options.length)message('빈 자리가 없어요. 돌리거나 다른 가구를 옮겨 주세요.',true);
-      else message('초록색 칸에 놓아 주세요. 빗금은 배치할 수 없는 곳이에요.');
-      display(draft);dirty=true
-    }
-    function select(id){
-      selection=id;rotation=draft[id]?.turn||0;refresh()
-    }
-    function save(){
-      const w=api.state().wings;
-      w.furniture=normalize(draft);
-      draft=drag=null;
-      sync();api.save();api.close();api.done()
-    }
-    function rotate(){
-      rotation=(rotation+1)%4;
-      const p=draft[selection];
-      if(p){
-        const next=closest(spots(draft,selection,rotation,busy,nav),p.x,p.z,.375);
-        if(!next){
-          rotation=p.turn;
-          message('돌릴 공간이 부족해요. 조금 옮겨 주세요.',true);return
-        }
-        draft[selection]=next
-      }
-      refresh();
-      if(!p&&options.length)message(catalog[selection].name+' · '+rotation*90+'°  초록색 칸에 놓아 주세요.')
-    }
-    function draw(){
-      const w=layer.clientWidth,h=layer.clientHeight;
-      if(!w||!h||(!dirty&&layer.width===2*w&&layer.height===2*h))return;
-      dirty=false;
-      const pad=Math.max(list.parentElement.getBoundingClientRect().right,w-$('furnitureActions').getBoundingClientRect().left)+5;
-      const half=Math.max(2.6,4.24*h/Math.max(140,w-2*pad));
-      camera.top=half;camera.bottom=-half;camera.right=half*w/h;camera.left=-camera.right;
-      camera.updateProjectionMatrix();
-      api.render(camera);
-      // Overlay in CSS pixels so touch targets stay aligned when the game
-      // chooses a lower pixel density or the phone rotates.
-      if(layer.width!==w*2||layer.height!==h*2){layer.width=w*2;layer.height=h*2}
-      const c=layer.getContext('2d');
-      c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,w,h);
-      const project=(x,z)=>{
-        point.set(x,0,z).project(camera);
-        return [(1+point.x)*w/2,(1-point.y)*h/2]
-      };
-      const size=h*.05/half;
-      const cellHeight=project(0,.1)[1]-project(0,0)[1];
-      // Draw a single clipped stripe field. It stays legible in colour-blind
-      // modes and leaves the meshes underneath visible.
-      c.save();c.beginPath();
-      const [left,top]=project(-3.95,-.05);
-      c.rect(left,top,79*size,23*cellHeight);
-      for(const p of options){
-        const [x,y]=project(p.x,p.z);
-        c.rect(x-size/2,y-cellHeight/2,size,cellHeight)
-      }
-      c.clip('evenodd');
-      c.fillStyle='rgba(172,65,44,.15)';c.fillRect(0,0,w,h);
-      c.strokeStyle='rgba(142,49,36,.41)';c.lineWidth=1.5;c.beginPath();
-      for(let x=-h;x<w;x+=Math.max(9,size*1.5)){
-        c.moveTo(x,h);c.lineTo(x+h,0)
-      }
-      c.stroke();c.restore();
-      c.fillStyle='rgba(19,151,103,.56)';
-      for(const p of options){
-        const [x,y]=project(p.x,p.z);
-        c.fillRect(x-size*.46,y-size*.38,size*.92,size*.76)
-      }
-      if(rejected){
-        const a=footprint(selection,rejected),[x,y]=project(a.x,a.z);
-        const dx=a.hx*size*10,dz=a.hz*cellHeight*10;
-        c.save();c.translate(x,y);
-        c.fillStyle='rgba(173,46,29,.44)';c.fillRect(-dx,-dz,dx*2,dz*2);
-        c.lineWidth=2;c.strokeStyle='#fffbee';c.strokeRect(-dx,-dz,dx*2,dz*2);
-        c.lineWidth=3;c.lineCap='round';
-        c.beginPath();c.moveTo(-5,-5);c.lineTo(5,5);c.moveTo(-5,5);c.lineTo(5,-5);
-        c.stroke();c.restore()
-      }
-      const p=draft[selection];if(!p)return;
-      const a=footprint(selection,p),[x0,y0]=project(p.x-a.hx,p.z-a.hz),[x1,y1]=project(p.x+a.hx,p.z+a.hz);
-      c.strokeStyle='#144c40';c.lineWidth=5;c.lineJoin='round';
-      c.strokeRect(x0-3,y0-3,x1-x0+6,y1-y0+6);
-      c.strokeStyle='#fff6a2';c.lineWidth=2.5;c.strokeRect(x0-3,y0-3,x1-x0+6,y1-y0+6);
-      c.save();c.translate((x0+x1)/2,(y0+y1)/2);c.rotate(p.turn*Math.PI/2);
-      c.translate(0,(p.turn%2?x1-x0:y1-y0)*.5+6);
-      c.beginPath();c.moveTo(-7,0);c.lineTo(7,0);c.lineTo(0,7);c.closePath();
-      c.fillStyle='#fff6a2';c.strokeStyle='#144c40';c.lineWidth=2;c.stroke();c.fill();c.restore()
-    }
-    function locate(e){
-      const rect=layer.getBoundingClientRect();
-      ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera);
-      ray.ray.intersectPlane(floor,point);
-      return {x:point.x,z:point.z}
-    }
-    function move(p){
-      const x=snap(p.x),z=snap(p.z);
-      const q=options.find(o=>o.x===x&&o.z===z);
-      if(!q){
-        if(x!==rejected?.x||z!==rejected?.z){
-          rejected={x,z,turn:rotation};dirty=true;
-          message('이곳에는 놓을 수 없어요. 거북이가 오갈 길을 남겨 주세요.',true)
-        }
-        return
-      }
-      if(draft[selection]?.x===q.x&&draft[selection].z===q.z&&!hint.classList.contains("warn"))return;
-      draft[selection]=q;refresh(false)
-    }
-    layer.onpointerdown=e=>{
-      if(!draft||!e.isPrimary||e.button!==0)return;
-      e.preventDefault();draw();
-      const p=locate(e);
-      const hit=ray.intersectObjects(root.children.filter(g=>g.visible),true).find(h=>h.object.material.depthWrite);
-      let picked=hit?.object;
-      while(picked&&picked.parent!==root)picked=picked.parent;
-      const id=picked&&Object.keys(items).find(k=>items[k]===picked);
-      if(id)select(id);
-      else move(p);
-      const placed=draft[selection];
-      drag={pointer:e.pointerId,dx:id?placed.x-p.x:0,dz:id?placed.z-p.z:0};
-      layer.setPointerCapture(e.pointerId)
-    };
-    layer.onpointermove=e=>{
-      if(!draft||drag?.pointer!==e.pointerId||!e.isPrimary)return;
-      const p=locate(e);move({x:p.x+drag.dx,z:p.z+drag.dz})
-    };
-    layer.onpointerup=layer.onpointercancel=e=>{if(e.pointerId===drag?.pointer)drag=null};
-    for(const [id,{name,icon}] of Object.entries(catalog)){
-      const b=document.createElement('button');b.dataset.piece=id;
-      b.innerHTML='<svg aria-hidden="true" viewBox="0 0 56 40">'+icon+'</svg><span>'+name+'<small></small></span>';
-      b.onclick=()=>select(id);
-      list.append(b)
-    }
-    $('wingArrange').onclick=()=>{
-      if(!$('ov-wings').classList.contains('on'))return;
-      api.close();api.show();
-      busy=api.busy();
-      nav=api.navigation();
-      draft=normalize(api.state().wings.furniture);
-      select(Object.keys(draft)[0]||Object.keys(catalog)[0]);
-      draw()
-    };
-    turn.onclick=rotate;
-    hold.onclick=()=>{delete draft[selection];refresh()};
-    $('furnitureSave').onclick=save;
-    return {root,boxes,sync,cancel,draw,get active(){return !!draft}}
-  }
-  return {catalog,footprint,valid,normalize,bounds,spots,create}
-})();
-if(typeof module!=='undefined')module.exports=LoungeFurniture;
-
-</script>
-<script>
 // Household additions belong to the house, not a specific turtle. The
 // membership and room keys are also used to choose the next open doorway.
 const HomeWings=(()=>{
@@ -16188,7 +16117,6 @@ const HomeWings=(()=>{
   const owned=(s,id)=>s.wings[id]===1||s.wings[id]===2;
   function normalize(s){
     const old=s.wings||{},w=s.wings={};
-    if(old.furniture)w.furniture=old.furniture;
     for(const {id} of rooms)if(old[id]===1||old[id]===2)w[id]=2;
     // Retire the old playroom key at the same time as transferring its equipment.
     // A second normalization (including an immediate reload) never credits it twice.
@@ -16402,6 +16330,7 @@ const HomeWings=(()=>{
       buildFloor();
       for(const p of session.actors){
         if(p.act)continue;
+        if(!p.nav.free(p))Object.assign(p,p.nav.nearest(p));
         if(p.destination==='home'){route(p,'home');continue}
         const dest=p.path.length?(p.goal||p.path.at(-1)):null;
         if(dest&&!assign(p,dest,p.then)){
@@ -16424,8 +16353,7 @@ const HomeWings=(()=>{
       let x=[0,-.76,.76,-1.47,1.47][i],z=.16;
       if(id==='home'){
         x=[.84,-.91,.21,-1.59,1.64][i];z=[.48,-.45,-.29,.36,.53][i];
-        // Side seating can cover the two outer landing spots. Send those
-        // residents to the back of the rug instead of behind the sofa.
+        // Keep the outer landing spots clear of decor.
         if(i>=3&&!p.nav.free({x,z})){x=i===3?-.66:.1;z=-1.03}
       }
       if(id==='yard'||id==='sun')z=.68;
@@ -21403,7 +21331,6 @@ function boot(hot,switching=false){
   }
   Friendships.normalize(PetFamily.members(S),now());
   HomeWings.normalize(S);
-  lounge.sync();
   for(const[k]of ST)S[k]=cl(S[k]);
   for(const k in FOODS)S.food[k]=Math.max(0,Math.floor(+S.food[k]||0));
   // Retired decorations shouldn't survive a load or queue a visit to a missing mesh.
@@ -21523,7 +21450,10 @@ function decoUp(root){
   const cA=lc('#d8ccb6'),cB=lc('#9c876c'),cD=lc('#5d4a38');
   const woodCol=(sc,knot)=>(u,th,c,y)=>{const n=ns(u*sc+Math.cos(th)*1.4,Math.sin(th)*1.4+3.7),k=Math.max(0,Math.min(1,(y-.004)/.05));c.copy(cB).lerp(cA,Math.min(1,n*1.25)).multiplyScalar(.5+.5*k);
     if(knot){const d=Math.hypot((u-knot[0])*9,Math.atan2(Math.sin(th-knot[1]),Math.cos(th-knot[1]))*1.3);if(d<1)c.lerp(cD,(1-d)*.85)}};
-  const logG=new THREE.Group();
+  const logG=new THREE.Group(),driftwood=new THREE.Group();
+  // Centre the original trunk on its own pivot before the quarter turn.
+  logG.position.set(.35,0,1.78);
+  driftwood.add(logG);
   { const cv=new THREE.CatmullRomCurve3([V3(-.682,.064,-1.803),V3(-.52,.06,-1.772),V3(-.33,.057,-1.792),V3(-.14,.051,-1.774),V3(-.008,.045,-1.752)]),rad=u=>.057-.021*u+.011*Math.exp(-u*u*55);
     const out=(th,u)=>1+.09*Math.sin(3*th+u*4)+.055*Math.sin(5*th-u*7+1)+.12*(ns(u*7+Math.cos(th)*1.2,Math.sin(th)*1.2)-.5)+.16*Math.exp(-(Math.pow((u-.3)*11,2)+Math.pow(Math.atan2(Math.sin(th-1.2),Math.cos(th-1.2))*1.6,2)));
     const g=tube(cv,30,16,rad,out,woodCol(7,[.3,1.2]),{floor:.002,ru:1,rv:1});mk(logG,g,woodM);mk(logG,cap(g,0,true,-.006),ringM);mk(logG,cap(g,30,false,-.004),ringM);
@@ -21564,9 +21494,10 @@ function decoUp(root){
       const G=new THREE.Group();G.position.copy(P);G.rotation.order='YZX';G.rotation.set(roll,az,pitch);cpG.add(G);mk(G,blade(L,.34),mLeaf);GREEN.sway.push({o:G,ph:i*1.7,amp:.014,leaf:1,rz:pitch,rx:roll})}) }
   scene.add(cpG);   // the corner plant: the baked room leaves its spot empty
   W.deco.log?.removeFromParent();
-  logG.scale.setScalar(logScale);
-  logG.position.set(roomLog.x+.35*logScale,0,roomLog.z+1.78*logScale);
-  scene.add(logG);W.deco.log=logG
+  driftwood.scale.setScalar(roomLog.scale);
+  driftwood.rotation.y=Math.PI/2;
+  driftwood.position.set(roomLog.x,0,roomLog.z);
+  scene.add(driftwood);W.deco.log=driftwood
 }
 function greenDraw(){for(const s of GREEN.sway){const o=s.o,a=Math.sin(tm*.9+s.ph)*s.amp,b=Math.cos(tm*.63+s.ph*1.3)*s.amp*.6;if(s.leaf){o.rotation.z=s.rz+a;o.rotation.x=s.rx+b}else{o.rotation.z=a;o.rotation.x=b}}}
 
@@ -21818,7 +21749,7 @@ const wingFood=WingFood.create({
   },
   hide:f=>kill(f.m),restore:f=>scene.add(f.m),
   hit(e){
-    const roots=[...W.pick,floorGroup,POUR.g,W.trophies?.root,NUR.g,homePets.tank?.root,lounge.root];
+    const roots=[...W.pick,floorGroup,POUR.g,W.trophies?.root,NUR.g,homePets.tank?.root];
     roots.push(...Object.values(W.deco));
     const h=visibleHit(e,roots);
     if(!h)return;
@@ -22504,9 +22435,8 @@ function stepToy(dt){nearRing.material.opacity=0;W.bblob.visible=false;if(!TY.g)
 const RB={x0:-4.07,x1:4.07,z0:-2.47,z1:1.0};
 const OBC=[{...PLANT,r:.2,top:.47,slip:1},{...CUSHION,r:.23*CUSHION.scale,top:.16*CUSHION.scale,dome:1,slip:1},
   {...LAMP_BASE,r:.016,top:.75}];
-const logScale=1.42;
-const roomLog={x:-.32,z:1.12,hx:.38*logScale,hz:.15*logScale};
-const OBB=[{x0:roomLog.x-roomLog.hx,x1:roomLog.x+roomLog.hx,z0:roomLog.z-roomLog.hz,z1:roomLog.z+roomLog.hz,y0:0,y1:.12*logScale,deco:'log'}];
+const roomLog=RoomDecor.driftwood;
+const OBB=[{x0:roomLog.x-roomLog.hx,x1:roomLog.x+roomLog.hx,z0:roomLog.z-roomLog.hz,z1:roomLog.z+roomLog.hz,y0:0,y1:roomLog.top,deco:'log'}];
 for(const {x,z,hx,hz,top} of [BENCH,SIDEBOARD])
   OBB.push({x0:x-hx,x1:x+hx,z0:z-hz,z1:z+hz,y0:0,y1:top,slip:1});
 const caseOn=()=>!!W.trophies?.root.visible;
@@ -22517,7 +22447,7 @@ function furnitureAt(x,z,r){
   if(caseOn()&&touches(Arenas.cabinet))return Arenas.cabinet;
   if(touches(SIDEBOARD))return SIDEBOARD;
   if(touches(BENCH))return BENCH;
-  return nurserySpace.find(touches)||lounge.boxes.find(touches)
+  return nurserySpace.find(touches)
 }
 {
   const {x,z,hx,hz,top}=Arenas.cabinet;
@@ -23247,8 +23177,7 @@ function roomObstacles(){
   const shapes=TOBS.filter(o=>!o[3]||S.deco[o[3]]).map(([x,z,r])=>({x,z,r}));
   if(S.deco.log)shapes.push(roomLog);
   if(caseOn())shapes.push(Arenas.cabinet);
-  shapes.push(BENCH,SIDEBOARD);
-  shapes.push(...nurserySpace,...lounge.boxes);
+  shapes.push(BENCH,SIDEBOARD,...nurserySpace);
   return shapes
 }
 function roomPath(){
@@ -24269,7 +24198,6 @@ $('activityExit').onclick=leaveActivity;
 
 
 function closeAll(){
-  lounge.cancel();
   setRosterOpen(false);
   if(activity)stopActivity();
   if($('roster').parentNode===$('ov-snail'))$('supplyHint').before($('roster'));
@@ -24725,7 +24653,7 @@ function foodFloor(e,tank){
   if(roomObstacles().some(o=>GroundPath.blocked(p,p,o)))return;
   if(Math.hypot(x-BOWL.x,z-BOWL.z)<.11||F.some(f=>Math.hypot(f.x-x,f.z-z)<.06))return;
   if(Math.hypot(x-T.x,z-T.z)<.16*size()||homePets.others.some(t=>Math.hypot(x-t.x,z-t.z)<.16*t.size))return;
-  const props=[POUR.g,W.trophies?.root,NUR.ramp,lounge.root,...F.map(f=>f.m)];
+  const props=[POUR.g,W.trophies?.root,NUR.ramp,...F.map(f=>f.m)];
   props.push(...Object.values(W.deco));
   const item=visibleHit(e,props);
   if(!item||item.distance>=h.distance)return p
@@ -25813,6 +25741,8 @@ $('decorTurn').onclick=()=>{furnishing.angle+=Math.PI/4;decorPortrait(furnishing
 $('decorAction').onclick=()=>{
   const id=furnishing.id;
   if(!atStall('deco')||!$('ov-deco').classList.contains('on')||!RoomDecor.buy(S,id,developer))return;
+  // A walk can leave other residents roaming on a cached floor plan.
+  if(id==='log')extensions.rearrange();
   Instincts.purchase(S,'deco',id);
   SND.coin();hudPlace();ui();save();decorShop(id);
   $('decorNote').textContent='방에 놓았어요!'
@@ -25870,7 +25800,6 @@ function resetScene(next,locations){
   if(!locations){
     extensions.discard();wingFood.reset();restoreHouseCamera();WaterFX.reset();Footing.reset()
   }
-  lounge.sync();
   extensions.resetCamera();
   cancelInstinct(T);T.welcome=null;T.leisure=null;T.bag=null;T.resting=false;T.approachIn=null;T.observeDelay=0;
   T.graze=NUR.B.graze=null;
@@ -26876,6 +26805,7 @@ function buildVillage(g,lms,tiles,splat){
   gymArt.facade(s);
   petShopArt.facade(s);
   hospital.facade(s);
+  glazing.bind(s,VG.buildings);
   const TAGP={hospital:[-16,22,6.7],pets:[11,6.2,6.4],gym:[-10,-30.6,9],bakery:[-14,6.6,9.4],pond:[-9,-12,2.2],play:[12,-15.5,3.6],garden:[31.5,9.5,2.6],tree:[1.5,7.5,10],friend:[-4,22,9.4]};
   const tags=Object.entries(TAGP).map(([id,[x,z,y]])=>{const sp=placeTag(VSTOP[id].n);sp.position.set(x,y,z);s.add(sp);return{sp,x,z}});
   const coinG=new THREE.CylinderGeometry(.1,.1,.02,24);coinG.rotateZ(Math.PI/2);
@@ -26929,6 +26859,7 @@ function startWalk(){
 }
 function beginWalk(){
   if(S.stage<3||WK.on)return;
+  glazing.invalidate();pready(()=>{});
   resetSteer();
   // Face from the doorway out to the road, including on the first shop walk.
   const {x,z}=roads.home,[roadX,roadZ]=VNODE[VSTOP.home.node];
@@ -27225,6 +27156,18 @@ function camAim(dt,snap){
   const lead=Math.min(.62,view.range*.24);
   WK.cp.set(WK.x-fx*view.range,WK.y+view.height,WK.z-fz*view.range);
   WK.cl.set(WK.x+fx*lead,WK.y+.09*z,WK.z+fz*lead);
+  // Lift the sightline approaching a window. Keep the turtle's feet
+  // in frame and preserve the player's heading on the street.
+  let approach=0;
+  for(const lot of VG.buildings){
+    const dx=lot.x-WK.x,dz=lot.z-WK.z,d=Math.hypot(dx,dz);
+    if(d<.01||d>lot.d/2+6)continue;
+    approach=Math.max(approach,sm01((lot.d/2+6-d)/4.5)*sm01(((dx*fx+dz*fz)/d-.45)/.47))
+  }
+  view.lift=smooth(view.lift||0,approach,5);
+  const tilt=Math.atan2(view.height,view.range)-cam.fov*Math.PI/180*.34;
+  const ceiling=view.height-(view.range+lead)*Math.tan(tilt);
+  WK.cl.y+=view.lift*Math.max(0,Math.min(.96,ceiling-.09*z));
   if(WK.market){
     const dx=VillageMarkets.lot.x-WK.x,dz=VillageMarkets.lot.z-WK.z,d=Math.hypot(dx,dz);
     WK.cl.y+=.43*sm01((6-d)/3)*sm01(((dx*fx+dz*fz)/d-.47)/.53)
@@ -27272,7 +27215,7 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   Details.dust(t,S.clean);
   WaterFX.drops(VW.scene,t,S.petId);
   if(WK.firstOuting){WK.firstOuting=false;memories.capture('walk',S)}
-  glazing.update();ren.render(VW.scene,cam);
+  glazing.update(VW.scene,ren,cam,tm,QS.lv);ren.render(VW.scene,cam);
   const b=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);b.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';b.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';b.classList.toggle('on',true)}else b.classList.toggle('on',false);
   const R=14,vb=`${f2(WK.x-R)} ${f2(WK.z-R)} ${R*2} ${R*2}`,tf=mapArrow();
   if(vb!==MM.vb){MM.vb=vb;$('minisvg').setAttribute('viewBox',vb)}if(tf!==MM.tf){MM.tf=tf;const mt=$('mnt');if(mt)mt.setAttribute('transform',tf)}}
@@ -28041,7 +27984,7 @@ function movementAudio(dt){
   return followSound(dt,S.stage===1&&NUR.ok&&NUR.hatch<0?NUR.B:null)
 }
 function frame(n){
-  if(homePets.surprise&&(extensions.on||extensions.browsing||activity||MG.on||WK.on||RC.on||lounge.active||nurOn()))stopRare();
+  if(homePets.surprise&&(extensions.on||extensions.browsing||activity||MG.on||WK.on||RC.on||nurOn()))stopRare();
   if(webExit.finished)return;
   if(document.hidden||webExit.paused){last=n;requestAnimationFrame(frame);return}
   // Reduce heat and battery drain during hands-off viewing. Keep the care
@@ -28066,10 +28009,6 @@ function frame(n){
   }
   SND.fire((!activity||activity.mod===TankCare)&&nurOn()&&NUR.ok&&!TU.intro&&!MG.on&&S.nur.fuel>0);
   if(WK.on&&!PX.on&&!(n<WK.marketCheck)){WK.marketCheck=n+1000;syncMarket()}
-  if(lounge.active){
-    followSound(0);growTick(elapsed,false);if(S.stage>0)decay(elapsed);
-    lounge.draw();requestAnimationFrame(frame);return
-  }
   const readingMap=WK.on&&mapIsOpen();
   DN.k=dnNow();if(!readingMap&&!TU.intro)qTick(elapsed*1000);
   vTick();
@@ -28137,7 +28076,7 @@ function pgrain(){if(PGRN)return PGRN;const r=rng(31);PGRN=canvasTex(256,256,(x,
       for(const ox of [-W,0])for(const oy of [-H,0,H]){x.beginPath();x.moveTo(x0+ox,y+oy);x.bezierCurveTo(x0+ox+L*.33,y+oy+wv,x0+ox+L*.66,y+oy-wv,x0+ox+L,y+oy);x.stroke()}}
     for(let i=0;i<3;i++){const kx=r()*W,ky=r()*H;for(let q=5;q>0;q--){x.strokeStyle=`rgba(48,38,30,${.06+.03*(5-q)})`;x.lineWidth=1;x.beginPath();x.ellipse(kx,ky,q*4.2,q*1.6,0,0,7);x.stroke()}x.fillStyle='rgba(44,34,26,.3)';x.beginPath();x.ellipse(kx,ky,3,1.6,0,0,7);x.fill()}});
   PGRN.encoding=THREE.sRGBEncoding;PGRN.wrapS=PGRN.wrapT=THREE.RepeatWrapping;PGRN.repeat.set(2.2,5);PGRN.anisotropy=4;return PGRN}
-// The same satin finish on the nursery stand, movable furniture and trophy case.
+// The same satin finish on the nursery stand, wooden decor and trophy case.
 const roomWoods=new Map();
 function loungeWood(tint){
   if(!roomWoods.has(tint)){
@@ -28401,7 +28340,31 @@ function pbackdrop0(P,s,seed){const r=rng(seed||5),d=new THREE.Group();s.add(d);
 const PUP={};
 // A shared joinery kit for the two village stores. The daylight, wall and
 // toe-kick shadows are painted once, even on phones without live shadows.
-const glazing=buildGlazing({ptex,pmk,rng,day:()=>DN.force??DN.k});
+const glazing=buildGlazing({ptex,pmk,rng,day:()=>DN.force??DN.k,interior:windowRoom});
+const residentRooms=new Map();
+function windowRoom(id){
+  if(id==='home'){
+    // The walker is outside, the other residents and all owned decor stay.
+    return {scene,width:8.4,depth:4.74,cz:-.13,height:2.08,inset:.075,
+      prepare(show){
+        show(W.turtle,false);show(W.blob,false);show(floorGroup,false);
+        for(const k in W.deco)show(W.deco[k],!!S.deco[k])
+      }}
+  }
+  if(['gym','bakery','pets','hospital'].includes(id)){
+    if(PIMs!==2)return;
+    // Share the visit's actual 3D scene, without calling enter() or creating
+    // a visit, charging hunger, activating the doctor or starting practice.
+    const p=buildPlace(id);
+    const size=id==='gym'?{width:28,depth:17.6,cz:-6.2,height:4.7,slope:.13,inset:.29}:{};
+    return {scene:p.scene,...size,prepare(show){
+      for(const o of p.scene.children)show(o,p.interior.has(o))
+    }}
+  }
+  const kind=['friend','post','shed'].includes(id)?id:'cottage';
+  if(!residentRooms.has(kind))residentRooms.set(kind,buildResidentRoom(kind,{...wingTools,environment:scene.environment}));
+  return {scene:residentRooms.get(kind)}
+}
 const shopArt=(()=>{
   let brass;
   const painted=new Map();
@@ -28714,6 +28677,11 @@ function buildPlace(id){if(PXC[id])return PXC[id];const D=PLD[id],s=new THREE.Sc
   D.build(P,s);if(PUP[id]){PUP[id](P,s);paoJoin(s)}if(D.yawLim==null)pbackdrop(P,s,id.length*7+id.charCodeAt(0));else buildingExit(P,s);pplants(s);
   if(D.yawLim==null)P.climate=Climate.attach(THREE,s,sun,{leaf:PLANTS.P?.leaf,grass:PTX.grass});
 
+  // Keep the initial walls, not the visibility chosen for an indoor camera
+  // that can travel through them. Exclude any later UI or cutscene actors.
+  if(D.yawLim!=null)P.interior=new Set(s.children.filter(o=>o.visible&&o!==t.o));
+  if(id==='friend')glazing.bind(s,[{id,x:-.2,z:-1.6,w:2,d:.9,height:.96,face:'s'}]);
+  if(id==='garden')glazing.bind(s,[{id:'shed',x:3.08,z:-4.14,w:1.45,d:1.16,height:1.09,yaw:-.35}]);
   return PXC[id]=P}
 function enterPlace(id,fromWalk,invitation){if(S.stage<3)return;const D=PLD[id];if(!D||PX.on)return;
   const fd=$('pfade');fd.classList.add('on');SND.whoosh&&SND.whoosh();
@@ -28737,7 +28705,7 @@ function exitPlace(){if(!PX.on||PX.leaving)return;cancelPractice();PX.leaving=tr
     for(const f of PX.fx){PX.P.scene.remove(f.s);f.s.material.dispose()}PX.fx=[];try{gpuFree(PX.P.scene)}catch(e){console.error(e)}
     cam.near=PX.camSave.near;cam.far=PX.camSave.far;cam.updateProjectionMatrix();ZM=PX.camSave.zm;
     document.body.classList.remove('placing');$('phud').hidden=true;$('bub').classList.remove('on');
-    if(PX.fromWalk&&WK.on){$('whud').hidden=false;moveControls('whud');leaveStop();camAim(1,true)}else{document.body.classList.remove('walking');ui()}
+    if(PX.fromWalk&&WK.on){glazing.invalidate();$('whud').hidden=false;moveControls('whud');leaveStop();camAim(1,true)}else{document.body.classList.remove('walking');ui()}
     setTimeout(()=>fd.classList.remove('on'),60)},320)}
 
 // free the graphics memory held by a scene's geometry and textures, except what the room or the village also shows; the objects stay, and three.js uploads them again when they are next drawn
@@ -29248,7 +29216,7 @@ function drawPlace(dt,snap){const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
   WaterFX.drops(P.scene,t,S.petId);
   if(PX.swim>.5&&!b&&P.water?.(PX.x,PX.z))WaterFX.stroke(P.scene,t,P.id==='gym'?-.013:.006,P.water);
   WaterFX.frame(P.scene,dt||0);
-  glazing.update();ren.render(P.scene,cam)}
+  glazing.update(P.scene,ren,cam,tm,QS.lv);ren.render(P.scene,cam)}
 
 /* ======================= cutscenes: when the turtle does something at a place, the camera moves in and the turtle acts it out with the things it uses ======================= */
 const CUT={pts:[],bx:new THREE.Box3(),on:false,k:0,c:null,side:1,dk:1,cc:new THREE.Vector3(),cl:new THREE.Vector3(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),e:new THREE.Euler(0,0,0,'YXZ'),v:new THREE.Vector3(),v2:new THREE.Vector3(),v3:new THREE.Vector3(),ray:new THREE.Raycaster(),u0:null,zt:null};
@@ -30287,7 +30255,7 @@ const pcapLeft=(st,k,cap)=>Math.max(0,cap-(pday(st)[k]||0));
 const pcapHit=(st,k)=>{const n=pday(st);n[k]=(n[k]||0)+1};
 
 /* ======================= 거북상점 ======================= */
-const gymArt=buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,pmt,pm,pwaterMat,Tournament,Swim,Swimmers,cloneTurtle,animTurtle});
+const gymArt=buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,pmt,pm,Tournament,Swim,Swimmers,cloneTurtle,animTurtle});
 PLD.gym={
   n:'체육관',bounds:[-13.62,13.62,-14.60,2.243],start:[0,1.66,Math.PI/2],
   sky:['#dfece6','#f4ebe0'],fog:'#edf1ed',fogN:32,fogF:55,hi:1.21,si:1.67,
@@ -32497,46 +32465,6 @@ const extensions=HomeWings.create({
     Details.gaze(r,p.rest>0?null:p.path[0],dt)
   },
   createRoom:id=>HomeWingArt(id,wingTools),render:houseDraw
-});
-
-
-// One set of pieces for the whole household. The editor only previews their
-// transforms, and navigation is rebuilt after confirming the entire layout.
-const lounge=LoungeFurniture.create(wingTools,{
-  scene,state:()=>S,save,show:()=>show('furniture'),close:closeAll,
-  done(){SND.happy();note('거실 가구 배치를 저장했어요.')},
-  render(camera){
-    houseSky??=W.gltf.scene.getObjectByName('sky');
-    const wings=floorGroup.visible,sky=houseSky?.visible;
-    floorGroup.visible=false;
-    if(houseSky)houseSky.visible=false;
-    try{ren.render(scene,camera)}finally{
-      floorGroup.visible=wings;
-      if(houseSky)houseSky.visible=sky
-    }
-  },
-  navigation(){
-    return {pathfinder:GroundPath,walls:roomObstacles().filter(o=>!lounge.boxes.includes(o))}
-  },
-  busy(){
-    const occupants=extensions.on?extensions.session.actors:[...(nurOn()?[]:[T]),...homePets.others];
-    const giant=homePets.others.some(p=>p.kind==='giant');
-    const busy=occupants.map(p=>{
-      const scale=p===T?size():p.size,occupied={x:p.x,z:p.z,r:.3*scale};
-      if(extensions.on)return {...occupied,radius:Math.ceil(.185*scale*100)/100,side:3.75,front:2.6};
-      if(p===T)return {...occupied,radius:roomRadius(scale),side:3.75,front:1.05};
-      return {...occupied,radius:giant?giantRadius:.207,side:3.75,front:giant?.95:.84,dish:{...BOWL,r:.16}}
-    });
-    for(const p of F)busy.push({x:p.x,z:p.z,r:.1});
-    if(mode==='play'&&TY.g)busy.push({x:TY.p.x,z:TY.p.z,r:.11});
-    return busy
-  },
-  rebuild(boxes){
-    for(let i=OBB.length-1;i>=0;i--)if(OBB[i].movable)OBB.splice(i,1);
-    for(const b of boxes)OBB.push({x0:b.x-b.hx,x1:b.x+b.hx,z0:b.z-b.hz,z1:b.z+b.hz,y0:0,y1:b.top,slip:1,movable:true});
-    roomKey=homePets.navKey='';
-    extensions.rearrange()
-  }
 });
 
 function start(data){
