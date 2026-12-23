@@ -8101,7 +8101,8 @@ const PetFamily=(()=>{
     s.food.lettuce--;s.snail.fedAt=time-Math.max(0,60-satiety(s,time))*360000;return true
   }
   // Start small enough to fit the nursery, then grow well past a pond turtle.
-  const buildScale=(id,stage)=>id==='giant'?[1.06,1.06,1.24,1.48][stage]:1;
+  const giantScale=[1.06,1.15,1.48,1.85];
+  const buildScale=(id,stage)=>id==='giant'?giantScale[stage]:1;
   return {personalities,assignPersonalities,pace,gainBond,keys,names,prices,turtles,owns,firstTurtle,normalize,adopt,select,satiety,feed,buildScale,members,oldest,releaseStatus,releaseOldest}
 })();
 
@@ -14728,7 +14729,7 @@ const BabyTrails=(()=>{
       water.renderOrder=2
     }
 
-    const rig=api.model(),body=rig.o,scale=giant?.826:.783;
+    const rig=api.model(),body=rig.o,scale=.783*PetFamily.buildScale(api.S.egg,1);
     body.scale.setScalar(scale);rig.head.scale.setScalar(1.24);scene.add(body);
     body.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
     const foot=mesh(plane,shadowMat,0,.003,0);foot.scale.set(scale*.57,scale*.46,1);
@@ -14779,7 +14780,7 @@ const BabyTrails=(()=>{
     let t=0,offset=0,traveled=0,follow=0;
     // A circle swept in short steps protects both the nose and the shell
     // during a turn. Resolve the normal component but keep tangential motion.
-    const radius=giant?.272:.211;
+    const radius=giant?.33*scale:.211;
     function travel(dt){
       const input=Streets.walk(actor,dt);
       const oldX=actor.x,oldZ=actor.z;
@@ -15123,7 +15124,7 @@ const PalmTime=(()=>{
     })));
     contact.castShadow=false;contact.rotation.x=-Math.PI/2;
     const turtle=api.model();
-    const scale=api.S.egg==='giant'?.50:.465;
+    const scale=.465*PetFamily.buildScale(api.S.egg,1);
     const {o,head,body,eyes,legs}=turtle;
     const bodyY=body.position.y,headX=head.position.x,headY=head.position.y;
     // In the resting pose the right forefoot is higher on the fleshy pad
@@ -16180,7 +16181,7 @@ const HomeWings=(()=>{
         ball.air=true;ball.t=0;ball.player=p;cue('bounce')
       }else if(room.id==='pool')go(p,-2.46,0,'dive');
       else if(i===0)go(p,-2.16,.65,'tunnel');
-      else go(p,-2.19,-.66,'slide')
+      else go(p,-2.32,-.66,'slide')
     }
     function startAct(p,key){
       if(key==='sleep'){
@@ -16300,7 +16301,7 @@ const HomeWings=(()=>{
         if(v>.94&&!p.splash){p.splash=true;room.splash(p.x,p.z);cue('water')}
       }else if(key==='tunnel'){p.x=-2.16+t*2.69;p.z=.65}
       else if(key==='slide'){
-        const x=p.x=-2.19+4.12*t;p.z=-.66;
+        const x=p.x=-2.32+4.34*t;p.z=-.66;
         const slope=room.slideY;p.y=slope(x);p.pitch=Math.atan2(slope(x+.022)-slope(x-.022),.044)
       }else p.pitch=.025*Math.sin(t*7);
       if(key==='dive'||key==='slide'||key==='tunnel')Object.assign(p,world(room.id,p.x,p.z));
@@ -16785,14 +16786,14 @@ function HomeWingArt(id,tools){
       const geom=new T.CylinderGeometry(.374,.374,.116,28,1,true,0,pi);
       const material=bands[Math.floor(i/3)%4];
       geom.rotateZ(pi/2);
-      pmk(fixed,geom,material,-1.66+i*.111,.011,.65,{s:[1,1.36,1]})
+      pmk(fixed,geom,material,-1.66+i*.111,.011,.65,{s:[1,1.54,1]})
     }
-    for(const x of [-1.716,-.273])pmk(fixed,new T.TorusGeometry(.377,.025,9,32,pi),cream,x,.008,.65,{ry:pi/2,s:[1,1.36,1]});
+    for(const x of [-1.716,-.273])pmk(fixed,new T.TorusGeometry(.377,.025,9,32,pi),cream,x,.008,.65,{ry:pi/2,s:[1,1.54,1]});
     obs.push({x:-.995,z:.65,hx:.718,hz:.368});
     for(const [x,c,i] of [[1.88,rust,1],[2.28,gold,0],[1.97,green,0],[2.14,blue,0]]){
-      prb(fixed,.286,.269,.29,.028,c,x,.009+i*.268,i?.85:x===2.14?.504:.84,{ry:x*.3})
+      prb(fixed,.286,.269,.29,.028,c,x,.009+i*.268,i?.98:x===2.14?.634:.97,{ry:x*.3})
     }
-    obs.push({x:2.11,z:.78,hx:.33,hz:.34});pot(-2.61,-1.45,1.7)
+    obs.push({x:2.11,z:.91,hx:.33,hz:.34});pot(-2.61,-1.45,1.7)
   }
   if(id==='sun')pmerge(room.front);
   pmerge(fixed);
@@ -19853,6 +19854,9 @@ const fedSeconds=hunger=>Math.max(0,hunger-GROW_HUNGER)*3600/HUNGER_PER_HOUR;
 const gst=()=>GST[S&&S.stage>=0&&S.stage<=3?S.stage:3];let GRK=1;
 const bodySize=p=>GST[p.stage].sz*PetFamily.buildScale(p.egg,p.stage)*(.8+cl(p.bond)*.003);
 const size=()=>bodySize(S)*GRK;
+// Shared housemate routes must also fit a fully bonded Galápagos tortoise.
+const roomRadius=scale=>Math.ceil(.16*scale*100)/100;
+const giantRadius=roomRadius(bodySize({egg:'giant',stage:3,bond:100}));
 const gSpd=()=>S&&S.stage===2?.5:1;
 
 /* ---------- sound: recorded samples and generated foley ---------- */
@@ -22147,7 +22151,7 @@ function companionNav(giant=homePets.others.some(p=>p.kind==='giant')){
     // The flat-ground check for paired gestures still excludes both.
     shapes.push({x:BOWL.x,z:BOWL.z,r:.16});
     // A giant needs the front aisle to pass between the bowl and the ramp.
-    homePets.nav=GroundPath.build(shapes,giant?.288:.207,p=>Math.abs(p.x)<2.15&&p.z> -2.08&&p.z<(giant?.95:.84));
+    homePets.nav=GroundPath.build(shapes,giant?giantRadius:.207,p=>Math.abs(p.x)<2.15&&p.z> -2.08&&p.z<(giant?.95:.84));
     homePets.navKey=key
   }
   return homePets.nav
@@ -22481,7 +22485,7 @@ function roomObstacles(){
   return shapes
 }
 function roomPath(){
-  const radius=Math.ceil(size()*16)/100,key=[radius,multiHome(),S.deco.flower,S.deco.log,caseOn(),S.snail.adopted].join('/');
+  const radius=roomRadius(size()),key=[radius,multiHome(),S.deco.flower,S.deco.log,caseOn(),S.snail.adopted].join('/');
   if(roomKey!==key){
     const shapes=roomObstacles();
     roomNav=GroundPath.build(shapes,radius,p=>Math.abs(p.x)<=2.35&&p.z>=-2.3&&p.z<=1.05);
@@ -24007,6 +24011,8 @@ function nameTag(text,col){const c=document.createElement('canvas');c.width=256;
 function ensureRace(){
   if(!RS)RS=ovalArena(THREE,scene.environment)
 }
+// Competition models use a common scale, capped to keep paddles inside a lane.
+const racerScale=me=>me?Math.min(1.42,PetFamily.buildScale(S.egg,3)):1;
 function makeRacer(i,target,venue=RS.scene,local=null){
   const me=i===0,model=local||(me?cloneTurtle():Swimmers.racer(RC.ci,i-1,cloneTurtle));
   const col=me?'#169653':model.color,name=me?NM():model.name,lab=local?null:nameTag(name,col);
@@ -24020,7 +24026,7 @@ function makeRacer(i,target,venue=RS.scene,local=null){
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.16,32),new THREE.MeshBasicMaterial({color:0x004c72,transparent:true,opacity:.26,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2;shadow.position.set(-.02,.003,0);wake.add(shadow);venue.add(wake);
 
-  if(!local){model.o.scale.setScalar(me&&S.egg==='giant'?1.22:1);venue.add(model.o)}
+  if(!local){model.o.scale.setScalar(racerScale(me));venue.add(model.o)}
   if(lab){
     lab.scale.set(.59,.147,1);
     lab.material.depthTest=false;lab.renderOrder=8;venue.add(lab)
@@ -24432,7 +24438,7 @@ function stepRace(dt){
   if(RC.phase==='intro'&&RC.t>=RaceTV.duration){
     RaceTV.stop();RC.phase='count';RC.t=0;RC.ck=-1;
     if(RC.id==='swim')for(const r of RC.rs){
-      r.o.scale.setScalar(r.me&&S.egg==='giant'?1.22:1);RS.scene.add(r.o)
+      r.o.scale.setScalar(racerScale(r.me));RS.scene.add(r.o)
     }
     else $('matchHud').hidden=false
   }
@@ -24728,7 +24734,8 @@ function drawSwim(dt){
     const p=Swim.point(r.i,r.x);
     swimStroke(r,p,dt);
     r.o.position.set(p.x,-.028+Math.sin(RC.t*3+r.i)*.005,p.z);r.o.rotation.set(0,p.yaw,0);
-    r.lab.position.set(p.x,(r.me?Object.keys(S.wear).length:RC.ci)?.38:.29,p.z);r.lab.visible=RC.phase!=='intro'&&Math.abs(r.x-me.x)<3.5;
+    const labelY=(r.me?Object.keys(S.wear).length:RC.ci)?.38:.29;
+    r.lab.position.set(p.x,labelY*racerScale(r.me),p.z);r.lab.visible=RC.phase!=='intro'&&Math.abs(r.x-me.x)<3.5;
     if(r.v>.1&&Math.random()<dt*r.v*12)spray(r,1,false)
   }
   // Look along the tangent from the outer edge. The orbit follows the lane
@@ -27911,11 +27918,12 @@ function gpuFree(root){const keep=new Set(),tex=(m,f)=>{for(const k in m){const 
 
 /* --- move on the ground, then use the action button within an aura --- */
 const PRT=.13;   // the turtle's own radius, for bumping into things
+const placeRadius=()=>Math.ceil(size()*PRT*100)/100+.014;
 // a tiny path finder: straight when clear, else through points around the obstacles (visibility graph + A*)
 function placeNav(P,friend=false){
-  const B=P.D.bounds,r=friend?.145:Math.ceil(size()*PRT*100)/100+.014;
+  const B=P.D.bounds,r=friend?P.frOb.r:placeRadius();
   const shapes=P.obs.filter(o=>o!==P.frOb||(!friend&&P.fr.t.o.visible));
-  if(friend)shapes.push({x:PX.x,z:PX.z,r:PRT*size()+.02});
+  if(friend)shapes.push({x:PX.x,z:PX.z,r:placeRadius()+.01});
   const key=[r,...shapes.flatMap(o=>[o.x,o.z,o.r])].join(',');
   const k=friend?'friendMap':'turtleMap';
   if(P[k]?.key!==key)P[k]={key,nav:GroundPath.build(shapes,r,q=>q.x>=B[0]&&q.x<=B[1]&&q.z>=B[2]&&q.z<=B[3])};
@@ -29003,11 +29011,23 @@ function restoreFriend(P,m,reveal){
   // A hidden friend occupies no space. Bring him back on clear ground.
   const q=m.zones[m.secret],nav=placeNav(P,true);
   const goal=reveal?q:{x:f.x,z:f.z};
+  // Keep the turtle's route to the exit clear when revealing Feathers.
+  // In particular, don't strand a large tortoise between him and the props.
+  const exit=P.hots.find(h=>h.exit).zone;
+  const path=placeNav(P).route(PX,exit);
+  const margin=placeRadius()+P.frOb.r+.045;
+  const safe=p=>p&&Math.hypot(p.x-PX.x,p.z-PX.z)>=margin&&
+    !path.some((end,i)=>GroundPath.blocked(i?path[i-1]:PX,end,{...p,r:margin}));
   let next=nav.nearest(goal);
-  if(!next||Math.hypot(next.x-PX.x,next.z-PX.z)<.43){
-    const candidates=Array.from({length:18},(_,i)=>({
-      x:PX.x+.47*Math.cos(i*Math.PI/9),z:PX.z+.47*Math.sin(i*Math.PI/9)
-    })).filter(p=>nav.free(p));
+  if(!safe(next)){
+    const candidates=[];
+    for(const distance of [Math.max(.47,margin+.04),.8,1.15]){
+      for(let i=0;i<18;i++){
+        const a=i*Math.PI/9,p={x:PX.x+distance*Math.cos(a),z:PX.z+distance*Math.sin(a)};
+        if(nav.free(p)&&safe(p))candidates.push(p)
+      }
+      if(candidates.length)break
+    }
     const score=p=>Math.hypot(p.x-goal.x,p.z-goal.z)+.45*Math.abs(p.z-PX.z);
     next=candidates.sort((a,b)=>score(a)-score(b))[0]||next
   }
@@ -29894,6 +29914,7 @@ const nests=[
 ];
 const NEST={x:.02,z:.01};
 const BABY_RADIUS=.059,BABY_CLEARANCE=.056*.6;
+const babyRadius=p=>BABY_RADIUS*PetFamily.buildScale(p.egg,1);
 const babySize=()=>size()*(NUR.babyScale||1);
 const eggHeight=.029;
 const NUR={ok:false,busy:false,g:null,cam:'tank',egg:null,eggs:[],sel:'',pickT:0,hatch:-1,cup:null,cap:null,crackN:-1,
@@ -30429,14 +30450,14 @@ function syncResidents(){
     for(const [i,p] of young.entries()){
       const [x,z]=slots[i];
       // Reserve room for a hatchling at every egg, even before it cracks.
-      if(!p.stage)NUR.obs.push({x,z,r:(2*BABY_RADIUS-BABY_CLEARANCE)*scale,egg:p.petId})
+      if(!p.stage)NUR.obs.push({x,z,r:(BABY_RADIUS+babyRadius(p)-BABY_CLEARANCE)*scale,egg:p.petId})
     }
     const nav=babyNav(),placed=new Map();
     for(const [i,p] of young.entries()){
       if(!p.stage)continue;
       const [x,z]=slots[i],id=p.petId;
       const b=NUR.babies.get(id)||Hatchlings.born(id,x,z,p.order);
-      b.r=BABY_RADIUS*scale;
+      b.r=babyRadius(p)*scale;
       if(!nav.free(b)||Hatchlings.obstacle(placed,b,b)){
         const q=freeBed(placed,b,nav,{x,z});
         b.x=b.tx=q.x;b.z=b.tz=q.z;b.v=0
@@ -30707,7 +30728,7 @@ function hatchStep(dt){const t=(NUR.hatch+=dt),e=NUR.egg,B=NUR.B,nx=NL.tx+NEST.x
     if(NUR.hs<3&&t>.25+NUR.hs*.5){NUR.hs++;SND.crack();puff('s',NV.a.set(nx,NL.fy+.05,nz),2);if(e&&NUR.crackN<4){NUR.crackN=4;const m=e.material;m.map&&m.map.dispose();m.map=eggTex(S.egg,4);m.needsUpdate=true}}}
   else if(!NUR.cup){const C=eggShell(S.egg);C.cup.position.copy(e.position);C.cup.rotation.copy(e.rotation);C.cap.position.copy(e.position);C.cap.rotation.copy(e.rotation);NUR.g.add(C.cup,C.cap);disposeEgg(e);
     NUR.egg=null;NUR.cup=C.cup;NUR.cap=C.cap;NUR.capV=V().set(-.12,.5,.18);SND.crack();SND.happy();puff('s',NV.a.set(nx,NL.fy+.06,nz),5);
-    W.turtle.visible=true;W.blob.visible=true;if(W.yolk)W.yolk.visible=true;Object.assign(B,{id:S.petId,x:NEST.x,z:NEST.z,r:BABY_RADIUS*NUR.babyScale,a:-Math.PI/2,v:0,want:0,busy:2,cyc:0,gk:0});
+    W.turtle.visible=true;W.blob.visible=true;if(W.yolk)W.yolk.visible=true;Object.assign(B,{id:S.petId,x:NEST.x,z:NEST.z,r:babyRadius(S)*NUR.babyScale,a:-Math.PI/2,v:0,want:0,busy:2,cyc:0,gk:0});
     NUR.babies.set(S.petId,B);NUR.babyK=.7}
   if(NUR.cap&&t<3.2){const c=NUR.cap,v=NUR.capV;v.y-=1.8*dt;c.position.x+=v.x*dt;c.position.y+=v.y*dt;c.position.z+=v.z*dt;c.rotation.x+=dt*7;c.rotation.z+=dt*4;
     if(c.position.y<NL.fy+.012){c.position.y=NL.fy+.012;v.set(v.x*.4,Math.abs(v.y)*.25,v.z*.4)}}
@@ -31583,8 +31604,8 @@ const lounge=LoungeFurniture.create(wingTools,{
     const busy=occupants.map(p=>{
       const scale=p===T?size():p.size,occupied={x:p.x,z:p.z,r:.3*scale};
       if(extensions.on)return {...occupied,radius:Math.ceil(.185*scale*100)/100,side:2.44,front:2.6};
-      if(p===T)return {...occupied,radius:Math.ceil(.16*scale*100)/100,side:2.35,front:1.05};
-      return {...occupied,radius:giant?.288:.207,side:2.15,front:giant?.95:.84,dish:{...BOWL,r:.16}}
+      if(p===T)return {...occupied,radius:roomRadius(scale),side:2.35,front:1.05};
+      return {...occupied,radius:giant?giantRadius:.207,side:2.15,front:giant?.95:.84,dish:{...BOWL,r:.16}}
     });
     for(const p of F)busy.push({x:p.x,z:p.z,r:.1});
     if(mode==='play'&&TY.g)busy.push({x:TY.p.x,z:TY.p.z,r:.11});
