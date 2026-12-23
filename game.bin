@@ -7755,7 +7755,25 @@ const Outing=(()=>{
     return greetings[i]
   }
   const chant='무궁화 꽃이 피었습니다';
-  const freeze={distance:1.9,reach:.28,walk:.102,run:.3,brake:.28,turn:.2,bonus:10};
+  const freeze={distance:1.9,reach:.28,walk:.102,run:.3,brake:.5,turn:.2,bonus:10};
+  // Group the ten syllables as 무궁화 / 꽃이 / 피었 / 습니다. Each call
+  // has a rush, a slower phrase and a hesitation at a phrase boundary.
+  function chantBeats(seconds,random){
+    const slow=Math.floor(random()*4);
+    const quick=(slow+1+Math.floor(random()*3))%4;
+    const pause=[2,4,6][Math.floor(random()*3)];
+    const weights=[3,2,2,3].flatMap((length,i)=>{
+      const pace=i===slow?2.4:i===quick?.15:.55+random()*.65;
+      return Array.from({length},()=>pace*(.85+.3*random()))
+    });
+    weights[pause]+=1.6;
+    // Keep the call length and a readable minimum interval even at top speed.
+    const floor=.085,scale=(seconds-floor*weights.length)/weights.reduce((a,b)=>a+b);
+    const beats=[0];
+    for(let i=0;i<weights.length-1;i++)beats.push(beats[i]+floor+weights[i]*scale);
+    beats.push(seconds);
+    return beats
+  }
   function startChant(m,random){
     // Sample outside a small band around the previous call so successive
     // tempos are audibly different, without a retry loop.
@@ -7764,7 +7782,9 @@ const Outing=(()=>{
     const skip=Math.max(0,hi-lo);
     const pick=min+random()*(max-min-skip);
     m.phase='chant';
-    m.lastCall=m.duration=pick<lo?pick:pick+skip
+    m.lastCall=m.duration=pick<lo?pick:pick+skip;
+    m.beats=chantBeats(m.duration,random);
+    m.syllable=0
   }
   function game(kind){
     if(kind==='freeze')return {kind,state:'ready',phase:'chant',t:0,duration:1,lastCall:0,
@@ -7838,6 +7858,9 @@ const Outing=(()=>{
       const step=Math.min(dt,m.duration-m.t);
       moveFreeze(m,step);
       m.t+=step;dt-=step;
+      if(m.phase==='chant'){
+        while(m.syllable<m.beats.length-2&&m.t>=m.beats[m.syllable+1])m.syllable++
+      }
       if(m.progress===1){end(m,true,'페더스와 친밀도 +'+freeze.bonus);return 'win'}
       if(m.t<m.duration-1e-8)return;
       m.t=0;
@@ -13091,18 +13114,19 @@ const Foley=(()=>{
   }
   // Match one short pulse of the original voice to each highlighted syllable.
   // If decoding finishes late, join the current rhythm instead of restarting.
-  function chantCues(text,seconds,elapsed=0){
-    const count=Array.from(text.replace(/\s/g,'')).length;
-    if(!count||seconds<=elapsed)return [];
-    const period=seconds/count,beats=[];
-    const offset=.667,duration=Math.min(.16,period*.82);
-    for(let i=0;i<count;i++){
-      const at=i*period-elapsed,late=Math.max(0,-at);
-      if(duration-late>=.03)beats.push({at:Math.max(0,at),offset:offset+late,duration:duration-late})
+  function chantPulse(times,i){
+    return Math.min(.16,(times[i+1]-times[i])*.82)
+  }
+  function chantCues(times,elapsed=0){
+    const beats=[];
+    for(let i=0;i<times.length-1;i++){
+      const at=times[i]-elapsed,late=Math.max(0,-at);
+      const duration=chantPulse(times,i)-late;
+      if(duration>=.03)beats.push({at:Math.max(0,at),offset:.667+late,duration})
     }
     return beats
   }
-  return {chopTake,speechCues,chantCues}
+  return {chopTake,speechCues,chantCues,chantPulse}
 })();
 if(typeof module!=='undefined')module.exports=Foley;
 
@@ -21314,17 +21338,17 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     if(!sources.size)gain.disconnect();
     for(const src of sources)src.stop(now+.02)
   }
-  function talk(text,seconds=2.2,rhythmic=false){
+  function talk(text,seconds=2.2,times=null,offset=0){
     stopTalk();
     if(!ok()||!text)return;
     const line=speech={gain:ac.createGain(),sources:new Set()};
-    const start=ac.currentTime;
+    const start=ac.currentTime-offset;
     line.gain.gain.value=.75;line.gain.connect(out);
     function schedule(){
       if(speech!==line)return;
       if(!ok()||!BUF.dialogue){line.gain.disconnect();speech=null;return}
       const time=ac.currentTime,elapsed=time-start;
-      const beats=rhythmic?Foley.chantCues(text,seconds,elapsed):Foley.speechCues(text,seconds-elapsed);
+      const beats=times?Foley.chantCues(times,elapsed):Foley.speechCues(text,seconds-elapsed);
       for(const beat of beats){
         const src=ac.createBufferSource(),env=ac.createGain();
         const t=time+beat.at,end=t+beat.duration;
@@ -30239,14 +30263,14 @@ function sceneSpeech(P,b){
 function sceneCamera(P,b,dt,snap){
   const m=PX.mini;
   if(m?.kind==='freeze'){
-    // Tilt up and widen the view at arm's length so the turn remains visible.
-    const gap=PX.z-P.fr.z,near=sm01((.85-gap)/(.85-Outing.freeze.reach));
-    const fov=fieldOfView(FOVB)+near*29;
+    // Stay level with Feathers' face. A gradual zoom keeps the final
+    // close-up clear of the hat and beak without looking up from the grass.
+    const fov=fieldOfView(FOVB-6*m.progress);
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
-    const strength=m.speed/Outing.freeze.run,eye=Math.min(.21,.118*size());
+    const strength=m.speed/Outing.freeze.run,eye=.278;
     const sway=strength*Math.sin(m.gait),bob=strength*Math.sin(2*m.gait);
-    cam.position.set(PX.x+.015*sway,eye+.012*bob,PX.z);
-    cam.lookAt(P.fr.x+.009*sway,.19+.088*near+.01*bob,P.fr.z);
+    cam.position.set(PX.x+.015*sway,eye+.012*bob,PX.z+.3*m.progress);
+    cam.lookAt(P.fr.x+.009*sway,eye+.01*bob,P.fr.z);
     cam.rotateZ(.027*strength*sway)
     return
   }
@@ -30777,7 +30801,7 @@ function miniInput(){
   }
   if(m.state==='ready'){
     Outing.serve(m);
-    if(m.kind==='freeze')SND.talk(Outing.chant,m.duration,true);
+    if(m.kind==='freeze')SND.talk(Outing.chant,m.duration,m.beats,m.t);
     else SND.whoosh()
   }else Outing.press(m);
   if(m.state==='over')finishMini(m);
@@ -30822,7 +30846,11 @@ function poseCaller(f,m,dt){
   const turn=(p==='turn'||p==='back')&&u<1;
   const look=p==='watch'?1:p==='turn'?sm01(u):p==='back'?1-sm01(u):0;
   const sweep=turn?Math.sin(Math.PI*u):0;
-  const beat=p==='chant'&&m.state==='live'?Math.sin(u*Math.PI*20):0;
+  let beat=0;
+  if(p==='chant'&&m.state==='live'){
+    const since=m.t-m.beats[m.syllable];
+    beat=Math.sin(2*Math.PI*Math.min(1,since/Foley.chantPulse(m.beats,m.syllable)))
+  }
   f.a=Math.PI*(.5-look);
   rig.speech=(.5+.5*beat)*(1-look);
   rig.attentive=true;
@@ -30847,7 +30875,7 @@ function freezeStep(m,dt){
     finishMini(m);
     if(!m.won)SND.boop()
   }else if(before!==m.phase){
-    if(m.phase==='chant')SND.talk(Outing.chant,m.duration,true);
+    if(m.phase==='chant')SND.talk(Outing.chant,m.duration,m.beats,m.t);
     if(m.phase==='turn'){SND.stopTalk();SND.whoosh()}
   }
   freezeHUD(m)
@@ -30877,10 +30905,10 @@ function freezeHUD(m){
     miniText('outGo',ready?'시작하기':over?'한 번 더':motion==='run'?'달리는 중':motion==='brake'?'멈추는 중':'꾹 눌러 걷기');
     miniText('outFeedback',over?m.feedback:ready?'벽을 볼 때 다가가고, 뒤돌아보면 멈추세요.':
       phase==='back'?'다시 외칠 때까지 기다려요':phase!=='chant'?'손을 떼고 멈춰요':
-      m.braking?'속도를 줄이고 있어요':m.running?'달릴 땐 조금 일찍 손을 떼세요':'달리려면 톡, 한 번 더 꾹!')
+      m.braking?'속도를 줄이고 있어요':m.running?'달릴 땐 한 박자 먼저 손을 떼세요':'달리려면 톡, 한 번 더 꾹!')
   }
   if(phase==='chant'){
-    const count=Math.min(cue.children.length,1+Math.floor(m.t/m.duration*cue.children.length));
+    const count=m.syllable+1;
     while(m.sung<count)cue.children[m.sung++].classList.add('sung')
   }
   go.classList.toggle('on',m.moving)
