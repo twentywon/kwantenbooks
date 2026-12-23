@@ -7846,7 +7846,7 @@ const RoomDecor=(()=>{
       return pmk(g,new THREE.ExtrudeGeometry(path,{depth,bevelSize:.003,bevelThickness:.003,bevelSegments:2}),mat(c),0,0,z)
     };
     const shine=c=>pm(c,.34,{emissive:new THREE.Color(c).convertSRGBToLinear(),emissiveIntensity:.45});
-    const clock=group('clock',.374,1.42,-2.426);
+    const clock=group('clock',.223,1.53,-2.426);
     oval(clock,wood,0,0,0,.209,.209,.049);ring(clock,wood,0,0,.026,.188,.024);
     ring(clock,gold,0,0,.049,.171,.009);oval(clock,ivory,0,0,.047,.166,.166,.007);
     for(let j=0;j<12;j++){
@@ -7861,7 +7861,7 @@ const RoomDecor=(()=>{
     box(pivot,wood,0,-.14,0,.015,.28,.015);
     oval(pivot,wood,0,-.305,0,.045,.064,.035);
     for(let i=-1;i<=1;i++)ring(pivot,gold,0,-.305+i*.017,.002,.036,.0035).rotation.x=Math.PI/2;
-    const sail=group('sail',-2.24,.659,-2.38);
+    const sail=group('sail',-2.36,.758,-2.35);
     box(sail,wood,0,0,0,.72,.03,.195);
     for(const x of [-.23,.23])box(sail,'#663732',x,-.054,-.043,.034,.086,.08);
     shape(sail,'#215584',[[-.246,.103],[.246,.103],[.17,.02],[-.18,.02]],-.044,.081);
@@ -7873,7 +7873,7 @@ const RoomDecor=(()=>{
     for(const x of [-.12,0,.12])oval(sail,gold,x,.061,.044,.015,.015,.006);
     pmerge(sail);
 
-    const sea=group('sea',2.34,1.47,-2.433);
+    const sea=group('sea',2.04,1.72,-2.433);
     box(sea,wood,0,0,0,.94,.58,.049);
     box(sea,ivory,0,0,.026,.90,.54,.013);
     const painting=canvasTex(768,432,c=>{
@@ -7895,7 +7895,7 @@ const RoomDecor=(()=>{
     painting.encoding=THREE.sRGBEncoding;
     pmk(sea,new THREE.PlaneGeometry(.838,.47),new THREE.MeshBasicMaterial({map:painting}),0,0,.034);
 
-    const ivy=group('ivy',3.47,1.53,-2.018);
+    const ivy=group('ivy',3.60,1.72,-2.018);
     pmk(ivy,new THREE.CylinderGeometry(.135,.081,.16,32),mat('#d97757'),0,0,0);
     pmk(ivy,new THREE.CylinderGeometry(.145,.145,.036,32),mat(ivory),0,.074,0);
     oval(ivy,wood,0,.093,0,.14,.009,.14);
@@ -10841,12 +10841,14 @@ const Arenas=(()=>{
   }
   // Keep the trophies beside the sideboard, clear of the pool and the
   // terrarium. Its collision bounds follow the turned case.
-  const shelfYaw=-.32,halfWidth=.344,halfDepth=.144;
-  const cabinet={x:3.60,z:-2.22,top:.791,
-    hx:halfWidth*Math.cos(shelfYaw)-halfDepth*Math.sin(shelfYaw),
-    hz:halfDepth*Math.cos(shelfYaw)-halfWidth*Math.sin(shelfYaw)};
+  const shelfYaw=-.20,shelfScale=1.42,halfWidth=.344,halfDepth=.144,shelfHeight=.791;
+  const along=shelfScale*Math.abs(Math.cos(shelfYaw)),across=shelfScale*Math.abs(Math.sin(shelfYaw));
+  const cabinet={x:3.54,z:-2.13,top:shelfHeight*shelfScale,
+    hx:halfWidth*along+halfDepth*across,
+    hz:halfDepth*along+halfWidth*across};
   function shelf(scene){
-    const {x,z,top}=cabinet,hx=halfWidth,hz=halfDepth,root=group(scene,x,0,z);
+    const {x,z}=cabinet,top=shelfHeight,hx=halfWidth,hz=halfDepth,root=group(scene,x,0,z);
+    root.scale.setScalar(shelfScale);
     root.rotation.y=shelfYaw;
     root.name='trophyCase';
     const oak='#bc9b72',edge='#d7bb92',brass='#d9a44a',felt='#1a4942';
@@ -15451,6 +15453,8 @@ function HomeGallery(tools){
 // The lounge has an open front. Furnish its sides while keeping the middle
 // clear for calls, the nursery ramp, snacks and all five returning residents.
 const LoungeFurniture=(()=>{
+  // Catalog dimensions describe the original meshes and saved placement limits.
+  const scale=1.15;
   const catalog={
     sofa:{name:'민트 소파',w:.90,d:.45,h:.39,icon:
       '<rect x="6" y="8" width="44" height="24" rx="7" fill="#558e84"/><rect x="10" y="11" width="17" height="14" rx="4" fill="#80bcb0"/><rect x="29" y="11" width="17" height="14" rx="4" fill="#80bcb0"/><rect x="8" y="21" width="40" height="8" rx="3" fill="#b3e4c9"/><rect x="2" y="17" width="9" height="15" rx="4" fill="#69a796"/><rect x="45" y="17" width="9" height="15" rx="4" fill="#69a796"/><path d="M7 32v4h5v-4M44 32v4h5v-4" fill="#8b5734"/><rect x="12" y="14" width="9" height="9" rx="2" transform="rotate(-12 16 18)" fill="#ffcd5d"/>'},
@@ -15462,13 +15466,13 @@ const LoungeFurniture=(()=>{
       '<path d="M17 17h5v17h-5zm17 0h5v17h-5z" fill="#96603a"/><rect x="11" y="11" width="34" height="12" rx="6" fill="#de902d"/><ellipse cx="28" cy="12" rx="16" ry="6" fill="#ffd673"/><ellipse cx="28" cy="12" rx="3" ry="1.5" fill="#f7ac34"/>'}
   };
   const snap=v=>Math.round(v*10)/10;
-  const footprint=(id,{x,z,turn=0})=>{
+  const footprint=(id,{x,z,turn=0},factor=scale)=>{
     const {w,d,h}=catalog[id],side=turn%2;
-    return {id,x,z,hx:(side?d:w)/2,hz:(side?w:d)/2,top:h}
+    return {id,x,z,hx:(side?d:w)*factor/2,hz:(side?w:d)*factor/2,top:h*factor}
   };
-  function valid(plan,id,p,busy=[]){
+  function valid(plan,id,p,busy=[],factor=scale){
     if(!Object.hasOwn(catalog,id)||!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
-    const a=footprint(id,p),outer=Math.abs(a.x)+a.hx,inner=Math.abs(a.x)-a.hx;
+    const a=footprint(id,p,factor),outer=Math.abs(a.x)+a.hx,inner=Math.abs(a.x)-a.hx;
     const rear=a.z-a.hz,front=a.z+a.hz;
     if(outer>3.94||inner<.93||front>2.23||rear<(a.x<0?.015:.17))return false;
     // Keep the hall entrance and flower mat clear, even for future purchases.
@@ -15476,18 +15480,28 @@ const LoungeFurniture=(()=>{
     if(a.x>0&&rear<.82&&inner<1.49)return false;
     for(const [other,q] of Object.entries(plan)){
       if(other===id)continue;
-      const b=footprint(other,q);
+      const b=footprint(other,q,factor);
       if(Math.abs(a.x-b.x)<a.hx+b.hx+.035&&Math.abs(a.z-b.z)<a.hz+b.hz+.035)return false
     }
     return !busy.some(b=>Math.abs(a.x-b.x)<a.hx+b.r&&Math.abs(a.z-b.z)<a.hz+b.r)
   }
   function normalize(raw){
-    const plan={};
+    // Reserve unchanged positions first. Relocate only formerly legal pieces
+    // that outgrew their spot, keeping rotation and using the editor's grid.
+    const plan={},original={},move=[];
     for(const id of Object.keys(catalog)){
       const q=raw?.[id];
       if(!Number.isFinite(q?.x)||!Number.isFinite(q?.z))continue;
       const p={x:snap(q.x),z:snap(q.z),turn:(q.turn|0)&3};
-      if(valid(plan,id,p))plan[id]=p
+      if(!valid(original,id,p,[],1))continue;
+      original[id]=p;
+      if(valid(plan,id,p))plan[id]=p;
+      else move.push(id)
+    }
+    for(const id of move){
+      const {x,z,turn}=original[id];
+      const next=closest(spots(plan,id,turn),x,z,Infinity);
+      if(next)plan[id]=next
     }
     return plan
   }
@@ -15582,7 +15596,7 @@ const LoungeFurniture=(()=>{
       psp(g,.171,'#ecab4a',0,.188,0,{s:[1,.343,1]});
       psp(g,.021,'#fce6a3',0,.246,0,{s:[1,.25,1]})
     }
-    pmerge(g);pao(g,0,0,w*1.45,d*1.6);return g
+    pmerge(g);pao(g,0,0,w*1.45,d*1.6);g.scale.setScalar(scale);return g
   }
 
 
@@ -19230,7 +19244,7 @@ const Routines=(()=>{
     {id:'window',name:'창가',x:-3.49,z:-.36},
     {id:'nook',name:'창가 구석',x:-2.08,z:-.5},
     {id:'pillow',name:'쿠션 옆',x:3.27,z:-.65},
-    {id:'lamp',name:'전등 밑',x:-2.855,z:-.832},
+    {id:'lamp',name:'전등 밑',x:-2.59,z:-.808},
     {id:'corner',name:'방 한켠',x:.61,z:.39}
   ];
   // Local coordinates, clear of thresholds, ball returns and play equipment.
@@ -20128,9 +20142,9 @@ const storagePrefix=saveScope();
 const A='assets/',KEY=storagePrefix+'turtle-pet-1',LM_SCALE=4;
 const TULIPS={x:.72,z:-1.82};
 // Fixed furniture shares the same coordinates for rendering, walking and toys.
-const PLANT={x:-3.46,z:-2.04},CUSHION={x:3.14,z:-1.7},LAMP_BASE={x:-2.66,z:-1.5};
-const SIDEBOARD={x:2.34,z:-2.25,hx:.76,hz:.25,top:.78},BENCH={x:-2.25,z:-2.35,hx:.52,hz:.15,top:.40};
-const POOL={x:1.25,z:-.85,r:.58},STONE={x:-2.855,z:-.832},LAMP=new THREE.Vector3(STONE.x,.56,STONE.z),WATER=.045;
+const PLANT={x:-3.46,z:-2.04},CUSHION={x:3.10,z:-1.30,scale:1.20},LAMP_BASE={x:-2.66,z:-1.5};
+const SIDEBOARD={x:2.04,z:-2.21,hx:.88,hz:.28,top:.936},BENCH={x:-2.36,z:-2.32,hx:.6032,hz:.174,top:.48};
+const POOL={x:1.25,z:-.85,r:.58},STONE={x:-2.59,z:-.808},LAMP=new THREE.Vector3(STONE.x,.88,STONE.z),WATER=.045;
 const SUN_DIR=new THREE.Vector3(.7827,-.582,.2208).normalize(),SUN_COS=.582;
 const SHELL='#d4f0b2',lc=h=>new THREE.Color(h).convertSRGBToLinear();
 const FOODS={
@@ -20452,11 +20466,22 @@ vec2 lightUV=vUv;
       // Fade back to the original pool and rug mapping in front of them.
       // Keep the central light map under the rug and pool unchanged.
       // Each side has a narrow strip of bare floor for extending the planks.
+      if(x>0.)rear=clamp((x-2.04)*(.76/.88)+1.30,.28,2.54);
       float mid=side;
       if(x< -1.47)mid=max(-2.56,min(-1.47,x+.88));
-      if(x>1.82)mid=min(2.56,max(1.82,x-1.04));
-      baked=mix(rear,mid,smoothstep(-1.87,-1.71,floorXZ.y));
+      if(x>1.80)mid=1.80;
+      baked=mix(rear,mid,x>0.?smoothstep(-2.00,-1.94,floorXZ.y):smoothstep(-1.87,-1.71,floorXZ.y));
       baked=mix(baked,side,smoothstep(-1.31,-1.18,floorXZ.y));
+    #else
+      // Match the cabinet doors, bench and both frames to their new size.
+      float h=(.84561-vUv.x)/.10702;
+      if(x< -1.49){
+        baked=max(-2.74,(x+2.36)/1.16-.75);
+        if(h<.8)lightUV.x+=.10702*h*(1.-.40/.48);
+      }else if(x>1.15){
+        baked=x<3.03?(x-2.04)*(.76/.88)+1.30:mix(2.155,oldSpan,(x-3.03)/(span-3.03));
+        lightUV.x+=.10702*h*(1.-.78/.936);
+      }else baked=mix(.045,.53,(x+1.49)/2.64);
     #endif
     lightUV.y+=uvPerMetre*(baked-x*oldSpan/span);
   }
@@ -20465,6 +20490,8 @@ vec3 base=dec(texture2D(lmBase,lightUV)),lamp=dec(texture2D(lmLamp,lightUV))*lam
 #ifdef ROOM_FLOOR
 // The old basking stone occluded both the rug and floor when lighting
 // was baked. Restore their illumination without replacing either texture.
+float pillow=length(floorXZ-vec2(3.10,-1.30));
+base*=mix(.42,1.,smoothstep(.14,.34,pillow));
 vec2 d=floorXZ-vec2(-1.25,-1.05);
 float restore=1.0-smoothstep(.985,1.16,length(d/vec2(.336,.274)));
 if(restore>0.0){
@@ -20597,7 +20624,9 @@ function moveBaskingSpot(mesh){
       p.setXYZ(i,x+1.25+STONE.x,y,z+1.05+STONE.z)
     }else if(x<0&&z> -1.95){
       const dx=x+1.78,dz=z+1.5;
-      p.setXYZ(i,LAMP_BASE.x+c*dx-s*dz,y,LAMP_BASE.z+s*dx+c*dz);
+      // Lengthen just the upright. Keep the foot flush and the shade over the stone.
+      const lift=(LAMP.y-.56)*Math.max(0,Math.min(1,(y-.03)/.455));
+      p.setXYZ(i,LAMP_BASE.x+c*dx-s*dz,y+lift,LAMP_BASE.z+s*dx+c*dz);
       const nx=n.getX(i),nz=n.getZ(i);
       n.setXYZ(i,c*nx-s*nz,n.getY(i),s*nx+c*nz)
     }
@@ -20619,15 +20648,21 @@ function widenLounge(){
       }
       // The bench, pictures, cabinet and its ornaments are baked into one mesh.
       const y=p.getY(i),z=p.getZ(i);
-      if(z< -1.95&&x<0)p.setX(i,x+BENCH.x+.75);
+      if(z< -1.95&&x<0){
+        const picture=y>1;
+        p.setXYZ(i,BENCH.x+(x+.75)*BENCH.hx/.52,picture?1.63+(y-1.63)*1.13:y*BENCH.top/.4,
+          picture?z:BENCH.z+(z+2.35)*BENCH.hz/.15)
+      }
       else if(z< -1.95&&x>0){
         // Stack the loose books in front of the upright ones and move the
         // vase beside the photograph to leave the middle for the terrarium.
         const book=y>.779&&x>1&&x<1.29;
         const offset=book?-.375:y>.779&&x>1.41&&x<1.59?.19:0;
-        p.setXYZ(i,x+SIDEBOARD.x-1.3+offset,y,z+(book?.22:0))
+        p.setXYZ(i,SIDEBOARD.x+(x-1.3+offset)*SIDEBOARD.hx/.76,y*SIDEBOARD.top/.78,
+          SIDEBOARD.z+(z+2.25+(book?.22:0))*SIDEBOARD.hz/.25)
       }else if(x>1.8&&z< -1.42&&y<.18){
-        p.setXYZ(i,x+CUSHION.x-2.1,y,z+CUSHION.z+1.7)
+        const k=CUSHION.scale;
+        p.setXYZ(i,CUSHION.x+(x-2.1)*k,y*k,CUSHION.z+(z+1.7)*k)
       }else if(x>2.56&&y>1)p.setX(i,x+extra)
     }
     p.needsUpdate=true;
@@ -22157,7 +22192,7 @@ function stepToy(dt){nearRing.material.opacity=0;W.bblob.visible=false;if(!TY.g)
 /* ---- toy physics ----
    the room's real walls, the player's knees at the front, and the furniture a toy can bounce off or land on */
 const RB={x0:-4.07,x1:4.07,z0:-2.47,z1:1.0};
-const OBC=[{...PLANT,r:.2,top:.47,slip:1},{...CUSHION,r:.23,top:.16,dome:1,slip:1},
+const OBC=[{...PLANT,r:.2,top:.47,slip:1},{...CUSHION,r:.23*CUSHION.scale,top:.16*CUSHION.scale,dome:1,slip:1},
   {...TULIPS,r:.11,top:.18,slip:1,deco:'flower'},{...LAMP_BASE,r:.016,top:.75}];
 const OBB=[{x0:-.73,x1:.03,z0:-1.93,z1:-1.63,y0:0,y1:.12,deco:'log'}];
 for(const {x,z,hx,hz,top} of [BENCH,SIDEBOARD])
@@ -22181,12 +22216,12 @@ const multiHome=()=>!!S&&(S.snail.adopted||Object.keys(S.family).length>0);
 // Keep navigation, toy collisions and the care camera on the same layout.
 // The flue meets the back wall at z=-2.5, just left of the sideboard.
 const NL={
-  sx:-.48,sz:-2.11,sw:.98,sd:.42,sh:.4,tx:-.59,tw:.6,td:.34,th:.32,bx:-.11,
-  kx:1.18,kz:-2.265,wx:.95,wz:-1.74,ux:1.47,uz:-1.74
+  sx:-.48,sz:-2.11,sw:1.16,sd:.49,sh:.48,tx:-.66,tw:.6,td:.34,th:.32,bx:-.12,
+  kx:.82,kz:-2.265,wx:.70,wz:-1.74,ux:1.22,uz:-1.74
 };
 // The upper landing meets the stand. The entrance fits underneath it.
 const rampHalf=.321;
-const visitRamp={x:NL.sx-NL.sw/2-rampHalf,z:NL.sz+.067,r:.178,base:.014,top:.428,approach:.63};
+const visitRamp={x:NL.sx-NL.sw/2-rampHalf,z:NL.sz+.067,r:.178,base:.014,top:NL.sh+.028,approach:.63};
 const stairs=Footing.staircase(visitRamp,rampHalf),rampRun=stairs.run,rampPoint=stairs.point;
 const nurserySpace=[
   {x:NL.sx,z:NL.sz,hx:NL.sw/2,hz:NL.sd/2,top:NL.sh+NL.th},
@@ -22459,7 +22494,7 @@ function stepBrush(dt){const on=mode==='brush'&&!!drag&&SB.have;SB.vis+=((on?1:0
   const z=size()*.88;SB.g.scale.setScalar(z*(.6+.4*SB.vis));SB.g.position.copy(SB.p).addScaledVector(SB.n,((1-SB.press)*.022-.006*SB.press)*z)}
 
 /* ---------- turtle brain ---------- */
-const TOBS=[[LAMP_BASE.x,LAMP_BASE.z,.22],[CUSHION.x,CUSHION.z,.3],[PLANT.x,PLANT.z,.28],[TULIPS.x,TULIPS.z,.24,'flower']];
+const TOBS=[[LAMP_BASE.x,LAMP_BASE.z,.22],[CUSHION.x,CUSHION.z,.3*CUSHION.scale],[PLANT.x,PLANT.z,.28],[TULIPS.x,TULIPS.z,.24,'flower']];
 function wander(){
   const q=Instincts.destination(S.personality,T,STONE,POOL);
   T.tx=q.x;T.tz=q.z;
@@ -23921,7 +23956,7 @@ function closeAll(){
 
 /* ---------- One home, separate turtles ---------- */
 const familyView={confirm:'',pictures:new Map()};
-const habitat={x:2.30,y:.781,z:-2.24,hx:.324,hz:.18};
+const habitat={x:SIDEBOARD.x-.04,y:SIDEBOARD.top+.001,z:SIDEBOARD.z+.01,hx:.324,hz:.18};
 const homePets={tank:null,shyUntil:0,feeding:false,others:[],pair:null,wait:6,kind:0};
 function familyPicture(key){
   if(familyView.pictures.has(key))return familyView.pictures.get(key);
@@ -30725,7 +30760,7 @@ function greetVisitor(B,dt){
     memories.capture('visit',v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],
       {x:(NL.tx+B.x+v.p.x)/2,y:NL.fy+.09,z:(NL.sz+B.z+v.p.z)/2,d:1.25,pitch:.55});
     puff('h',NV.a.set(NL.tx+B.x,NL.fy+.09,NL.sz+B.z),3);
-    puff('h',NV.a.set(-1.01,NL.fy+.155,v.p.z),2)
+    puff('h',NV.a.set(NL.sx-NL.sw/2-.04,NL.fy+.155,v.p.z),2)
   }
   // Answer the visitor's nod with a little bow.
   B.bow=.8*Math.max(0,Math.sin(v.hello*3-1.9))
@@ -31336,7 +31371,7 @@ function nurCam(dt,snap){
   else if(NUR.cam==='fuel'){const at=NUR.anim&&NUR.anim.k==='fuel'?NUR.anim.t:0;if(at>.55&&at<1.75){cx=NL.kx;cy=.304;cz=NL.kz+.17;hw=.218;hh=.147;yaw=.19;pt=.14}else{cx=(NL.kx+NL.wx)/2;cy=.25;cz=(NL.kz+NL.wz)/2;hw=.44;hh=.38;yaw=.28;pt=.38}}
   else if(NUR.cam==='pour'){const at=NUR.anim&&NUR.anim.k==='pour'?NUR.anim.t:0;if(at>1&&at<3.53){cx=NL.kx+.07;cy=.73;cz=NL.kz+.165;hw=.29;hh=.31;yaw-=.92;pt=.33}else{cx=(NL.kx+NL.ux)/2;cy=.49;cz=(NL.kz+NL.uz)/2;hw=.72;hh=.62;pt=.28}}
   else if(NUR.cam==='stove'){cx=NL.kx+.16;cy=.32;cz=(NL.kz+NL.wz)/2;hw=.78;hh=.48;yaw=.10;pt=.42}
-  else if(NUR.cam==='pick'||NUR.anim?.k==='place'){cx=NL.sx+.03;cy=NL.sh+.13;cz=NL.sz;hw=.507;hh=.239;pt=.42}
+  else if(NUR.cam==='pick'||NUR.anim?.k==='place'){cx=NL.sx+.03;cy=NL.sh+.13;cz=NL.sz;hw=NL.sw*.53;hh=.25;pt=.42}
   else if(NUR.called){cx=NL.tx+NUR.B.x;cy=NL.fy+.03;cz=NL.sz+NUR.B.z;hw=.127;hh=.102;pt=.19}
   else if(individualView&&nurOn()&&mode==='pet'&&NUR.cam==='tank'){
     const p=S.stage===1?NUR.B:NEST;
