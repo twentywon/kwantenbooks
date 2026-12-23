@@ -914,6 +914,38 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 }
 @media(max-width:370px){.fittingRoom .sh{flex-wrap:wrap}}
 /* Field games and conversations */
+/* The aim dial sits beside the throwing paw. Clear the pond during flight. */
+#skipGame{position:absolute;inset:0;z-index:4;--edge:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));--base:max(19px,env(safe-area-inset-bottom));color:#fffce9;font:clamp(16px,2.7vmin,24px)/1.22 Jua,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#skipGame button{font:inherit;padding:.58em 1.05em;border:0;border-radius:24px;color:#123c33;background:var(--cream);box-shadow:0 3px #16483c;touch-action:none;cursor:pointer}
+#skipGame button:active{transform:translateY(2px)}
+#skipGame header,#skipGame footer{position:absolute;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between}
+#skipGame header{top:max(12px,env(safe-area-inset-top))}
+#skipGame footer{bottom:var(--base);justify-content:flex-end}
+#skipGame header>div,#skipHint,#skipCount{background:#113834ea;border-radius:30px;padding:.65em 1em;box-shadow:0 3px 8px #0c251f30}
+#skipGame header>div{display:flex;align-items:center;gap:.52em}
+#skipGame header svg{width:1.55em;height:1.38em}
+#skipBest{color:#ffe197;margin-left:.24em;border-left:1px solid #fff5;padding-left:.7em}
+#skipGame #skipGo{min-width:7.1em;min-height:2.8em;font-size:1.15em;color:#432c08;background:#ffda70;border:3px solid #fff7dc;box-shadow:0 4px 0 #a65f2c}
+#skipHint,#skipCount{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#skipHint{bottom:var(--base);padding:.61em .93em}
+#skipCount{top:max(10px,env(safe-area-inset-top));font-size:1.4em;border:2px solid #fff3ba;padding:.3em 1em;color:#ffe083}
+#skipMeters{position:absolute;left:42%;bottom:calc(var(--base) + 3em);display:flex;align-items:center;gap:1vmin;filter:drop-shadow(0 2px 3px #08292170)}
+#skipDial{width:clamp(110px,39vmin,290px);overflow:visible}
+#skipAngle{font-size:16px;fill:#fffced;text-anchor:middle}
+#skipPower{display:flex;flex-direction:column;gap:.35em;align-items:center;width:clamp(124px,24vw,345px);background:#133932ed;border-radius:18px;padding:.65em .82em .77em}
+#skipPower div{height:1.02em;background:#062d2d;width:100%;border-radius:10px;position:relative;overflow:hidden;border:2px solid #fff6d6}
+#skipFill{display:block;width:100%;height:100%;background:#ffc24c;transform-origin:left}
+#skipPower div:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.3%,#0b443764 9.3% 10%),linear-gradient(90deg,transparent 0 88%,#56ff98ab 88%)}
+#skipGame[data-phase=power] #skipPower{outline:3px solid #ffe492}
+#skipGame[data-phase=angle] #skipPower{opacity:.8}
+#skipGame:is([data-phase=angle],[data-phase=power]) #skipCount,#skipGame:is([data-phase=throw],[data-phase=over]) #skipMeters,#skipGame[data-phase=throw] #skipHint{display:none}
+@media(max-width:700px),(max-height:365px){
+  #skipGame{font-size:14px;--edge:max(9px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  #skipMeters{left:40%}
+  #skipGame header>div{gap:.28em;padding:.65em}
+  #skipPower{width:24vw}
+  #skipGame #skipGo{min-height:44px}
+}
 #outGame,#chatSub{position:absolute;z-index:3;pointer-events:none;font-family:Jua,sans-serif;color:white}
 #chatSub{left:50%;bottom:11%;transform:translateX(-50%);font-size:clamp(18px,3.35vmin,29px);filter:drop-shadow(0 3px 6px #1123215c);width:min(88%,670px);line-height:1.28;text-align:left}
 #chatWho{display:block;width:fit-content;padding:.19em .8em;border-radius:.55em .55em 0 0;font-size:.86em;background:#91edca;color:#153d34}
@@ -937,6 +969,57 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 #outGo.on{background:#8affca!important;box-shadow:0 4px 0 #158566!important}
 #outGo:disabled{filter:grayscale(.52);color:#4c574a!important}
 body.playingOut .ptop,body.playingOut .phint{display:none}
+#swingGame{position:absolute;inset:0;z-index:4;color:#fffdec;font:clamp(15px,3.8vh,21px)/1.15 Jua,sans-serif;touch-action:none;--sx:max(14px,env(safe-area-inset-right),env(safe-area-inset-left));--sy:max(14px,env(safe-area-inset-bottom))}
+#swingGame[hidden]{display:none}
+#swingGame button{font:inherit;touch-action:none;color:#164436;background:#fffbea;box-shadow:0 3px 0 #143d37;border:none;position:absolute;right:var(--sx);border-radius:20px;min-height:42px;padding:9px 16px}
+#swingQuit,.swingStats{top:max(11px,env(safe-area-inset-top))}
+#swingGame button:active{transform:translateY(3px)}
+.swingStats,.swingMeter{position:absolute;left:var(--sx);background:#133e39ef;box-shadow:0 3px 7px #06272140;border-radius:22px;display:flex;gap:.55em;align-items:center;padding:.55em .9em}
+.swingStats small{font-size:.92em;border-left:1px solid #fff6;padding-left:.6em;color:#ffdd7a}
+.swingMeter{bottom:var(--sy);flex-direction:column;width:min(32vw,298px);padding:.68em .88em .83em;font-size:.95em}
+.swingRail{position:relative;background:#467572;height:12px;width:100%;border-radius:7px}
+.swingRail:before,.swingRail:after{content:"";position:absolute;height:100%;left:30%;width:40%;background:#5fc594;border-radius:7px}
+.swingRail:after{left:45%;width:10%;background:#ffe382}
+#swingDot{width:16px;height:16px;border:2px solid #12403c;box-shadow:0 1px 3px #04252159;background:#fffdf0;border-radius:50%;position:absolute;top:50%;transform:translate(-50%,-50%);z-index:1}
+#swingGame #swingPump{bottom:var(--sy);right:var(--sx);display:grid;place-content:center;justify-items:center;gap:3px;border-radius:50%;font-size:1.18em;width:clamp(82px,24vh,134px);aspect-ratio:1;padding:0;border:3px solid #fffae4;background:#ffda62;color:#523810;box-shadow:0 4px 0 #ac6427,0 7px 11px #123b342d}
+#swingGame.onbeat #swingPump{background:#79ffd0;color:#0d4937;box-shadow:0 4px 0 #13836a,0 0 0 7px #75f9c87a}
+/* Sandcastle building table */
+#sandGame{position:absolute;inset:0;z-index:5;font:clamp(16px,3.85vh,24px)/1.14 Jua,sans-serif;color:#174d43;background:linear-gradient(#3babb5 0%,#6fd8c8 22%,#ffdf9e 23%,#f4ca87);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;--sx:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));--sy:max(12px,env(safe-area-inset-top));--sb:max(13px,env(safe-area-inset-bottom));--tools:clamp(92px,16vw,160px)}
+#sandGame[hidden],#sandGame [hidden]{display:none}
+#sandGame::before{content:'';position:absolute;inset:0;background-image:radial-gradient(#ce954957 1px,transparent 1.5px),radial-gradient(#ffe9ba9e 1px,transparent 2px);background-size:13px 13px,19px 19px;opacity:.64}
+#sandGame .sandSea{position:absolute;width:100%;height:38%;left:0;top:0}
+#sandGame .sandHeading{position:absolute;left:var(--sx);top:var(--sy);display:flex;gap:.4em;align-items:center;font-size:1.18em;color:#fffdf1;text-shadow:0 2px 2px #116879;padding:.18em 0}
+#sandGame button{font:inherit;display:flex;align-items:center;justify-content:center;gap:.3em;cursor:pointer;touch-action:none;background:#fffbee;color:#144e42;border:2px solid #fff9e1;border-radius:14px;box-shadow:0 3px 0 #9c673469,0 3px 8px #754f1b1c;min-height:2.62em;min-width:2.62em;padding:.3em .6em}
+#sandGame button:disabled{color:#896d50;opacity:.61;cursor:default}
+#sandGame button:active:enabled{transform:translateY(2px)}
+#sandGame button[aria-pressed=true],#sandGame #sandYes{background:#11785e;color:#fffceb;border-color:#fff4d0;box-shadow:0 3px 0 #0a5746}
+#sandGame #sandErase[aria-pressed=true]{background:#b4513b;box-shadow:0 3px 0 #813725}
+#sandGame button svg{width:1.16em;height:1.16em;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#sandGame #sandExit{position:absolute;right:var(--sx);top:var(--sy);padding:.35em 1em}
+#sandGame .sandSide{position:absolute;display:flex;gap:.55em;align-items:stretch;flex-direction:column;left:var(--sx);width:var(--tools);top:52%;transform:translateY(-50%)}
+#sandGame .sandCard{display:flex;flex-direction:column;align-items:center;gap:.25em;border-radius:18px;padding:.7em .2em;background:#fff9e8f2;box-shadow:0 3px 0 #bc813f80}
+#sandGame #sandSample{position:relative;inset:auto;width:100%;height:min(13vw,23vh);cursor:default}
+#sandGame #sandCount{color:#925124;font-size:.9em}
+#sandGame #sandWorld{position:absolute;left:calc(var(--sx) + var(--tools) + 1vw);top:calc(var(--sy) + 2.25em);height:calc(100% - var(--sy) - var(--sb) - 5.4em);width:calc(100% - 2 * (var(--sx) + var(--tools) + 1vw));cursor:crosshair}
+#sandGame .sandTools{position:absolute;right:var(--sx);top:52%;transform:translateY(-50%);display:grid;grid-template-columns:1fr 1fr;gap:.55em;width:var(--tools)}
+#sandGame .sandTools>button{grid-column:span 2}
+#sandGame #sandDown,#sandGame #sandUp{grid-column:span 1}
+#sandGame #sandLayer{margin-top:.38em}
+#sandGame .sandBottom{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--sb);display:flex;gap:.5em;align-items:center;white-space:nowrap}
+#sandGame #sandTip{position:absolute;left:50%;transform:translateX(-50%);top:var(--sy);padding:.45em .95em;color:white;background:#135751b8;border-radius:16px;font-size:.92em;white-space:nowrap}
+#sandGame #sandDialog{position:absolute;inset:0;background:#143c3d80;display:grid;place-items:center}
+#sandGame .sandBox{border:3px solid #13584d;border-radius:23px;background:#fff9e6;padding:1.3em 1.6em;display:grid;gap:1em;grid-template-columns:1fr 1fr;text-align:center;box-shadow:0 6px 0 #34584b77}
+#sandGame #sandMessage{grid-column:span 2;font-size:1.4em}
+@media(max-height:360px),(max-width:670px){
+  #sandGame{font-size:14px;--sx:max(8px,env(safe-area-inset-left),env(safe-area-inset-right));--sy:max(7px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom))}
+  #sandGame .sandTools{gap:.43em}#sandGame .sandCard{padding:.55em .15em}
+  #sandGame .sandHeading{font-size:1.06em}#sandGame .sandBottom{gap:.4em}
+}
+@media(max-width:740px){
+  #sandGame #sandTip{top:calc(var(--sy) + 2.1em);padding:.3em .7em}
+  #sandGame #sandWorld{top:calc(var(--sy) + 3.95em);height:calc(100% - var(--sy) - var(--sb) - 7.1em)}
+  #sandGame #sandModel{font-size:.89em}
+}
 #fishGame,#fishPlay,#fishResult{position:absolute;inset:0}
 #fishGame{z-index:4;color:#fffbe5;font:clamp(16px,3.6vh,21px)/1.17 Jua,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;--dockX:max(16px,env(safe-area-inset-right));--dockY:max(16px,env(safe-area-inset-bottom))}
 #fishGame[hidden],#fishGame [hidden]{display:none}
@@ -2015,6 +2098,63 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     </div>
 
   </div>
+  <section id="swingGame" hidden aria-label="그네 타기">
+    <div class="swingStats">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M22 8a10 10 0 1 0 1 11M23 3v6h-6" stroke="#ffdb66" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="m14 8 1.9 3.8 4.1.6-3 2.8.7 4-3.7-1.9-3.7 1.9.7-4-3-2.8 4.1-.6z" fill="#fff7cb"/>
+      </svg>
+      <span id="swingCount"></span><small id="swingPeak"></small>
+    </div>
+    <button id="swingQuit">그만하기</button>
+    <div class="swingMeter">
+      <span id="swingNote" role="status"></span>
+      <div class="swingRail"><div id="swingDot"></div></div>
+    </div>
+    <button id="swingPump" aria-keyshortcuts="E Space">
+      <svg width="33" height="28" viewBox="0 0 33 28" aria-hidden="true"><path d="m5 23 11.5-9L28 23M5 13l11.5-9L28 13" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      힘주기
+    </button>
+  </section>
+  <section id="sandGame" hidden aria-labelledby="sandTitle">
+    <svg aria-hidden="true" class="sandSea" viewBox="0 0 840 160" preserveAspectRatio="none">
+      <defs><linearGradient id="sandWave" x2="0" y2="1"><stop stop-color="#268aa3"/><stop offset="1" stop-color="#80e8cf"/></linearGradient></defs>
+      <path d="M0 0H840V124Q770 106 702 127T536 118T390 126T236 119T85 117Q34 122 0 142Z" fill="#fbf7da"/>
+      <path d="M0 0H840V107Q766 100 690 115T542 110T390 111T236 108T86 108Q44 111 0 133Z" fill="url(#sandWave)"/>
+      <g fill="none" stroke="#e4ffff" opacity=".62" stroke-linecap="round" stroke-width="3">
+        <path d="M0 116Q30 100 66 101M100 94Q146 84 193 94M235 92Q263 101 310 93M574 108Q645 124 700 103M777 97Q809 92 844 102"/>
+        <path stroke-width="2" d="M18 81h18m4 0h5m116-10h21m4 0h5m149-10h16m4 0h4m193 14h11m5 0h5m99-11h30m3 0h9m58 11h19"/>
+      </g>
+    </svg>
+    <div class="sandHeading"><svg width="1.65em" height="1.65em" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M18 4v14" stroke="#784925" stroke-width="2"/><path d="M19 3l12 4-12 4Z" fill="#ff8062"/>
+      <path d="M5 31 7 13H4V9h4v3h3V9h4v4h-2v5h10v-5h-2V9h4v3h3V9h4v4h-3l2 18Z" fill="#ffdf84" stroke="#ffefc5" stroke-width="1.6"/>
+      <path d="M14 31v-4a4 4 0 0 1 8 0v4Z" fill="#975128"/>
+    </svg><span id="sandTitle"></span></div>
+    <button id="sandExit">나가기</button>
+    <canvas id="sandWorld" aria-label="모래 블록 편집판"></canvas>
+    <span id="sandTip"></span>
+    <div class="sandSide">
+      <div class="sandCard"><span id="sandModel"></span><canvas id="sandSample" aria-label="입체 모양 미리보기"></canvas><span id="sandCount"></span></div>
+      <button id="sandGuide" aria-pressed="false">힌트 보기</button>
+    </div>
+    <div class="sandTools">
+      <button id="sandBuild"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10"/></svg>쌓기</button>
+      <button id="sandErase"><svg viewBox="0 0 24 24"><path d="M3 14 14 3l7 7-11 11H9ZM8 9l7 7m-5 5h11"/></svg>지우기</button>
+      <button id="sandLayer" aria-label="전체 보기와 층별 보기 전환"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5-9 5Zm0 5 9 5 9-5M3 17l9 5 9-5"/></svg><span id="sandFloor">전체</span></button>
+      <button id="sandDown" aria-label="한 층 아래"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+      <button id="sandUp" aria-label="한 층 위"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+    </div>
+    <div class="sandBottom">
+      <button id="sandLeft" aria-label="왼쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M3 4v7h7"/></svg></button>
+      <button id="sandRight" aria-label="오른쪽으로 돌리기"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7m2-13v7h-7"/></svg></button>
+      <button id="sandUndo"><svg viewBox="0 0 24 24"><path d="M8 5l-6 6 6 6m-6-6h10q8 0 9 8"/></svg>되돌리기</button>
+      <button id="sandClear">모두 지우기</button>
+    </div>
+    <div id="sandDialog" role="dialog" aria-modal="true" aria-labelledby="sandMessage" hidden>
+      <div class="sandBox"><div id="sandMessage"></div><button id="sandNo"></button><button id="sandYes"></button></div>
+    </div>
+  </section>
   <section id="fishGame" hidden aria-label="낚시터">
     <div id="fishPlay">
       <div class="fishHeader">
@@ -2040,6 +2180,27 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         </div>
       </div>
     </div>
+  </section>
+  <section id="skipGame" hidden aria-label="물수제비">
+    <header>
+      <div><svg viewBox="0 0 36 32" aria-hidden="true"><ellipse cx="18" cy="24" rx="16" ry="5.5" fill="none" stroke="#7fe1dc" stroke-width="2"/><path d="M11 13Q16 4 25 5Q34 8 28 14Q19 20 12 18Q8 17 11 13" fill="#ffdfa6"/><path d="M6 13L3 8M16 24L18 21M30 19L34 15" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>물수제비 <span id="skipBest"></span></div>
+      <button id="skipClose">그만하기</button>
+    </header>
+    <div id="skipCount" role="status"></div>
+    <div id="skipMeters">
+      <svg id="skipDial" viewBox="0 0 133 142" aria-label="던지는 각도">
+        <path d="M9 66L83 5Q90 0 96 8A102 102 0 0 1 96 134Q90 142 83 137L9 76Q5 71 9 66Z" fill="#0f3733dc" stroke="#fff9e2" stroke-width="2.4"/>
+        <path d="M16 71L117 58Q119 71 117 84Z" fill="#47d49b"/>
+        <path d="M17 71H117" stroke="#eeffdc" stroke-dasharray="4 4" stroke-width="2"/>
+        <path d="M89 13L94 9M102 32L108 29M108 49L114 48M108 93L114 94M102 110L108 113M89 129L94 133" stroke="#fff9de" stroke-width="2.5" stroke-linecap="round"/>
+        <g id="skipArrow"><path d="M15 67H87V60L107 71 87 82V75H15Z" fill="#ffcc49" stroke="#523915" stroke-linejoin="round" stroke-width="2"/></g>
+        <circle cx="16" cy="71" r="8" fill="#fff8e4" stroke="#16423e" stroke-width="3"/><circle cx="16" cy="71" r="3" fill="#ee9f26"/>
+        <rect x="11" y="104" width="53" height="25" rx="12" fill="#153d36"/><text id="skipAngle" x="37.5" y="122">0°</text>
+      </svg>
+      <div id="skipPower"><span id="skipPercent">힘</span><div><i id="skipFill"></i></div></div>
+    </div>
+    <div id="skipHint" aria-live="polite"></div>
+    <footer><button id="skipGo" aria-keyshortcuts="E Space">방향 정하기</button></footer>
   </section>
   <section id="outGame" hidden aria-label="산책 미니게임">
     <div class="outingTop"><span id="outName"></span><b id="outScore"></b><button id="outClose">그만하기</button></div>
@@ -7725,7 +7886,7 @@ if(typeof module!=='undefined')module.exports=Streets;
 // own local time so hand contacts, prop release and sound cues stay together.
 const Outing=(()=>{
   const seconds={sow:8.4,harvest:8.6,weed:6.5,water:7.4,fill:6.6,fert:6.9,compost:7.7,
-    drink:6.2,dig:6.7,castle:8.9,scratch:6.4,breeze:6.5,ride:8.3,
+    drink:6.2,dig:6.7,scratch:6.4,breeze:6.5,ride:8.3,
     wave:6.8,munch:7.2,give:7.2,ball:6.7,stone:5.6};
   const duration=(key,lines)=>lines?Math.min(10,Math.max(6.6,lines.length*2.25)):seconds[key]||6.5;
   function phase(elapsed,total){
@@ -7797,12 +7958,11 @@ const Outing=(()=>{
     if(m.state!=='ready')return;
     m.state='live';m.t=0;m.turn=0;m.feedback='';m.hit=null;
     if(m.kind==='freeze')return startChant(m,random);
-    if(m.kind==='stone')m.score=0;
     flight(m)
   }
   function flight(m){
-    m.duration=m.kind==='ball'?1.4-.09*m.score:1.35-.114*m.score;
-    m.window=m.kind==='ball'?.34:.305;
+    m.duration=1.4-.09*m.score;
+    m.window=.34;
     m.progress=0
   }
   function end(m,won,feedback){m.state='over';m.won=won;m.feedback=feedback}
@@ -7896,14 +8056,12 @@ const Outing=(()=>{
     }
     if(m.hit){
       m.score++;m.best=Math.max(m.best,m.score);
-      if(m.kind==='stone'&&m.score===6){end(m,true,'여섯 번 튀어 건너편까지 닿았어요!');return 'win'}
-      m.hit=null;flight(m);
-      if(m.kind==='ball'){m.turn=1;m.duration=.86}
+      m.hit=null;m.progress=0;m.turn=1;m.duration=.86;
       return 'bounce'
     }
     m.lives--;
     const text=m.hit===false?'조금 빨랐어요.':'한 박자 일찍 눌러 봐요.';
-    if(!m.lives)end(m,false,m.kind==='ball'?'받아낸 공 '+m.score+'개':'최고 기록 '+m.best+'번');
+    if(!m.lives)end(m,false,'받아낸 공 '+m.score+'개');
     else{m.state='ready';m.feedback=text}
     return 'miss'
   }
@@ -7931,10 +8089,6 @@ const Pond=(()=>{
   const onRock=(x,z)=>((x-rock.x)/rock.rx)**2+((z-rock.z)/rock.rz)**2<1;
   const water=(x,z)=>inside(x,z)&&!onDeck(x,z)&&!onRock(x,z);
   const ground=(x,z)=>onDeck(x,z)?pier.y:onRock(x,z)?rock.y:inside(x,z)?-.02:0;
-  function skip(start,i){
-    const u=i/6;
-    return {x:start.x+(.43-start.x)*u,z:start.z-.15+(cz-rz+.36-start.z+.15)*u}
-  }
   function grass(){
     // A real opening in the meadow lets the whole fish show through the surface.
     const lawn=new THREE.Shape();
@@ -8101,9 +8255,573 @@ const Pond=(()=>{
     }
     return {school,ripple,tick,lure(seconds){lured=seconds},reset(){lured=0;rings.forEach(m=>m.visible=false)}}
   }
-  return {rx,rz,cz,pier,fishingSpot,shoal,rock,lily,pads,blooms,water,ground,skip,grass,create}
+  return {rx,rz,cz,pier,fishingSpot,shoal,rock,lily,pads,blooms,water,ground,grass,create}
 })();
 if(typeof module!=='undefined')module.exports=Pond;
+
+</script>
+<script>
+// Two decisions per throw. Splash timing, visuals and score all follow the same
+// sequence of ballistic arcs. Distances are in the pond's world coordinates.
+const Skipping=(()=>{
+  const windup=.39,water=.018;
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+  const begin=()=>({phase:'angle',time:0,angle:40,power:0,score:0,air:0,next:0});
+  function trajectory(angle,power){
+    const p=clamp(power),slope=Math.sin(angle*Math.PI/180);
+    // Each glancing contact costs energy. A steep entry loses most of the
+    // forward momentum, even with a fully powered throw.
+    let energy=12.4*p**1.12*Math.exp(-((angle/21)**2));
+    const arcs=[];
+    let start=0,d=0;
+    function arc(length,duration,height,lift){
+      arcs.push({start,end:start+duration,d,length,height,lift});
+      start+=duration;d+=length
+    }
+    // Clear the front lip of the rock before the first water contact.
+    arc(.51+.47*p+.35*slope*p,.39+.14*p+.2*slope,.20,.03+.235*Math.max(0,slope)*p);
+    while(energy>=1){
+      const f=energy/12.4,seconds=.145+.187*f;
+      arc(.116+.257*f,seconds,water,1.24*seconds*seconds);
+      energy-=1
+    }
+    return arcs
+  }
+  function sample(path,t){
+    const a=path.find(a=>a.end>=t)||path[path.length-1];
+    const u=clamp((t-a.start)/(a.end-a.start)),d=a.d+a.length*u;
+    return {x:-.94+.31*d,y:water+(a.height-water)*(1-u)+a.lift*4*u*(1-u),z:1.84-d}
+  }
+  function lock(m){
+    if(m.phase==='angle'){m.phase='power';m.time=0;return}
+    if(m.phase!=='power')return;
+    m.phase='throw';m.time=0;m.path=trajectory(m.angle,m.power)
+  }
+  function advance(m,dt,splash){
+    m.time+=dt;
+    if(m.phase==='angle')m.angle=40*Math.cos(Math.PI*m.time/1.5);
+    else if(m.phase==='power')m.power=1-Math.abs(1-(m.time/1.08)%2);
+    else if(m.phase==='throw'){
+      m.air=m.time-windup;
+      while(m.next<m.path.length&&m.air>=m.path[m.next].end){
+        const contact=m.path[m.next++],sink=m.next===m.path.length;
+        if(sink){m.phase='over';m.time=0}else m.score++;
+        splash?.(sample(m.path,contact.end),sink)
+      }
+    }
+  }
+
+  function start({P,px,cam,size,store,sound,onClose,save,particle,gain,giant}){
+    const T=THREE,t=P.t,origin={x:px.x,z:px.z,a:px.a};
+    const $=id=>document.getElementById(id);
+    const panel=$('skipGame'),go=$('skipGo'),needle=$('skipArrow'),fill=$('skipFill');
+    const label=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
+    const home={x:Pond.rock.x,z:Pond.rock.z,a:1.25};
+    Object.assign(px,home);
+    const m=begin();
+    panel.hidden=false;
+    const root=new T.Group();
+    P.scene.add(root);
+    const pebble=new T.Mesh(new T.SphereGeometry(1,24,14),
+      new T.MeshStandardMaterial({color:0xe4d1ad,roughness:.62}));
+    pebble.scale.set(.039,.014,.031);root.add(pebble);
+    const band=new T.Mesh(new T.TorusGeometry(.996,.044,8,32),new T.MeshBasicMaterial({color:0xfff4cc}));
+    band.rotation.x=1.39;pebble.add(band);
+    // A short string of glints makes the fast rear-view flight legible.
+    const dotGeo=new T.SphereGeometry(1,8,6);
+    const trail=Array.from({length:14},(_,i)=>{
+      const dot=new T.Mesh(dotGeo,new T.MeshBasicMaterial({color:0xfff5c6,transparent:true,opacity:.86-i*.056,depthWrite:false}));
+      dot.visible=false;root.add(dot);return dot
+    });
+    const paw=t.legs[1],base=new T.Vector3(0,-.3,1).normalize(),reach=new T.Vector3();
+    const eye=new T.Vector3(),aim=new T.Vector3(),temp=new T.Vector3();
+    let record=false;
+    function hud(){
+      const a=Math.round(m.angle),power=Math.round(m.power*100);
+      if(panel.dataset.phase!==m.phase){
+        panel.dataset.phase=m.phase;
+        label('skipBest','최고 '+(store.bestSkip||0)+'번');
+        label('skipGo',({angle:'방향 정하기',power:'힘 정하기',throw:'',over:'한 번 더'})[m.phase]);
+        label('skipHint',m.phase==='angle'?'수평에 가깝게 맞춰요':m.phase==='power'?'힘이 찼을 때 던져요':
+          m.phase==='over'?(record?'새로운 최고 기록!':m.score?'잘 던졌어요!':'돌이 가라앉았어요'):'');
+        label('skipClose',m.phase==='over'?'닫기':'그만하기');
+        go.hidden=m.phase==='throw'
+      }
+      label('skipCount',m.score+'번');
+      if(m.phase==='angle'||m.phase==='power'){
+        needle.setAttribute('transform','rotate('+(-m.angle).toFixed(2)+' 16 71)');
+        label('skipAngle',(a>0?'+':'')+a+'°');
+        label('skipPercent',m.phase==='angle'?'힘':power+'%');
+        fill.style.transform='scaleX('+m.power.toFixed(4)+')'
+      }
+    }
+    function press(){
+      if(m.phase==='throw')return;
+      sound.wake();
+      if(m.phase==='over'){
+        Object.assign(m,begin());m.path=null;record=false
+      }else lock(m);
+      sound.boop();hud()
+    }
+    function tap(e){if(e.isPrimary&&e.button===0){e.preventDefault();press()}}
+    go.onpointerdown=tap;go.onclick=e=>{if(e.detail===0)press()};
+    $('skipClose').onclick=onClose;
+    hud();
+    function splash(q,sink){
+      P.fish.ripple(q.x,q.z,sink?.32:.23);
+      particle('w',q.x,water,q.z,sink?12:7,{v0:sink?.36:.24,g:1.3,s:.03});
+      if(sink){
+        sound.splash(.45);
+        record=m.score>(store.bestSkip||0);
+        if(record){store.bestSkip=m.score;sound.happy()}
+        if(m.score)gain({mood:Math.min(6,m.score)});
+        save()
+      }else sound.plop()
+    }
+    function step(dt){
+      if(m.phase==='throw'&&m.time<windup&&m.time+dt>=windup)sound.whoosh();
+      advance(m,dt,splash);
+      hud()
+    }
+    function draw(){
+      const flying=m.phase==='throw',done=m.phase==='over';
+      const time=flying?m.time:0;
+      const wind=smooth(time/.235),snap=smooth((time-.235)/.155),ease=smooth((time-windup)/.38);
+      const swing=wind-1.34*snap+.34*ease;
+      // The right front paw sweeps around the shell while the turtle shifts
+      // its weight, then follows the stone towards the opposite shore.
+      const pitch=1.12-.19*snap+.19*ease+.045*wind;
+      t.o.rotation.set(0,home.a-swing*.56,pitch,'YXZ');
+      t.o.position.y=Pond.rock.y+.128*size;
+      t.legs[0].rotation.set(-.38,.27,.1);
+      t.legs[2].rotation.set(.1,1.12,0);
+      t.legs[3].rotation.set(-.1,-1.12,0);
+      t.body.rotation.x-=.09*swing;
+      t.head.position.x+=giant?0:.023;
+      t.head.rotation.y=.38*swing;
+      t.head.rotation.z+=.12-pitch+.13*Math.sin(m.angle*Math.PI/180)*(1-wind);
+      reach.set(.13+.29*wind-.32*snap,swing-.23,.95).normalize();
+      paw.quaternion.setFromUnitVectors(base,reach);
+      const air=flying&&m.air>=0;
+      pebble.visible=!done;
+      if(air){
+        const q=sample(m.path,m.air);
+        pebble.position.set(q.x,q.y,q.z);
+        pebble.rotation.set(.12*Math.cos(m.air*17),m.air*23,.1);
+      }else if(!done){
+        t.o.updateMatrixWorld(true);
+        pebble.position.copy(paw.localToWorld(temp.copy(base).multiplyScalar(.075)));
+        pebble.position.lerp(temp.set(-.94,.20,1.84),snap*snap);
+        pebble.rotation.set(.18,.3,-.12)
+      }
+      const elapsed=done?m.air+m.time:m.air;
+      trail.forEach((dot,i)=>{
+        const stamp=elapsed-(i+1)*.024;
+        dot.visible=(air||done)&&stamp>0&&stamp<m.path[m.path.length-1].end;
+        if(!dot.visible)return;
+        const q=sample(m.path,stamp);
+        dot.position.set(q.x,q.y,q.z);
+        dot.scale.setScalar(.012-i*.00053)
+      });
+      // Establish the throw over the right shoulder, then follow the ripples.
+      const follow=(air||done)?smooth(elapsed/.96)*(done?1-smooth((m.time-.32)/.94):1):0;
+      // Leave space below the record badge for the long-necked tortoise.
+      const k=size*(giant?1.29:1)*Math.max(1,1.52/cam.aspect);
+      const side=Math.min(.46,.168*cam.aspect)*k;
+      eye.set(home.x+side,.095+.425*k,home.z+.865*k);
+      aim.set(home.x+side,.095+(giant?.102:.055)*k,home.z-.53*k);
+      if(follow>0){
+        const q=sample(m.path,elapsed);
+        eye.lerp(temp.set(q.x+.09,1.05,q.z+1.52),follow);
+        aim.lerp(temp.set(q.x,.065,q.z-.19),follow)
+      }
+      cam.position.copy(eye);cam.lookAt(aim);cam.updateMatrixWorld()
+    }
+    function close(){
+      panel.hidden=true;delete panel.dataset.phase;
+      go.onpointerdown=go.onclick=$('skipClose').onclick=null;
+      Object.assign(px,origin);
+      P.scene.remove(root);dotGeo.dispose();
+      root.traverse(o=>{if(o.isMesh){if(o.geometry!==dotGeo)o.geometry.dispose();o.material.dispose()}});
+    }
+    return {step,draw,press,close,state:m}
+  }
+  return {begin,trajectory,sample,advance,lock,start}
+})();
+if(typeof module!=='undefined')module.exports=Skipping;
+
+</script>
+<script>
+// The playground swing is a rigid pendulum. Work done at the bottom changes
+// kinetic energy, so momentum (not a scripted trick) can take it over the bar.
+const Swing=(()=>{
+  const gravity=10.7,drag=.105,turn=Math.PI*2,windowTime=.18;
+  const energy=m=>1-Math.cos(m.angle)+m.speed*m.speed/(2*gravity);
+  function game(){
+    return {angle:-.58,speed:0,lastBottom:0,loops:0,streak:0,peak:.58,
+      lock:0,feedback:'가장 낮을 때 힘을 주세요',messageTime:1.7,thrust:0}
+  }
+  // Convert angular distance to approximate seconds from the low point.
+  // The same timing tolerance works at a gentle sway and at loop speed.
+  function timing(m){
+    const angle=m.angle-turn*Math.round(m.angle/turn);
+    if(Math.abs(angle)<.025&&Math.abs(m.speed)<.1)return 0;
+    return Math.atan2(angle*Math.sqrt(gravity),Math.abs(m.speed))/Math.sqrt(gravity)
+  }
+  function push(m){
+    if(m.lock>0)return;
+    const off=Math.abs(timing(m));
+    m.messageTime=.65;m.lock=.42;
+    if(off>windowTime){
+      m.feedback='최저점을 노려 보세요';
+      return 0
+    }
+    const hit=1-(off/windowTime)**1.5;
+    const gain=Math.min(.49*hit,Math.max(0,2.9-energy(m)));
+    m.speed=(Math.sign(m.speed)||1)*Math.sqrt(m.speed*m.speed+2*gravity*gain);
+    m.thrust=.32;
+    m.feedback=hit>.85?'완벽해요!':hit>.5?'좋아요!':'조금 더 정확하게!';
+    return hit
+  }
+  function advance(m,dt){
+    m.lock=Math.max(0,m.lock-dt);m.thrust=Math.max(0,m.thrust-dt);
+    m.messageTime=Math.max(0,m.messageTime-dt);
+    // Small symmetric steps keep the turning points consistent at low FPS.
+    const n=Math.max(1,Math.ceil(dt*120)),h=dt/n,damping=Math.exp(-drag*h);
+    for(let i=0;i<n;i++){
+      const before=m.angle;
+      m.speed-=Math.sin(m.angle)*gravity*h/2;
+      m.angle+=m.speed*h;
+      m.speed=(m.speed-Math.sin(m.angle)*gravity*h/2)*damping;
+      const bottom=Math.round(m.angle/turn);
+      const crossed=before!==bottom*turn&&(before-bottom*turn)*(m.angle-bottom*turn)<=0;
+      if(crossed&&Math.abs(m.speed)>.025){
+        if(bottom!==m.lastBottom){
+          m.loops++;m.streak++;m.peak=turn;
+          m.feedback=m.streak===1?'한 바퀴 성공!':m.streak+'바퀴 연속!';
+          m.messageTime=.8
+        }else m.streak=0;
+        m.lastBottom=bottom
+      }
+      m.peak=Math.max(m.peak,Math.abs(m.angle-m.lastBottom*turn))
+    }
+  }
+  function start({P,cam,size,store,sound,onClose,save}){
+    const m=game(),{arm,light}=P.swing;
+    const {o,head,legs}=P.t;
+    const $=id=>document.getElementById(id);
+    const root=$('swingGame'),button=$('swingPump'),quit=$('swingQuit');
+    const note=$('swingNote'),count=$('swingCount'),peak=$('swingPeak'),cursor=$('swingDot');
+    const lightOff=light.material.color.clone(),lightOn=new THREE.Color(0x56ffc2);
+    root.hidden=false;
+    const radius=Swing.radius;
+    const rider=Math.min(size,1.24);
+    let zoom=0;
+    function press(){
+      const hit=push(m);
+      if(hit==null)return;
+      note.textContent=m.feedback;
+      if(hit>0)sound.whoosh();else sound.boop()
+    }
+    function step(dt){
+      const prior=m.loops;
+      advance(m,dt);
+      if(m.loops>prior){
+        sound.happy();
+        if(m.streak>(store.swingBest||0)){store.swingBest=m.streak;save()}
+      }
+      const target=Math.min(1,Math.max(0,(energy(m)-.25)/1.5));
+      zoom+=(target-zoom)*(1-Math.exp(-dt*4))
+    }
+    function draw(){
+      arm.rotation.z=m.angle;
+      const power=Math.sin(Math.PI*m.thrust/.32);
+      const pitch=1.22-.15*power+.05*Math.sin(m.angle);
+      // Orient the normal standing pose in the seat's rotating frame. Keep
+      // the feet planted on the board even at the top of a full revolution.
+      o.scale.setScalar(rider);
+      const x=.067*rider,y=-radius+.163*rider;
+      const c=Math.cos(m.angle),s=Math.sin(m.angle),p=arm.position;
+      o.position.set(p.x+c*x-s*y,p.y+s*x+c*y,p.z);
+      o.rotation.set(0,0,m.angle+pitch,'YXZ');
+      head.rotation.z=-pitch+.24-.25*s+.11*power;
+      head.rotation.y=-.53;
+      legs.forEach((leg,i)=>{
+        const side=i%2?1:-1;
+        leg.rotation.set(-side*(i<2?-.45-.17*power:.1),side*(i<2?-.18:-1.15),0)
+      });
+      const range=Math.max(.736+.4*zoom,1.13/cam.aspect)/Math.tan(cam.fov*Math.PI/360);
+      const y0=p.y-.365*(1-zoom);
+      cam.position.set(p.x+.27*range,y0+range*(.14-.075*zoom),p.z+.963*range);
+      cam.lookAt(p.x,y0,p.z);
+      const timingOffset=timing(m),ready=m.lock===0&&Math.abs(timingOffset)<windowTime;
+      const set=(el,v)=>{if(el.textContent!==v)el.textContent=v};
+      set(count,m.loops+'바퀴');
+      set(peak,'최고 '+Math.round(m.peak*180/Math.PI)+'°');
+      set(note,m.messageTime>0?m.feedback:ready?'지금!':'가장 낮을 때 힘을 주세요');
+      root.classList.toggle('onbeat',ready);
+      light.material.color.copy(ready?lightOn:lightOff);
+      cursor.style.left=(50+Math.max(-47,Math.min(47,timingOffset*110)))+'%'
+    }
+    function hold(e){
+      if(e.isPrimary&&e.button===0){e.preventDefault();sound.wake();press()}
+    }
+    function activate(e){if(!e.detail)press()}
+    button.addEventListener('pointerdown',hold);
+    button.addEventListener('click',activate);
+    quit.onclick=onClose;
+    function close(){
+      arm.rotation.z=0;light.material.color.copy(lightOff);
+      button.removeEventListener('pointerdown',hold);
+      button.removeEventListener('click',activate);
+      quit.onclick=null;root.hidden=true;
+      o.scale.setScalar(size)
+    }
+    return {step,draw,press,close,m}
+  }
+  return {radius:.82,game,energy,timing,push,advance,start}
+})();
+if(typeof module!=='undefined')module.exports=Swing;
+
+</script>
+<script>
+// Sand blocks use a stable board coordinate system independent of camera rotation.
+// In the normal view the last painted face wins a touch. The layer view exposes
+// all cells, including buried and floating cubes, without requiring a camera drag.
+const Sandcastle=(()=>{
+  const key=(x,y,z)=>x+10*z+100*y;
+  const coord=n=>[n%10,Math.floor(n/100),Math.floor(n/10)%10];
+  const valid=n=>Number.isInteger(n)&&n>=0&&n<1000;
+  const load=values=>new Set(Array.isArray(values)?values.filter(valid):[]);
+  function rotate(x,z,turn){
+    for(let i=0;i<turn;i++)[x,z]=[9-z,x];
+    return [x,z]
+  }
+  const match=(a,b)=>a.size===b.size&&[...a].every(n=>b.has(n));
+  // Rows run from the back of the board to the front. Each pattern is a
+  // collection of layers from the ground up, so an arch can span empty space.
+  function challenge(name,...layers){
+    const goal=new Set(),x0=Math.floor((10-layers[0][0].length)/2),z0=Math.floor((10-layers[0].length)/2);
+    layers.forEach((rows,y)=>rows.forEach((row,z)=>[...row].forEach((c,x)=>{
+      if(c==='#')goal.add(key(x+x0,y,z+z0))
+    })));
+    return {name,goal}
+  }
+  const levels=[
+    challenge('계단',['#..','##.','###'],['...','#..','##.']),
+    challenge('돌문',['#..#','#..#'],['#..#','#..#'],['####','####']),
+    challenge('모래 탑',['####','####','####','####'],['....','.##.','.##.','....'],['....','.##.','.##.','....'],['....','.#..','....','....']),
+    challenge('배',['.....','.###.','.....'],['.....','#####','.....'],['.....','..#..','.....'],['.....','..##.','.....'],['.....','..#..','.....']),
+    challenge('작은 성',['#####','#...#','#...#','#...#','##.##'],['#####','#...#','#...#','#...#','##.##'],['#.#.#','.....','#...#','.....','#.#.#'],['#...#','.....','.....','.....','#...#'])
+  ];
+  function model(saved,quiz){
+    let level=quiz&&Number.isInteger(saved.sandLevel)&&levels[saved.sandLevel]?saved.sandLevel:0;
+    const field=quiz?'sandPuzzle':'sandBlocks',blocks=load(saved[field]),history=[];
+    const record=()=>{
+      if(quiz)saved.sandLevel=level;
+      saved[field]=[...blocks]
+    };
+    return {blocks,history,
+      get level(){return level},
+      get target(){return quiz?levels[level]:null},
+      get won(){return quiz&&match(blocks,levels[level].goal)},
+      edit(n,erase){
+        if(!valid(n)||blocks.has(n)!==erase)return false;
+        history.push({n,erase});
+        if(erase)blocks.delete(n);else blocks.add(n);
+        record();return true
+      },
+      clear(){
+        if(!blocks.size)return;
+        history.push({all:[...blocks]});blocks.clear();record()
+      },
+      undo(){
+        const op=history.pop();if(!op)return;
+        if(op.all)for(const n of op.all)blocks.add(n);
+        else if(op.erase)blocks.add(op.n);else blocks.delete(op.n);
+        record()
+      },
+      next(){
+        if(!this.won)return;
+        level=(level+1)%levels.length;history.length=0;blocks.clear();record()
+      }
+    }
+  }
+  function start({quiz,root,store,save,onClose,sound}){
+    const $=id=>root.querySelector('#sand'+id),ui=$('Game'),canvas=$('World'),sample=$('Sample');
+    const state=model(store,quiz),blocks=state.blocks;
+    let layer=-1,turn=0,erase=false,guide=false,hits=[],down=null,hover=-1,tap=null;
+    const on=(el,action)=>el.onclick=()=>{sound.tick();action()};
+    const grain=document.createElement('canvas');grain.width=grain.height=80;
+    const texture=grain.getContext('2d');
+    for(let i=0;i<780;i++){
+      texture.fillStyle=i%2?'#fff8cf80':'#8a502a38';
+      texture.fillRect(Math.random()*80,Math.random()*80,1.2,1.2)
+    }
+    function paint(board,pieces,preview){
+      const w=board.clientWidth,h=board.clientHeight;if(!w||!h)return;
+      const dpr=Math.min(2,window.devicePixelRatio||1);
+      if(board.width!==Math.round(w*dpr)||board.height!==Math.round(h*dpr)){
+        board.width=Math.round(w*dpr);board.height=Math.round(h*dpr)
+      }
+      const c=board.getContext('2d');
+      c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+      const pattern=c.createPattern(grain,'repeat');
+      const flat=layer>=0&&!preview;
+      const cells=[...pieces].map(n=>{
+        const [x,y,z]=coord(n),[i,k]=rotate(x,z,turn);
+        return {n,x,y,z,i,k}
+      }).sort((a,b)=>a.y-b.y||a.i+a.k-b.i-b.k);
+      let height=3;
+      for(const {i,k,y} of cells)height=Math.max(height,y+1-(i+k)*.51);
+      const rx=flat?Math.min(w,h)/20:Math.min(w/21,h/(11.5+height)),ry=rx*.54,rz=rx*1.1;
+      const X=w/2,Y=flat?h/2-10*rx:h/2+(height-.6)*ry;
+      const proj=(i,j,k)=>flat?[X+(i-5)*rx*2,Y+k*rx*2]:[X+(i-k)*rx,Y+(i+k-10)*ry-rz*j];
+      const poly=(pts,fill,line,stroke=1,noise=false)=>{
+        c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+        c.fillStyle=fill;c.fill();
+        if(noise&&!preview){c.fillStyle=pattern;c.fill()}
+        if(line){c.strokeStyle=line;c.lineWidth=stroke;c.stroke()}
+      };
+      const tile=(i,k,y=0,d=0)=>[proj(i+d,y,k+d),proj(i+1-d,y,k+d),proj(i+1-d,y,k+1-d),proj(i+d,y,k+1-d)];
+      const face=(pts,id,place)=>{if(!preview)hits.push({pts,id,place})};
+      const rim=[proj(-.15,0,-.15),proj(10.15,0,-.15),proj(10.15,0,10.15),proj(-.15,0,10.15)];
+      const bottom=rim.map(([x,y])=>[x,y+rx*.58]);
+      c.lineJoin='round';c.shadowColor='#8a55295c';c.shadowBlur=rx*.6;c.shadowOffsetY=rx*.4;
+      poly(bottom,'#a2673a');c.shadowColor='transparent';
+      poly([rim[1],rim[2],bottom[2],bottom[1]],'#945536');
+      poly([rim[2],rim[3],bottom[3],bottom[2]],'#be7740');
+      poly(rim,'#edb66c','#996237',preview?.5:1.6,true);
+      for(let i=0;i<10;i++)for(let k=0;k<10;k++){
+        const [x,z]=rotate(i,k,(4-turn)%4),id=key(x,flat?layer:0,z),pts=tile(i,k);
+        const filled=flat&&pieces.has(id);
+        const fill=filled?'#ffca64':(i+k)%2?'#ffe7ad':'#ffeebf';
+        poly(pts,fill,filled?'#9d591f':'#b9874ca1',preview?.36:1,true);
+        if(filled)poly(tile(i,k,0,.13),'#ffd677','#fff4c6',1.2,true);
+        if(hover===id&&flat)poly(pts,'#27987940','#156e5a',2);
+        face(pts,filled?id:null,id)
+      }
+      if(!flat){
+        for(const {i,k} of cells)poly(tile(i,k),'#9f622926');
+        for(const {n,i,k,y} of cells){
+          const base=tile(i,k,y),top=tile(i,k,y+1);
+          const front=[top[3],top[2],base[2],base[3]],right=[top[1],top[2],base[2],base[1]];
+          const neighbour=(a,b)=>{
+            if(a>=10||b>=10)return null;
+            const [x,z]=rotate(a,b,(4-turn)%4);
+            return key(x,y,z)
+          };
+          const line=preview?.55:1.1;
+          poly(front,'#ecb258','#a66a35',line,true);face(front,n,neighbour(i,k+1));
+          poly(right,'#ce8b3e','#99572b',line,true);face(right,n,neighbour(i+1,k));
+          poly(top,'#ffda80','#af7735',line,true);face(top,n,y<9?n+100:null);
+          if(!preview){
+            poly(tile(i,k,y+1,.055),'#ffe9a755','#fff0ad',1,true);
+            if(hover===n)poly(top,'#2ab5a362','#156e5a',2)
+          }
+        }
+      }
+      if(guide&&!preview){
+        for(let n=0;n<1000;n++){
+          const need=state.target.goal.has(n),has=blocks.has(n);
+          if(need===has)continue;
+          const [x,y,z]=coord(n);if(flat&&layer!==y)continue;
+          const [i,k]=rotate(x,z,turn);
+          const pts=tile(i,k,flat?0:y+1,.08);
+          poly(pts,has?'#d1473d8a':'#21bc9891',has?'#ab2721':'#05846e',2);
+          // In perspective, a floating hint projects above its supporting cell.
+          // Hit the highlighted tile itself, not a different floor square below.
+          face(pts,has?n:null,n)
+        }
+      }
+    }
+    function draw(){
+      hits=[];paint(canvas,blocks,false);paint(sample,quiz?state.target.goal:blocks,true)
+    }
+    function update(){
+      $('Title').textContent=quiz?'모래성 퀴즈':'자유롭게 모래성 쌓기';
+      $('Model').textContent=quiz?(state.level+1)+' / '+levels.length+'  '+state.target.name:'내 모래성';
+      $('Count').textContent=blocks.size+(quiz?' / '+state.target.goal.size:' / 1000')+'개';
+      $('Guide').hidden=!quiz;$('Guide').setAttribute('aria-pressed',guide);
+      $('Up').disabled=layer===9;$('Down').disabled=layer<0;
+      $('Floor').textContent=layer<0?'층별 보기':(layer+1)+'층';
+      $('Layer').setAttribute('aria-pressed',layer>=0);
+      $('Layer').setAttribute('aria-label',layer<0?'층별 보기':(layer+1)+'층, 전체 보기로 전환');
+      $('Erase').setAttribute('aria-pressed',erase);$('Build').setAttribute('aria-pressed',!erase);
+      $('Undo').disabled=!state.history.length;$('Clear').disabled=!blocks.size;
+      $('Tip').textContent=guide?'초록은 쌓고 빨강은 지워요':layer>=0?'층 번호를 누르면 전체가 보여요':erase?'지울 블록을 눌러요':'바닥이나 블록의 면을 눌러요';
+      draw()
+    }
+    function dialog(won){
+      $('Dialog').hidden=false;$('Message').textContent=won?'모래성 완성!':'모두 지울까요?';
+      $('Yes').textContent=won?(state.level===levels.length-1?'처음부터':'다음 퀴즈'):'지우기';
+      $('No').textContent=won?'나가기':'취소';
+      on($('No'),()=>{if(won)onClose();else $('Dialog').hidden=true});
+      on($('Yes'),()=>{
+        $('Dialog').hidden=true;
+        if(won){state.next();layer=-1;turn=0;guide=false;erase=false}else state.clear();
+        update();save()
+      })
+    }
+    function hit(event){
+      const box=canvas.getBoundingClientRect(),x=event.clientX-box.left,y=event.clientY-box.top;
+      for(let i=hits.length-1;i>=0;i--){
+        const {pts}=hits[i];let inside=false;
+        for(let k=0,j=pts.length-1;k<pts.length;j=k++){
+          const [u,v]=pts[k],[a,b]=pts[j];
+          if((v>y)!==(b>y)&&x<(a-u)*(y-v)/(b-v)+u)inside=!inside
+        }
+        if(inside)return hits[i]
+      }
+    }
+    function spin(delta){turn=(turn+delta+4)%4;hover=-1;draw()}
+    function setLayer(value){layer=value;hover=-1;update()}
+    ui.hidden=false;$('Dialog').hidden=true;
+    on($('Exit'),onClose);on($('Undo'),()=>{state.undo();update();save()});
+    on($('Left'),()=>spin(-1));on($('Right'),()=>spin(1));
+    on($('Clear'),()=>dialog(false));on($('Guide'),()=>{guide=!guide;update()});
+    on($('Build'),()=>{erase=false;update()});on($('Erase'),()=>{erase=true;update()});
+    on($('Up'),()=>setLayer(Math.min(9,layer+1)));
+    on($('Down'),()=>setLayer(Math.max(-1,layer-1)));
+    on($('Layer'),()=>setLayer(layer<0?0:-1));
+    canvas.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      canvas.setPointerCapture(e.pointerId);tap=null;down=[e.clientX,e.clientY]
+    };
+    canvas.onpointermove=e=>{
+      if(down||e.pointerType!=='mouse')return;
+      const id=hit(e)?.id??-1;if(hover!==id){hover=id;draw()}
+    };
+    canvas.onpointerleave=()=>{if(hover!==-1){hover=-1;draw()}};
+    canvas.onpointercancel=()=>{down=null};
+    canvas.onpointerup=e=>{
+      if(!down||!e.isPrimary)return;
+      const dx=e.clientX-down[0],dy=e.clientY-down[1];down=null;
+      if(Math.abs(dx)>40){spin(dx>0?1:-1);return}
+      if(Math.hypot(dx,dy)>16)return;
+      tap=hit(e)
+    };
+    // Commit on the matching click. Opening the success dialog on pointerup
+    // lets a mobile browser retarget that same tap to a new dialog button.
+    canvas.onclick=()=>{
+      const pick=tap;tap=null;
+      if(!pick||!state.edit(erase?pick.id:pick.place,erase))return;
+      hover=-1;update();save();
+      if(state.won){sound.fanfare();dialog(true)}else if(erase)sound.boop();else sound.stone(false)
+    };
+    const resize=new ResizeObserver(draw);resize.observe(canvas);resize.observe(sample);
+    update();if(state.won)dialog(true);
+    return {coversScene:true,close(){
+      resize.disconnect();ui.hidden=true;
+      for(const button of ui.querySelectorAll('button'))button.onclick=null;
+      canvas.onclick=canvas.onpointerdown=canvas.onpointerup=canvas.onpointermove=canvas.onpointerleave=canvas.onpointercancel=null;
+      hits=[]
+    }}
+  }
+  return {start,key,coord,rotate,model,levels,match}
+})();
+if(typeof module!=='undefined')module.exports=Sandcastle;
 
 </script>
 <script>
@@ -8281,12 +8999,12 @@ const FishingArt={
 const Fishing=(()=>{
   const cost=5,startGauge=40,pull=9;
   const species=[
-    {id:'minnow',  name:'송사리',reward:3, drain:10,weight:32},
-    {id:'crucian', name:'붕어',  reward:6, drain:17,weight:24},
-    {id:'carp',    name:'잉어',  reward:9, drain:24,weight:18},
-    {id:'frog',    name:'개구리',reward:12,drain:31,weight:10},
-    {id:'crayfish',name:'가재',  reward:12,drain:31,weight:10},
-    {id:'turtle',  name:'거북이',reward:30,drain:38,weight:6}
+    {id:'minnow',  name:'송사리',reward:3, drain:16,weight:32},
+    {id:'crucian', name:'붕어',  reward:6, drain:24,weight:24},
+    {id:'carp',    name:'잉어',  reward:9, drain:32,weight:18},
+    {id:'frog',    name:'개구리',reward:12,drain:40,weight:10},
+    {id:'crayfish',name:'가재',  reward:12,drain:40,weight:10},
+    {id:'turtle',  name:'거북이',reward:30,drain:48,weight:6}
   ];
   function cast(random=Math.random){
     let roll=random()*100;
@@ -17335,7 +18053,7 @@ const HomeWings=(()=>{
       p.path=[];p.goal=p.then=null;p.destination='';
       p.depart=session.time+1;p.returned=false
     }
-    // Only the resident taking a bath or going outside needs the lounge.
+    // Only the resident taking a bath needs to return to the lounge.
     // Let a slide or dive finish before choosing a safe path off the equipment.
     function recall(key,after){
       cancelRecall();
@@ -27206,11 +27924,10 @@ $('msvg').onkeydown=mapTravel;
 new ResizeObserver(()=>{
   if(mapIsOpen())sizeMapLabels()
 }).observe($('map'));
-function loungeActivity(start){
+function finishHomePlay(){
   endFace(false);
-  if(!extensions.on){start();return}
-  setMode('pet',true);closeTrays();putAwayToy();
-  extensions.recall(S.petId,start)
+  if(!extensions.on)return;
+  setMode('pet',true);closeTrays();putAwayToy()
 }
 function openWalk(){
   if(S.stage<3||!ready||RC.on||WK.on||PX.on||ovOn()||document.body.classList.contains('walking'))return;
@@ -27221,7 +27938,11 @@ $('departYes').onclick=()=>{
   if(!$('ov-depart').classList.contains('on')||S.stage<3||WK.on||PX.on||RC.on)return;
   closeAll();
   if(!Activities.canWalk(S))return note('배가 고파요. 먹이를 먹고 산책을 가요.');
-  loungeActivity(startWalk)
+  // A pending bath must not resume when the turtle returns from the walk.
+  extensions.cancelRecall();
+  finishHomePlay();
+  if(extensions.on)extensions.wake(S.petId);
+  startWalk()
 };
 
 /* --- loading the village (lazy: on the first walk) --- */
@@ -28359,7 +29080,8 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
   if(m===mode&&((m==='feed'&&!$('tray').hidden)||(m==='play'&&!$('ttray').hidden)))return closeTrays();
   extensions.cancelRecall();
   if(extensions.on&&m==='brush'&&mode!=='brush'&&(S.shampoo||bathPaid)){
-    loungeActivity(()=>{setMode('brush',!!lessonControls());tutShow()});return
+    finishHomePlay();
+    extensions.recall(S.petId,()=>{setMode('brush',!!lessonControls());tutShow()});return
   }
   if(extensions.on&&m==='play'&&ownedToys().length){
     const p=extensions.session.actors.find(a=>a.key===S.petId);
@@ -29964,7 +30686,7 @@ function stepPlace(dt){if(ovOn())return;const P=PX.P,z=size();PX.t+=dt;PX.turn=f
   if(P.tick)P.tick(dt);
   if(P.frH&&!PX.mini&&!PX.busy&&$('pact').hidden)auraPosition(P.frH);
   const b=PX.busy;
-  if(PX.mini?.state==='live'&&PX.mini.kind!=='stone')S.hunger=cl(S.hunger-dt*.1);
+  if(PX.mini?.state==='live')S.hunger=cl(S.hunger-dt*.1);
   let waypoint=null;
   if(b){
     const prev=b.t;
@@ -30028,7 +30750,9 @@ function indoorCamera(P,gy,yaw,dt,snap){
   PX.cp.set(PX.x+sx*back,gy+.094*size()+Math.sin(view.pitch)*view.range,PX.z+sz*back);
   PX.look.set(PX.cp.x-sx*look,PX.cp.y-Math.sin(aim)*view.range,PX.cp.z-sz*look)
 }
-function drawPlace(dt,snap){const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
+function drawPlace(dt,snap){
+  if(PX.mini?.driver?.coversScene){PX.mini.driver.draw?.(dt||0);return}
+  const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
   t.o.scale.setScalar(z);const yo=animTurtle(t,PX.cyc,PX.v,PX.turn,dt||.016,b?b.an:'',b?b.t:tm,PX.turnRate?PX.turnRate*.095:!b&&PX.v<.1?PX.gl:0);
   if(PX.swim>.5&&!b)Practice.swimPose(t,PX.cyc*Swim.turn);
   const gy=pgroundY(PX.x,PX.z),waterY=P.id==='gym'?-.013:.006,base=D.swimY||.05;
@@ -30111,7 +30835,7 @@ function drawPlace(dt,snap){const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
   sceneCamera(P,b,dt,snap);
   cam.updateMatrixWorld();placeMarks(P);
   if(P.climate)P.climate.update(dt,QS.lv,ren.domElement.height,DN.force);
-  if(PX.mini)miniDraw(P,PX.mini,dt);
+  if(PX.mini&&!PX.mini.driver)miniDraw(P,PX.mini,dt);
   (P.scene.userData.focus||(P.scene.userData.focus=V())).set(PX.x,gy+.14,PX.z);PLANTS.U.time.value=tm;if(P.draw)P.draw(dt||0);if(P.live)for(const f of P.live)f(dt||0);if(P.flies)pfliesDraw(P,P.climate?.state);{const sw=P.scene.userData.sway;if(sw)for(const w of sw){w.o.rotation.z=Math.sin(tm*1.1+w.ph)*.035*w.k;w.o.rotation.x=Math.sin(tm*.8+w.ph*1.7)*.025*w.k}}
   const bb=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);bb.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';bb.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';bb.classList.toggle('on',true)}else bb.classList.toggle('on',false);
   Details.dust(t,S.clean);
@@ -30119,6 +30843,7 @@ function drawPlace(dt,snap){const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
   WaterFX.drops(P.scene,t,S.petId);
   if(PX.swim>.5&&!b&&P.water?.(PX.x,PX.z))WaterFX.stroke(P.scene,t,waterY,P.water);
   WaterFX.frame(P.scene,dt||0);
+  PX.mini?.driver?.draw?.(dt||0);
   glazing.update();
   const lens=P.elder&&pavilionGame?pavilionGame.camera(cam,dt):cam;
   ren.render(P.scene,lens)}
@@ -30276,7 +31001,7 @@ function sceneCamera(P,b,dt,snap){
   }
   const duo=P.fr&&PX.hot===P.frH;
   const fish=m?.kind==='fishing';
-  const focus=duo||fish||m?.kind==='stone';
+  const focus=duo||fish;
   if(P.fr)P.fr.t.attentive=!!duo;
   PX.focus+=(Number(!!focus)-PX.focus)*(snap?1:1-Math.exp(-dt*6));
   if(PX.focus<.002)return;
@@ -30308,10 +31033,6 @@ function sceneCamera(P,b,dt,snap){
     pos.set(aim.x+Math.cos(az)*Math.cos(lift)*dist,aim.y+Math.sin(lift)*dist,aim.z+Math.sin(az)*Math.cos(lift)*dist)
   }else if(fish){
     P.rod.camera(aim,pos,m,fit,PX,size())
-  }else if(m?.kind==='stone'){
-    const far=Pond.skip(PX,6),dist=fit(4.4,PX.z-far.z+2.55);
-    aim.set((PX.x+far.x)/2,0,(PX.z+far.z)/2+.25);
-    pos.set(aim.x+dist*.12,dist*.89,aim.z+dist*.46)
   }
   const w=sm01(PX.focus);
   cam.position.lerp(pos,w);
@@ -30328,7 +31049,7 @@ function cutCam(z,u){const c=CUT.c,m=c.def.cam||{},asp=stage.clientWidth/Math.ma
   const key=c.def.key;
   const task=sm01((u-.13)/.27)*(1-sm01((u-.63)/.25));
   // Follow the spout, crop or bucket at the instant the paws reach for it.
-  const work=['sow','water','weed','fert','dig','castle','harvest','fill','compost'].includes(key);
+  const work=['sow','water','weed','fert','dig','harvest','fill','compost'].includes(key);
   const high=work||['wave','give'].includes(key);
   u=u*u*(3-2*u);
   const az=PX.a+CUT.side*((m.az==null?1.1:m.az)*(tall&&!m.keep?.72:1)+(CUT.daz||0)+(m.orb==null?.3:m.orb)*(u-.5)),el=(m.el==null?.3:m.el)+(tall?.1:0)+(CUT.del||0)+.07*accent+.11*travel;
@@ -30338,11 +31059,6 @@ function cutCam(z,u){const c=CUT.c,m=c.def.cam||{},asp=stage.clientWidth/Math.ma
   const range=dist*(work?1.18:1);
   CUT.cl.set(bx+fx*focus,gy+(m.ly??(high?.166:.1))*z+(c.ly||0),bz+fz*focus);
   CUT.cc.set(CUT.cl.x+Math.cos(az)*Math.cos(pitch)*range,CUT.cl.y+Math.sin(pitch)*range,CUT.cl.z-Math.sin(az)*Math.cos(pitch)*range);
-  if(key==='ride'&&PX.P.plank&&PX.a===0){
-    const d=Math.max(1.78,1.065/Math.tan(cam.fov*Math.PI/360)/asp);
-    CUT.cl.set(.69,.27,.45);
-    CUT.cc.set(.7+d*(u-.5)*.44,.29+.45*d,.45+.89*d)
-  }
   if(key==='ride'&&PX.a===Math.PI){
     // Lead the descent and settle at the foot of the slide.
     const down=sm01((u-.5)/.45);
@@ -30535,15 +31251,6 @@ Object.assign(CUTS,{
   // nose down, tail up: sand flies out behind its paws
   dig:{d:3.5,goAt:2.9,cam:{az:1.25,el:.2,dist:1.02,lf:.08},f(C){const t=C.t,act=C.win(.3,2.95,.3),s=Math.sin(t*22),pk=C.win(2.9,3.4,.2);C.pit-=.12*act;C.roll+=Math.sin(t*11)*.04*act;C.leg(0,.3,.45+s*.6,act);C.leg(1,.3,.45-s*.6,act);C.head(-.2,0,act);C.head(.3,0,pk);
     if(act>.5)C.after(()=>{const [fx,fz]=C.fwdV(1),col=C.arg.col||'#e8d29c',q=C.at(C.r.body,.16,-.03,0);C.emit('sa',30,()=>C.fx(col,q,-fx*(.5+Math.random()*.5)+(Math.random()-.5)*.5,.6+Math.random()*.5,-fz*(.5+Math.random()*.5)+(Math.random()-.5)*.5,{s:.024*C.z,g:2.6,l:.6,fl:q.y-.03}))})}},
-  // fills the bucket, tips it over where the castle will stand, pats it, and lifts it off
-  castle:{d:4.8,goAt:3.4,near:.25,block:P=>P.castle?[[P.castle.position.x,P.castle.position.y+.08,P.castle.position.z,.16]]:[],cam:{mid:1,az:1.1,el:.3,dist:1},f(C){const t=C.t,j=C.hand,A=C.win(.3,1.8,.3),B=C.win(1.75,3.45,.25),E=C.win(3.4,4.55,.3),cp=C.P.castle,ar={col:'#3f8fd0'};
-    C.rear(A,.8);if(A>.02){const sc=C.win(.6,1.65,.3),g=C.hold('bucket',j,A,{dir:[.35,.15-.5*sc,1],grip:[-.072,.06,0],yaw:-1.5708,tilt:Math.sin(t*15)*.06*sc,arg:ar});if(t>.75&&t<1.5)C.after(()=>{const q=C.tip(g);C.emit('sa',14,()=>C.fx('#e8d29c',q,(Math.random()-.5)*.3,.35,(Math.random()-.5)*.3,{s:.022*C.z,g:2.4,l:.5}))})}
-    if(t>1.8&&t<4.15&&cp){const g=cutProp(C.P,'bucket',ar,'bkG');if(g.parent!==C.P.scene)C.P.scene.add(g);g.visible=true;const up=C.sm(3.25,3.84,t),leave=C.sm(3.8,4.15,t);
-      g.scale.setScalar(1.15*(1-leave));
-      g.position.set(cp.position.x+up*.21*C.side,cp.position.y+.055+up*.205,cp.position.z+.07*up);
-      g.rotation.set(Math.PI,PX.a,up*.52)}
-    const s=Math.sin(t*14);C.pit+=.25*B;C.head(-.4,0,B);C.reach(0,.9,-.1+Math.max(0,s)*.5,.3,B);C.reach(1,.9,-.1+Math.max(0,-s)*.5,.3,B);
-    C.rear(E,.7);C.y+=Math.abs(Math.sin(t*9))*.012*E;if(E>.5)C.eyes(.3)}},
   // turns its back to the trunk and rubs up and down
   scratch:{d:3.6,goAt:2.9,near:.35,cam:{az:1.35,el:.2,dist:1.1,ly:.13},f(C){const t=C.t,tn=C.w,rub=C.win(.9,2.9,.3);C.yaw=Math.PI*tn;C.pit+=.3*rub;C.y+=(.5+.5*Math.sin(t*9))*.02*rub;C.roll+=Math.sin(t*9)*.05*rub;C.head(.15,Math.sin(t*2)*.3,rub);if(rub>.5)C.eyes(.2)}},
   // rides and games: the camera just comes along
@@ -30653,6 +31360,7 @@ function refreshPanel(){const h=PX.hot;if(!h)return;uiText($('pat'),h.n);uiText(
 function runPAct(i){const a=PX.acts&&PX.acts[i];if(!a||a.dis||PX.busy)return;SND.boop();
   if(PX.mini)return;
   if(a.game==='fishing'){startFishing();return}
+  if(a.game&&!a.d){startMini(a.game);return}
   if(a.d){const cs=cutFor(a),duration=cs?.d||a.d;let went=false;const fin=()=>{if(went)return;went=true;if(a.go)a.go();hudPlace();save()};
     const lines=a.talk?Instincts.replies(S,Outing.dialogue(a.talk,pst('friend'))):null;
     const seconds=Outing.duration(cs?.key,lines);
@@ -30763,21 +31471,30 @@ $('fishResult').addEventListener('keydown',e=>{
 function startMini(kind){
   const P=PX.P;
   closePanel();noteOff();resetSteer();PX.v=PX.want=0;T.sayT=0;
+  document.body.classList.add('playingOut');
+  PX.drag=null;
+  if(kind==='sandFree'||kind==='sandQuiz'||kind==='swing'||kind==='stone'){
+    // These games own their input, HUD and camera for the duration of a visit.
+    const m=PX.mini={kind,hot:PX.hot};
+    const opts={P,px:PX,cam,size:size(),store:pst(P.id),sound:SND,onClose:stopMini,save};
+    if(kind==='swing')m.driver=Swing.start(opts);
+    else if(kind==='stone')m.driver=Skipping.start({...opts,particle:pfx,gain:pgain,giant:S.egg==='giant'});
+    else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',root:stage});
+    return
+  }
   const m=PX.mini=Outing.game(kind);
   m.hot=PX.hot;
   if(kind==='freeze')setupFreeze(P,m);
-  document.body.classList.add('playingOut');
   $('outGame').hidden=false;$('outGame').classList.toggle('freeze',kind==='freeze');
-  miniText('outName',{freeze:'페더스까지',ball:'공놀이',stone:'물수제비'}[kind]);
+  miniText('outName',kind==='freeze'?'페더스까지':'공놀이');
   miniHUD(m)
 }
 function miniHUD(m){
   if(m.kind==='freeze'){freezeHUD(m);return}
-  const ready=m.state==='ready',over=m.state==='over',stone=m.kind==='stone';
+  const ready=m.state==='ready',over=m.state==='over';
   const go=$('outGo'),meter=$('outMeter');
-  const score=stone?'돌 '+m.lives+'개 · '+m.score+'번':'공 '+m.score+'/6 · 기회 '+m.lives;
-  let hint=stone?'돌이 수면에 닿을 때마다 초록 칸에서 눌러요.':'공이 내려올 때 초록 칸에서 받아쳐요.';
-  if(over)hint=m.won?(stone?'물수제비 성공!':'환상의 호흡이에요!'):'한 판 끝!';
+  const score='공 '+m.score+'/6 · 기회 '+m.lives;
+  const hint=over?(m.won?'환상의 호흡이에요!':'한 판 끝!'):'공이 내려올 때 초록 칸에서 받아쳐요.';
   miniText('outScore',score);miniText('outGuide',hint);
   miniText('outFeedback',m.feedback);
   miniText('outClose',over?'닫기':'그만하기');
@@ -30788,12 +31505,12 @@ function miniHUD(m){
   }
   uiDisabled(go,!ready&&!over&&(!!m.turn||m.hit!==null));
   go.classList.toggle('on',!meter.hidden&&m.progress>=1-m.window&&!go.disabled);
-  miniText('outGo',over?'한 번 더':ready?(stone?'돌 던지기':'공 받기 시작'):
-    m.turn?'페더스 차례':stone?'튀기기':'받아치기')
+  miniText('outGo',over?'한 번 더':ready?'공 받기 시작':m.turn?'페더스 차례':'받아치기')
 }
 function miniInput(){
   const m=PX.mini;if(!m||!PX.on||PX.leaving||ovOn())return;
   SND.wake();
+  if(m.driver){m.driver.press?.();return}
   if(m.kind==='fishing'){reelFish(m);return}
   if(m.state==='over'){
     const kind=m.kind,hot=m.hot;
@@ -30924,17 +31641,12 @@ function finishMini(m){
   if(m.settled)return;
   m.settled=true;resetSteer();
   const P=PX.P;
-  if(m.kind==='stone'){
-    const st=pst('pond');st.bestSkip=Math.max(st.bestSkip||0,m.best);
-    pgain({mood:m.best});P.stone.visible=P.target.visible=false
+  const f=pst('friend');
+  if(m.kind==='freeze'){
+    if(m.won)f.f=(+f.f||0)+Outing.freeze.bonus
   }else{
-    const f=pst('friend');
-    if(m.kind==='freeze'){
-      if(m.won)f.f=(+f.f||0)+Outing.freeze.bonus
-    }else{
-      P.ball.visible=false;P.fr.t.sqz=0;
-      if(m.score){if(!pday(f).ball){pday(f).ball=1;f.f=(+f.f||0)+1}pgain({mood:m.score})}
-    }
+    P.ball.visible=false;P.fr.t.sqz=0;
+    if(m.score){if(!pday(f).ball){pday(f).ball=1;f.f=(+f.f||0)+1}pgain({mood:m.score})}
   }
   if(m.won)SND.happy();hudPlace();save()
 }
@@ -30946,7 +31658,7 @@ function stopMini(){
     P.fish.lure(0);P.rod.reset()
   }
   if(m.kind==='freeze')leaveFreeze(P,m);
-  if(m.kind==='stone')P.stone.visible=P.target.visible=false;
+  m.driver?.close();
   if(P.fr){P.ball.visible=false;P.fr.t.sqz=0}
   PX.mini=null;PX.hot=null;PX.focus=0;
   // Resume the chase camera from the player's restored heading.
@@ -30958,6 +31670,7 @@ function stopMini(){
 }
 function miniStep(dt){
   const m=PX.mini,P=PX.P;
+  if(m.driver){m.driver.step?.(dt);return}
   if(m.kind==='fishing'){fishStep(m,dt);return}
   if(m.kind==='freeze'){
     if(m.state==='live')freezeStep(m,dt);
@@ -30967,16 +31680,9 @@ function miniStep(dt){
   if(m.state!=='live')return;
   const event=Outing.advance(m,dt);
   if(event){
-    if(m.kind==='ball'){
-      SND.bounce(event==='miss'?.6:1.4);
-      if(event==='bounce')pfxAt('s',.19,4);
-      if(event==='serve')P.fr.t.sqz=.08
-    }else{
-      const q=stoneAt(m.score+(event==='miss'?1:0));
-      pfx('w',q.x,.018,q.z,8,{v0:.21,g:.82,s:.035});
-      P.fish.ripple(q.x,q.z,.29);
-      if(event==='miss')SND.splash(.4);else SND.plop()
-    }
+    SND.bounce(event==='miss'?.6:1.4);
+    if(event==='bounce')pfxAt('s',.19,4);
+    if(event==='serve')P.fr.t.sqz=.08
   }
   if(m.state==='over')finishMini(m);
   miniHUD(m)
@@ -30999,18 +31705,8 @@ function miniDraw(P,m,dt){
     ball.rotation.set(PX.t*2.6,PX.t*4,0);
     P.t.head.rotation.z+=.15+Math.sin(u*Math.PI)*.14;
     if(m.turn&&p<.22)P.t.head.rotation.z+=.29*Math.sin(Math.PI*p/.22)
-  }else{
-    P.stone.visible=P.target.visible=live;
-    if(!live)return;
-    const a=stoneAt(m.score),b=stoneAt(m.score+1);
-    const y=.04+(m.score?0:(Pond.rock.y+.16*size())*(1-p))+(.38-m.score*.052)*4*p*(1-p);
-    P.stone.position.set(a.x+(b.x-a.x)*p,y,a.z+(b.z-a.z)*p);
-    P.stone.rotation.set((1-p)*.28,PX.t*9,.12);
-    P.target.position.set(b.x,.019,b.z);P.target.scale.setScalar(1.6-p*.9);
-    P.target.material.color.set(p>=1-m.window?0x65ff91:0xffe08f)
   }
 }
-function stoneAt(i){return Pond.skip(PX,i)}
 const freezeKeys=new Set(['KeyW','ArrowUp','Space','KeyE']);
 window.addEventListener('keyup',e=>{if(freezeKeys.has(e.code))freezeHold(e.code,false,e.timeStamp)});
 $('outGo').addEventListener('pointerdown',e=>{
@@ -31574,11 +32270,8 @@ PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.
     const granite=new THREE.MeshStandardMaterial({map:prock(),bumpMap:prock(),bumpScale:.008,roughness:.93});
     pmk(s,new THREE.CylinderGeometry(1,1.11,rock.y,18),granite,rock.x,rock.y/2,rock.z,{s:[rock.rx,1,rock.rz]});
     pao(s,rock.x,rock.z,1.8,1.23);
-    P.stone=psp(s,.066,'#faf5d9',0,.06,0,{s:[1,.42,.82]});
-    P.target=pmk(s,new THREE.RingGeometry(.123,.15,40),new THREE.MeshBasicMaterial({color:0xffdf70,side:THREE.DoubleSide}),0,.019,0,{rx:-Math.PI/2,ns:true});
-    P.stone.visible=P.target.visible=false;
     phot(P,{n:'물수제비 바위',x:rock.x,z:rock.z,st:[rock.x,rock.z],fa:Math.PI/2,ty:.45,
-      desc:()=>'납작한 돌 세 개로 건너편까지 도전해요. 최고 기록 '+(pst('pond').bestSkip||0)+'번',
+      desc:()=>'수평에 가깝게, 힘껏 던져 보세요. 최고 기록 '+(pst('pond').bestSkip||0)+'번',
       acts:()=>[{t:'물수제비 뜨기',game:'stone',cs:'stone',d:3.3}]});
     const leafMap=canvasTex(256,256,c=>{
       c.translate(128,128);
@@ -31604,7 +32297,7 @@ PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.
     P.tick=dt=>{pwaterTick(P,dt);P.fish.tick(dt,PX);if(PX.swim>.5&&!PX.mini){if(!P.cleanT&&S.clean<99){P.cleanT=1;hush('헤엄치니까 몸이 깨끗해져요!')}pgain({clean:dt*.9,mood:dt*.15})}};
     P.draw=()=>{P.pad.rotation.z=Math.sin(tm*.7)*.15};pondFriend(P)
   },
-  enter(P){P.cleanT=0;P.fish.reset();P.stone.visible=P.target.visible=false;meetWildFriend(P)},
+  enter(P){P.cleanT=0;P.fish.reset();meetWildFriend(P)},
   leave:leaveWildFriend,
   inv(){const n=pst('pond').bestSkip;return n?['물수제비 최고 '+n+'번']:[]},
   hello:()=>PX.P.wildH.on?jo(PX.P.wildH.n,'이','가')+' 왼쪽 물가에 있어요!':'연못에 왔어요. 비단잉어가 헤엄쳐요!'};
@@ -31622,12 +32315,12 @@ PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],s
       const sm=new THREE.MeshStandardMaterial({map:ptx('sand'),roughness:1});for(const [x,z,w] of [[.1,.12,.2],[-.28,-.16,.15],[.32,.2,.12]])pmk(sb,new THREE.SphereGeometry(1,20,10),sm,x,.03,z,{s:[w,.035,w*.8],ns:true}).userData.noCut=1}
     pmk(sb,new THREE.PlaneGeometry(1.14,.84),new THREE.MeshStandardMaterial({map:ptx('sand'),roughness:1}),0,.03,0,{rx:-Math.PI/2,ns:true});
     {const bk=new THREE.Group();bk.position.set(.35,.03+.05,-.25);bk.scale.setScalar(1.2);bk.rotation.y=.6;sb.add(bk);CPROP.bucket(bk,{col:'#e8564a'});bk.traverse(m=>{if(m.isMesh)m.castShadow=true});
-      pmk(sb,new THREE.CylinderGeometry(.007,.007,.13,8),pfin('#3fb6a8'),-.35,.05,.25,{rz:1.3,ry:.5});pmk(sb,new THREE.SphereGeometry(1,12,8),pfin('#3fb6a8'),-.4,.038,.277,{s:[.034,.007,.027],ry:.5})}P.castle=new THREE.Group();P.castle.position.set(-1.1,.03,-.75);P.castle.visible=false;s.add(P.castle);
-    pcy(P.castle,.1,.12,.1,'#e8d29c',0,0,0);for(let i=0;i<4;i++){const a=i*1.57+.78;pcy(P.castle,.035,.04,.14,'#e8d29c',Math.cos(a)*.1,0,Math.sin(a)*.1);pcone(P.castle,.04,.05,'#dcc38a',Math.cos(a)*.1,.14,Math.sin(a)*.1)}pbx(P.castle,.005,.08,.005,'#7a5232',0,.1,0);pbx(P.castle,.05,.03,.003,'#e8564a',.025,.16,0);
+      pmk(sb,new THREE.CylinderGeometry(.007,.007,.13,8),pfin('#3fb6a8'),-.35,.05,.25,{rz:1.3,ry:.5});pmk(sb,new THREE.SphereGeometry(1,12,8),pfin('#3fb6a8'),-.4,.038,.277,{s:[.034,.007,.027],ry:.5})}
     phot(P,{n:'모래놀이터',x:-1.1,z:-.55,st:[-1.1,-.4],fa:Math.PI/2,ty:.45,desc:()=>`모래 속에 뭔가 숨어 있을지도 몰라요. 오늘 ${pcapLeft(st,'dig',3)}번 더 찾을 수 있어요.`,acts:()=>[
       {t:'모래 파기',sub:pcapLeft(st,'dig',3)?`${pcapLeft(st,'dig',3)}번`:'',an:'dig',d:2,say:'파바박!',go:()=>{if(!pcapLeft(st,'dig',3)){pgain({mood:2});note('모래만 나왔어요. 그래도 재밌어요!');return}pcapHit(st,'dig');const r=Math.random();
         if(r<.4)pearn(2,'모래 속에서 코인 2개를 찾았어요!');else if(r<.75){pgain({mood:4});note('예쁜 조개껍데기를 찾았어요!')}else pearn(1,'코인 1개를 찾았어요.')}},
-      {t:'모래성 쌓기',an:'dig',cs:'castle',d:3,say:'영차영차',go:()=>{P.castle.visible=true;P.castle.scale.setScalar(.2);pgain({mood:5});hush('멋진 모래성을 쌓았어요!')}}]},[sb]);
+      {t:'자유롭게 모래성 쌓기',game:'sandFree'},
+      {t:'모래성 퀴즈',game:'sandQuiz'}]},[sb]);
     // slide: ladder at the east end, a moulded chute curving down to the west. Wide enough for the biggest turtle to pass between the rails.
     const sl=new THREE.Group();s.add(sl);const X0=1.2,Z=-.55,mB=pm('#3f8fd0',.42,{metalness:.25}),mY=pm('#ffcf2e',.5),mR=pm('#e8564a',.3,{side:THREE.DoubleSide}),mD=pm('#2f5f8a',.6);
     // the tower: four posts through the deck, guard rails, a hoop at each end
@@ -31673,34 +32366,65 @@ PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],s
       mv:b=>{const q=slideAt(b.t);PX.x=q[0];PX.z=Z;PX.a=Math.PI},y:b=>slideAt(b.t)[1],
       tick:(dt,b)=>{if(b.t>=3.1&&!b.sliding){b.sliding=true;SND.whoosh()}},go:()=>{pgain({mood:6});hush('슝~ 미끄럼틀 재밌어요!');closePanel();PX.hot=null}}]},[sl]);
     P.obs.push({x:X0,z:Z,r:.28},{x:X0+.36,z:Z,r:.22},{x:X0-.42,z:Z,r:.25},{x:X0-.82,z:Z,r:.25});
-    // seesaw
-    const ss=new THREE.Group();ss.position.set(.7,0,.45);s.add(ss);{const tb=pfin('#3f8fd0');for(const z of [-.17,.17])for(const sg of [-1,1]){pmk(ss,new THREE.CylinderGeometry(.014,.014,.2,12),tb,sg*.045,.085,z,{rz:sg*.5});pcy(ss,.03,.034,.012,'#3f8fd0',sg*.092,0,z)}
-      pmk(ss,new THREE.CylinderGeometry(.012,.012,.4,12),pfin('#9aa3ab'),0,.165,0,{rx:Math.PI/2});for(const x of [-.52,.52])pmk(ss,new THREE.TorusGeometry(.05,.022,8,16,Math.PI),pm('#2b2b2f',.95),x,0,0)}
-    P.plank=new THREE.Group();P.plank.position.y=.17;ss.add(P.plank);prb(P.plank,1.1,.03,.28,.05,pfin('#ffcf2e'),0,-.015,0).geometry.type='BoxGeometry';for(const x of [-.5,.5]){pmk(P.plank,new THREE.TorusGeometry(.07,.009,8,18,Math.PI),pfin('#e8564a'),x,.015,0,{ry:Math.PI/2});prb(P.plank,.2,.008,.2,.03,pm('#33343a',.92),x*.72,.015,0)}
-    P.duck=new THREE.Group();P.duck.position.set(.38,.015,0);P.plank.add(P.duck);psp(P.duck,.06,'#fff3a8',0,.05,0,{s:[1.2,.9,1]});psp(P.duck,.04,'#fff3a8',.04,.12,0);pcone(P.duck,.015,.03,'#f39a2c',.08,.11,0,{rz:-Math.PI/2},6);
-    // where the turtle is on the seesaw at time t: [x, height, nose-up tilt, the plank's tilt]. It hops on, rides three rocks, hops off.
-    const seeAt=t=>{const R=.25,r=t>.6&&t<3.9?-Math.sin((t-.6)*Math.PI*3/3.3)*.2:0;let x,y,k;
-      if(t<.6){k=t/.6;x=-.05+(.7-R+.05)*sm01(k);y=.185*sm01(k)+Math.sin(Math.PI*k)*.14}
-      else if(t<3.9){x=.7-R*Math.cos(r)-.015*Math.sin(r);y=.17-R*Math.sin(r)+.015*Math.cos(r)}
-      else{k=Math.min(1,(t-3.9)/.6);x=.7-R+(-.05-.7+R)*sm01(k);y=.185*(1-sm01(k))+Math.sin(Math.PI*k)*.12}
-      return[x,y,r,r]};
-    phot(P,{n:'시소',x:.7,z:.45,st:[-.05,.45],fa:0,ty:.55,desc:()=>'오리 친구가 반대편에서 기다려요.',acts:()=>[{t:'시소 타기',d:4.6,cs:'ride',say:'올라간다~',
-      csArg:{act:(C,b)=>{const t=b.t,q=seeAt(t),hop=1-C.sm(.45,.62,t)+C.sm(3.88,4,t)*(1-C.sm(4.45,4.6,t)),on=C.sm(.6,.8,t)*(1-C.sm(3.7,3.9,t));P.rock=q[3];P.plank.rotation.z=q[3];C.pit+=q[2];
-        if(hop>.02&&t>.03&&t<4.5){C.leg(0,.5,.3,hop);C.leg(1,.5,.3,hop);C.leg(2,.5,-.3,hop);C.leg(3,.5,-.3,hop)}C.head(.25*on-q[2]*.6,0,on);if(on>.5&&q[2]<-.12)C.eyes(1)}},
-      mv:b=>{PX.x=seeAt(b.t)[0];PX.z=.45;PX.a=0},y:b=>seeAt(b.t)[1],
-      tick:(dt,b)=>{P.rock=seeAt(b.t)[3]},go:()=>{P.rock=0;pgain({mood:5,bond:.5});hush('오리랑 시소를 탔어요. 쿵덕쿵덕!')}}]},[ss]);
-    P.obs.push({x:.7,z:.45,r:.16},{x:1.12,z:.45,r:.16},{x:.95,z:.45,r:.14},{x:.4,z:.45,r:.16});
-    // benches, swing frame for show
-    const sw=new THREE.Group();sw.position.set(1.35,0,1.0);sw.rotation.y=Math.PI/2;s.add(sw);{const tb=pfin('#3f8fd0');
-      for(const dx of [-.4,.4]){for(const sg of [-1,1]){pmk(sw,new THREE.CylinderGeometry(.016,.016,.76,14),tb,dx,.36,sg*.126,{rx:-sg*.306});pcy(sw,.03,.034,.01,'#3f8fd0',dx,0,sg*.24)}
-        pmk(sw,new THREE.CylinderGeometry(.011,.011,.29,10),tb,dx,.3,0,{rx:Math.PI/2});psp(sw,.024,tb,dx,.72,0)}
-      pmk(sw,new THREE.CylinderGeometry(.02,.02,.82,14),tb,0,.72,0,{rz:Math.PI/2})}
-    P.swing=new THREE.Group();P.swing.position.y=.72;sw.add(P.swing);for(const dx of [-.12,.12]){pmk(P.swing,new THREE.CylinderGeometry(.004,.004,.5,6),pfin('#8a8a8a'),dx,-.27,0);pmk(P.swing,new THREE.TorusGeometry(.012,.004,6,12),pfin('#8a8a8a'),dx,-.012,0,{ry:Math.PI/2});pbx(P.swing,.02,.02,.1,'#8a8a8a',dx,-.535,0)}prb(P.swing,.3,.022,.13,.03,pm('#c8372d',.62),0,-.547,0);
-    P.obs.push({x:1.35,z:.6,r:.1},{x:1.35,z:1.4,r:.1});
+    // Cantilevered A-frame, open toward the camera. Two rigid handles
+    // pivot on the steel axle and keep the seat supported through a loop.
+    const sx=1,sy=1.035,sz=.79,r=Swing.radius;
+    const frame=new THREE.Group();frame.position.set(sx,0,sz);s.add(frame);
+    const teal=pm('#1b9189',.38,{metalness:.22}),blue=pm('#225779',.44,{metalness:.32});
+    const gold=pfin('#ffd44c'),coral=pfin('#fa7042'),steel=pm('#becacf',.32,{metalness:.6});
+    const shaft=(g,x,y,z,w,h,m)=>pmk(g,new THREE.CylinderGeometry(w,w,h,18),m,x,y,z,{rx:Math.PI/2});
+    const rear=-.355;
+    for(const k of [-1,1]){
+      const x=k*.385;
+      pmk(frame,new THREE.CylinderGeometry(.029,.038,Math.hypot(x,sy),18),teal,x/2,sy/2,rear,{rz:Math.atan2(x,sy)});
+      prb(frame,.162,.035,.195,.02,blue,x,0,rear);
+      pcy(frame,.047,.056,.085,gold,x,.034,rear);
+      for(const b of [-1,1])psp(frame,.01,steel,x+.048*b,.036,rear+.068);
+      P.obs.push({x:sx+x,z:sz+rear,r:.112})
+    }
+    pbx(frame,.506,.043,.04,teal,0,.36,rear);
+    shaft(frame,0,sy,0,.033,.82,blue);
+    shaft(frame,0,sy,rear,.079,.11,coral);
+    shaft(frame,0,sy,.39,.071,.055,blue);
+    shaft(frame,0,sy,.42,.054,.011,gold);
+    const star=new THREE.Shape();
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5,q=i%2?.021:.041;
+      star[i?'lineTo':'moveTo'](q*Math.sin(a),q*Math.cos(a))
+    }
+    pmk(frame,new THREE.ShapeGeometry(star),'#fffbe2',0,sy,.427);
+    // Low point marked on a grippy floor strip.
+    prb(frame,1.27,.011,.62,.12,new THREE.MeshStandardMaterial({map:ptx('rubber'),color:lc('#5597b5'),roughness:.92}),0,.003,0);
+    for(const k of [-1,1]){
+      for(let j=1;j<5;j++)pbx(frame,.014,.002,j===4?.14:.08,'#fff9e3',k*j*.118,.016,.206);
+      pao(s,sx+k*.385,sz+rear,.32,.32)
+    }
+    const light=pbx(frame,.105,.003,.61,pm('#ffdc65').clone(),0,.016,0);
+    light.userData.keep=1;
+    pmerge(frame);
+    const arm=new THREE.Group();arm.position.set(sx,sy,sz);s.add(arm);
+    for(const k of [-1,1]){
+      const z=.231*k;
+      shaft(arm,0,0,z,.049,.058,steel);
+      shaft(arm,0,0,z,.055,.03,gold);
+      pcy(arm,.0095,.0095,r,steel,0,-r,z);
+      pcy(arm,.015,.016,.17,coral,0,-r+.177,z);
+      for(const h of [.165,.348])pcy(arm,.017,.017,.014,gold,0,-r+h,z);
+      prb(arm,.125,.055,.049,.018,blue,0,-r-.02,z)
+    }
+    prb(arm,.295,.034,.47,.044,coral,0,-r-.042,0);
+    prb(arm,.265,.012,.415,.036,gold,0,-r-.011,0);
+    for(let j=-2;j<=2;j++)pbx(arm,.013,.004,.35,'#eeb332',j*.049,-r+.002,0);
+    pmerge(arm);
+    P.swing={arm,light};
+    P.obs.push({x:sx,z:sz,r:.223},{x:sx,z:sz+.176,r:.122});
+    phot(P,{n:'그네',x:sx,z:sz,st:[.31,.78],fa:0,ty:1.12,
+      desc:()=>'가장 낮은 지점에서 힘을 줘요.'+(st.swingBest?' 최고 연속 '+st.swingBest+'바퀴':''),
+      acts:()=>[{t:'그네 타기',game:'swing'}]},[frame,arm]);
     pscatter(P,s,{seed:45,keep:(x,z)=>Math.abs(x)>2.14||z>1.56||z<-1.64});
     pflies(P,s,[[-2.4,.5,'#ffffff',.45,.4],[2.5,.9,'#ffd27a',.4,.4]]);
-    P.draw=dt=>{P.plank.rotation.z=PX.busy&&PX.busy.tick?(P.rock||0):P.plank.rotation.z*(1-Math.min(1,dt*6));P.swing.rotation.x=Math.sin(tm*1.4)*.12;if(P.castle.visible&&P.castle.scale.x<1)P.castle.scale.setScalar(Math.min(1,P.castle.scale.x+dt*.8))}},
-  enter(P){P.castle.visible=false;P.rock=0},inv(){const st=pst('play');return[`보물찾기 ${3-pcapLeft(st,'dig',3)}/3`]},hello:()=>'놀이터예요! 뭐부터 할까요?'};
+  },
+  inv(){const st=pst('play');return[`보물찾기 ${3-pcapLeft(st,'dig',3)}/3`]},hello:()=>'놀이터예요! 뭐부터 할까요?'};
 
 /* ======================= 정자나무 ======================= */
 const PAV={x0:.925,x1:1.875,z0:-1.27,z1:-.37};
@@ -33551,7 +34275,7 @@ const extensions=HomeWings.create({
       scene,now:tm,owner:p.key,inside:id!=='yard',wet:p.swim,skip:p.act==='sun'||p.y!=null,water:home?inPool:id==='pool'?wingWater:null
     })
   },
-  connect:furnishHouse,paused:ovOn,focus:id=>focusResident(id,true),
+  connect:furnishHouse,paused:()=>ovOn()||document.body.classList.contains('walking'),focus:id=>focusResident(id,true),
   viewChanged(){
     resetPeek();
     if(extensions.browsing&&!gallery)furnishHouse(new Map());
