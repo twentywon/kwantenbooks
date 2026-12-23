@@ -966,25 +966,45 @@ body.playingOut .ptop,body.playingOut .phint{display:none}
 #fishPrize{display:inline-flex;align-items:center;gap:5px;background:#ffe59b;color:#74460d;border-radius:16px;padding:2px 12px 2px 5px}
 #fishPrize.miss{background:none;padding:0;color:#50766c}
 #fishPrize.miss svg{display:none}
-#fishGame #fishDone:focus-visible{outline-color:#9dd8b7}
-#fishGame #fishDone{color:#fffbea;background:#14765d;border-radius:17px;min-width:88px;min-height:48px}
+.fishActions{display:flex;align-items:stretch;gap:10px;white-space:nowrap}
+#fishGame .fishActions button{color:#fffbea;background:#14765d;border-radius:17px;min-width:76px;min-height:48px}
+#fishGame .fishActions button:focus-visible{outline:3px solid #eba925;outline-offset:3px}
+#fishGame #fishRetry{background:#deefe0;color:#155a49;padding:6px 15px;box-shadow:0 3px 0 #85b29e}
+#fishPrice{display:block;font-size:.8em;margin-top:2px}
+#fishGame #fishRetry:disabled{background:#edeae1;color:#706e62;box-shadow:0 3px 0 #c6c1b6;cursor:default}
+@media(max-width:475px){
+  .fishCard{flex-direction:column;text-align:center}
+}
 @media(max-height:355px),(max-width:600px){
   #fishCue{top:59px;font-size:15px;padding:6px 14px}
   .fishCard{padding:8px 13px 8px 18px;gap:10px}
   #fishMeter{padding:8px 12px}
 }
 body.cutting .bub{pointer-events:none}
-@media(max-height:510px) and (orientation:landscape){
-}
-#outGame.search .outPlay{align-self:flex-end;max-width:calc(100% - 102px)}
-#outGame.search #outGo{min-width:132px}
 @media(max-height:540px){
  #chatSub{font-size:16px;width:67%;bottom:6%}#chatLine{padding:.34em .7em}
  #outGame{font-size:14px;gap:4px;padding:6px 8px 9px}.outingTop{width:400px}
  #outGame button{min-height:32px}#outGame #outGo{min-height:38px}.outPlay{gap:5px}
  #outMeter{height:17px;width:72%}#outFeedback:not(:empty){position:absolute;right:10px;bottom:22px;width:22%}
- #outGame.search #outFeedback{bottom:75px}
 }
+/* Keep the caller's face clear as the first-person camera approaches. */
+#outGame.freeze{--fx:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));--fy:max(12px,env(safe-area-inset-top));font-size:clamp(16px,2.4vmin,22px);padding:var(--fy) var(--fx) max(18px,env(safe-area-inset-bottom))}
+#outGame.freeze .outingTop{position:absolute;left:var(--fx);top:var(--fy);padding:10px 15px;width:auto;gap:9px}
+#outGame.freeze #outClose{position:fixed;top:var(--fy);right:var(--fx);font-size:1em;box-shadow:0 3px 0 #15493f;min-height:40px}
+#outGame.freeze #outGuide{padding:.4em .95em;border:2px solid #fff9da;border-radius:24px;font-size:clamp(19px,3vmin,28px);box-shadow:0 3px 8px #062d323d;line-height:1.25;background:#fffbed;color:#184b3f;white-space:nowrap}
+#outGame.freeze[data-phase=chant] #outGuide{background:#0a5846;color:#b6d8ce}
+#outGame.freeze #outGuide .sung{color:#ffe078;text-shadow:0 2px 1px #13463d}
+#outGame.freeze:is([data-phase=turn],[data-phase=watch],[data-phase=lost]) #outGuide{background:#b93838;color:#fffaf2}
+#outGame.freeze .outPlay{width:100%;display:flex;flex-direction:row;align-items:flex-end;justify-content:space-between;gap:10px}
+#outGame.freeze #outFeedback{position:static;width:auto;max-width:55%;padding:.62em .9em;line-height:1.3;text-align:left;color:#fff9e3}
+#outGame.freeze #outGo{border-radius:25px;min-width:138px;min-height:56px;padding:6px 20px;font-size:1.12em;border:3px solid #fff6d9;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:620px){
+  #outGame.freeze{--fx:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));font-size:14px}
+  #outGame.freeze .outingTop{padding:9px;gap:6px}
+  #outGame.freeze #outGuide{font-size:17px}
+  #outGame.freeze #outGo{min-width:122px;min-height:48px}
+}
+@media(max-width:470px){#outGame.freeze #outName{display:none}}
 /* League schedule and records */
 #cupMenu #rfit .fitRing{width:60px}
 #ov-race #cups .cup{padding-block:7px}
@@ -1786,6 +1806,37 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 1c1 6 4 9 11 11-7 2-10 5-11 11-1-6-4-9-11-11 7-2 10-5 11-11Z" fill="currentColor"/></symbol>
 <symbol id="i-app" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 17v2.5h14V17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <symbol id="i-walk" viewBox="0 0 24 24"><path d="M12 22V3M12 5h7l2 2.5L19 10h-7M12 12H5l-2 2.5L5 17h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="map-gym" viewBox="0 0 100 76" stroke="#245577" stroke-width="3" stroke-linejoin="round">
+  <rect x="7" y="47" width="92" height="28" rx="6" fill="#34533e" opacity=".27" stroke="none"/>
+  <path d="M7 38h86v30H7z" fill="#fff2cf"/>
+  <path d="M7 40h86v7H7z" fill="#ceb995" stroke="none"/>
+  <path d="M3 41Q6 5 50 5t47 36Z" fill="#409cca"/>
+  <path d="M17 28Q29 13 50 13t33 15Q74 6 50 6T17 28" fill="#8ee4ed" stroke="none"/>
+  <path d="M18 40Q21 12 48 6M82 40Q79 12 52 6" fill="none" stroke="#246790"/>
+  <path d="M4 36h92v6H4z" fill="#205e8b"/>
+  <path d="M14 51h15v10H14zm57 0h15v10H71z" fill="#7dccd9"/>
+  <path d="M36 68V48h28v20M50 48v20" fill="#4596b4"/>
+  <path d="M32 46h36v5H32z" fill="#ffcb57"/>
+  <path d="M50 14l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="#ffdc53" stroke="#784c25"/>
+</symbol>
+<symbol id="map-hospital" viewBox="0 0 100 76" stroke="#844538" stroke-width="3" stroke-linejoin="round">
+  <rect x="8" y="34" width="91" height="41" rx="6" fill="#34533e" opacity=".27" stroke="none"/>
+  <rect x="6" y="24" width="88" height="44" rx="3" fill="#fffae3"/>
+  <path d="M2 30l5-13h86l5 13z" fill="#e66550"/>
+  <path d="M13 39h12v18H13zm62 0h12v18H75z" fill="#69c7d4" stroke="#295f68"/>
+  <path d="M13 48h12m50 0h12" stroke="#fff7da"/>
+  <path d="M31 9h38v59H31z" fill="#fffdf1"/>
+  <rect x="27" y="5" width="46" height="8" rx="3" fill="#ef705a"/>
+  <path d="M45 18h10v8h8v10h-8v8H45v-8h-8V26h8z" fill="#d93e42" stroke="none"/>
+  <path d="M39 68V51h22v17M50 51v17" fill="#58b2c8" stroke="#295f68"/>
+  <path d="M34 48h32v5H34z" fill="#ff926d"/>
+</symbol>
+<symbol id="map-pavilion-tree" viewBox="0 0 76 76">
+  <ellipse cx="37" cy="43" rx="35" ry="33" fill="#34533e" opacity=".24"/>
+  <path d="M9 46C-1 38 2 22 15 20C14 7 34-2 42 8C55 0 68 12 66 24C78 32 73 48 64 51C64 63 51 70 43 65C34 77 17 68 18 59Q7 58 9 46Z" fill="#4c9945" stroke="#2c6a39" stroke-width="3"/>
+  <path d="M14 37Q7 26 24 23Q22 9 40 14Q55 8 58 23Q69 28 61 39Q53 48 44 40Q34 54 27 43Q19 46 14 37" fill="#85bb52"/>
+  <path d="M19 32Q20 26 27 28Q28 17 36 21M45 20Q52 17 53 25" fill="none" stroke="#c9e984" stroke-width="4" stroke-linecap="round"/>
+</symbol>
 <symbol id="s-home" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.5 7.5M6 10v10h12V10M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <symbol id="s-hospital" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4q2 0 2 2v4h4q2 0 2 2v4q0 2-2 2h-4v4q0 2-2 2h-4q-2 0-2-2v-4H4q-2 0-2-2v-4q0-2 2-2h4V4q0-2 2-2Z"/></symbol>
 <symbol id="s-petshop" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="10" r="2.6"/><circle cx="9" cy="5.5" r="2.6"/><circle cx="15" cy="5.5" r="2.6"/><circle cx="20" cy="10" r="2.6"/><path d="M5 18c0-2 4-8 7-8s7 6 7 8c0 5-5 2-7 2s-7 3-7-2"/></symbol>
@@ -1981,7 +2032,10 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <div id="fishResult" hidden role="dialog" aria-modal="true" aria-labelledby="fishTitle" aria-describedby="fishPrize">
       <div class="fishCard">
         <div><h2 id="fishTitle"></h2><span id="fishPrize"><svg width="23" height="23" aria-hidden="true"><use href="#i-coin"/></svg><span id="fishAward"></span></span></div>
-        <button id="fishDone">확인</button>
+        <div class="fishActions">
+          <button id="fishRetry">다시 낚시하기<small id="fishPrice"></small></button>
+          <button id="fishDone">확인</button>
+        </div>
       </div>
     </div>
   </section>
@@ -7669,8 +7723,8 @@ if(typeof module!=='undefined')module.exports=Streets;
 // own local time so hand contacts, prop release and sound cues stay together.
 const Outing=(()=>{
   const seconds={sow:8.4,harvest:8.6,weed:6.5,water:7.4,fill:6.6,fert:6.9,compost:7.7,
-    drink:6.2,dig:6.7,castle:8.9,scratch:6.4,nap:8.4,breeze:6.5,ride:8.3,
-    wave:6.8,munch:7.2,give:7.2,count:6.3,ball:6.7,stone:5.6};
+    drink:6.2,dig:6.7,castle:8.9,scratch:6.4,breeze:6.5,ride:8.3,
+    wave:6.8,munch:7.2,give:7.2,ball:6.7,stone:5.6};
   const duration=(key,lines)=>lines?Math.min(10,Math.max(6.6,lines.length*2.25)):seconds[key]||6.5;
   function phase(elapsed,total){
     const u=Math.min(1,Math.max(0,elapsed/total));
@@ -7682,12 +7736,12 @@ const Outing=(()=>{
     ['쉿, 내 머리 위에 뭐가 있지?','빨간 장갑?','새 모자라고 해 줄 줄 알았는데.','세상에 하나뿐인 모자네!'],
     ['아까 달팽이랑 경주했어.','누가 이겼어?','같이 쉬다가 무승부!','둘 다 쉬는 건 정말 빠르네.'],
     ['저 구름, 꼭 네 등껍질 같아.','옆에 있는 건 네 부리 같아!','하늘에서도 우린 붙어 다니네.','바람이 불어도 같이 가자.'],
-    ['발소리가 안 나서 깜짝 놀랐어.','살금살금 걸어왔지.','그럼 숨바꼭질도 잘하겠네?','내가 먼저 술래 할게!']
+    ['발소리가 안 나서 깜짝 놀랐어.','살금살금 걸어왔지.','무궁화 꽃이 피었습니다, 해 볼까?','좋아! 네가 먼저 술래야.']
   ];
   const conversations={
     snack:['맛있는 냄새가 나는데?','반씩 나눠 먹자.','같이 먹으니까 더 달다!'],
     gift:['그 꽃은 누구 줄 거야?','널 위해 가져왔어.','고마워. 창가에 놓을게!'],
-    hide:['이번엔 내가 숨을게!','눈 감고 셀게. 하나, 둘…','서른 초 안에 날 찾아봐!'],
+    freeze:['내가 벽을 보고 외칠게. 무궁화 꽃이 피었습니다!','그동안 살금살금 다가가면 되지?','응! 내가 돌아보면 그 자리에서 멈춰야 해.'],
     ball:['공을 떨어뜨리지 말고 여섯 번!','내 쪽으로 올 때 받아칠게.','준비됐지? 내 공 받아!']
   };
   function dialogue(kind,friend,random=Math.random){
@@ -7698,13 +7752,17 @@ const Outing=(()=>{
     friend.lastGreeting=i;
     return greetings[i]
   }
-  function game(kind,index=0){
-    return {kind,state:'ready',score:0,best:0,lives:3,t:0,time:30,secret:index,checked:[],hit:null,
+  const chant='무궁화 꽃이 피었습니다';
+  function game(kind){
+    if(kind==='freeze')return {kind,state:'ready',phase:'chant',t:0,duration:3.6,
+      moving:false,progress:0,won:false,feedback:'',stride:0};
+    return {kind,state:'ready',score:0,best:0,lives:3,t:0,hit:null,
       turn:0,progress:0,window:0,feedback:'',won:false}
   }
   function serve(m){
     if(m.state!=='ready')return;
     m.state='live';m.t=0;m.turn=0;m.feedback='';m.hit=null;
+    if(m.kind==='freeze')return;
     if(m.kind==='stone')m.score=0;
     flight(m)
   }
@@ -7714,25 +7772,40 @@ const Outing=(()=>{
     m.progress=0
   }
   function end(m,won,feedback){m.state='over';m.won=won;m.feedback=feedback}
-  function inspect(m,index){
-    if(m.kind!=='hide'||m.state!=='live'||index<0||m.checked.includes(index))return;
-    m.checked.push(index);
-    if(index===m.secret){m.score=1;end(m,true,'찾았다! '+Math.ceil(m.time)+'초를 남겼어요.')}
-    else{m.time=Math.max(0,m.time-3);m.feedback='여기는 비었어요. 3초가 줄었어요.'}
+  // Only the chant advances the turtle. The turn itself gives the player
+  // a short interval to release the controls before Feathers can see them.
+  function stepFreeze(m,dt,random){
+    while(m.state==='live'){
+      if(m.phase==='watch'&&m.moving){
+        end(m,false,'페더스가 보고 있을 때 움직였어요.');return 'caught'
+      }
+      if(dt<=0)return;
+      const step=Math.min(dt,m.duration-m.t);
+      if(m.phase==='chant'&&m.moving){
+        m.stride+=step;
+        m.progress=Math.min(1,m.stride/13);
+        if(m.progress===1){end(m,true,'페더스에게 도착했어요!');return 'win'}
+      }
+      m.t+=step;dt-=step;
+      if(m.t<m.duration-1e-8)return;
+      m.t=0;
+      switch(m.phase){
+        case 'chant': m.phase='turn';m.duration=.42;break;
+        case 'turn': m.phase='watch';m.duration=1.05+random()*1.2;break;
+        case 'watch': m.phase='back';m.duration=.55;break;
+        case 'back': m.phase='chant';m.duration=2.25+random()*1.7;break
+      }
+    }
   }
   function press(m){
-    if(m.state!=='live'||m.kind==='hide'||m.hit!==null||m.turn===1)return;
+    if(m.state!=='live'||m.kind==='freeze'||m.hit!==null||m.turn===1)return;
     // One decision per inbound flight. Holding or repeating cannot auto-play.
     m.hit=m.progress>=1-m.window;
     m.feedback=m.hit?(m.progress>.91?'완벽해요!':'좋아요!'):'조금 빨랐어요.'
   }
-  function advance(m,dt){
+  function advance(m,dt,random=Math.random){
     if(m.state!=='live')return;
-    if(m.kind==='hide'){
-      m.time=Math.max(0,m.time-dt);
-      if(!m.time)end(m,false,'시간이 다 됐어요.');
-      return
-    }
+    if(m.kind==='freeze')return stepFreeze(m,dt,random);
     m.t+=dt;
     m.progress=Math.min(1,m.t/m.duration);
     if(m.progress<1)return;
@@ -7754,7 +7827,7 @@ const Outing=(()=>{
     else{m.state='ready';m.feedback=text}
     return 'miss'
   }
-  return {duration,phase,greetings,dialogue,game,serve,inspect,press,advance}
+  return {duration,phase,greetings,dialogue,chant,game,serve,press,advance}
 })();
 if(typeof module!=='undefined')module.exports=Outing;
 
@@ -18209,10 +18282,10 @@ const Instincts=(()=>{
     '옆에 있는 건 네 부리 같아!':'그 옆은 네 부리네. 딱 봐도.',
     '바람이 불어도 같이 가자.':'바람이 불어도 옆에 있을게.',
     '살금살금 걸어왔지.':'발소리 숨기는 건 내 특기지.',
-    '내가 먼저 술래 할게!':'그럼 내가 술래다. 잘 숨어.',
+    '좋아! 네가 먼저 술래야.':'좋지. 먼저 술래 해 봐.',
     '반씩 나눠 먹자.':'반씩 먹자. 큰 쪽은 네 거야.',
     '널 위해 가져왔어.':'네 거야. 네 생각이 나서.',
-    '눈 감고 셀게. 하나, 둘…':'눈 감았다. 하나, 둘…',
+    '그동안 살금살금 다가가면 되지?':'그 틈에 다가가는 거지? 맡겨 둬.',
     '내 쪽으로 올 때 받아칠게.':'내 쪽은 맡겨. 다 받아칠게.'
   };
   // These lines describe the same situation in three different voices.
@@ -18294,10 +18367,10 @@ const Instincts=(()=>{
     '옆에 있는 건 네 부리 같아!':['야! 옆에 네 부리도 보여!','옆에 저건… 네 부리 같아.','그 옆엔 네 부리도 있지롱~'],
     '바람이 불어도 같이 가자.':['바람 불면 다 같이 뛰자!','바람이 불어도 같이 갈래…','바람 불면 꼭 붙어서 가자~'],
     '살금살금 걸어왔지.':['놀랐지? 살금살금 왔어!','소리 안 나게 걸어왔어…','살금살금~ 놀랐지?'],
-    '내가 먼저 술래 할게!':['내가 술래! 다들 숨어!','그럼… 내가 술래 할까?','첫 술래는 나야아!'],
+    '좋아! 네가 먼저 술래야.':['좋아! 네가 먼저 술래 해 줘!','그럼… 네가 먼저 술래 해 줄래?','응! 첫 술래는 너야아!'],
     '반씩 나눠 먹자.':['반씩 먹자! 같이 먹어야지!','우리… 반씩 나눌까?','반씩 나눠 먹자아~'],
     '널 위해 가져왔어.':['네 선물이야! 열어 봐!','이거… 네 선물이야.','너 주려고 챙겨 왔지~'],
-    '눈 감고 셀게. 하나, 둘…':['다들 숨어라! 하나, 둘!','눈 감았어… 하나, 둘…','꼭꼭 숨어라~ 하나, 둘…'],
+    '그동안 살금살금 다가가면 되지?':['네가 외칠 때 슬쩍 가면 되지?','그때… 살금살금 가면 돼?','응! 살금살금 다가갈게에~'],
     '내 쪽으로 올 때 받아칠게.':['이쪽으로 보내! 받아칠게!','내 쪽으로 오면… 받아칠게.','내 쪽으로 보내 줘~ 받아칠게!']
   };
   // Familiarity follows the same milestones as the walking welcome.
@@ -19203,9 +19276,9 @@ const Neighbors=(()=>{
   ];
   const invitations=[
     ['ball','안녕! 우리 집 마당에서 공놀이할래?'],
-    ['hide','반가워! 우리 집에서 숨바꼭질할까?'],
+    ['freeze','우리 집에서 무궁화 꽃이 피었습니다 할래?'],
     ['ball','여기야! 나랑 공 주고받으러 갈래?'],
-    ['hide','안녕! 숨을 곳을 찾았어. 나 찾아볼래?']
+    ['freeze','내가 술래 할게. 내 뒤까지 올 수 있겠어?']
   ];
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const face=(a,b)=>Math.atan2(a.z-b.z,b.x-a.x);
@@ -26846,29 +26919,25 @@ function mapBase(){if(MAPBASE)return MAPBASE;const o=[],G=VG.ground,pk=VG.park,p
   for(const e of E)if(e.k!=='path')o.push(`<line x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" stroke="#f3ead6" stroke-width="${VG.roadW}" stroke-linecap="round"/>`);
   o.push(`<rect x="${BRG[0]}" y="${-BRG[2]}" width="${BRG[1]-BRG[0]}" height="${BRG[2]*2}" rx=".5" fill="#c99a62" stroke="#7a5534" stroke-width=".35"/><path d="M${BRG[0]} ${-BRG[2]+.25}H${BRG[1]}M${BRG[0]} ${BRG[2]-.25}H${BRG[1]}" stroke="#7a5534" stroke-width=".35"/>`);
   const hf=GATE;o.push(`<path d="M-26.3 3.2V7.3M-26.3 8.7V12.8M-26.3 3.2H-28.5M-26.3 12.8H-28.5" stroke="#fffaf0" stroke-width=".3"/><path d="M${hf[0]+.5} 8H-28.4" stroke="#bdb2a0" stroke-width=".7" stroke-dasharray=".5 .3"/>`);
-  for(const b of VG.buildings){const [x0,x1,z0,z1]=vfoot(b),w=x1-x0,d=z1-z0;o.push(`<rect x="${f2(x0-.9)}" y="${f2(z0-.9)}" width="${f2(w)}" height="${f2(d)}" rx=".3" fill="#3d5a35" opacity=".22"/>`)}
-  for(const b of VG.buildings){const [x0,x1,z0,z1]=vfoot(b),w=x1-x0,d=z1-z0,ns=b.face==='n'||b.face==='s',dk=shade(b.roof,.72);
+  // The gym and clinic occupy former houses. Only their map artwork changes.
+  const landmarks={hD:'gym',hE:'hospital'};
+  const houses=VG.buildings.filter(b=>!landmarks[b.id]);
+  for(const b of houses){const [x0,x1,z0,z1]=vfoot(b),w=x1-x0,d=z1-z0;o.push(`<rect x="${f2(x0-.9)}" y="${f2(z0-.9)}" width="${f2(w)}" height="${f2(d)}" rx=".3" fill="#3d5a35" opacity=".22"/>`)}
+  for(const b of houses){const [x0,x1,z0,z1]=vfoot(b),w=x1-x0,d=z1-z0,ns=b.face==='n'||b.face==='s',dk=shade(b.roof,.72);
     o.push('<rect x="'+(x0+.45)+'" y="'+(z0+.7)+'" width="'+w+'" height="'+d+'" rx=".5" fill="#34533e" opacity=".3"/>');
     o.push(`<rect x="${f2(x0)}" y="${f2(z0)}" width="${f2(w)}" height="${f2(d)}" rx=".25" fill="${b.roof}" stroke="${dk}" stroke-width=".3"/>`);
     o.push(ns?`<rect x="${f2(x0)}" y="${f2(z0)}" width="${f2(w)}" height="${f2(d/2)}" fill="#000" opacity=".14"/><path d="M${f2(x0)} ${f2(b.z)}H${f2(x1)}" stroke="${dk}" stroke-width=".35"/>`:`<rect x="${f2(x0)}" y="${f2(z0)}" width="${f2(w/2)}" height="${f2(d)}" fill="#000" opacity=".14"/><path d="M${f2(b.x)} ${f2(z0)}V${f2(z1)}" stroke="${dk}" stroke-width=".35"/>`);
     o.push('<rect x="'+x0+'" y="'+z0+'" width="'+w+'" height="'+d+'" fill="url(#tiles)"/><rect x="'+(x0+w*.7)+'" y="'+(z0+.32)+'" width=".85" height="1.35" rx=".14" fill="#7f4e42" stroke="#ffce9f" stroke-width=".24"/>');
     if(b.aw){const [c1,c2]=b.aw,y=b.face==='n'?z0-.9:z1,n=8,sw=(w-1.2)/n;let s='';for(let i=0;i<n;i++)s+=`<rect x="${f2(x0+.6+i*sw)}" y="${f2(y)}" width="${f2(sw)}" height=".9" fill="${i%2?c2:c1}"/>`;o.push(s)}}
   o.push(`<rect x="${pv.x-2.2}" y="${pv.z-2.2}" width="4.4" height="4.4" rx=".3" fill="#b5543b" stroke="#7a3424" stroke-width=".3"/><path d="M${pv.x-2.2} ${pv.z-2.2}L${pv.x+2.2} ${pv.z+2.2}M${pv.x+2.2} ${pv.z-2.2}L${pv.x-2.2} ${pv.z+2.2}" stroke="#7a3424" stroke-width=".3"/>`);
-  const TC={round:['#5e9d48','#3f7a33','#86c060'],street:['#6aa84f','#467f37','#92c86d'],willow:['#86b95a','#5c8f3c','#a9d47a'],pine:['#3f7f4a','#2b5c35','#5f9f62'],big:['#4f8f3f','#33682b','#79b25a']},TR={round:1.35,street:1.05,willow:1.5,pine:.95,big:1.45};
-  let sh='',cn='';for(const t of VG.trees){const r=t.s*TR[t.k],c=TC[t.k];sh+=`<circle cx="${f2(t.x-r*.35)}" cy="${f2(t.z-r*.35)}" r="${f2(r)}"/>`;
-    cn+=`<circle cx="${t.x}" cy="${t.z}" r="${f2(r)}" fill="${c[0]}" stroke="${c[1]}" stroke-width=".3"/><circle cx="${f2(t.x+r*.25)}" cy="${f2(t.z+r*.25)}" r="${f2(r*.5)}" fill="${c[2]}" opacity=".7"/>`}
-  o.push(`<g fill="#2f4a28" opacity=".2">${sh}</g>${cn}`);
-  for(const t of VG.trees){
-    const c=TC[t.k],r=t.s*TR[t.k];
-    if(t.k==='pine'){
-      o.push('<path transform="translate('+t.x+' '+t.z+') scale('+r+')" d="M0 -1.5L.83 -.18H.57L1 .8H-1L-.57 -.18H-.83Z" fill="#328873" stroke="#215a52" stroke-width=".16"/>')
-    }else if(t.k==='street'||t.k==='round'){
-      for(let i=0;i<4;i++){
-        const a=i*2.4+t.x,x=t.x+Math.cos(a)*r*.64,y=t.z+Math.sin(a)*r*.6;
-        o.push('<circle cx="'+x+'" cy="'+y+'" r="'+r*.37+'" fill="'+(i%2?c[2]:c[0])+'"/>');
-        if(i%2)o.push('<circle cx="'+x+'" cy="'+y+'" r=".155" fill="#ffe497"/>')
-      }
-    }
+  for(const b of VG.buildings){
+    const icon=landmarks[b.id];
+    if(icon)o.push(`<use href="#map-${icon}" x="${b.x-5}" y="${f2(b.z-(icon==='gym'?4.5:3.1))}" width="10" height="7.6"/>`)
+  }
+  const tree=VG.trees.find(t=>t.k==='big');
+  if(tree){
+    const r=tree.s*1.45;
+    o.push(`<use href="#map-pavilion-tree" x="${f2(tree.x-r)}" y="${f2(tree.z-r)}" width="${f2(2*r)}" height="${f2(2*r)}"/>`)
   }
   for(let j=0;j<13;j++){
     const a=j*2.4,x=VG.pond.x+Math.sin(a)*j*.27,z=VG.pond.z+Math.cos(a)*j*.24;
@@ -27845,7 +27914,7 @@ function stepNeighbors(dt,z){
   const el=$('friendInvite');
   if(offer&&el.hidden){
     uiText($('friendLine'),offer.line);
-    uiText($('friendYes'),offer.game==='ball'?'공놀이':'숨바꼭질');
+    uiText($('friendYes'),offer.game==='ball'?'공놀이':'같이 놀기');
     SND.talk(offer.line,2)
   }else if(!offer&&!el.hidden)SND.stopTalk();
   uiHidden(el,!offer)
@@ -29418,7 +29487,7 @@ function enterPlace(id,fromWalk,invitation){if(S.stage<3)return;const D=PLD[id];
     document.body.classList.add('walking','placing');$('whud').hidden=true;$('phud').hidden=false;$('pname').textContent=D.n;
     if(D.enter)D.enter(P);makeHotMarks(P);hudPlace();closePanel();
     if(invitation&&P.frH){
-      // A cached yard may still point to the previous hiding place.
+      // Refresh the cached yard's interaction point before starting the invitation.
       P.frOb.x=P.fr.x;P.frOb.z=P.fr.z;
       const {x,z}=auraPosition(P.frH);
       PX.x=x;PX.z=z;openPanel(P.frH);P.fr.a=PX.a+Math.PI
@@ -29497,6 +29566,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
   if(PX.on&&PX.mini){
     if(PX.mini.kind==='fishing'&&PX.mini.state==='over'&&e.code==='Space')return;
+    if(freezeKeys.has(e.code)&&freezeHold(e.code,true)){e.preventDefault();return}
     if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();miniInput()}
     else if(e.code==='Escape')stopMini();
     return
@@ -29724,6 +29794,7 @@ const stick=$('pstick'),axes={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],Ar
   KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]},held=new Set();
 function racingCourse(){return RC.on&&RC.id==='agility'&&['count','run'].includes(RC.phase)}
 function resetSteer(){
+  if(PX.mini?.kind==='freeze'){PX.mini.inputs.clear();PX.mini.moving=false}
   if(RC.on&&RC.id==='agility'){RC.game.steer=null;RC.game.turnRate=0}
   held.clear();WK.steer=null;PX.steer=null;
   WK.turnRate=PX.turnRate=WK.turnSlope=PX.turnSlope=0;
@@ -29737,7 +29808,7 @@ function steerPlaceInput(x,z){
   if(racingCourse())RC.game.steer=input;
   else if(!PX.on&&WK.on&&WK.phase==='go'&&!ovOn())WK.steer=input;
   else{
-    if(!PX.on||PX.leaving||PX.busy||(PX.mini&&!seeking())||ovOn()||!$('pact').hidden)return;
+    if(!PX.on||PX.leaving||PX.busy||PX.mini||ovOn()||!$('pact').hidden)return;
     PX.hot=null;PX.steer=input
   }
   Streets.moveKnob(stick,x,z,input)
@@ -29757,7 +29828,7 @@ stick.onpointerup=e=>{
 };
 stick.onlostpointercapture=stick.onpointercancel=e=>{if(PX.finger===e.pointerId)resetSteer()};
 function placeKey(e){
-  if((RC.on?!racingCourse():!PX.on&&!WK.on)||!axes[e.code]||ovOn()||!$('pact').hidden||e.repeat)return;
+  if(PX.mini||(RC.on?!racingCourse():!PX.on&&!WK.on)||!axes[e.code]||ovOn()||!$('pact').hidden||e.repeat)return;
   if(e.type==='keydown'&&(e.ctrlKey||e.altKey||e.metaKey))return;
   e.preventDefault();
   if(e.type==='keydown')held.add(e.code);else held.delete(e.code);
@@ -29884,7 +29955,7 @@ function drawPlace(dt,snap){const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
     }else if(!b&&PX.hot===P.frH)t.head.rotation.z+=.19
   }
   // The garden and outdoor attractions retain their opening overview.
-  const follow=PX.follow&&(!PX.mini||seeking());
+  const follow=PX.follow&&!PX.mini;
   if(!follow&&D.yawLim!=null)PX.yaw=Math.max(-D.yawLim,Math.min(D.yawLim,PX.yaw));
   const view=PX.view;
   if(!PX.steer)Streets.turn(view,Math.PI/2+(D.yaw||0)+PX.yaw,dt);
@@ -29991,17 +30062,16 @@ const CPROP={
   plate(g){pcy(g,.062,.045,.01,'#fffbef',0,0,0);pmk(g,new THREE.TorusGeometry(.06,.005,6,20),pm('#e8564a'),0,.011,0,{rx:Math.PI/2})},
   bowl(g){pmk(g,new THREE.CylinderGeometry(.062,.046,.036,18,1,true),pm('#6f9fd8',.6,{side:THREE.DoubleSide}),0,.018,0);pcy(g,.046,.046,.006,'#6f9fd8',0,0,0);pmk(g,new THREE.TorusGeometry(.062,.005,6,20),pm('#fffbef'),0,.036,0,{rx:Math.PI/2});pmk(g,new THREE.CircleGeometry(.057,18),pm('#8fd2f0',.15),0,.028,0,{rx:-Math.PI/2,ns:true})}
 };
-let zTex=null;
 const ZAX=new THREE.Vector3(0,0,1);
 function cutProp(P,name,arg,key){const K=P.cprops||(P.cprops={}),id=key||name;let g=K[id];const sig=arg?JSON.stringify(arg):'';
   if(g&&g.userData.sig!==sig){g.parent&&g.parent.remove(g);g=null}
   if(!g){g=new THREE.Group();CPROP[name](g,arg);g.userData.sig=sig;g.userData.cutp=1;g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=false}});K[id]=g}
   return g}
-function cutFx(col,p,vx,vy,vz,o){const P=PX.P;if(!P||PX.fx.length>240)return;o=o||{};const tex=col==='h'?TEX.h:col==='s'?TEX.s:col==='w'?TEX.w:col==='b'?TEX.b:col==='z'?(zTex||(zTex=spr(x=>{x.fillStyle='#fffbef';x.strokeStyle='#17332e';x.lineWidth=5;x.font='900 46px sans-serif';x.textAlign='center';x.textBaseline='middle';x.strokeText('Z',32,34);x.fillText('Z',32,34)}))):ctex(col);
+function cutFx(col,p,vx,vy,vz,o){const P=PX.P;if(!P||PX.fx.length>240)return;o=o||{};const tex=col==='h'?TEX.h:col==='s'?TEX.s:col==='w'?TEX.w:col==='b'?TEX.b:ctex(col);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));const sc=(o.s||.03)*(.75+Math.random()*.5);s.scale.set(sc,sc,1);s.position.copy(p);P.scene.add(s);
   PX.fx.push({s,vx,vy,vz,g:o.g==null?2:o.g,l:(o.l||.6)*(.8+Math.random()*.4),a:o.a||1,fl:o.fl})}
 /* --- which cutscene an action gets --- */
-const CUTAN={nod:'wave',nap:'nap',look:'gaze',lookup:'breeze',sniff:'sniff',scratch:'scratch',dig:'dig',eat:'munch'};
+const CUTAN={nod:'wave',look:'gaze',lookup:'breeze',sniff:'sniff',scratch:'scratch',dig:'dig',eat:'munch'};
 function cutFor(a){const k=a.cs||CUTAN[a.an||'']||(a.mv||a.tick||a.y?'follow':'');if(!k||!CUTS[k])return null;const d=Object.assign({key:k},CUTS[k]);if(a.csCam)d.cam=Object.assign({},d.cam,a.csCam);return d}
 /* --- nothing may poke into anything else ---
    the place's solid things, as simple shapes (box, cylinder, ball), and sample points on the turtle and on what it holds:
@@ -30096,12 +30166,20 @@ function sceneSpeech(P,b){
 }
 // Compose the menu and dialogue around both faces, then gently favor the speaker.
 function sceneCamera(P,b,dt,snap){
-  const m=PX.mini,duo=P.fr&&PX.hot===P.frH&&!P.hs;
+  const m=PX.mini;
+  if(m?.kind==='freeze'){
+    // A low eye point moves with the turtle. Keep the sightline on the caller
+    // even when a larger shell or the normal chase camera would obscure it.
+    const stride=m.stride*6.6,eye=Math.min(.21,.118*size());
+    cam.position.set(PX.x+.005*Math.sin(stride),eye+.004*Math.sin(2*stride),PX.z);
+    cam.lookAt(P.fr.x,.19+.018*m.progress,P.fr.z);
+    return
+  }
+  const duo=P.fr&&PX.hot===P.frH;
   const fish=m?.kind==='fishing';
-  const focus=duo||fish||m?.kind==='stone'||P.hs;
+  const focus=duo||fish||m?.kind==='stone';
   if(P.fr)P.fr.t.attentive=!!duo;
   PX.focus+=(Number(!!focus)-PX.focus)*(snap?1:1-Math.exp(-dt*6));
-  if(PX.steer&&P.hs)PX.focus=1;
   if(PX.focus<.002)return;
   const aim=PX.focal||(PX.focal=V()),pos=PX.eye||(PX.eye=V());
   const asp=cam.aspect,v=Math.tan(cam.fov*Math.PI/360),u=b?b.elapsed/b.seconds:0;
@@ -30131,15 +30209,6 @@ function sceneCamera(P,b,dt,snap){
     pos.set(aim.x+Math.cos(az)*Math.cos(lift)*dist,aim.y+Math.sin(lift)*dist,aim.z+Math.sin(az)*Math.cos(lift)*dist)
   }else if(fish){
     P.rod.camera(aim,pos,m,fit,PX,size())
-  }else if(P.hs&&seeking()){
-    // A higher chase view keeps the other hiding places visible while searching.
-    const dist=fit(3.36,3.45),sx=-Math.cos(PX.view.a),sz=Math.sin(PX.view.a);
-    aim.set(PX.x-sx*.48,0,PX.z-sz*.48);
-    pos.set(aim.x+sx*dist*.42,dist*.908,aim.z+sz*dist*.42)
-  }else if(P.hs){
-    const dist=fit(4.6,3.64);
-    aim.set(0,0,.18);
-    pos.set(0,dist*.85,aim.z+dist*.527)
   }else if(m?.kind==='stone'){
     const far=Pond.skip(PX,6),dist=fit(4.4,PX.z-far.z+2.55);
     aim.set((PX.x+far.x)/2,0,(PX.z+far.z)/2+.25);
@@ -30170,11 +30239,6 @@ function cutCam(z,u){const c=CUT.c,m=c.def.cam||{},asp=stage.clientWidth/Math.ma
   const range=dist*(work?1.18:1);
   CUT.cl.set(bx+fx*focus,gy+(m.ly??(high?.166:.1))*z+(c.ly||0),bz+fz*focus);
   CUT.cc.set(CUT.cl.x+Math.cos(az)*Math.cos(pitch)*range,CUT.cl.y+Math.sin(pitch)*range,CUT.cl.z-Math.sin(az)*Math.cos(pitch)*range);
-  if(key==='nap'&&PX.id==='tree'){
-    // Look through the open side of the pavilion, between its posts.
-    CUT.cl.set(PX.x+.05,gy+.08,PX.z);
-    CUT.cc.copy(CUT.cl).add(CUT.v3.set(.19-.24*u,.31,.78-.12*accent))
-  }
   if(key==='ride'&&PX.P.plank&&PX.a===0){
     const d=Math.max(1.78,1.065/Math.tan(cam.fov*Math.PI/360)/asp);
     CUT.cl.set(.69,.27,.45);
@@ -30222,7 +30286,7 @@ function cutPose(P,dt){const c=CUT.c,b=PX.busy;if(!c||c.done||!b||!b.cs)return;c
   c.w0=C.w;C.fwd=-c.off*C.w/z;
   if(Math.abs(c.off)>.03){const mv=C.w*(1-C.w)*4;if(mv>.05)gaitLegs(L,t*2.6,.5,.4,mv,.1,.55)}   // shuffles to its mark
   if(c.def.f)c.def.f(C);
-  if(!c.def.free&&c.def.key!=='nap'){
+  if(!c.def.free){
     // Look at the work before reaching for it, then lift the chin and breathe out.
     const cue=C.win(0,.51,.15),react=C.win(d-.63,d,.18);
     H.rotation.z+=-.13*cue+.135*react;
@@ -30357,11 +30421,6 @@ Object.assign(CUTS,{
   give:{d:3.8,goAt:2.75,cam:{two:1,az:1.42,el:.2,dist:.8,ly:.13},f(C){const j=C.hand,ex=C.win(1.1,3.3,.4),gone=C.e(2.7,2.8);C.rear(C.w,1);C.pit-=.12*ex;C.head(-.78,C.side*.25*(1-ex),C.w*.85);
     const g=C.hold('bouquet',j,C.w*(1-gone),{dir:[.5+.45*ex,.15+.1*ex,.8-.3*ex],tilt:-.35*ex,yaw:.2});
     if(gone>.1)C.after(()=>C.once('sp',()=>{const q=C.at(g,0,0,0);for(let i=0;i<7;i++)C.fx(i%2?'s':'h',q,(Math.random()-.5)*.4,.3+Math.random()*.3,(Math.random()-.5)*.4,{s:.055*C.z,g:.3,l:.9})}));if(gone>.5)C.eyes(.3)}},
-  // lies flat and dozes
-  nap:{cam:{az:.8,el:.28,dist:1.02,lf:.05,ly:.07,orb:.5,push:.16},f(C){const k=C.w,t=C.t;for(let j=0;j<4;j++)C.leg(j,.55,j<2?.75:-.75,k);C.head(-.2,0,k);C.r.head.position.x+=.012*k;if(C.e(.25,.6)>.5&&t<C.d-.3)C.eyes(.1);
-    if(t>.8&&t<C.d-.5)C.after(()=>C.emit('z',.95,()=>{const q=C.at(C.r.head,.08,.1,0);C.fx('z',q,(Math.random()-.5)*.06,.11,(Math.random()-.5)*.06,{s:.06*C.z,g:-.02,l:1.5})}))}},
-  // hide and seek: paws up by its eyes, counting
-  count:{cam:{az:.5,el:.16,dist:.82,lf:.1,ly:.07,orb:.2,push:.05},f(C){const k=C.w;C.leg(2,.55,-.75,k);C.leg(3,.55,-.75,k);C.reach(0,.8,.5,.25,k);C.reach(1,.8,.5,.25,k);C.head(-.2+Math.sin(C.t*5.9)*.06,0,k);if(k>.5)C.eyes(.1)}},
   // sits up and looks around: over its shoulder we see what it sees
   gaze:{d:3.3,goAt:2.6,cam:{az:2.5,el:.3,dist:1.2,lf:.3,ly:.17,orb:.25},f(C){C.rear(C.w,.62);C.head(-.42,Math.sin(C.t*1.7)*.5*C.w,C.w*.85)}},
   // eyes shut in the breeze
@@ -30415,7 +30474,7 @@ Object.assign(CUTS,{
 /* --- taps --- */
 const pray=new THREE.Raycaster(),pndc=new THREE.Vector2();
 function tapPlace(e){const P=PX.P,r=cv.getBoundingClientRect();pndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);pray.setFromCamera(pndc,cam);
-  if((PX.mini&&!seeking())||PX.busy||ovOn())return;
+  if(PX.mini||PX.busy||ovOn())return;
   if(pray.intersectObject(P.t.o,true)[0]){
     say(['헤헤','좋아요!','여기 재밌어요'][Math.random()*3|0]);pfxAt('h',.2,2);SND.happy();return
   }
@@ -30504,12 +30563,16 @@ function runPAct(i){const a=PX.acts&&PX.acts[i];if(!a||a.dis||PX.busy)return;SND
 
 
 // The same controls work for touch, pointer, keyboard and assistive clicks.
-const seeking=()=>PX.mini?.kind==='hide'&&PX.mini.state==='live';
 const miniText=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
-function startFishing(){
+function startFishing(retry=false){
   const P=PX.P;
-  if(!PX.on||PX.id!=='pond'||PX.leaving||PX.mini||S.hunger<Fishing.cost||
-     $('pact').hidden||nearestAura(PX)!==PX.hot)return;
+  if(!PX.on||PX.id!=='pond'||PX.leaving||ovOn()||S.hunger<Fishing.cost||
+     !PX.hot||nearestAura(PX)!==PX.hot)return;
+  if(retry){
+    // Only a settled result can be replaced. A second tap sees the new cast.
+    if(PX.mini?.kind!=='fishing'||!PX.mini.settled||$('fishResult').hidden)return;
+    P.rod.reset()
+  }else if(PX.mini||$('pact').hidden)return;
   closePanel();noteOff();resetSteer();T.sayT=0;
   PX.v=PX.want=PX.iw=0;
   const m=PX.mini=Fishing.cast();
@@ -30518,7 +30581,7 @@ function startFishing(){
   document.body.classList.add('playingOut');
   $('fishGame').hidden=false;$('fishPlay').hidden=false;$('fishResult').hidden=true;
   $('fishPlay').classList.remove('bite');
-  $('fishMeter').hidden=true;$('fishTap').disabled=true;
+  $('fishMeter').hidden=true;$('fishTap').disabled=true;fishGauge(m);
   uiText($('fishLabel'),'입질 대기');
   uiText($('fishCue'),'찌가 잠기면 연타하세요');
   $('fishTap').querySelector('svg').style.transform='';
@@ -30540,6 +30603,7 @@ function fishSplash(r){
 }
 function fishStep(m,dt){
   const event=Fishing.advance(m,dt);
+  if(m.settled){fishRetryState();return}
   if(m.state==='wait'&&m.age>=.63&&!m.landed){
     m.landed=true;fishSplash(.19);SND.plop()
   }
@@ -30561,6 +30625,11 @@ function reelFish(m){
   const {x,z}=PX.P.rod.bob;
   PX.P.fish.ripple(x,z,.17);SND.plop()
 }
+function fishRetryState(){
+  const hungry=S.hunger<Fishing.cost;
+  uiDisabled($('fishRetry'),hungry);
+  uiText($('fishPrice'),hungry?'배부름 '+Fishing.cost+' 필요':'배부름 −'+Fishing.cost)
+}
 function endFishing(m){
   if(m.settled||m!==PX.mini)return;
   m.settled=true;
@@ -30575,57 +30644,53 @@ function endFishing(m){
   uiText($('fishTitle'),m.won?id==='turtle'?'거북이를 구출했어요!':jo(name,'을','를')+' 낚았어요!':'놓쳤어요!');
   $('fishPrize').classList.toggle('miss',!m.won);
   uiText($('fishAward'),m.won?'+'+reward+'코인':'조금 더 빠르게 눌러 보세요.');
+  fishRetryState();
   $('fishDone').focus({preventScroll:true})
 }
 $('fishTap').addEventListener('pointerdown',e=>{
   if(e.isPrimary&&e.button===0){e.preventDefault();miniInput()}
 });
 $('fishTap').addEventListener('click',e=>{if(e.detail===0)miniInput()});
-$('fishQuit').onclick=$('fishDone').onclick=stopMini;
+$('fishRetry').onclick=()=>startFishing(true);
+$('fishQuit').onclick=stopMini;
+$('fishDone').onclick=()=>{if(PX.mini?.kind==='fishing'&&PX.mini.settled)stopMini()};
+$('fishResult').addEventListener('keydown',e=>{
+  if(!['Tab','ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const retry=$('fishRetry');
+  (retry.disabled||document.activeElement===retry?$('fishDone'):retry).focus({preventScroll:true})
+});
 
 function startMini(kind){
   const P=PX.P;
   closePanel();noteOff();resetSteer();PX.v=PX.want=0;T.sayT=0;
-  const m=PX.mini=Outing.game(kind,Math.floor(Math.random()*HIDE.length));
-  m.hot=PX.hot;m.yaw=PX.yaw;
-  if(kind==='hide'){
-    // Show the whole yard before the search starts.
-    P.fr.go=null;P.hs=true;P.fr.t.o.visible=false;PX.yaw=0;PX.view.a=Math.PI/2;PX.view.turnRate=0;PX.hot=null;PX.focus=0;
-    m.zones=P.spots.map(({o})=>{const [x,z]=padj(o.x,o.z);return {x,z,r:.233}});
-    m.near=-1
-  }
+  const m=PX.mini=Outing.game(kind);
+  m.hot=PX.hot;
+  if(kind==='freeze')setupFreeze(P,m);
   document.body.classList.add('playingOut');
-  $('outGame').hidden=false;$('outGame').classList.remove('search');
-  miniText('outName',{hide:'숨바꼭질',ball:'공놀이',stone:'물수제비'}[kind]);
+  $('outGame').hidden=false;$('outGame').classList.toggle('freeze',kind==='freeze');
+  miniText('outName',{freeze:'페더스까지',ball:'공놀이',stone:'물수제비'}[kind]);
   miniHUD(m)
 }
 function miniHUD(m){
-  const ready=m.state==='ready',over=m.state==='over',stone=m.kind==='stone',hide=m.kind==='hide',hunt=seeking();
+  if(m.kind==='freeze'){freezeHUD(m);return}
+  const ready=m.state==='ready',over=m.state==='over',stone=m.kind==='stone';
   const go=$('outGo'),meter=$('outMeter');
-  const score=hide?Math.ceil(m.time)+'초 · '+m.checked.length+'/3':
-    stone?'돌 '+m.lives+'개 · '+m.score+'번':'공 '+m.score+'/6 · 기회 '+m.lives;
-  let hint=hide?'30초 안에 빛나는 원으로 가서 페더스를 찾아요.':
-    stone?'돌이 수면에 닿을 때마다 초록 칸에서 눌러요.':'공이 내려올 때 초록 칸에서 받아쳐요.';
-  if(hunt){
-    const d=m.zones[m.secret],gap=Math.hypot(PX.x-d.x,PX.z-d.z);
-    hint=m.near>=0?HIDE[m.near].n+'를 살펴볼까요?':gap<.72?'바스락! 아주 가까워요.':gap<1.6?'근처에서 소리가 나요.':'멀리서 부스럭거려요.'
-  }
-  if(over)hint=m.won?(stone?'물수제비 성공!':hide?'페더스를 찾았어요!':'환상의 호흡이에요!'):
-    hide?'페더스는 '+HIDE[m.secret].n+'에 있었어요.':'한 판 끝!';
+  const score=stone?'돌 '+m.lives+'개 · '+m.score+'번':'공 '+m.score+'/6 · 기회 '+m.lives;
+  let hint=stone?'돌이 수면에 닿을 때마다 초록 칸에서 눌러요.':'공이 내려올 때 초록 칸에서 받아쳐요.';
+  if(over)hint=m.won?(stone?'물수제비 성공!':'환상의 호흡이에요!'):'한 판 끝!';
   miniText('outScore',score);miniText('outGuide',hint);
   miniText('outFeedback',m.feedback);
   miniText('outClose',over?'닫기':'그만하기');
-  $('outGame').classList.toggle('search',hunt);
-  uiHidden(meter,hide||ready||over||m.turn);
+  uiHidden(meter,ready||over||m.turn);
   if(!meter.hidden){
     meter.firstElementChild.style.width=m.window*100+'%';
     meter.lastElementChild.style.left=m.progress*100+'%'
   }
-  uiHidden(go,hunt&&m.near<0);
-  uiDisabled(go,!hide&&!ready&&!over&&(!!m.turn||m.hit!==null));
-  go.classList.toggle('on',!meter.hidden&&m.progress>=1-m.window&&!go.disabled||hunt);
-  miniText('outGo',over?'한 번 더':ready?(hide?'찾기 시작':stone?'돌 던지기':'공 받기 시작'):
-    hide?'찾아보기':m.turn?'페더스 차례':stone?'튀기기':'받아치기')
+  uiDisabled(go,!ready&&!over&&(!!m.turn||m.hit!==null));
+  go.classList.toggle('on',!meter.hidden&&m.progress>=1-m.window&&!go.disabled);
+  miniText('outGo',over?'한 번 더':ready?(stone?'돌 던지기':'공 받기 시작'):
+    m.turn?'페더스 차례':stone?'튀기기':'받아치기')
 }
 function miniInput(){
   const m=PX.mini;if(!m||!PX.on||PX.leaving||ovOn())return;
@@ -30637,51 +30702,111 @@ function miniInput(){
   }
   if(m.state==='ready'){
     Outing.serve(m);
-    if(m.kind!=='hide')SND.whoosh();
-  }else if(seeking()){
-    const i=nearHidingPlace(m);if(i<0)return;
-    resetSteer();Outing.inspect(m,i);m.near=-1;
-    if(!m.won){SND.boop();m.message=1.8}
+    if(m.kind==='freeze')SND.talk(Outing.chant,m.duration);
+    else SND.whoosh()
   }else Outing.press(m);
   if(m.state==='over')finishMini(m);
   miniHUD(m)
 }
-function nearHidingPlace(m){
-  return m.zones.findIndex((q,i)=>!m.checked.includes(i)&&Math.hypot(q.x-PX.x,q.z-PX.z)<=q.r)
-}
-function restoreFriend(P,m,reveal){
+
+// Play on the strip of grass just left of the front step. Keep the original
+// pair of positions together so closing or replaying cannot block the exit.
+function setupFreeze(P,m){
   const f=P.fr;
-  if(!P.hs)return;
-  P.hs=null;PX.yaw=m.yaw;PX.focus=0;
-  // A hidden friend occupies no space. Bring him back on clear ground.
-  const q=m.zones[m.secret],nav=placeNav(P,true);
-  const goal=reveal?q:{x:f.x,z:f.z};
-  // Keep the turtle's route to the exit clear when revealing Feathers.
-  // In particular, don't strand a large tortoise between him and the props.
-  const exit=P.hots.find(h=>h.exit).zone;
-  const path=placeNav(P).route(PX,exit);
-  const margin=placeRadius()+P.frOb.r+.045;
-  const safe=p=>p&&Math.hypot(p.x-PX.x,p.z-PX.z)>=margin&&
-    !path.some((end,i)=>GroundPath.blocked(i?path[i-1]:PX,end,{...p,r:margin}));
-  let next=nav.nearest(goal);
-  if(!safe(next)){
-    const candidates=[];
-    for(const distance of [Math.max(.47,margin+.04),.8,1.15]){
-      for(let i=0;i<18;i++){
-        const a=i*Math.PI/9,p={x:PX.x+distance*Math.cos(a),z:PX.z+distance*Math.sin(a)};
-        if(nav.free(p)&&safe(p))candidates.push(p)
-      }
-      if(candidates.length)break
-    }
-    const score=p=>Math.hypot(p.x-goal.x,p.z-goal.z)+.45*Math.abs(p.z-PX.z);
-    next=candidates.sort((a,b)=>score(a)-score(b))[0]||next
+  m.home={x:PX.x,z:PX.z,a:PX.a,fx:f.x,fz:f.z,fa:f.a};
+  Object.assign(PX,{x:-.5,z:1.17,a:Math.PI/2,yaw:0,iw:0,focus:0,hot:null});
+  PX.view.a=PX.a;PX.view.turnRate=0;
+  P.t.o.visible=false;
+  Object.assign(f,{x:PX.x,z:-1.01,a:Math.PI/2,v:0,go:null,an:'',anT:0});
+  f.t.attentive=false;f.t.gesture=f.t.speech=0;
+  m.inputs=new Set();
+  $('outMeter').hidden=true;
+  const go=$('outGo');go.disabled=false;go.classList.remove('on');
+  go.setAttribute('aria-keyshortcuts','E Space W ArrowUp')
+}
+function leaveFreeze(P,m){
+  const h=m.home,f=P.fr;
+  SND.stopTalk();
+  Object.assign(PX,{x:h.x,z:h.z,a:h.a});
+  P.t.o.visible=true;
+  Object.assign(f,{x:h.fx,z:h.fz,a:h.fa,v:0,wt:3,an:'',at:0});
+  f.t.attentive=false;f.t.speech=f.t.gesture=0;
+  P.frOb.x=P.frH.x=h.fx;P.frOb.z=P.frH.z=h.fz;
+  $('outGame').classList.remove('freeze');$('outGo').setAttribute('aria-keyshortcuts','E Space');
+  $('outGuide').replaceChildren();
+  $('outGame').removeAttribute('data-phase')
+}
+function poseCaller(f,m,dt){
+  // If the player reaches the wall mid-chant, turn before nodding.
+  const rig=f.t,over=m.state==='over',reaction=m.reaction||0;
+  const p=m.won?'turn':m.phase;
+  const u=Math.min(1,m.won?reaction/.42:m.t/m.duration);
+  const turn=(p==='turn'||p==='back')&&u<1;
+  const look=p==='watch'?1:p==='turn'?sm01(u):p==='back'?1-sm01(u):0;
+  const sweep=turn?Math.sin(Math.PI*u):0;
+  const beat=p==='chant'&&m.state==='live'?Math.sin(u*Math.PI*20):0;
+  f.a=Math.PI*(.5-look);
+  rig.speech=(.5+.5*beat)*(1-look);
+  rig.attentive=true;
+  animPeng(rig,(over?reaction:m.t)*2.6,sweep*.24,turn,dt,over&&!turn?'nod':'',m.won?reaction-.42:reaction);
+  rig.o.position.set(f.x,.014*sweep,f.z);
+  rig.o.rotation.y=f.a;
+  rig.head.rotation.y+=Math.sin(tm*3)*.16*look-.31*sweep;
+  rig.head.rotation.z+=.09*(1-look)+.043*beat;
+  rig.body.rotation.z-=.095*look;
+  // Fold the flippers against the plaster, then spread them for balance.
+  for(const wing of rig.wings){
+    wing.rotation.z+=(1.67+.055*beat-wing.rotation.z)*(1-look);
+    wing.rotation.x-=wing.userData.s*(.54*sweep+.18*look)
   }
-  if(next){f.x=next.x;f.z=next.z;P.frOb.x=f.x;P.frOb.z=f.z}
-  f.t.o.visible=true;f.a=Math.atan2(f.z-PX.z,PX.x-f.x);
-  f.wt=3;f.an='nod';f.at=0;f.anT=1.5;f.fast=false;
-  P.frH.x=f.x;P.frH.z=f.z;P.frH.tagOff=false;f.reveal=reveal?.48:0;
-  if(reveal)pfx('s',f.x,.16,f.z,9);
-  for(const s of P.spots)s.aura.visible=false
+}
+function freezeStep(m,dt){
+  const before=m.phase;
+  Outing.advance(m,dt);
+  PX.z=1.17-1.33*m.progress;
+  if(m.state==='over'){
+    SND.stopTalk();m.inputs.clear();m.moving=false;
+    finishMini(m);
+    if(!m.won)SND.boop()
+  }else if(before!==m.phase){
+    if(m.phase==='chant')SND.talk(Outing.chant,m.duration);
+    if(m.phase==='turn'){SND.stopTalk();SND.whoosh()}
+  }
+  freezeHUD(m)
+}
+function freezeHUD(m){
+  const ready=m.state==='ready',over=m.state==='over',go=$('outGo');
+  const phase=over?(m.won?'win':'lost'):ready?'ready':m.phase;
+  const box=$('outGame'),cue=$('outGuide');
+  const percent=Math.floor(m.progress*100);
+  miniText('outScore',percent+'%');
+  if(phase!==box.dataset.phase){
+    box.dataset.phase=phase;
+    if(phase==='chant'){
+      const letters=Array.from(Outing.chant,ch=>{
+        const e=document.createElement('span');e.textContent=ch;return e
+      });
+      cue.replaceChildren(...letters);
+      m.sung=0
+    }else cue.textContent=({ready:Outing.chant,turn:'멈춰!',watch:'쉿, 움직이지 마세요!',back:'잠깐만요…',win:'성공!',lost:'딱 걸렸어요!'})[phase];
+    miniText('outGo',ready?'시작하기':over?'한 번 더':'꾹 눌러 걷기');
+    miniText('outClose',over?'닫기':'그만하기');
+    miniText('outFeedback',over?m.feedback:ready?'벽을 볼 때 다가가고, 뒤돌아보면 멈추세요.':
+      phase==='chant'?'살금살금 다가가세요':phase==='back'?'다시 외칠 때까지 기다려요':'손을 떼고 멈춰요')
+  }
+  if(phase==='chant'){
+    const count=Math.min(cue.children.length,1+Math.floor(m.t/m.duration*cue.children.length));
+    while(m.sung<count)cue.children[m.sung++].classList.add('sung')
+  }
+  go.classList.toggle('on',m.moving)
+}
+function freezeHold(id,down){
+  const m=PX.mini;
+  if(m?.kind!=='freeze'||m.state!=='live')return false;
+  if(down)m.inputs.add(id);else m.inputs.delete(id);
+  m.moving=!!m.inputs.size;
+  if(m.moving&&m.phase==='watch')freezeStep(m,0);
+  return true
 }
 function finishMini(m){
   if(m.settled)return;
@@ -30692,11 +30817,10 @@ function finishMini(m){
     pgain({mood:m.best});P.stone.visible=P.target.visible=false
   }else{
     const f=pst('friend');
-    if(m.kind==='hide'){
-      restoreFriend(P,m,true);
+    if(m.kind==='freeze'){
       if(m.won){
-        PX.hot=P.frH;PX.a=pface(P.fr.x,P.fr.z);
         f.f=(+f.f||0)+2;
+        // Share the old daily allowance with saves made before this game replaced hide and seek.
         if(pcapLeft(f,'hide',3)){pcapHit(f,'hide');pearn(3);m.feedback+='  +3코인'}
         pgain({mood:5})
       }
@@ -30714,12 +30838,11 @@ function stopMini(){
     $('fishGame').hidden=true;
     P.fish.lure(0);P.rod.reset()
   }
-  if(m.kind==='hide')restoreFriend(P,m,false);
+  if(m.kind==='freeze')leaveFreeze(P,m);
   if(m.kind==='stone')P.stone.visible=P.target.visible=false;
   if(P.fr){P.ball.visible=false;P.fr.t.sqz=0}
   PX.mini=null;PX.hot=null;PX.focus=0;
-  // The game can turn the turtle (especially on finding a friend). Resume
-  // from its current heading, not the orbit saved before the game.
+  // Resume the chase camera from the player's restored heading.
   PX.view.a=PX.a;PX.view.turnRate=0;
   PX.yaw=angD(PX.a,Math.PI/2+(P.D.yaw||0));
   PX.follow=true;
@@ -30729,12 +30852,14 @@ function stopMini(){
 function miniStep(dt){
   const m=PX.mini,P=PX.P;
   if(m.kind==='fishing'){fishStep(m,dt);return}
+  if(m.kind==='freeze'){
+    if(m.state==='live')freezeStep(m,dt);
+    else if(m.state==='over')m.reaction=(m.reaction||0)+dt;
+    return
+  }
   if(m.state!=='live')return;
   const event=Outing.advance(m,dt);
-  if(m.kind==='hide'){
-    m.near=nearHidingPlace(m);
-    if(m.message>0&&(m.message-=dt)<=0)m.feedback=''
-  }else if(event){
+  if(event){
     if(m.kind==='ball'){
       SND.bounce(event==='miss'?.6:1.4);
       if(event==='bounce')pfxAt('s',.19,4);
@@ -30756,14 +30881,7 @@ function miniDraw(P,m,dt){
     return
   }
   const live=m.state==='live',p=m.progress;
-  if(m.kind==='hide'){
-    stick.hidden=!live;
-    P.spots.forEach(({aura},i)=>{
-      aura.visible=m.state!=='over'&&!m.checked.includes(i);
-      if(aura.visible)lightAura(aura,m.zones[i],.03,PX.t,i===m.near,i===m.near)
-    });
-    return
-  }
+  if(m.kind==='freeze')return;
   if(m.kind==='ball'){
     const f=P.fr,ball=P.ball;
     ball.visible=m.state!=='over';f.t.sqz*=.85;
@@ -30786,7 +30904,17 @@ function miniDraw(P,m,dt){
   }
 }
 function stoneAt(i){return Pond.skip(PX,i)}
-$('outGo').addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0){e.preventDefault();miniInput()}});
+const freezeKeys=new Set(['KeyW','ArrowUp','Space','KeyE']);
+window.addEventListener('keyup',e=>{if(freezeKeys.has(e.code))freezeHold(e.code,false)});
+$('outGo').addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  e.preventDefault();
+  if(freezeHold(e.pointerId,true))e.currentTarget.setPointerCapture(e.pointerId);
+  else miniInput()
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  $('outGo').addEventListener(event,e=>freezeHold(e.pointerId,false))
+}
 $('outGo').addEventListener('click',e=>{if(e.detail===0)miniInput()});
 $('outClose').onclick=stopMini;
 
@@ -31366,7 +31494,6 @@ PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.
       const leaf=pmk(s,new THREE.CircleGeometry(r,48,.3,5.9),leafMat,x,.012,z,{rx:-Math.PI/2,rz:x*3,ns:true});
       if(pad===lily)P.pad=leaf
     }
-    phot(P,{n:'연잎',x:lily.x,z:lily.z,st:[lily.x,lily.z],fa:-Math.PI/2,ty:.35,ts:.7,desc:()=>'커다란 연잎이에요. 올라가 쉴 수 있어요.',acts:()=>[{t:'연잎 위에서 쉬기',an:'nap',d:4,y:b=>.09*sm01(b.t/.68)*sm01((b.d-b.t)/.68)+.004*Math.sin(b.t*5),say:'둥실둥실…',go:()=>{pgain({mood:6});hush('연잎 위에서 둥실둥실 쉬었어요.')}}]});
     P.tick=dt=>{pwaterTick(P,dt);P.fish.tick(dt,PX);if(PX.swim>.5&&!PX.mini){if(!P.cleanT&&S.clean<99){P.cleanT=1;hush('헤엄치니까 몸이 깨끗해져요!')}pgain({clean:dt*.9,mood:dt*.15})}};
     P.draw=()=>{P.pad.rotation.z=Math.sin(tm*.7)*.15};pondFriend(P)
   },
@@ -31578,7 +31705,6 @@ PLD.tree={n:'정자나무',bounds:[-2.95,2.95,-2.2,2.08],start:[0,1.8,Math.PI/2]
   hello:()=>'거북이 이장 할아버지가 정자에서 기다리고 계세요.'};
 
 /* ======================= 페더스의 집 ======================= */
-const HIDE=[{n:'덤불 뒤',x:-1.12,z:-.21,hx:-1.55,hz:-.5},{n:'물통 뒤',x:1.23,z:.61,hx:1.65,hz:.35},{n:'우체통 뒤',x:-1.14,z:.84,hx:-1.45,hz:.6}];
 PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math.PI/2],sky:['#8cc6ee','#eef6f2'],dist:2.3,pitch:.86,
   build(P,s){const F=pst('friend');pgrass(P,s);
     pmk(s,new THREE.PlaneGeometry(.7,1.6),new THREE.MeshStandardMaterial({map:ptx('stone'),roughness:.9}),0,.002,.55,{rx:-Math.PI/2,ns:true});
@@ -31610,33 +31736,39 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
     for(const x of [-.6,.7])pwin(hs,x,.42,.45,.3,.3,{shut:'#4686a8',box:['#ff7aa2','#ffd23f','#ffffff']});
     pmerge(hs);
     pao(s,-.2,-1.115,2.67,.39);
-    psign(s,'페더스의 집',-.85,-1.1,0,'#2f7fd0',.4);
+    psign(s,'페더스의 집',-1.44,-.99,.18,'#2f7fd0',.4);
     pfence(s,-2.05,-1.15,-2.05,1.45,'#ffffff');pfence(s,2.05,-1.15,2.05,1.45,'#ffffff');pfence(s,-2.05,1.45,-.4,1.45,'#ffffff');pfence(s,.4,1.45,2.05,1.45,'#ffffff');
     for(let i=0;i<5;i++)ptree(s,-3.4+i*1.7,-2.9-(i%2)*.4,1.4+(i%3)*.3,i%2?'#4f9a45':'#5aa34c');
-    // a paddling pool, a mat, and three places to hide behind
+    // Yard furnishings flank the open approach to the house wall.
     {const vy=c=>new THREE.MeshPhysicalMaterial({color:lc(c),roughness:.3,clearcoat:.8,clearcoatRoughness:.15});pcy(s,.4,.4,.02,vy('#7fd0ee'),1.1,0,-.5);for(const [c,y] of [['#ff8fb0',.036],['#fffbef',.104]])pmk(s,new THREE.TorusGeometry(.41,.037,14,48),vy(c),1.1,y,-.5,{rx:Math.PI/2});pmk(s,new THREE.CylinderGeometry(.012,.012,.02,10),pm('#fffbef',.5),1.555,.1,-.5,{rz:Math.PI/2})}pwater(P,s,new THREE.CircleGeometry(.37,32),1.1,.075,-.5,'#49a6d6','#bfeaf5');P.obs.push({x:1.1,z:-.5,r:.44});
     pmk(s,new THREE.PlaneGeometry(.55,.4),pm('#ffd76a'),.35,.004,.05,{rx:-Math.PI/2,ns:true});
-    pbush(s,HIDE[0].hx,HIDE[0].hz,1.6,'#4f9a45');P.obs.push({x:HIDE[0].hx,z:HIDE[0].hz,r:.3});
-    pcy(s,.17,.15,.38,pmt('plank',3,1,{c:'#6f93b5',rot:Math.PI/2}),HIDE[1].hx,0,HIDE[1].hz);for(const y of [.07,.3])pcy(s,.176,.17,.025,'#3e5568',HIDE[1].hx,y,HIDE[1].hz);pmk(s,new THREE.CircleGeometry(.15,18),pm('#7fb6d6',.15),HIDE[1].hx,.372,HIDE[1].hz,{rx:-Math.PI/2,ns:true});P.obs.push({x:HIDE[1].hx,z:HIDE[1].hz,r:.2});
-    pcy(s,.02,.025,.4,'#7a5232',HIDE[2].hx,0,HIDE[2].hz);prb(s,.24,.14,.17,.04,pfin('#d9573f'),HIDE[2].hx,.4,HIDE[2].hz);pmk(s,new THREE.CylinderGeometry(.085,.085,.24,14,1,false,0,Math.PI),pfin('#d9573f'),HIDE[2].hx,.52,HIDE[2].hz,{rz:Math.PI/2,ry:Math.PI/2});pbx(s,.1,.012,.01,'#fffbef',HIDE[2].hx,.47,HIDE[2].hz+.088);pbx(s,.012,.1,.05,'#ffd23f',HIDE[2].hx+.13,.5,HIDE[2].hz);P.obs.push({x:HIDE[2].hx,z:HIDE[2].hz,r:.1});
-    pscatter(P,s,{seed:69,keep:(x,z)=>!(Math.abs(x)<.42&&z>-.3)&&Math.hypot(x-1.1,z+.5)>.52&&z>-1.02&&!(Math.abs(x-.35)<.34&&Math.abs(z-.05)<.26)&&Math.abs(Math.abs(x)-2.05)>.1&&Math.abs(z-1.45)>.09});
-    [-1.1,-.9,-.7,-.5,-.3,.35,.55,.75].forEach((x,i)=>pflower(s,x,-1.08,FLW[i%5],.13+(i%3)*.02));
+    pbush(s,-1.55,-.5,1.6,'#4f9a45');P.obs.push({x:-1.55,z:-.5,r:.3});
+    pcy(s,.17,.15,.38,pmt('plank',3,1,{c:'#6f93b5',rot:Math.PI/2}),1.65,0,.35);for(const y of [.07,.3])pcy(s,.176,.17,.025,'#3e5568',1.65,y,.35);pmk(s,new THREE.CircleGeometry(.15,18),pm('#7fb6d6',.15),1.65,.372,.35,{rx:-Math.PI/2,ns:true});P.obs.push({x:1.65,z:.35,r:.2});
+    pcy(s,.02,.025,.4,'#7a5232',-1.45,0,.6);prb(s,.24,.14,.17,.04,pfin('#d9573f'),-1.45,.4,.6);pmk(s,new THREE.CylinderGeometry(.085,.085,.24,14,1,false,0,Math.PI),pfin('#d9573f'),-1.45,.52,.6,{rz:Math.PI/2,ry:Math.PI/2});pbx(s,.1,.012,.01,'#fffbef',-1.45,.47,.6+.088);pbx(s,.012,.1,.05,'#ffd23f',-1.45+.13,.5,.6);P.obs.push({x:-1.45,z:.6,r:.1});
+    pscatter(P,s,{seed:69,keep:(x,z)=>Math.abs(x+.5)>.22&&!(Math.abs(x)<.42&&z>-.3)&&Math.hypot(x-1.1,z+.5)>.52&&z>-1.02&&!(Math.abs(x-.35)<.34&&Math.abs(z-.05)<.26)&&Math.abs(Math.abs(x)-2.05)>.1&&Math.abs(z-1.45)>.09});
+    [-1.1,-.9,-.72,-.3,.35,.55,.75].forEach((x,i)=>pflower(s,x,-1.08,FLW[i%5],.13+(i%3)*.02));
     pflies(P,s,[[-1.0,.2,'#ffb3c7',.6,.4],[1.2,.6,'#fff3a8',.6,.36]]);
     // 페더스
     const fr=buildPeng(true);fr.o.scale.setScalar(.9);s.add(fr.o);
-    P.fr={t:fr,x:.35,z:.05,a:Math.PI/2+.4,v:0,cyc:0,an:'',at:0,go:null,wt:2,hide:-1};const ob={x:.35,z:.05,r:.155};P.obs.push(ob);P.frOb=ob;
+    P.fr={t:fr,x:.35,z:.05,a:Math.PI/2+.4,v:0,cyc:0,an:'',at:0,go:null,wt:2};const ob={x:.35,z:.05,r:.155};P.obs.push(ob);P.frOb=ob;
     const ball=makeToy('ball');ball.g.remove(ball.pick);P.ball=ball.g;
     s.add(P.ball);P.ball.scale.setScalar(1.32);P.ball.visible=false;
-    P.spots=HIDE.map(o=>({o,aura:makeAura(s,false)}));
-    P.spots.forEach(m=>m.aura.visible=false);
     const h=phot(P,{n:'페더스',x:.35,z:.05,fa:null,ty:.56,desc:()=>{const f=+F.f||0;return `이웃 펭귄 친구 페더스예요. 우정 ${'♥'.repeat(Math.min(5,1+Math.floor(f/10)))} (${f})`},acts:()=>friendActs(P,F)},[fr.o]);
     Object.defineProperty(h,'st',{get(){const f=P.fr,dx=PX.x-f.x,dz=PX.z-f.z,d=Math.hypot(dx,dz)||1;return[f.x+dx/d*.42,f.z+dz/d*.42]}});P.frH=h;
     P.tick=dt=>{pwaterTick(P,dt);friendStep(P,dt)};
-    P.draw=dt=>{h.tagOff=!!P.hs;const f=P.fr,yo=animPeng(f.t,f.cyc,f.v,false,dt,f.an,f.at);f.t.o.position.set(f.x,yo+(f.reveal?.04*Math.sin(Math.PI*f.reveal/.48):0),f.z);f.t.o.rotation.y=f.a+(f.t.attentive?-.28*f.t.nearWing:0);if(!P.hs){h.x=f.x;h.z=f.z}P.frOb.x=f.x;P.frOb.z=f.z}},
-  enter(P){const f=P.fr;Object.assign(f,{x:.35,z:.05,go:null,onArrive:null,hide:-1,an:'',v:0});P.hs=null;P.ball.visible=false;f.t.o.visible=true;f.t.speech=f.t.gesture=0;f.t.attentive=false},
+    P.draw=dt=>{
+      const f=P.fr,m=PX.mini;
+      if(m?.kind==='freeze')poseCaller(f,m,dt);
+      else{
+        const y=animPeng(f.t,f.cyc,f.v,false,dt,f.an,f.at);
+        f.t.o.position.set(f.x,y,f.z);f.t.o.rotation.y=f.a+(f.t.attentive?-.28*f.t.nearWing:0)
+      }
+      h.x=P.frOb.x=f.x;h.z=P.frOb.z=f.z
+    }},
+  enter(P){const f=P.fr;Object.assign(f,{x:.35,z:.05,go:null,onArrive:null,an:'',v:0});P.ball.visible=false;f.t.o.visible=true;f.t.speech=f.t.gesture=0;f.t.attentive=false},
   inv(){const F=pst('friend');return[`페더스와 우정 ${+F.f||0}`,F.bq?`꽃다발 ${F.bq}`:'']},hello:()=>'페더스의 집에 왔어요. 페더스가 반가워해요!'};
-function friendStep(P,dt){const f=P.fr;f.reveal=Math.max(0,(f.reveal||0)-dt);f.at+=dt;if(f.anT>0){f.anT-=dt;if(f.anT<=0&&f.an!=='nap')f.an=''}
-  if(PX.steer&&!P.hs)f.go=null;
+function friendStep(P,dt){if(PX.mini?.kind==='freeze')return;const f=P.fr;f.at+=dt;if(f.anT>0){f.anT-=dt;if(f.anT<=0&&f.an!=='nap')f.an=''}
+  if(PX.steer)f.go=null;
   if(f.go){
     const nav=placeNav(P,true);
     if(!nav.free(f))Object.assign(f,nav.nearest(f));
@@ -31656,8 +31788,8 @@ function friendStep(P,dt){const f=P.fr;f.reveal=Math.max(0,(f.reveal||0)-dt);f.a
     }
     P.frOb.x=f.x;P.frOb.z=f.z
   }
-  else{f.v*=.8;if((PX.busy||!$('pact').hidden||PX.mini)&&PX.hot===P.frH&&!P.hs){const ta=Math.atan2(-(PX.z-f.z),PX.x-f.x),df=Math.atan2(Math.sin(ta-f.a),Math.cos(ta-f.a));f.a+=Math.sign(df)*Math.min(Math.abs(df),dt*5)}   // it looks at the turtle while they do something together
-    if(!PX.busy&&!P.hs&&!PX.mini&&$('pact').hidden){f.wt-=dt;const d=Math.hypot(PX.x-f.x,PX.z-f.z);
+  else{f.v*=.8;if((PX.busy||!$('pact').hidden||PX.mini)&&PX.hot===P.frH){const ta=Math.atan2(-(PX.z-f.z),PX.x-f.x),df=Math.atan2(Math.sin(ta-f.a),Math.cos(ta-f.a));f.a+=Math.sign(df)*Math.min(Math.abs(df),dt*5)}   // it looks at the turtle while they do something together
+    if(!PX.busy&&!PX.mini&&$('pact').hidden){f.wt-=dt;const d=Math.hypot(PX.x-f.x,PX.z-f.z);
       if(d<.8){const ta=Math.atan2(-(PX.z-f.z),PX.x-f.x);let df=Math.atan2(Math.sin(ta-f.a),Math.cos(ta-f.a));f.a+=Math.sign(df)*Math.min(Math.abs(df),dt*2)}
       else if(!PX.steer&&f.wt<=0){f.wt=3+Math.random()*4;const a=Math.random()*6.283,r=Math.random()*.4;f.go=[Math.max(-.8,Math.min(.8,.3+Math.cos(a)*r)),Math.max(-.2,Math.min(.6,.15+Math.sin(a)*r))];f.fast=false}}}
   f.cyc+=dt*(f.v>.03?gaitHz(f.v,.95):0)}
@@ -31681,7 +31813,7 @@ function friendActs(P,F){
     pearn(4,'페더스가 답례로 코인 4개를 줬어요.');pfx('h',P.fr.x,.25,P.fr.z,6)
   }});
   return acts.concat([
-    {t:'숨바꼭질',sub:'30초',talk:'hide',game:'hide',cs:'count',d:3.2},
+    {t:Outing.chant,talk:'freeze',game:'freeze',cs:'hello',d:3.7},
     {t:'공놀이',sub:'6번 받아치기',talk:'ball',game:'ball',cs:'ball',d:4.8}
   ])
 }
