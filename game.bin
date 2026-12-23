@@ -586,10 +586,26 @@ html.pick #hudb,html.pick .tchip,html.egg .hgs{display:none!important}
 .hgbar i{display:block;height:100%;width:0;background:#ffc23d;border-radius:9px}
 .rec .stgw{grid-column:1/-1}
 .rec .stgw dd{white-space:normal;word-break:keep-all}
-.stgn{margin:8px 0 0;font-size:14px}
+.stgn{margin:8px 0 0;font-size:14px;word-break:keep-all}
+#growthStatus{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:6px 8px 6px 11px;border-radius:13px;background:var(--well);color:#155c48;font:16px/1.2 Jua,sans-serif}
+#growthStatus svg{width:20px;height:20px}
+#growthCondition{margin-right:auto}
+#growthBase{font-size:14px}
+#growthSpeed{padding:5px 9px;border-radius:9px;font-weight:400;background:#147756;color:var(--cream)}
+#growthStatus[data-rate="0.5"]{background:#ffefd1;color:#744708}
+#growthStatus[data-rate="0.5"] #growthSpeed{background:#975512}
+#growthStatus[data-rate="0"]{background:#ffe5db;color:#8d3826}
+#growthStatus[data-rate="0"] #growthSpeed{background:#ac422d}
+@media(max-width:410px){
+ #growthStatus{font-size:14px;gap:5px}
+ #growthStatus svg{display:none}
+}
 .nhud{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(max(12px,env(safe-area-inset-top,0px)) + 54px);z-index:2;width:min(210px,calc(50% - 18px));display:grid;gap:5px;padding:8px 10px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);color:var(--hi);box-shadow:var(--lift);-webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);font:13px/1.2 Jua,sans-serif;pointer-events:none}
 .nhud[hidden]{display:none}
 .ng{display:grid;grid-template-columns:30px 1fr 46px;align-items:center;gap:6px}
+#nhud .ng.growthRow{grid-template-columns:auto 1fr 46px}
+#ngRate{margin-left:4px;padding:1px 4px;border-radius:5px;background:#ffe199;color:#513914;font-size:12px;line-height:1}
+#ngRate[data-rate="0"]{color:#752514;background:#ffcebc}
 .nv{text-align:right;font-variant-numeric:tabular-nums}
 .nbar{position:relative;height:10px;border-radius:9px;background:rgba(255,251,239,.18);overflow:hidden}
 .nbar .nz{position:absolute;top:0;bottom:0;background:rgba(108,195,106,.75)}
@@ -1493,8 +1509,9 @@ html.nur #careRail{bottom:100px}
  #nmb .hg b{width:20px}
  #nmb .hgs{gap:4px}
  #tchip{bottom:max(10px,env(safe-area-inset-bottom,0px));min-height:36px}
- #nhud{top:55px;width:clamp(147px,22vw,182px);padding:5px 8px;gap:3px;font-size:13px}
- #nhud .ng{grid-template-columns:24px 1fr 39px;gap:4px}
+ #nhud{top:55px;width:clamp(160px,22vw,182px);padding:5px 8px;gap:3px;font-size:13px}
+ #nhud .ng{grid-template-columns:24px 1fr 43px;gap:4px}
+ #nhud .ng.growthRow{grid-template-columns:auto 1fr 43px}
  #nhud .nleft{font-size:11px}
  #careRail,html.nur #careRail{bottom:var(--safeB)}
  html.nur #careRail{top:143px;bottom:calc(var(--safeB) + 60px)}
@@ -2208,7 +2225,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <div class="nhud" id="nhud" hidden>
     <div class="ng"><span class="nl">온도</span><div class="nbar t" id="ntb"><i class="nz"></i><b></b></div><span class="nv" id="ntv"></span></div>
     <div class="ng"><span class="nl">습도</span><div class="nbar h" id="nhb"><i class="nz"></i><b></b></div><span class="nv" id="nhv"></span></div>
-    <div class="ng"><span class="nl" id="ngl">부화</span><div class="nbar g" id="ngb"><b></b></div><span class="nv" id="ngv"></span></div>
+    <div class="ng growthRow"><span class="nl"><span id="ngl">부화</span><span id="ngRate"></span></span><div class="nbar g" id="ngb"><b></b></div><span class="nv" id="ngv"></span></div>
     <p class="nleft" id="nleft"></p>
     <button id="careWarn" type="button" aria-live="polite" hidden></button>
   </div>
@@ -2313,7 +2330,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 <div class="ov" id="ov-developer" role="dialog" aria-modal="true" aria-labelledby="devTitle"><div class="sheet">
   <div class="sh"><h2 id="devTitle">개발자 모드</h2><button class="x" data-close>닫기</button></div>
   <p class="devSpeed"><span>성장 <b>720배</b></span><span>코인 <b>무제한</b></span></p>
-  <p class="sub">온도와 습도, 배부름 조건은 그대로 적용돼요. 단계를 누르면 이름과 보유품은 유지되고 새 단계의 성장도는 0부터 시작해요.</p>
+  <p class="sub">관리 상태에 따른 성장 배율도 함께 적용돼요. 단계를 누르면 이름과 보유품은 유지되고 새 단계의 성장도는 0부터 시작해요.</p>
   <div id="devStages" role="group" aria-label="성장 단계"></div>
   <button class="tb alt" id="devOff">개발자 모드 끄기</button>
 </div></div>
@@ -2328,6 +2345,10 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 <div class="ov" id="ov-stat" role="dialog" aria-modal="true" aria-labelledby="stt2"><div class="sheet">
   <div class="sh"><h2 id="stt2"><span id="snm"></span>의 상태</h2><button class="x" data-close>닫기</button></div>
   <div id="trait" role="group" aria-label="성격" hidden><b><svg aria-hidden="true"><use href="#i-spark"/></svg><span id="traitName"></span></b><span id="traitDesc"></span></div>
+  <div id="growthStatus" hidden>
+    <svg aria-hidden="true"><use href="#s-leaf"/></svg>
+    <span id="growthCondition"></span><span id="growthBase"></span><strong id="growthSpeed"></strong>
+  </div>
   <p class="sub" id="needt"></p>
   <div id="meters"></div>
   <dl class="rec"><div class="stgw"><dt>성장 단계</dt><dd id="stg"></dd></div><div><dt>키운 날</dt><dd id="day"></dd></div><div><dt>몸길이</dt><dd id="len"></dd></div>
@@ -9614,7 +9635,7 @@ const PetFamily=(()=>{
   const prices={green:1000,pink:1000,sky:1000,slider:1500,giant:2000,snail:300};
   const day=86400000;
   // Shared fields stay at the root even when the selected profile changes.
-  const shared=new Set(['albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
+  const shared=new Set(['growthVersion','albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
   const profile=s=>Object.fromEntries(Object.entries(s).filter(([k])=>!shared.has(k)));
   const members=s=>[s,...Object.values(s.family)].filter(p=>turtles.includes(p.egg));
   // Adoption order survives switching, duplicate colours and the first pet's release.
@@ -13460,7 +13481,29 @@ const NurseryClimate=(()=>{
   const envOK=n=>!n.due&&n.t>=TLO&&n.t<=THI&&n.h>=HLO;
 
   const remaining=(seconds,unit)=>seconds<1e-6?0:seconds/unit;
-  function step(n,dt){
+  // Humidity approaches an equilibrium which rises linearly as the fire
+  // dies down. Integrating the slope keeps one long absence equivalent to
+  // many short frames. Locate the cutoff only when it was actually crossed.
+  function dry(h,air,slope,t){
+    return h+(air-h-slope*drySeconds)*(-Math.expm1(-t/drySeconds))+slope*t
+  }
+  function dryPhase(n,start,seconds,air,slope,window){
+    if(seconds<=0)return;
+    const before=n.h;
+    n.h=dry(before,air,slope,seconds);
+    if(!window||before<HLO||n.h>=HLO||start>=window.end)return;
+    let lo=0,hi=seconds;
+    for(let i=0;i<40;i++){
+      const mid=(lo+hi)/2;
+      if(dry(before,air,slope,mid)>=HLO)lo=mid;
+      else hi=mid
+    }
+    window.end=Math.min(window.end,start+hi)
+  }
+  // Optionally report the part of this interval warm and humid enough
+  // for growth. The kettle may heat up and run dry in a single offline step.
+  function step(n,dt,window){
+    if(window&&n.h<HLO)window.start=Infinity;
     accumulate(n,'wipe',dt);
     accumulate(n,'ash',dt);
 
@@ -13470,6 +13513,8 @@ const NurseryClimate=(()=>{
     n.fire=n.fuel>0?Math.min(1,.35+n.fuel*.22):0;
     const warm=fuel>0?THI:Math.min(n.t,THI);
     n.t=AMB+(warm-AMB)*Math.exp(-(dt-burning)/coolSeconds);
+    if(window&&n.t<TLO)window.end=Math.min(window.end,
+      warm<TLO?0:burning+coolSeconds*Math.log((warm-AMB)/(TLO-AMB)));
 
     // A cold kettle needs a fire. Once boiling, each bucket supplies an
     // independent hour of steam, even if the last log has burned out.
@@ -13477,6 +13522,7 @@ const NurseryClimate=(()=>{
     if(n.pot>0){
       const wait=(1-n.potK)*heatSeconds;
       if(wait<=burning+1e-8){
+        if(window&&n.h<HLO)window.start=wait;
         const water=n.pot*POTS;
         moist=Math.min(dt,wait+water);
         n.pot=remaining(water-Math.max(0,dt-wait),POTS);
@@ -13490,10 +13536,12 @@ const NurseryClimate=(()=>{
     n.boil=n.pot>0&&n.potK===1?1:0;
     // A lit stove dries the air a little more while the kettle is empty.
     if(moist<burning){
-      const air=50-8*Math.min(1,.35+n.fuel*.22);
-      n.h=air+(n.h-air)*Math.exp(-(burning-moist)/drySeconds)
+      const fade=Math.min(burning,Math.max(moist,fuel-(1-.35)*BURN/.22));
+      dryPhase(n,moist,fade-moist,42,0,window);
+      dryPhase(n,fade,burning-fade,50-8*(.35+.22*(fuel-fade)/BURN),8*.22/BURN,window)
     }
-    n.h=50+(n.h-50)*Math.exp(-(dt-Math.max(moist,burning))/drySeconds);
+    const dryStart=Math.max(moist,burning);
+    dryPhase(n,dryStart,dt-dryStart,50,0,window);
     n.h=Math.max(25,Math.min(HHI,n.h))
   }
   return {TLO,THI,HLO,HHI,AMB,BURN,POTS,heatSeconds,envOK,step,prepare,remove,due,intervals}
@@ -13922,6 +13970,97 @@ function createNurseryArt({pmk,pm,prb,pcy,pbx,lc,pmerge,rng,canvasTex,pglowTex,p
 
   return {tank,fire,stoveDetails,pump,pail}
 }
+
+</script>
+<script>
+// Stage progress is measured in seconds of ordinary (1×) care.
+// Time spent feeding, cleaning or playing has no special credit.
+const Growth=(()=>{
+  const climate=typeof module==='undefined'?NurseryClimate:require('./nursery.js');
+  const hour=3600,version=2;
+  const needs=[6*hour,12*hour,48*hour];
+  const hungerPerHour=10,cleanPerHour=4;
+  const tiers=[
+    {rate:3,  label:'매우 좋음',food:80,fresh:75},
+    {rate:2,  label:'좋음',    food:60,fresh:50},
+    {rate:1,  label:'보통',    food:40,fresh:25},
+    {rate:0.5,label:'나쁨',    food:30,fresh:0}
+  ];
+  const threshold=tiers[tiers.length-1].food;
+  function migrate(s){
+    if(s.growthVersion>=version)return;
+    const old=[36*hour,48*hour,72*hour];
+    for(const p of [s,...Object.values(s.family||{})]){
+      const target=needs[p.stage];
+      if(target)p.grow=Math.min(target,Math.max(0,Number(p.grow)||0)*target/old[p.stage])
+    }
+    s.growthVersion=version
+  }
+  function freshness(p,n){
+    return p.stage<2?100*(1-Math.max(n.ash||0,n.wipe||0)):p.clean
+  }
+  function tier(p,n){
+    if(p.stage>=3||(p.stage<2&&!climate.envOK(n)))return -1;
+    const clean=freshness(p,n);
+    return tiers.findIndex(t=>(!p.stage||p.hunger>=t.food)&&clean>=t.fresh)
+  }
+  function multiplier(p,n){return tiers[tier(p,n)]?.rate||0}
+  function describe(p,n){
+    const i=tier(p,n);
+    if(p.stage>=3)return {rate:0,label:'성장 완료',tip:''};
+    const {rate,label}=tiers[i]||{rate:0,label:'위험'};
+    const next=tiers[i-1];
+    let tip='';
+    if(p.stage<2&&n.due)tip=n.due&1?'수조 유리를 닦아 주세요.':'난로 재를 치워 주세요.';
+    else if(p.stage<2&&(n.t<climate.TLO||n.t>climate.THI))tip='수조 온도를 26~30°C로 맞춰 주세요.';
+    else if(p.stage<2&&n.h<climate.HLO)tip='습도를 80% 이상으로 올려 주세요.';
+    else if(p.stage&&p.hunger<(next?.food??threshold))tip='배부름을 '+(next?.food??threshold)+' 이상으로 올려 주세요.';
+    else if(next&&freshness(p,n)<next.fresh)tip=p.stage===2?'목욕을 시켜 주세요.':
+      n.wipe>=n.ash?'수조 유리를 닦아 주세요.':'난로 재를 치워 주세요.';
+    return {rate,label,tip}
+  }
+  // The shared tank advances once, irrespective of the number of occupants.
+  // Preserve the starting dirt levels for each individual's time calculation.
+  function tank(n,sec){
+    const window={start:0,end:n.due?0:sec,wipe:n.wipe||0,ash:n.ash||0};
+    if(sec>0)climate.step(n,sec,window);
+    return window
+  }
+  // Between care actions each meter only falls. Integrate from the best
+  // tier down to its exact expiry, including partial intervals on long
+  // offline visits. Return real seconds to completion for hatching and alerts.
+  function advance(p,sec,window,speed=1){
+    const need=needs[p.stage];
+    if(!need||sec<=0)return Infinity;
+    if(p.grow>=need){p.grow=need;return 0}
+    const young=p.stage<2;
+    let start=young?window.start:0;
+    const end=young?Math.min(sec,window.end):sec;
+    if(start>=end)return Infinity;
+    for(const t of tiers){
+      let until=end;
+      if(p.stage)until=Math.min(until,(p.hunger-t.food)*hour/hungerPerHour);
+      if(young){
+        const maxDirt=1-t.fresh/100;
+        until=Math.min(until,(maxDirt-window.wipe)*climate.intervals.wipe,
+          (maxDirt-window.ash)*climate.intervals.ash)
+      }else if(t.fresh)until=Math.min(until,(p.clean-t.fresh)*hour/cleanPerHour);
+      if(until<=start)continue;
+      const rate=t.rate*speed,credit=(until-start)*rate;
+      if(credit>=need-p.grow-1e-7){
+        const at=start+(need-p.grow)/rate;
+        p.grow=need;
+        return Math.min(at,until)
+      }
+      p.grow+=credit;
+      if(until>=end)break;
+      start=until
+    }
+    return Infinity
+  }
+  return {needs,version,threshold,hungerPerHour,cleanPerHour,migrate,describe,multiplier,tank,advance}
+})();
+if(typeof module!=='undefined')module.exports=Growth;
 
 </script>
 <script>
@@ -15764,13 +15903,15 @@ if(typeof module!=='undefined')module.exports=Farewell;
 // run a timer after iOS suspends it. Export the next known deadlines as alarms.
 const CareAlerts=(()=>{
   const hour=3600000,day=24*hour;
-  function plan(s,time,{names,needs,rate,climate,hungerPerHour,threshold}){
+  const growth=typeof module==='undefined'?Growth:require('./growth.js');
+  const {needs,hungerPerHour,cleanPerHour,threshold}=growth;
+  function plan(s,time,{names,rate=1,climate}){
     const residents=[s,...Object.values(s.family)].filter(p=>p.egg);
     const events=[],n=s.nur;
     function add(id,text,at=time){
       if(Number.isFinite(at))events.push({id,text,at})
     }
-    let limit=Infinity;
+    let limit=Infinity,window;
     if(residents.some(p=>p.stage<2)){
       const wood=n.fuel*climate.BURN*1000;
       const warm=(1-n.potK)*climate.heatSeconds*1000;
@@ -15782,17 +15923,19 @@ const CareAlerts=(()=>{
       add('wood','난로에 장작을 넣어 주세요.',time+wood);
       if(!n.pot||water>0)add('water','주전자에 물을 부어 주세요.',time+water);
       limit=Math.min(limit,wood,water);
-      if(n.h<climate.HLO&&warm>0)limit=0
+      window=growth.tank({...n},limit/1000);
     }
     for(const p of residents){
       const id=p.petId||p.egg,name=p.name||names[p.egg];
       const food=hour*Math.max(0,p.hunger-threshold)/hungerPerHour;
       if(p.stage)add('feed-'+id,name+' · 먹이를 주세요.',time+food);
-      if(p.stage>=2)add('wash-'+id,name+' · 목욕할 시간이에요.',time+hour*Math.max(0,p.clean-30)/4);
+      if(p.stage>=2)add('wash-'+id,name+' · 목욕할 시간이에요.',time+hour*Math.max(0,p.clean-30)/cleanPerHour);
       if(p.stage<3){
-        const left=Math.max(0,needs[p.stage]-p.grow)*1000/rate;
-        // Don't predict a promotion beyond a care deadline.
-        if(left<=Math.min(p.stage<2?limit:Infinity,p.stage?food:Infinity)){
+        // Forecast through all intervening care tiers, up to the next
+        // required refill/cleaning or hunger cutoff. Never change live state.
+        const horizon=Math.min(p.stage<2?limit:Infinity,p.stage?food:Infinity);
+        const left=p.grow>=needs[p.stage]?0:growth.advance({...p},horizon/1000,window,rate)*1000;
+        if(Number.isFinite(left)){
           add('stage-'+id+'-'+p.stage,name+' · '+['알에서 깨어날 시간이에요.','수조에서 나올 준비가 됐어요.','어른으로 자랄 준비가 됐어요.'][p.stage],time+left)
         }
       }
@@ -23073,7 +23216,7 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=()=>S.tipsyUntil>0&&VillageMarkets.tipsy(S,marketDate().getTime());
-const fresh=()=>({albumId:'',tipsyUntil:0,practiceData:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowl:0,food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowl:0,food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -23108,9 +23251,8 @@ const FM={on:false,arr:false,wide:false,tx:0,tz:0,dx:0,dz:1,idle:0,react:0,lx:0,
 
 const FIMG=MenuIcons.food;
 // stages of growing up: an egg, a baby with its yolk sac that lives in the tank, a young turtle in the room (slow on its feet), the grown turtle
-const GST=[{n:'알',sz:.3,head:1},{n:'아기 거북이',sz:.34,need:48*3600,head:1.24},{n:'어린 거북이',sz:.6,need:72*3600,head:1.1},{n:'어른 거북이',sz:1,head:1}];
-const GROW_HUNGER=30,HUNGER_PER_HOUR=10;
-const fedSeconds=hunger=>Math.max(0,hunger-GROW_HUNGER)*3600/HUNGER_PER_HOUR;
+const GST=[{n:'알',sz:.3,head:1},{n:'아기 거북이',sz:.34,need:Growth.needs[1],head:1.24},{n:'어린 거북이',sz:.6,need:Growth.needs[2],head:1.1},{n:'어른 거북이',sz:1,head:1}];
+const {threshold:GROW_HUNGER,hungerPerHour:HUNGER_PER_HOUR,cleanPerHour:CLEAN_PER_HOUR}=Growth;
 const gst=()=>GST[S&&S.stage>=0&&S.stage<=3?S.stage:3];let GRK=1;
 const bodySize=p=>GST[p.stage].sz*PetFamily.buildScale(p.egg,p.stage)*(.8+cl(p.bond)*.003);
 const size=()=>bodySize(S)*GRK;
@@ -23948,7 +24090,7 @@ const fimg=k=>FIMG[k]?`<img class="ic" src="${FIMG[k]}" alt="">`:'<span class="i
 
 /* ---------- state ---------- */
 // per hour: hunger 10, clean 4, mood 5 (+8 hungry, +5 dirty, +3 lamp off)
-function decay(sec){const h=sec/3600;S.hunger=cl(S.hunger-HUNGER_PER_HOUR*h);S.clean=cl(S.clean-4*h);S.mood=cl(S.mood-(5+(S.hunger<25?8:0)+(S.clean<25?5:0))*h)}
+function decay(sec){const h=sec/3600;S.hunger=cl(S.hunger-HUNGER_PER_HOUR*h);S.clean=cl(S.clean-CLEAN_PER_HOUR*h);S.mood=cl(S.mood-(5+(S.hunger<25?8:0)+(S.clean<25?5:0))*h)}
 // time away: at most 12 h counts, and it never pushes a stat below 20 (or below where it already was)
 function awayDecay(){const pre={hunger:S.hunger,clean:S.clean,mood:S.mood};decay(Math.min(Math.max(0,(now()-S.last)/1000),43200));for(const k in pre)S[k]=Math.max(S[k],Math.min(pre[k],20))}
 // Developer privileges stay on this device. Never write a synthetic balance
@@ -23991,6 +24133,7 @@ function boot(hot,switching=false){
   if(src&&typeof src==='object'&&src.stage==null&&(src.name||src.tut)){S.stage=3;S.egg='green'}   // a turtle from before the eggs: already grown
   S.stage=Math.max(0,Math.min(3,Math.floor(+S.stage||0)));if(!EGG[S.egg])S.egg=S.stage>0?'green':'';S.grow=Math.max(0,+S.grow||0);nurFix();
   const imported=src&&src===hot,previous=S.petId;
+  if(src)S.growthVersion=Number(src.growthVersion)||0;
   if(PetFamily.normalize(S,fresh,now())){
     // One recovery copy per local save slot, outside the playable household.
     try{
@@ -24000,6 +24143,7 @@ function boot(hot,switching=false){
     }catch{note('저장 공간이 부족해 중복 정리 전 백업을 만들지 못했어요.')}
     if(previous!==S.petId)src=S
   }
+  Growth.migrate(S);
   Friendships.normalize(PetFamily.members(S),now());
   HomeWings.normalize(S);
   for(const[k]of ST)S[k]=cl(S[k]);
@@ -26670,9 +26814,21 @@ function drawStatus(){
   const missing=p.missing?.until>now();
   uiHidden($('missingFriend'),!missing);
   if(missing)uiText($('missingName'),p.missing.name+' 생각이 나요')
-  uiText($('needt'),p.stage?need(p):envOK(S.nur)?'따뜻하고 촉촉해요.':careWarning(S.nur)||'수조의 온도와 습도를 살펴봐 주세요.');
+  const s=p.stage,k=progressFor(p),growing=s<3&&!!p.egg&&k<1;
+  const care=growing?Growth.describe(p,S.nur):null;
+  uiHidden($('growthStatus'),!care);
+  if(care){
+    uiAttr($('growthStatus'),'data-rate',care.rate);
+    uiText($('growthCondition'),'관리 상태 · '+care.label);
+    uiText($('growthBase'),'기본 '+Growth.needs[s]/3600+'시간');
+    uiText($('growthSpeed'),(s?'성장 ':'부화 ')+(care.rate?care.rate+'배':'멈춤'))
+  }
+  const complete=s<3&&k>=1;
+  uiText($('needt'),complete?(s?'다음 단계로 자랄 준비가 됐어요.':'알이 깨어날 준비가 됐어요.'):
+    care?.tip||(s?need(p):p.egg?'따뜻하고 촉촉해요.':'키울 알을 골라 주세요.'));
   for(const [k] of ST){
-    const v=p.stage===1&&k==='hunger'?Math.floor(p[k]):Math.round(p[k]);
+    const measured=(s===1||s===2)&&k==='hunger'||s===2&&k==='clean';
+    const v=measured?Math.floor(p[k]):Math.round(p[k]);
     uiText($('v-'+k),v);$('b-'+k).style.width=v+'%'
   }
   uiText($('day'),(Math.floor((now()-p.born)/864e5)+1)+'일째');
@@ -26682,8 +26838,12 @@ function drawStatus(){
     uiHidden($(key+'Habit'),p.stage<2||!habits[key]);
     uiText($(key+'HabitName'),habits[key]||'')
   }
-  const s=p.stage,k=progressFor(p);
-  uiText($('stg'),`${s}단계 · ${GST[s].n}`+(s<3?` (${(Math.floor(Math.min(1,k)*1000)/10).toFixed(1)}%)`:''));uiText($('stgn'),s===0?'따뜻하고(26~30°C) 촉촉하게(80% 이상) 지켜 주면 알이 깨어나요.':s===1?`성장 조건 · 온도 ${TLO}~${THI}°C · 습도 ${HLO}% 이상 · 배부름 ${GROW_HUNGER} 이상`:s===2?'배부르게 지내면 자라요. 산책, 경주, 훈련, 꾸미기는 어른이 되면 열려요.':'다 자란 어른 거북이예요.')}
+  uiText($('stg'),`${s}단계 · ${GST[s].n}`+(s<3?` (${(Math.floor(Math.min(1,k)*1000)/10).toFixed(1)}%)`:''));
+  const climate=`온도 ${TLO}~${THI}°C · 습도 ${HLO}% 이상`;
+  uiText($('stgn'),s===0?climate+' · 수조 유리와 재받이를 깨끗이 유지해 주세요.':
+    s===1?climate+` · 배부름 ${GROW_HUNGER} 이상`:
+    s===2?`배부름 ${GROW_HUNGER} 이상일 때 자라요. 배부름과 청결이 높을수록 빨리 자라요.`:'다 자란 어른 거북이예요.')
+}
 function ui(){tutTick();stageUI();updateRoster();roomShelf();syncHouseFloor();
   if($('ov-snail').classList.contains('on'))tankInfo();
   if($('ov-stat').classList.contains('on'))drawStatus();
@@ -27095,8 +27255,7 @@ function alertsEnabled(){
   catch{return false}
 }
 function carePlan(time=now()){
-  return CareAlerts.plan(S,time,{names:PetFamily.names,needs:[HATCH,GST[1].need,GST[2].need],
-    rate:growthRate(),climate:NurseryClimate,hungerPerHour:HUNGER_PER_HOUR,threshold:GROW_HUNGER})
+  return CareAlerts.plan(S,time,{names:PetFamily.names,rate:growthRate(),climate:NurseryClimate})
 }
 async function sendCare(text,tag){
   if(!alertsEnabled())return;
@@ -30538,7 +30697,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,v
     case 'fuel':return{id:'fuel',t:'난로에 장작 넣기',x:`장작이 생겼어요! 난로 앞 왼쪽에 쌓아 둔 장작을 눌러 넣어 주세요. 장작 하나는 1시간 동안 수조를 ${THI}°C로 유지해요. 더 넣으면 그만큼 오래 타요.`,c:'난로 왼쪽의 장작을 눌러요',b:[go]};
     case 'pump':return{id:'pump',t:'촉촉하게',x:`알은 습도 ${HLO}% 이상에서 잘 자라요. 난로 위 주전자에 물을 끓이면 김이 나서 촉촉해져요. 오른쪽 메뉴에서 ‘물 긷기’를 눌러 펌프로 물을 길어 와요.`,c:'오른쪽 ‘물 긷기’를 눌러요',tg:'#npump',b:[go]};
     case 'boil':return{id:'boil',t:'주전자에 물 붓기',x:'난로 앞 오른쪽에 놓인 물이 담긴 양동이를 눌러 주전자에 부어 주세요. 불을 피우면 물이 끓기 시작해요. 물 한 동이로 1시간 동안 습도가 100%로 유지돼요.',c:'물이 담긴 양동이를 눌러요',b:[go]};
-    case 'incub':return S.tut.ack?null:{id:'incub',t:'이제 지켜봐요',x:`온도 ${TLO}~${THI}°C와 습도 ${HLO}% 이상이 함께 맞으면 알이 자라요. 오른쪽 위 막대에서 확인해요. 장작 한 개와 물 한 동이는 각각 1시간씩 가요. ‘알 관찰’로 안을 살펴보거나 ‘말하기’로 인사해 보세요.`,c:'부화 기다리기',b:[['알겠어요','ack',1]]};
+    case 'incub':return S.tut.ack?null:{id:'incub',t:'이제 지켜봐요',x:`온도 ${TLO}~${THI}°C와 습도 ${HLO}% 이상을 유지해 주세요. 유리와 재받이가 깨끗하면 최대 3배 빨리 자라요. 장작 한 개와 물 한 동이는 각각 1시간씩 가요. 오른쪽 위에서 부화 속도를 확인해 보세요.`,c:'부화 기다리기',b:[['알겠어요','ack',1]]};
     case 'nfeed':{
       if(NUR.F.length)return{id:'eating',c:'밥 주기 · 먹을 때까지 기다려요'};
       const choose=!TU.foodChosen&&$('tray').hidden;
@@ -30546,7 +30705,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,v
         c:choose?'밥 주기 · 오른쪽에서 ‘먹이’':TU.foodChosen?'밥 주기 · 수조 바닥을 눌러요':'밥 주기 · 먹이를 골라요',
         tg:choose?'[data-mode="feed"]':null,b:[go]}
     }
-    case 'grow':return S.tut.ack?null:{id:'grow',t:'아기 거북이 돌보기',x:`수조 온도는 ${TLO}~${THI}°C, 습도는 ${HLO}% 이상으로 유지해 주세요. 아기 거북이는 배부름이 ${GROW_HUNGER} 이상일 때 자라요. ‘첫 연습’과 ‘손바닥’으로 함께 놀아요.`,c:'아기 키우기',b:[['알겠어요','ack',1]]};
+    case 'grow':return S.tut.ack?null:{id:'grow',t:'아기 거북이 돌보기',x:`온도 ${TLO}~${THI}°C, 습도 ${HLO}% 이상, 배부름 ${GROW_HUNGER} 이상을 유지해 주세요. 배가 부르고 유리와 재받이가 깨끗할수록 빨리 자라요. ‘첫 연습’과 ‘손바닥’으로 함께 놀아요.`,c:'아기 키우기',b:[['알겠어요','ack',1]]};
     case 'name':if(TU.cand)return{id:'name?'+TU.cand,t:'이름 짓기',x:`${rago(TU.cand)} 들렸어요. 이 이름으로 할까요?`,c:'이름 짓기',b:[['이 이름으로 할게요','ok',1],[mic?'다시 말하기':'다시 적기','again'],['직접 적기','type']]};
       return{id:'name',t:'이름을 지어 주세요',x:(S.stage===1?'알에서 막 깨어난 아기 거북이예요. 아직 이름이 없어요. ':'새 가족이 된 거북이예요. 아직 이름이 없어요. ')+(mic?'‘말하기’ 버튼을 누르고, 지어 줄 이름을 또렷하게 말해 주세요.':'‘말하기’ 버튼을 누르고, 지어 줄 이름을 적어 주세요.'),c:'이름 짓기 · ‘말하기’를 눌러요',tg:'#callb',b:[[mic?'목소리로 짓기':'이름 적기','voice',1],['직접 적기','type']]};
     case 'call':return{id:'call',t:'이름을 가르쳐 주세요',x:`‘말하기’를 누르고 ${wq(nm)} 하고 ${mic?'불러':'적어'} 주세요. ${VN}번 불러 주면 자기 이름을 알아듣고 다가와요.`,n:`${S.voice.name.n}/${VN}`,c:`이름 부르기 ${S.voice.name.n}/${VN}`,tg:'#callb',b:[go]};
@@ -30555,7 +30714,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,v
       return{id:'feed',t:'밥 주기',x:`${jo(nm,'이','가')} 배가 고파 보여요. 오른쪽 ‘먹이’에서 ‘사료’를 고르고 빈 바닥을 눌러 주세요. 접시에 사료를 부어 주면 엉금엉금 다가와서 먹어요.`,c:$('tray').hidden?'밥 주기 · 오른쪽에서 ‘먹이’':'밥 주기 · ‘사료’를 눌러요',tg:$('tray').hidden?via('[data-mode="feed"]'):'[data-food="pellet"]',b:[go]};
     case 'bath':return{id:'bath',t:'목욕시키기',x:`등껍질에 물때가 끼었어요. 오른쪽에서 ‘목욕’을 고르면 ${jo(nm,'이','가')} 풀장으로 들어가요. 물에 들어가면 청결이 90이 될 때까지 등껍질을 문질러 주세요.`,c:mode!=='brush'?'목욕 · 오른쪽에서 ‘목욕’':'등껍질을 문질러요 · 청결 '+Math.floor(S.clean)+'/90',tg:mode!=='brush'?via('[data-mode="brush"]'):null,b:[go]};
     case 'play':return{id:'play',t:'놀아 주기',x:`오른쪽에서 ‘장난감’을 고르세요. 낚싯대는 화면을 쓸어 깃털을 흔들고, 다른 장난감은 가볍게 튕겨서 던져 주세요.`,c:mode!=='play'?'놀아 주기 · 오른쪽에서 ‘장난감’':TY.wand?'놀아 주기 · 깃털을 흔들어요':'놀아 주기 · 장난감을 톡 튕겨요',tg:mode!=='play'?via('[data-mode="play"]'):null,b:[go]};
-    case 'wait':return S.tut.ack?null:{id:'wait',t:'돌보기를 다 배웠어요!',x:`어른 거북이와 첫 산책을 할 때 거북상점에서 장난감을 골라 보세요. 어른이 되고 친밀도가 ${TBOND}까지 오르면 훈련하는 법을 알려 드릴게요.`,c:'돌보기 완료',b:[['알겠어요','ack',1]]};
+    case 'wait':return S.tut.ack?null:{id:'wait',t:'돌보기를 다 배웠어요!',x:`어린 거북이는 배가 부르고 몸이 깨끗할수록 빨리 자라요. 어른이 되면 첫 산책에서 장난감을 골라 보세요. 친밀도가 ${TBOND}까지 오르면 훈련하는 법을 알려 드릴게요.`,c:'돌보기 완료',b:[['알겠어요','ack',1]]};
     case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 제법 친해졌어요! ‘쓰다듬기’ 상태에서 ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:mode!=='pet'?'훈련 · 오른쪽에서 ‘쓰다듬기’':'훈련 · 이름을 불러요',tg:mode!=='pet'?via('[data-mode="pet"]'):'#callb',b:[go]};
     case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go]};
     case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! 이제 ‘훈련’ 버튼을 누르고, 방금 한 동작에 붙일 말을 한 번 말해 주세요. (예: 엎드려)',c:TR.on?'훈련 · 붙일 말을 말해요':'훈련 · ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
@@ -33897,7 +34056,7 @@ const EGG={
   sky:{n:'하늘',c:'#c6e7f8',d:'#74b6e0',hue:.29,sat:.9,say:'하늘빛 점박이 알이에요. 아기도 하늘빛을 닮을 거예요.'}};
 const EGGK=['pink','green','sky'];
 const {TLO,THI,HLO,HHI,AMB,BURN,POTS,envOK}=NurseryClimate;
-const HATCH=36*3600,FUELMAX=5,WOODMAX=12,WATERMAX=3,POTMAX=3;
+const HATCH=Growth.needs[0],FUELMAX=5,WOODMAX=12,WATERMAX=3,POTMAX=3;
 // the kettle's outline, from the bottom up (radius, height), and its inside radius at a height
 const KP=[[.062,0],[.074,.004],[.084,.026],[.086,.046],[.08,.07],[.066,.09],[.052,.104],[.047,.11],[.047,.116]];
 function kr(y){for(let i=1;i<KP.length;i++)if(y<=KP[i][1]){const a=KP[i-1],b=KP[i],k=(y-a[1])/(b[1]-a[1]||1);return a[0]+(b[0]-a[0])*k-.004}return KP[KP.length-1][0]-.004}
@@ -33925,13 +34084,8 @@ const NUR={ok:false,busy:false,g:null,cam:'tank',egg:null,eggs:[],sel:'',pickT:0
 const nurOn=()=>!!S&&S.stage<2;
 const growthRate=()=>developer?720:1;
 
-function envStep(N,dt){
-  if(S.stage===0&&!S.egg){N.h=85;return}
-  NurseryClimate.step(N,dt)
-}
-// All residents share one clock and one nursery, even during walks and
-// offline time. Keep the actual threshold crossing even when several
-// eggs reach the cap in the same tick or while the title covers the room.
+// All residents share the tank, but each has a separate growth clock.
+// The same integration runs while playing, away, and in the alert planner.
 function advanceHouse(sec,away=false){
   if(sec<=0)return;
   const others=Object.values(S.family);
@@ -33940,37 +34094,22 @@ function advanceHouse(sec,away=false){
   if(nurOn()&&S.egg)young.push(S);
   const rate=growthRate();
   if(young.length){
-    const start=now()-sec*1000;
-    const step=sec>86400?20:sec>3600?5:2;
-    for(let t=0;t<sec;t+=step){
-      // Without fire, a tank below the threshold cannot reheat. Once
-      // growth is impossible the remaining cooling/steam is analytical.
-      if(!S.nur.fuel&&(S.nur.due||S.nur.t<TLO)){
-        envStep(S.nur,sec-t);break
-      }
-      const d=Math.min(step,sec-t);
-      envStep(S.nur,d);
-      if(!envOK(S.nur))continue;
-      for(const p of young){
-        if(p===S&&!away&&(NUR.hatch>=0||NUR.evo||!NUR.ok||!p.stage&&NUR.anim))continue;
-        const fed=p.stage?Math.min(d,Math.max(0,fedSeconds(p.hunger)-t)):d;
-        if(!p.stage&&p.grow<HATCH&&p.grow+fed*rate>=HATCH){
-          p.hatchAt=start+(t+(HATCH-p.grow)/rate)*1000
-        }
-        p.grow=Math.min(p.stage?GST[1].need:HATCH,p.grow+fed*rate)
-      }
+    const start=now()-sec*1000,window=Growth.tank(S.nur,sec);
+    for(const p of young){
+      if(p===S&&!away&&(NUR.hatch>=0||NUR.evo||!NUR.ok||!p.stage&&NUR.anim))continue;
+      if(!p.stage&&p.grow>=HATCH)continue;
+      const at=Growth.advance(p,sec,window,rate);
+      if(!p.stage&&Number.isFinite(at))p.hatchAt=start+at*1000
     }
   }
-  // Apply the same hunger cutoff to the selected turtle and its siblings,
-  // even if a long frame crosses the threshold while the game is open.
   if(S.stage===2&&(away||!RC.on))others.push(S);
   for(const p of others){
-    if(p.stage===2)p.grow=Math.min(GST[2].need,p.grow+rate*Math.min(sec,fedSeconds(p.hunger)));
+    if(p.stage===2)Growth.advance(p,sec,null,rate);
     if(!p.stage||p===S)continue;
     const h=away?Math.min(12,sec/3600):sec/3600;
     const drop=(v,d)=>Math.max(away?Math.min(20,v):0,v-d*h);
     p.hunger=drop(p.hunger,HUNGER_PER_HOUR);
-    p.clean=p.stage===1?Math.max(p.clean,70):drop(p.clean,4);
+    p.clean=p.stage===1?Math.max(p.clean,70):drop(p.clean,CLEAN_PER_HOUR);
     p.mood=drop(p.mood,5+(p.hunger<25?8:0)+(p.clean<25?5:0))
   }
 }
@@ -35132,7 +35271,12 @@ function nurUI(){const el=$('nhud');if(!el||!S)return;const on=nurOn()&&NUR.ok&&
   const N=S.nur,tk=Math.max(0,Math.min(1,(N.t-15)/(THI-15))),hk=Math.max(0,Math.min(1,(N.h-30)/(HHI-30))),tc=N.t<TLO?'lo':'ok',hc=N.h<HLO?'lo':'ok';
   $('ntb').style.setProperty('--v',(tk*100).toFixed(1)+'%');uiAttr($('ntb'),'class','nbar t '+tc);uiText($('ntv'),N.t.toFixed(1)+'°C');
   $('nhb').style.setProperty('--v',(hk*100).toFixed(1)+'%');uiAttr($('nhb'),'class','nbar h '+hc);uiText($('nhv'),Math.round(N.h)+'%');
-  const k=Math.min(1,S.stage===0?S.grow/HATCH:S.grow/GST[1].need);uiText($('ngl'),S.stage===0?'부화':'성장');$('ngb').style.setProperty('--v',(k*100).toFixed(1)+'%');uiText($('ngv'),(Math.floor(k*1000)/10).toFixed(1)+'%');
+  const k=progressFor(S),rate=Growth.multiplier(S,N);
+  uiText($('ngl'),S.stage===0?'부화':'성장');
+  uiText($('ngRate'),k>=1?'완료':rate?rate+'배':'멈춤');
+  uiAttr($('ngRate'),'data-rate',k>=1?'done':rate);
+  $('ngb').style.setProperty('--v',(k*100).toFixed(1)+'%');
+  uiText($('ngv'),(Math.floor(k*1000)/10).toFixed(1)+'%');
   const warn=careWarning(N);
   $('nurChores').classList.toggle('careSoon',!!warn);
   $('nurChores').classList.toggle('careDue',!!N.due);
