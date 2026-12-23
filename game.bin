@@ -992,6 +992,8 @@ body.cutting .bub{pointer-events:none}
 #outGame.freeze .outingTop{position:absolute;left:var(--fx);top:var(--fy);padding:10px 15px;width:auto;gap:9px}
 #outGame.freeze #outClose{position:fixed;top:var(--fy);right:var(--fx);font-size:1em;box-shadow:0 3px 0 #15493f;min-height:40px}
 #outGame.freeze #outGuide{padding:.4em .95em;border:2px solid #fff9da;border-radius:24px;font-size:clamp(19px,3vmin,28px);box-shadow:0 3px 8px #062d323d;line-height:1.25;background:#fffbed;color:#184b3f;white-space:nowrap}
+#outGame.freeze[data-motion=run] #outGo.on{background:#ffa156!important;box-shadow:0 4px 0 #974f28!important}
+#outGame.freeze[data-motion=brake] #outGo{background:#ffdfab}
 #outGame.freeze[data-phase=chant] #outGuide{background:#0a5846;color:#b6d8ce}
 #outGame.freeze #outGuide .sung{color:#ffe078;text-shadow:0 2px 1px #13463d}
 #outGame.freeze:is([data-phase=turn],[data-phase=watch],[data-phase=lost]) #outGuide{background:#b93838;color:#fffaf2}
@@ -7753,16 +7755,28 @@ const Outing=(()=>{
     return greetings[i]
   }
   const chant='무궁화 꽃이 피었습니다';
+  const freeze={distance:1.9,reach:.28,walk:.102,run:.3,brake:.28,turn:.2,bonus:10};
+  function startChant(m,random){
+    // Sample outside a small band around the previous call so successive
+    // tempos are audibly different, without a retry loop.
+    const min=1.35,max=3.35;
+    const lo=Math.max(min,m.lastCall-.3),hi=Math.min(max,m.lastCall+.3);
+    const skip=Math.max(0,hi-lo);
+    const pick=min+random()*(max-min-skip);
+    m.phase='chant';
+    m.lastCall=m.duration=pick<lo?pick:pick+skip
+  }
   function game(kind){
-    if(kind==='freeze')return {kind,state:'ready',phase:'chant',t:0,duration:3.6,
-      moving:false,progress:0,won:false,feedback:'',stride:0};
+    if(kind==='freeze')return {kind,state:'ready',phase:'chant',t:0,duration:1,lastCall:0,
+      inputs:new Set(),tap:null,moving:false,running:false,braking:false,speed:0,
+      distance:0,gait:0,progress:0,won:false,feedback:''};
     return {kind,state:'ready',score:0,best:0,lives:3,t:0,hit:null,
       turn:0,progress:0,window:0,feedback:'',won:false}
   }
-  function serve(m){
+  function serve(m,random=Math.random){
     if(m.state!=='ready')return;
     m.state='live';m.t=0;m.turn=0;m.feedback='';m.hit=null;
-    if(m.kind==='freeze')return;
+    if(m.kind==='freeze')return startChant(m,random);
     if(m.kind==='stone')m.score=0;
     flight(m)
   }
@@ -7772,28 +7786,71 @@ const Outing=(()=>{
     m.progress=0
   }
   function end(m,won,feedback){m.state='over';m.won=won;m.feedback=feedback}
-  // Only the chant advances the turtle. The turn itself gives the player
-  // a short interval to release the controls before Feathers can see them.
+  function resetFreeze(m){
+    m.inputs.clear();m.tap=null;
+    m.moving=m.running=m.braking=false;m.speed=0
+  }
+  // Gesture times are in milliseconds. Touch contacts may change pointer ID
+  // between taps, so callers group them by control rather than contact.
+  function freezeInput(m,id,down,now,cancel=false){
+    if(m.state!=='live')return;
+    if(down){
+      if(m.inputs.has(id))return;
+      m.inputs.add(id);
+      if(m.moving){m.tap=null;return}
+      m.moving=true;
+      m.running=m.phase==='chant'&&m.tap?.id===id&&now-m.tap.at<=320;
+      m.tap=m.phase==='chant'&&!m.running?{id,at:now}:null
+    }else if(m.inputs.delete(id)&&!m.inputs.size){
+      if(cancel)m.tap=null;
+      m.moving=false;
+      if(m.running&&m.speed>0)m.braking=true;
+      if(!m.braking)m.speed=0;
+      m.running=false
+    }
+  }
+  function moveFreeze(m,dt){
+    let distance=0;
+    const fast=m.running||m.braking;
+    if(m.braking){
+      // Integrate only to the stop, even if the next frame falls after it.
+      const decel=freeze.run/freeze.brake;
+      const time=Math.min(dt,m.speed/decel);
+      distance=(m.speed-.5*decel*time)*time;
+      m.speed=Math.max(0,m.speed-decel*dt);
+      m.braking=m.speed>1e-9;
+      if(!m.braking)m.speed=0
+    }else if(m.phase==='chant'&&m.moving){
+      m.speed=m.running?freeze.run:freeze.walk;
+      distance=m.speed*dt
+    }
+    m.distance=Math.min(freeze.distance,m.distance+distance);
+    m.progress=m.distance/freeze.distance;
+    m.gait+=distance*(fast?40:65)
+  }
   function stepFreeze(m,dt,random){
     while(m.state==='live'){
-      if(m.phase==='watch'&&m.moving){
-        end(m,false,'페더스가 보고 있을 때 움직였어요.');return 'caught'
+      if(m.phase==='watch'&&(m.moving||m.braking)){
+        end(m,false,m.braking?'멈추기 전에 페더스가 돌아봤어요.':'페더스가 보고 있을 때 움직였어요.');
+        return 'caught'
       }
       if(dt<=0)return;
       const step=Math.min(dt,m.duration-m.t);
-      if(m.phase==='chant'&&m.moving){
-        m.stride+=step;
-        m.progress=Math.min(1,m.stride/13);
-        if(m.progress===1){end(m,true,'페더스에게 도착했어요!');return 'win'}
-      }
+      moveFreeze(m,step);
       m.t+=step;dt-=step;
+      if(m.progress===1){end(m,true,'페더스와 친밀도 +'+freeze.bonus);return 'win'}
       if(m.t<m.duration-1e-8)return;
       m.t=0;
       switch(m.phase){
-        case 'chant': m.phase='turn';m.duration=.42;break;
+        case 'chant':
+          m.phase='turn';m.duration=freeze.turn;m.tap=null;
+          // A runner still carries momentum while Feathers turns around.
+          if(m.running&&m.speed>0)m.braking=true;
+          if(!m.braking)m.speed=0;
+          break;
         case 'turn': m.phase='watch';m.duration=1.05+random()*1.2;break;
-        case 'watch': m.phase='back';m.duration=.55;break;
-        case 'back': m.phase='chant';m.duration=2.25+random()*1.7;break
+        case 'watch': m.phase='back';m.duration=.42;break;
+        case 'back': startChant(m,random);break
       }
     }
   }
@@ -7827,7 +7884,7 @@ const Outing=(()=>{
     else{m.state='ready';m.feedback=text}
     return 'miss'
   }
-  return {duration,phase,greetings,dialogue,chant,game,serve,press,advance}
+  return {duration,phase,greetings,dialogue,chant,freeze,freezeInput,resetFreeze,game,serve,press,advance}
 })();
 if(typeof module!=='undefined')module.exports=Outing;
 
@@ -13032,7 +13089,20 @@ const Foley=(()=>{
     if(!beats.length&&text.trim()&&limit>.2)beats.push({at:0,offset:takes[0][0],duration:takes[0][1]-takes[0][0]});
     return beats
   }
-  return {chopTake,speechCues}
+  // Match one short pulse of the original voice to each highlighted syllable.
+  // If decoding finishes late, join the current rhythm instead of restarting.
+  function chantCues(text,seconds,elapsed=0){
+    const count=Array.from(text.replace(/\s/g,'')).length;
+    if(!count||seconds<=elapsed)return [];
+    const period=seconds/count,beats=[];
+    const offset=.667,duration=Math.min(.16,period*.82);
+    for(let i=0;i<count;i++){
+      const at=i*period-elapsed,late=Math.max(0,-at);
+      if(duration-late>=.03)beats.push({at:Math.max(0,at),offset:offset+late,duration:duration-late})
+    }
+    return beats
+  }
+  return {chopTake,speechCues,chantCues}
 })();
 if(typeof module!=='undefined')module.exports=Foley;
 
@@ -21244,7 +21314,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     if(!sources.size)gain.disconnect();
     for(const src of sources)src.stop(now+.02)
   }
-  function talk(text,seconds=2.2){
+  function talk(text,seconds=2.2,rhythmic=false){
     stopTalk();
     if(!ok()||!text)return;
     const line=speech={gain:ac.createGain(),sources:new Set()};
@@ -21253,8 +21323,9 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     function schedule(){
       if(speech!==line)return;
       if(!ok()||!BUF.dialogue){line.gain.disconnect();speech=null;return}
-      const time=ac.currentTime;
-      for(const beat of Foley.speechCues(text,seconds-(time-start))){
+      const time=ac.currentTime,elapsed=time-start;
+      const beats=rhythmic?Foley.chantCues(text,seconds,elapsed):Foley.speechCues(text,seconds-elapsed);
+      for(const beat of beats){
         const src=ac.createBufferSource(),env=ac.createGain();
         const t=time+beat.at,end=t+beat.duration;
         src.buffer=BUF.dialogue;
@@ -29566,7 +29637,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
   if(PX.on&&PX.mini){
     if(PX.mini.kind==='fishing'&&PX.mini.state==='over'&&e.code==='Space')return;
-    if(freezeKeys.has(e.code)&&freezeHold(e.code,true)){e.preventDefault();return}
+    if(freezeKeys.has(e.code)&&freezeHold(e.code,true,e.timeStamp)){e.preventDefault();return}
     if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();miniInput()}
     else if(e.code==='Escape')stopMini();
     return
@@ -29794,7 +29865,7 @@ const stick=$('pstick'),axes={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],Ar
   KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]},held=new Set();
 function racingCourse(){return RC.on&&RC.id==='agility'&&['count','run'].includes(RC.phase)}
 function resetSteer(){
-  if(PX.mini?.kind==='freeze'){PX.mini.inputs.clear();PX.mini.moving=false}
+  if(PX.mini?.kind==='freeze')Outing.resetFreeze(PX.mini);
   if(RC.on&&RC.id==='agility'){RC.game.steer=null;RC.game.turnRate=0}
   held.clear();WK.steer=null;PX.steer=null;
   WK.turnRate=PX.turnRate=WK.turnSlope=PX.turnSlope=0;
@@ -30168,11 +30239,15 @@ function sceneSpeech(P,b){
 function sceneCamera(P,b,dt,snap){
   const m=PX.mini;
   if(m?.kind==='freeze'){
-    // A low eye point moves with the turtle. Keep the sightline on the caller
-    // even when a larger shell or the normal chase camera would obscure it.
-    const stride=m.stride*6.6,eye=Math.min(.21,.118*size());
-    cam.position.set(PX.x+.005*Math.sin(stride),eye+.004*Math.sin(2*stride),PX.z);
-    cam.lookAt(P.fr.x,.19+.018*m.progress,P.fr.z);
+    // Tilt up and widen the view at arm's length so the turn remains visible.
+    const gap=PX.z-P.fr.z,near=sm01((.85-gap)/(.85-Outing.freeze.reach));
+    const fov=fieldOfView(FOVB)+near*29;
+    if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+    const strength=m.speed/Outing.freeze.run,eye=Math.min(.21,.118*size());
+    const sway=strength*Math.sin(m.gait),bob=strength*Math.sin(2*m.gait);
+    cam.position.set(PX.x+.015*sway,eye+.012*bob,PX.z);
+    cam.lookAt(P.fr.x+.009*sway,.19+.088*near+.01*bob,P.fr.z);
+    cam.rotateZ(.027*strength*sway)
     return
   }
   const duo=P.fr&&PX.hot===P.frH;
@@ -30702,7 +30777,7 @@ function miniInput(){
   }
   if(m.state==='ready'){
     Outing.serve(m);
-    if(m.kind==='freeze')SND.talk(Outing.chant,m.duration);
+    if(m.kind==='freeze')SND.talk(Outing.chant,m.duration,true);
     else SND.whoosh()
   }else Outing.press(m);
   if(m.state==='over')finishMini(m);
@@ -30714,12 +30789,13 @@ function miniInput(){
 function setupFreeze(P,m){
   const f=P.fr;
   m.home={x:PX.x,z:PX.z,a:PX.a,fx:f.x,fz:f.z,fa:f.a};
-  Object.assign(PX,{x:-.5,z:1.17,a:Math.PI/2,yaw:0,iw:0,focus:0,hot:null});
+  const wall=-1.01,finish=wall+Outing.freeze.reach;
+  Object.assign(PX,{x:-.5,z:finish+Outing.freeze.distance,a:Math.PI/2,yaw:0,iw:0,focus:0,hot:null});
   PX.view.a=PX.a;PX.view.turnRate=0;
   P.t.o.visible=false;
-  Object.assign(f,{x:PX.x,z:-1.01,a:Math.PI/2,v:0,go:null,an:'',anT:0});
+  Object.assign(f,{x:PX.x,z:wall,a:Math.PI/2,v:0,go:null,an:'',anT:0});
   f.t.attentive=false;f.t.gesture=f.t.speech=0;
-  m.inputs=new Set();
+  m.startZ=PX.z;
   $('outMeter').hidden=true;
   const go=$('outGo');go.disabled=false;go.classList.remove('on');
   go.setAttribute('aria-keyshortcuts','E Space W ArrowUp')
@@ -30734,13 +30810,15 @@ function leaveFreeze(P,m){
   P.frOb.x=P.frH.x=h.fx;P.frOb.z=P.frH.z=h.fz;
   $('outGame').classList.remove('freeze');$('outGo').setAttribute('aria-keyshortcuts','E Space');
   $('outGuide').replaceChildren();
-  $('outGame').removeAttribute('data-phase')
+  $('outGame').removeAttribute('data-phase');
+  $('outGame').removeAttribute('data-motion');
+  cam.fov=fieldOfView(FOVB);cam.updateProjectionMatrix()
 }
 function poseCaller(f,m,dt){
   // If the player reaches the wall mid-chant, turn before nodding.
-  const rig=f.t,over=m.state==='over',reaction=m.reaction||0;
+  const rig=f.t,over=m.state==='over',reaction=(m.reaction||0)+(m.won&&m.phase==='turn'?m.t:0);
   const p=m.won?'turn':m.phase;
-  const u=Math.min(1,m.won?reaction/.42:m.t/m.duration);
+  const u=Math.min(1,m.won?reaction/Outing.freeze.turn:m.t/m.duration);
   const turn=(p==='turn'||p==='back')&&u<1;
   const look=p==='watch'?1:p==='turn'?sm01(u):p==='back'?1-sm01(u):0;
   const sweep=turn?Math.sin(Math.PI*u):0;
@@ -30748,7 +30826,7 @@ function poseCaller(f,m,dt){
   f.a=Math.PI*(.5-look);
   rig.speech=(.5+.5*beat)*(1-look);
   rig.attentive=true;
-  animPeng(rig,(over?reaction:m.t)*2.6,sweep*.24,turn,dt,over&&!turn?'nod':'',m.won?reaction-.42:reaction);
+  animPeng(rig,(over?reaction:m.t)*2.6,sweep*.24,turn,dt,over&&!turn?'nod':'',m.won?reaction-Outing.freeze.turn:reaction);
   rig.o.position.set(f.x,.014*sweep,f.z);
   rig.o.rotation.y=f.a;
   rig.head.rotation.y+=Math.sin(tm*3)*.16*look-.31*sweep;
@@ -30763,13 +30841,13 @@ function poseCaller(f,m,dt){
 function freezeStep(m,dt){
   const before=m.phase;
   Outing.advance(m,dt);
-  PX.z=1.17-1.33*m.progress;
+  PX.z=m.startZ-m.distance;
   if(m.state==='over'){
-    SND.stopTalk();m.inputs.clear();m.moving=false;
+    SND.stopTalk();
     finishMini(m);
     if(!m.won)SND.boop()
   }else if(before!==m.phase){
-    if(m.phase==='chant')SND.talk(Outing.chant,m.duration);
+    if(m.phase==='chant')SND.talk(Outing.chant,m.duration,true);
     if(m.phase==='turn'){SND.stopTalk();SND.whoosh()}
   }
   freezeHUD(m)
@@ -30784,15 +30862,22 @@ function freezeHUD(m){
     box.dataset.phase=phase;
     if(phase==='chant'){
       const letters=Array.from(Outing.chant,ch=>{
+        if(ch===' ')return document.createTextNode(ch);
         const e=document.createElement('span');e.textContent=ch;return e
       });
       cue.replaceChildren(...letters);
       m.sung=0
     }else cue.textContent=({ready:Outing.chant,turn:'멈춰!',watch:'쉿, 움직이지 마세요!',back:'잠깐만요…',win:'성공!',lost:'딱 걸렸어요!'})[phase];
-    miniText('outGo',ready?'시작하기':over?'한 번 더':'꾹 눌러 걷기');
     miniText('outClose',over?'닫기':'그만하기');
+    box.removeAttribute('data-motion')
+  }
+  const motion=over||ready?'idle':m.braking?'brake':m.running?'run':m.moving?'walk':'idle';
+  if(box.dataset.motion!==motion){
+    box.dataset.motion=motion;
+    miniText('outGo',ready?'시작하기':over?'한 번 더':motion==='run'?'달리는 중':motion==='brake'?'멈추는 중':'꾹 눌러 걷기');
     miniText('outFeedback',over?m.feedback:ready?'벽을 볼 때 다가가고, 뒤돌아보면 멈추세요.':
-      phase==='chant'?'살금살금 다가가세요':phase==='back'?'다시 외칠 때까지 기다려요':'손을 떼고 멈춰요')
+      phase==='back'?'다시 외칠 때까지 기다려요':phase!=='chant'?'손을 떼고 멈춰요':
+      m.braking?'속도를 줄이고 있어요':m.running?'달릴 땐 조금 일찍 손을 떼세요':'달리려면 톡, 한 번 더 꾹!')
   }
   if(phase==='chant'){
     const count=Math.min(cue.children.length,1+Math.floor(m.t/m.duration*cue.children.length));
@@ -30800,11 +30885,10 @@ function freezeHUD(m){
   }
   go.classList.toggle('on',m.moving)
 }
-function freezeHold(id,down){
+function freezeHold(id,down,now,cancel){
   const m=PX.mini;
   if(m?.kind!=='freeze'||m.state!=='live')return false;
-  if(down)m.inputs.add(id);else m.inputs.delete(id);
-  m.moving=!!m.inputs.size;
+  Outing.freezeInput(m,id,down,now,cancel);
   if(m.moving&&m.phase==='watch')freezeStep(m,0);
   return true
 }
@@ -30818,12 +30902,7 @@ function finishMini(m){
   }else{
     const f=pst('friend');
     if(m.kind==='freeze'){
-      if(m.won){
-        f.f=(+f.f||0)+2;
-        // Share the old daily allowance with saves made before this game replaced hide and seek.
-        if(pcapLeft(f,'hide',3)){pcapHit(f,'hide');pearn(3);m.feedback+='  +3코인'}
-        pgain({mood:5})
-      }
+      if(m.won)f.f=(+f.f||0)+Outing.freeze.bonus
     }else{
       P.ball.visible=false;P.fr.t.sqz=0;
       if(m.score){if(!pday(f).ball){pday(f).ball=1;f.f=(+f.f||0)+1}pgain({mood:m.score})}
@@ -30905,15 +30984,15 @@ function miniDraw(P,m,dt){
 }
 function stoneAt(i){return Pond.skip(PX,i)}
 const freezeKeys=new Set(['KeyW','ArrowUp','Space','KeyE']);
-window.addEventListener('keyup',e=>{if(freezeKeys.has(e.code))freezeHold(e.code,false)});
+window.addEventListener('keyup',e=>{if(freezeKeys.has(e.code))freezeHold(e.code,false,e.timeStamp)});
 $('outGo').addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0)return;
   e.preventDefault();
-  if(freezeHold(e.pointerId,true))e.currentTarget.setPointerCapture(e.pointerId);
+  if(freezeHold(e.pointerType,true,e.timeStamp))e.currentTarget.setPointerCapture(e.pointerId);
   else miniInput()
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture']){
-  $('outGo').addEventListener(event,e=>freezeHold(e.pointerId,false))
+  $('outGo').addEventListener(event,e=>freezeHold(e.pointerType,false,e.timeStamp,event!=='pointerup'))
 }
 $('outGo').addEventListener('click',e=>{if(e.detail===0)miniInput()});
 $('outClose').onclick=stopMini;
@@ -31753,7 +31832,7 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
     P.fr={t:fr,x:.35,z:.05,a:Math.PI/2+.4,v:0,cyc:0,an:'',at:0,go:null,wt:2};const ob={x:.35,z:.05,r:.155};P.obs.push(ob);P.frOb=ob;
     const ball=makeToy('ball');ball.g.remove(ball.pick);P.ball=ball.g;
     s.add(P.ball);P.ball.scale.setScalar(1.32);P.ball.visible=false;
-    const h=phot(P,{n:'페더스',x:.35,z:.05,fa:null,ty:.56,desc:()=>{const f=+F.f||0;return `이웃 펭귄 친구 페더스예요. 우정 ${'♥'.repeat(Math.min(5,1+Math.floor(f/10)))} (${f})`},acts:()=>friendActs(P,F)},[fr.o]);
+    const h=phot(P,{n:'페더스',x:.35,z:.05,fa:null,ty:.56,desc:()=>{const f=+F.f||0;return `이웃 펭귄 친구 페더스예요. 친밀도 ${'♥'.repeat(Math.min(5,1+Math.floor(f/10)))} (${f})`},acts:()=>friendActs(P,F)},[fr.o]);
     Object.defineProperty(h,'st',{get(){const f=P.fr,dx=PX.x-f.x,dz=PX.z-f.z,d=Math.hypot(dx,dz)||1;return[f.x+dx/d*.42,f.z+dz/d*.42]}});P.frH=h;
     P.tick=dt=>{pwaterTick(P,dt);friendStep(P,dt)};
     P.draw=dt=>{
@@ -31766,7 +31845,7 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
       h.x=P.frOb.x=f.x;h.z=P.frOb.z=f.z
     }},
   enter(P){const f=P.fr;Object.assign(f,{x:.35,z:.05,go:null,onArrive:null,an:'',v:0});P.ball.visible=false;f.t.o.visible=true;f.t.speech=f.t.gesture=0;f.t.attentive=false},
-  inv(){const F=pst('friend');return[`페더스와 우정 ${+F.f||0}`,F.bq?`꽃다발 ${F.bq}`:'']},hello:()=>'페더스의 집에 왔어요. 페더스가 반가워해요!'};
+  inv(){const F=pst('friend');return[`페더스와 친밀도 ${+F.f||0}`,F.bq?`꽃다발 ${F.bq}`:'']},hello:()=>'페더스의 집에 왔어요. 페더스가 반가워해요!'};
 function friendStep(P,dt){if(PX.mini?.kind==='freeze')return;const f=P.fr;f.at+=dt;if(f.anT>0){f.anT-=dt;if(f.anT<=0&&f.an!=='nap')f.an=''}
   if(PX.steer)f.go=null;
   if(f.go){
