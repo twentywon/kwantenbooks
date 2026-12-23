@@ -33924,12 +33924,6 @@ const NUR={ok:false,busy:false,g:null,cam:'tank',egg:null,eggs:[],sel:'',pickT:0
   F:[],fx:[],anim:null,fogK:-1,wall:0,evo:false,evoN:0,evoLeft:0,obs:[]};
 const nurOn=()=>!!S&&S.stage<2;
 const growthRate=()=>developer?720:1;
-// Care bonuses must also respect the baby's hunger threshold.
-function grow(n){
-  if(!S||NUR.evo||S.stage<1||S.stage>2)return;
-  if(S.stage===1&&(S.hunger<GROW_HUNGER||S.nur.due))return;
-  S.grow=Math.min(GST[S.stage].need,S.grow+n)
-}
 
 function envStep(N,dt){
   if(S.stage===0&&!S.egg){N.h=85;return}
@@ -34692,13 +34686,12 @@ function babyStep(dt){const B=NUR.B,N=S.nur,z=babySize(),cold=N.t<TLO-1,dry=N.h<
   B.cyc+=dt*(B.v>.008?gaitHz(B.v,z):B.turn?2.4:0);B.gk+=((B.v>.008||B.turn?1:0)-B.gk)*Math.min(1,dt*8);
   B.look+=((B.busy>0?B.look:0)-B.look)*Math.min(1,dt*2)}
 function babyBite(f){const d=FOODS[f.k],B=NUR.B;f.bite++;if(f.bite===1){if(!f.extra)Instincts.taste(S,f.k);reqHit('eat_'+f.k)}tutEvent('eat');S.hunger=cl(S.hunger+d.fill*(f.k==='pellet'?.6:.8));S.mood=cl(S.mood+d.mood*.6);PetFamily.gainBond(S,.35);
-  B.chomp=.45;B.lunge=.3;B.busy=.6;grow(180);puff('c',f.m.position,3,ctex(d.crumb));SND.chomp();
+  B.chomp=.45;B.lunge=.3;B.busy=.6;puff('c',f.m.position,3,ctex(d.crumb));SND.chomp();
   WaterFX.bite(f.m,f.bites-f.bite,f.bites);
   if(f.bite>=f.bites){NUR.F.splice(NUR.F.indexOf(f),1);if(Math.random()<.5){puff('h',headPos(),1);say(d.say)}}else f.m.rotation.y+=.6;save()}
 function palmPet(){
-
   S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));
-  grow(15);reqHit('pet');petSound()
+  reqHit('pet');petSound()
 }
 function nurDrop(x,z){const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 산책 중 거북상점에서 사 주세요.`);return}
   if(NUR.F.length>=8){note('먹이가 충분해요. 먼저 먹을 때까지 기다려 주세요.');return}
@@ -35266,7 +35259,7 @@ function chopSwing(pressed){
 }
 function chopHit(){const P=MG.P,q=MG.q,lg=MG.log,N=S.nur;MG.hit=true;
   SND.chop(q,q===2?MG.res.p:MG.res.g);
-  if(q>0){const n=Math.min(q,WOODMAX-N.wood);N.wood+=n;MG.got+=n;MG.res[q===2?'p':'g']++;grow(30);
+  if(q>0){const n=Math.min(q,WOODMAX-N.wood);N.wood+=n;MG.got+=n;MG.res[q===2?'p':'g']++;
     removeLog(lg.m);P.logs.splice(P.logs.indexOf(lg.m),1);for(const s of [1,-1]){const h=halfLog(lg.r,.3);h.position.copy(lg.m.position);h.rotation.y=lg.m.rotation.y+(s>0?0:Math.PI);P.scene.add(h);P.halves.push(h);
       const a=h.rotation.y;Object.assign(h.userData,{v:V().set(Math.cos(a)*.75*(.8+Math.random()*.4),.9,-Math.sin(a)*.75*(.8+Math.random()*.4)),w:5+Math.random()*3,ax:a,ang:0,r:lg.r})}
     while(P.halves.length>16)removeLog(P.halves.shift());MG.log=null;mgFx(P.chip,V().set(P.C.x,P.top+.3,P.C.z),10,.9);mgJudge(q===2?`완벽해요! 장작 +${n}`:`좋아요! 장작 +${n}`,q===2?'p':'g')}
@@ -35314,7 +35307,7 @@ function pumpStep(dt){const P=MG.P,N=S.nur;MG.pr=Math.max(0,MG.pr-28*dt);const p
   if(MG.ph==='aim'){MG.fill=Math.min(1,MG.fill+MG.flow*dt*.09);if(p>85&&MG.flow>.2){MG.wet=Math.min(1,MG.wet+dt*.3);if(Math.random()<dt*18)mgFx(P.drop,P.out,2,.9);mgHint('너무 세게 해서 물이 튀어요! 조금 천천히!')}
     else if(MG.taps>0&&p<25)mgHint('조금 더 빠르게 눌러 주세요!');else if(p>=45&&p<=85)mgHint('좋아요! 이 빠르기를 지켜요.');
     if(MG.flow>.1){MG.gT-=dt;if(MG.gT<=0){MG.gT=.28;SND.gush(MG.flow)}}
-    if(MG.fill>=1){MG.ph='swap';MG.swap=0;N.water=Math.min(WATERMAX,N.water+1);MG.got++;grow(30);SND.happy();mgJudge('물동이 가득! +1','p');save();mgHud()}}
+    if(MG.fill>=1){MG.ph='swap';MG.swap=0;N.water=Math.min(WATERMAX,N.water+1);MG.got++;SND.happy();mgJudge('물동이 가득! +1','p');save();mgHud()}}
   if(MG.ph==='swap'){MG.swap+=dt;const k=Math.min(1,MG.swap/.8),b=P.bucket,tg=P.full[N.water-1];
     if(tg){const u=k*k*(3-2*k);b.position.set(P.out.x+(tg.position.x-P.out.x)*u,Math.sin(k*Math.PI)*.28,P.out.z+(tg.position.z-P.out.z)*u)}
     if(k>=1){if(tg)tg.visible=true;MG.fill=0;b.visible=N.water<WATERMAX;b.position.set(P.out.x,0,P.out.z);b.userData.water.visible=false;MG.ph=N.water>=WATERMAX?'done':'aim'}}
