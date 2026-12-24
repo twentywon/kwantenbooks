@@ -312,6 +312,7 @@ h3{font:400 18px/1.2 Jua,sans-serif;margin:14px 0 4px;color:var(--soft)}
 .st{margin:8px 0 10px}
 .sl{display:flex;justify-content:space-between;font:17px Jua,sans-serif}
 .sl b{font-weight:400;font-variant-numeric:tabular-nums}
+#bondLoss{margin:0 auto 0 9px;align-self:center;color:#b23d27;font-size:15px}
 .bar{height:12px;border-radius:99px;background:var(--well);overflow:hidden;margin-top:3px}
 .bar i{display:block;height:100%;border-radius:inherit;transition:width .4s}
 .rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:12px 0 0}
@@ -919,6 +920,25 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 #ov-shop .stockLink{margin-left:auto}
 #ov-deco .mirror{background:radial-gradient(ellipse 32% 6% at 49% 88%,#38665237,transparent),linear-gradient(150deg,#c5e4e1,#ecf5dd)}
 #decorNote{top:9px;left:11px;font-size:14px}
+#decorRooms{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#decorRooms button{flex:1;min-height:40px;color:#195445;background:#e4ecdc;border:0;padding:6px 10px;border-radius:14px;font:17px Jua,sans-serif;white-space:nowrap;cursor:pointer}
+#decorRooms [aria-pressed=true]{background:var(--line);color:#fffef3}
+#decorRooms button:only-child{flex:none;padding-inline:18px}
+#decorList .ditem{grid-template-columns:min(34%,52px) 1fr;gap:2px 4px}
+#decorList canvas{grid-row:span 2;width:100%;height:auto}
+#decorList.featured .ditem{display:flex;flex-direction:column;justify-content:center;padding-block:10px;gap:5px;font-size:16px}
+#decorList.featured canvas{width:min(100%,138px);height:min(23dvh,104px);object-fit:contain}
+#decorDesc{word-break:keep-all}
+@media(orientation:landscape) and (max-height:540px){
+ #ov-deco{padding:6px 12px}
+ #decorRooms{margin-bottom:6px}
+ #decorRooms button{min-height:35px;font-size:15px}
+ #ov-deco #decorList{max-height:calc(88dvh - 95px)}
+ #ov-deco #decorView{height:calc(78dvh - 146px)}
+ #ov-deco .dinfo{padding:4px;font-size:13px}
+ #ov-deco .dleft .row{margin-top:4px}
+ #ov-deco .tb{min-height:40px;padding:6px 10px}
+}
 .stockLink{background:#e3f1dd;color:#205947}
 @media(max-width:450px){
   .fittingRoom .sh .x,#ov-shop .sh .x{padding:0 7px;font-size:14px}
@@ -1434,6 +1454,50 @@ body:has(#ov-snail.on) #stage>:not(canvas,#snailHunger){visibility:hidden!import
   .petCard .petAction{min-height:33px;font-size:15px}
   #familyHint{margin:4px 0 0;font-size:14px}
   #ov-family .sheet{width:min(680px,100%);padding:10px 14px}
+}
+
+/* A visit is available until the next restock, without interrupting care. */
+#vendorBell{position:absolute;left:max(12px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 84px);padding:1px 5px 0;min-height:54px;display:grid;place-items:center;cursor:pointer;border:2px solid var(--line);border-radius:19px;background:#fff2bd;box-shadow:0 3px 0 #10372db0,0 5px 12px #10372d38;color:var(--ink);font:14px Jua,sans-serif;touch-action:manipulation}
+#vendorBell svg{width:46px;height:44px}
+#vendorBell span{margin:0 0 2px}
+#vendorBell.arrived::after{content:"!";display:grid;place-items:center;position:absolute;right:-6px;top:-6px;background:#df542b;color:white;border:2px solid #fff9db;border-radius:50%;width:18px;height:18px;font:16px Jua,sans-serif}
+@media(prefers-reduced-motion:no-preference){
+ #vendorBell.welcome{animation:doorstep .55s ease-out}
+ @keyframes doorstep{from{transform:translateX(-150%)}65%{transform:translateX(5px)}to{transform:translateX(0)}}
+}
+body:is(.walking,.placing,.racing,.pouring,.mode-play,.mode-brush) #vendorBell,
+html:is(.pick,.mg) #vendorBell,#stage:has(#housemates:not([hidden]),#vbar:not([hidden]),#tut:not([hidden])) #vendorBell{display:none}
+#ov-vendor .sheet{width:min(540px,100%);padding:0 16px 10px;font-family:Jua,sans-serif}
+#ov-vendor .sheet::before{content:"";display:block;margin:0 -16px 9px;height:14px;background:repeating-linear-gradient(90deg,#1e8869 0 32px,#ffe7a7 32px 64px);border-bottom:3px solid #153e3026}
+#ov-vendor .sh{justify-content:flex-start;gap:10px;margin-bottom:11px}
+#ov-vendor .sh small{color:var(--soft);font:14px Jua,sans-serif}
+.vendorFace{width:64px;height:62px}
+.vendorBalance{display:flex;align-items:center;gap:5px;font-size:19px;color:#784410;margin-left:auto;background:#ffecb8;padding:5px 9px;border-radius:20px}
+#ov-vendor use{pointer-events:none}
+.vendorBalance svg,#vendorGoods button svg{width:21px;height:21px}
+#vendorGoods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#vendorGoods article{border-radius:17px;background:#fff;border:2px solid #d9e9dd;text-align:center;padding:7px 8px 10px;display:grid;gap:4px}
+#vendorGoods .goodsPic{display:grid;place-items:center;border-radius:11px;background:linear-gradient(#ffedda,#ffdfb5)}
+#vendorGoods article:nth-child(2) .goodsPic{background:linear-gradient(#f1f8da,#d8edcc)}
+#vendorGoods article:last-child .goodsPic{background:linear-gradient(#e8f9ff,#cde9f1)}
+#vendorGoods .goodsPic :is(img,svg){height:clamp(59px,18vmin,92px);width:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #421b1117)}
+#vendorGoods strong{font:20px/1.2 Jua,sans-serif}
+#vendorGoods small{font:14px Jua,sans-serif;color:var(--soft);margin-bottom:4px}
+#vendorGoods button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:43px;cursor:pointer;border:none;border-radius:11px;background:#147356;color:white;font:18px Jua,sans-serif;box-shadow:0 3px #0c493c;touch-action:manipulation}
+#vendorGoods button:disabled{cursor:default;color:#546a60;background:#e4ede7;box-shadow:0 3px #cedcd6}
+#vendorGoods button:active:enabled{transform:translateY(2px);box-shadow:0 1px #0c493c}
+#vendorMsg{min-height:22px;text-align:center;margin-top:10px;color:var(--soft);font:16px/1.3 Jua,sans-serif}
+@media(max-height:570px){
+ #vendorBell{top:calc(max(6px,env(safe-area-inset-top)) + 55px);font-size:12px;padding:1px 4px 0;min-height:48px;border-radius:15px}
+ #vendorBell svg{width:36px;height:34px}
+ #ov-vendor .sheet{width:min(480px,100%);max-height:100%;padding-bottom:6px}
+ #ov-vendor .sheet::before{height:9px;margin-bottom:5px}
+ #ov-vendor .sh{margin-bottom:6px}
+ #ov-vendor .sh h2{font-size:22px}
+ #ov-vendor .vendorFace{width:50px;height:49px}
+ #vendorGoods article{gap:2px;padding:5px 6px 8px}
+ #vendorGoods strong{font-size:18px}
+ #vendorMsg{margin-top:6px;font-size:15px}
 }
 </style>
 <style>
@@ -1977,6 +2041,24 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 <symbol id="g-mood" viewBox="0 0 24 24"><path d="M12 20.5s-8-5-8-11a4.5 4.5 0 0 1 8-2.800 4.5 4.5 0 0 1 8 2.800c0 6-8 11-8 11z" fill="currentColor"/></symbol>
 <symbol id="g-clean" viewBox="0 0 24 24"><path d="M12 2.5c3.800 4.800 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.5 2.700-6.700 6.5-11.5z" fill="currentColor"/></symbol>
 <symbol id="g-bond" viewBox="0 0 24 24"><path d="M12 2.800l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17l-5.600 3.100 1.200-6.300L3 9.400l6.300-.8z" fill="currentColor"/></symbol>
+<symbol id="i-vendor" viewBox="0 0 96 94">
+  <g stroke="#234d3e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="7" y="39" width="80" height="44" rx="15" fill="#ba7941"/>
+    <path fill="#96ca73" d="M22 83 Q19 53 48 53 Q77 53 75 83Z"/>
+    <path fill="#e76a3e" d="M26 56 L72 52 Q69 68 46 73 Q29 71 26 56Z"/>
+    <path fill="#bbdf88" d="M16 42C16 5 82 4 82 41C82 69 17 71 16 42Z"/>
+    <path fill="#ffefb0" stroke="none" d="M22 49Q47 41 76 48C73 64 29 66 22 49Z"/>
+    <path stroke="#ec9361" stroke-width="5" d="M27 46h4m35 0h4"/>
+    <path fill="none" d="M43 48Q48 54 54 48"/>
+    <path stroke-width="7" d="M34 38v2m28-2v2"/>
+    <path fill="#ecac39" d="M17 29Q17 5 47 5Q69 4 76 24Z"/>
+    <path fill="#ffd15a" d="M14 26Q52 16 81 23Q93 29 70 29L21 32Q10 32 14 26Z"/>
+    <path fill="#578f45" stroke-width="2" d="M45 21Q32 24 30 11Q44 9 45 21Q47 5 61 8Q59 21 45 21Z"/>
+    <path fill="#ffd592" d="M17 69H79V89H17Z"/>
+    <path fill="#cf9953" d="M41 69H54V80L48 77L41 80Z"/>
+    <path fill="#bbdf88" d="M24 67Q13 61 8 69Q4 78 17 80Q31 78 24 67ZM71 67Q83 60 88 69Q91 78 79 80Q65 78 71 67Z"/>
+  </g>
+</symbol>
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#b07a00" stroke-width="2.2"/><path d="M12 7.5v9M9.6 9.5h4.8" stroke="#b07a00" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#ffc23d" stroke="#d38a00" stroke-width="2"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 12A7 7 0 0 1 15 3z" fill="#ffe27a" stroke="#b78a1c" stroke-width="2" stroke-linejoin="round"/></symbol>
@@ -2050,6 +2132,9 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     </div>
     <div id="housemates" role="group" aria-label="다른 거북이 선택" hidden></div>
   </div>
+  <button id="vendorBell" type="button" aria-label="방문판매원 만나기" aria-haspopup="dialog" hidden>
+    <svg aria-hidden="true"><use href="#i-vendor"/></svg><span>판매원</span>
+  </button>
   <div id="supplyHint" aria-hidden="true" hidden></div>
   <div class="hcard clock" aria-label="코인과 현재 시각"><button data-memory-open aria-label="추억 앨범" title="추억 앨범"><svg aria-hidden="true"><use href="#i-cam"/></svg></button><button id="settingsb" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3.55 3.52" stroke-width="4"/></g></svg></button><span class="hcoin"><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg><span id="coin">0</span></span><span class="hsep"></span><svg width="22" height="22" aria-hidden="true"><use id="tod" href="#i-sun"/></svg><span class="ck"><span><span class="ampm" id="ampm"></span> <span id="time"></span></span><small id="date2"></small></span></div>
   <div class="date" id="date" hidden></div>
@@ -2308,6 +2393,16 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   </div>
 </div>
 
+<div class="ov" id="ov-vendor" role="dialog" aria-modal="true" aria-labelledby="vendorTitle"><div class="sheet">
+  <div class="sh">
+    <svg class="vendorFace" aria-hidden="true"><use href="#i-vendor"/></svg>
+    <div><h2 id="vendorTitle">방문판매원</h2><small id="vendorTime"></small></div>
+    <span class="vendorBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="vendorCash"></span></span>
+    <button class="x" data-close>닫기</button>
+  </div>
+  <div id="vendorGoods"></div>
+  <div id="vendorMsg" role="status"></div>
+</div></div>
 <div class="ov" id="ov-settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
   <div class="sh"><h2 id="settingsTitle">설정</h2>
     <button class="prefClose" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
@@ -2516,18 +2611,21 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <div id="shopl"></div>
 </div></div>
 <div class="ov" id="ov-deco" role="dialog" aria-modal="true" aria-labelledby="decorTitle"><div class="sheet fittingRoom">
-  <div class="sh"><h2 id="decorTitle">방 장식</h2><span id="decorCoins"></span><button class="x stockLink" data-storage>보관함</button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="decorTitle">가구</h2><span id="decorCoins"></span><button class="x stockLink" data-storage>보관함</button><button class="x" data-close>닫기</button></div>
   <div class="dcolumns">
     <div class="dleft">
       <div class="mirror">
-        <canvas id="decorView" width="630" height="468" aria-label="선택한 방 장식 미리 보기"></canvas>
+        <canvas id="decorView" width="630" height="468" aria-label="선택한 가구 미리 보기"></canvas>
         <span id="decorNote" aria-live="polite"></span>
         <button id="decorTurn" aria-label="돌려 보기">↻</button>
       </div>
       <div class="dinfo"><b id="decorName"></b><div id="decorDesc"></div></div>
       <div class="row"><button class="tb" id="decorAction"></button></div>
     </div>
-    <div id="decorList" aria-label="방 장식 상품"></div>
+    <div class="dlist">
+      <div id="decorRooms" role="group" aria-label="가구를 놓을 방"></div>
+      <div id="decorList" aria-label="가구 목록"></div>
+    </div>
   </div>
 </div></div>
 <div class="ov" id="ov-bag" role="dialog" aria-modal="true" aria-labelledby="bagTitle"><div class="sheet">
@@ -9499,18 +9597,32 @@ const RoomDecor=(()=>{
   const scale=1.42;
   const driftwood={x:-2.82,z:.52,hx:.15*scale,hz:.38*scale,top:.12*scale,scale};
   const catalog={
-    plant:{n:'연잎',price:50,d:'수영장에 띄우는 연잎과 꽃',c:'#3f8c3c'},
-    log:{n:'유목',price:65,d:'거실 왼쪽 바닥에 놓이는 나무 등걸이에요.',c:'#7d5a3c'},
-    clock:{n:'오솔길 시계',price:90,d:'벽에서 솔방울 추가 흔들려요.',c:'#bd583b'},
-    sail:{n:'돛단배 선반',price:80,d:'작은 나무 선반에 올려 둔 모형 배예요.',c:'#377ca4'},
-    sea:{n:'바닷가 액자',price:95,d:'바다를 헤엄치는 거북이를 담았어요.',c:'#228b95'},
-    ivy:{n:'담쟁이 화분',price:75,d:'매듭 아래로 초록 잎이 늘어져요.',c:'#4c9158'},
-    whale:{n:'고래 벽등',price:110,d:'수영장 옆 벽을 환하게 밝혀요.',c:'#5f9fe2'},
-    mobile:{n:'달과 별 모빌',price:120,d:'초승달과 반짝이는 별이 빙글빙글 돌아요.',c:'#a379c2'}
+    plant:{room:'home',n:'연잎',price:50,d:'거실 풀장에 띄우는 연잎과 꽃이에요.'},
+    log:{room:'home',n:'유목',price:65,d:'거실 왼쪽 바닥에 놓이는 나무 등걸이에요.'},
+    clock:{room:'home',n:'오솔길 시계',price:90,d:'벽에서 솔방울 추가 흔들려요.'},
+    sail:{room:'home',n:'돛단배 선반',price:80,d:'작은 나무 선반에 올려 둔 모형 배예요.'},
+    sea:{room:'home',n:'바닷가 액자',price:95,d:'바다를 헤엄치는 거북이를 담았어요.'},
+    ivy:{room:'home',n:'담쟁이 화분',price:75,d:'매듭 아래로 초록 잎이 늘어져요.'},
+    whale:{room:'home',n:'고래 벽등',price:110,d:'거실 풀장 옆 벽을 환하게 밝혀요.'},
+    mobile:{room:'home',n:'달과 별 모빌',price:120,d:'초승달과 반짝이는 별이 빙글빙글 돌아요.'},
+    dive:{room:'pool',n:'다이빙대',price:200,d:'거북이가 발판을 딛고 물속으로 뛰어들어요.'},
+    slide:{room:'pool',n:'워터슬라이드',price:300,d:'거북이가 투명한 터널을 타고 미끄러져요.'}
   };
+  const wings=()=>typeof module==='undefined'?HomeWings:require('./extensions');
+  function available(s,id){
+    if(!Object.hasOwn(catalog,id))return false;
+    const room=catalog[id].room;
+    return room==='home'||!!s.wings&&wings().owned(s,room)
+  }
+  function sections(s){
+    const ids=Object.keys(catalog).filter(key=>available(s,key));
+    return [{id:'home',name:'거실'},...wings().rooms].map(({id,name})=>({
+      id,name,items:ids.filter(key=>catalog[key].room===id)
+    })).filter(section=>section.items.length)
+  }
   function buy(s,id,free=false){
     const d=catalog[id];
-    if(!d||!Object.hasOwn(catalog,id)||s.deco[id])return false;
+    if(!available(s,id)||s.deco[id])return false;
     if(!free){
       if(s.coins<d.price)return false;
       s.coins-=d.price
@@ -9830,7 +9942,7 @@ const RoomDecor=(()=>{
       if(mobile.visible)mobile.rotation.y=Math.sin(time*.61)*.62
     }
   }
-  return {catalog,buy,install,driftwood}
+  return {catalog,available,sections,buy,install,driftwood}
 })();
 if(typeof module!=='undefined')module.exports=RoomDecor;
 
@@ -9844,7 +9956,7 @@ const PetFamily=(()=>{
   const prices={green:1000,pink:1000,sky:1000,slider:1500,giant:2000,snail:300};
   const day=86400000;
   // Shared fields stay at the root even when the selected profile changes.
-  const shared=new Set(['bowls','growthVersion','albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
+  const shared=new Set(['vendor','bowls','growthVersion','albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
   const profile=s=>Object.fromEntries(Object.entries(s).filter(([k])=>!shared.has(k)));
   const members=s=>[s,...Object.values(s.family)].filter(p=>turtles.includes(p.egg));
   // Adoption order survives switching, duplicate colours and the first pet's release.
@@ -14196,6 +14308,42 @@ const Growth=(()=>{
     {rate:0.5,label:'나쁨',    food:30,fresh:0}
   ];
   const threshold=tiers[tiers.length-1].food;
+  const limits={hunger:threshold,clean:25,mood:20};
+  const hourlyLoss={hunger:1,clean:1,mood:.5};
+  function bondRate(p){
+    if(!p.stage||p.bond<=0)return 0;
+    return (p.hunger<limits.hunger?hourlyLoss.hunger:0)+
+      (p.stage>1&&p.clean<limits.clean?hourlyLoss.clean:0)+
+      (p.mood<limits.mood?hourlyLoss.mood:0)
+  }
+  // These three meters stop at 20 during an absence unless they started
+  // below it. Bond itself can fall to zero. Eggs don't consume care meters.
+  const lower=(before,after,away)=>Math.max(away?Math.min(before,20):0,after);
+  const until=(v,limit,rate,hours)=>Math.min(hours,Math.max(0,(v-limit)/rate));
+  function decay(p,sec,away=false){
+    if(!p.stage||!(sec>0))return;
+    const hours=Math.min(sec/hour,away?12:Infinity);
+    const baby=p.stage===1;
+    const hungryAt=until(p.hunger,25,hungerPerHour,hours);
+    const dirtyAt=baby?hours:until(p.clean,limits.clean,cleanPerHour,hours);
+    let loss=hourlyLoss.hunger*(hours-until(p.hunger,limits.hunger,hungerPerHour,hours))+
+      hourlyLoss.clean*(hours-dirtyAt);
+    // Mood has up to three consecutive rates. Split at the exact times
+    // that hunger or dirt starts affecting it, including across a reload.
+    let mood=p.mood,t=0;
+    while(t<hours){
+      const end=Math.min(t<hungryAt?hungryAt:hours,t<dirtyAt?dirtyAt:hours);
+      const rate=5+(t>=hungryAt?8:0)+(t>=dirtyAt?5:0);
+      const span=end-t;
+      if(!away||p.mood<20)loss+=hourlyLoss.mood*(span-until(mood,limits.mood,rate,span));
+      mood-=rate*span;
+      t=end
+    }
+    p.hunger=lower(p.hunger,p.hunger-hours*hungerPerHour,away);
+    p.clean=baby?Math.max(p.clean,70):lower(p.clean,p.clean-hours*cleanPerHour,away);
+    p.mood=lower(p.mood,mood,away);
+    p.bond=Math.max(0,p.bond-loss)
+  }
   function migrate(s){
     if(s.growthVersion>=version)return;
     const old=[36*hour,48*hour,72*hour];
@@ -14267,7 +14415,7 @@ const Growth=(()=>{
     }
     return Infinity
   }
-  return {needs,version,threshold,hungerPerHour,cleanPerHour,migrate,describe,multiplier,tank,advance}
+  return {needs,version,threshold,hungerPerHour,cleanPerHour,migrate,describe,multiplier,tank,advance,decay,limits,bondRate}
 })();
 if(typeof module!=='undefined')module.exports=Growth;
 
@@ -17194,9 +17342,10 @@ const BabyTrails=(()=>{
   const tau=Math.PI*2,clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
   const axes={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],
     KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
-  // Leave a shell-width corridor around each of the four rock gardens.
-  const points=[[.12,.46],[.13,-.27],[1.01,-.57],[-.08,-1.28],[-.98,-1.42],
-    [-1.16,-.62],[-1.05,.36],[-.48,.45],[-.09,1.48],[.94,1.25]];
+  // Each leg leaves clearance for the largest hatchling, including the
+  // passage between the west wall and the rock garden.
+  const points=[[.12,.46],[.13,-.27],[-.12,-1.22],[-.95,-1.44],
+    [-1.13,-.55],[-1.08,.36],[-.28,.58],[.70,1.30]];
   let session=null;
 
   function controls(host,title,actor){
@@ -17208,12 +17357,12 @@ const BabyTrails=(()=>{
 .bt-title{top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));font-size:clamp(16px,2.5vw,21px)}
 .bt-title b{display:inline-block;margin-left:12px;padding:2px 10px;border-radius:15px;background:#ffebaf;color:#285449;font-weight:400;font-variant-numeric:tabular-nums}
 .bt-map{position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + 54px);top:max(10px,env(safe-area-inset-top));width:clamp(70px,19vh,104px);border-radius:15px;box-shadow:0 3px 9px #17352e38;background:#153f38cd;border:2px solid #ffffffe0;pointer-events:none}
-.bt-tip{left:var(--stick-next);bottom:var(--stick-center);transform:translateY(50%);font-size:clamp(14px,2vw,18px);word-break:keep-all;max-width:calc(100% - var(--stick-next) - max(14px,env(safe-area-inset-right,0px)));transition:opacity .55s}
+.bt-tip{left:var(--stick-next);bottom:var(--stick-bottom);font-size:clamp(14px,2vw,18px);word-break:keep-all;max-width:calc(100% - var(--stick-next) - max(14px,env(safe-area-inset-right,0px)));transition:opacity .55s}
 </style>
 <div class="bt-title">${title}<b aria-live="polite">0 / ${points.length}</b></div>
-<canvas class="bt-map" aria-label="남은 포인트와 거북이 위치" width="192" height="240"></canvas>
+<canvas class="bt-map" aria-label="다음 체커기와 거북이 위치" width="192" height="240"></canvas>
 <div class="bt-stick" role="group" aria-label="이동 레버 · 위로 전진, 아래로 후진, 좌우로 회전 · 방향키 또는 WASD"><i></i></div>
-<div class="bt-tip">레버를 위아래로 밀어 이동하고 좌우로 돌아요.</div>`;
+<div class="bt-tip">레버로 체커기를 지나면 다음 깃발이 나타나요.</div>`;
     host.appendChild(root);
     const stick=root.querySelector('.bt-stick'),tip=root.querySelector('.bt-tip'),held=new Set();
     let finger=null;
@@ -17454,7 +17603,7 @@ const BabyTrails=(()=>{
         pebble(x+Math.cos(a)*dist,z+Math.sin(a)*dist,s,s*.36,0,stoneColors[i%7])
       }
     }
-    cluster(-.58,-.31,.221,true);cluster(.79,.28,.196);
+    cluster(-.53,-.31,.18,true);cluster(.79,.28,.196);
     cluster(.64,-1.34,.257,true);cluster(-.82,1.23,.212);
     // Small stones only at the edges of the swimming or walking area.
     for(let j=0;j<40;j++){
@@ -17546,42 +17695,63 @@ const BabyTrails=(()=>{
     const foot=mesh(plane,shadowMat,0,.003,0);foot.scale.set(scale*.57,scale*.46,1);
     const baseY=rig.body.position.y;
     api.motion?.(actor,pool);
-    // Each point is collected once, in any order, by the turtle's centre.
-    const ring=new T.RingGeometry(.134,.158,48).rotateX(-Math.PI/2);
-    const glow=new T.RingGeometry(.045,.133,48).rotateX(-Math.PI/2);
-    const light=new T.MeshBasicMaterial({color:color('#fffad9'),side:T.DoubleSide});
-    const tint=new T.MeshBasicMaterial({color:color(pool?'#ffbe41':'#18b989'),transparent:true,
-      opacity:.73,depthWrite:false,side:T.DoubleSide});
-    const markers=points.map(([x,z])=>{
-      const y=pool?level+.018:height(x,z)+.019;
-      const rim=mesh(ring,light,x,y,z),inner=mesh(glow,tint,x,y,z);
-      inner.renderOrder=3;
-      return {x,z,y,rim,inner,hit:null}
-    });
+    // One reusable flag is both the visible checkpoint and the hit target.
+    const flag=new T.Group();flag.name='practiceFlag';scene.add(flag);
+    const gold=material('#ffb536',{roughness:.45,metalness:.25});
+    const post=material('#354952',{roughness:.46,metalness:.42});
+    flag.add(mesh(new T.CylinderGeometry(.037,.049,.019,24),gold,0,.009,0),
+      mesh(new T.CylinderGeometry(.005,.007,.298,12),post,0,.149,0),
+      mesh(new T.SphereGeometry(.012,12,8),gold,0,.298,0));
+    function checks(c,w,h){
+      c.fillStyle='#fffefa';c.fillRect(0,0,w,h);
+      c.fillStyle='#162328';
+      for(let i=0;i<6;i++)for(let j=i%2;j<4;j+=2)c.fillRect(i*w/6,j*h/4,w/6,h/4)
+    }
+    const pattern=texture(192,(c,w)=>checks(c,w,w));
+    const cloth=new T.PlaneGeometry(.186,.124,24,4);
+    const banner=mesh(cloth,material('#ffffff',{map:pattern,side:T.DoubleSide}),.098,.219,0);
+    flag.add(banner);
+    for(const part of flag.children)part.castShadow=true;
     let count=0;
-    function drawPoints(){
+    function placeFlag(){
+      flag.visible=count<points.length;
+      if(!flag.visible)return;
+      const [x,z]=points[count];
+      flag.position.set(x,pool?level:height(x,z),z)
+    }
+    placeFlag();
+    function drawFlag(){
+      if(!flag.visible)return;
+      // Keep the checks legible from either approach. The hoist stays fixed.
+      flag.rotation.y=angle-Math.PI/2-.16;
+      const {position,uv}=cloth.attributes;
+      for(let i=0;i<position.count;i++){
+        const u=uv.getX(i),wave=t*4.6-u*8;
+        position.setY(i,(uv.getY(i)-.5)*.124+u*(.006*Math.sin(wave)-.012));
+        position.setZ(i,.019*u*Math.cos(wave))
+      }
+      position.needsUpdate=true;
+      cloth.computeVertexNormals()
+    }
+    function drawMap(){
       const c=ui.map;
       c.clearRect(0,0,192,240);
       function dot(x,z,r,color){
         c.fillStyle=color;c.beginPath();c.arc(96+x*56,120+z*56,r,0,tau);c.fill()
       }
       for(const o of obstacles)dot(o.x,o.z,o.r*56,'#aed8cd66');
-      for(const m of markers){
-        if(m.hit!==null){
-          if(!m.rim.visible)continue;
-          const f=Math.min(1,(t-m.hit)*3);
-          m.rim.position.y=m.y+.22*f;m.rim.scale.setScalar(1-f);
-          if(f===1)m.rim.visible=false;
-          continue
-        }
-        m.rim.scale.setScalar(1+.04*Math.sin(t*3+m.z));
-        dot(m.x,m.z,7,'#ffffdf');dot(m.x,m.z,4,'#ffc650')
+      if(flag.visible){
+        const {x,z}=flag.position;
+        dot(x,z,6,'#ffbe41');
+        c.save();c.translate(96+x*56,120+z*56-32);
+        c.fillStyle='#ffda78';c.fillRect(-2,-1,4,33);
+        c.fillRect(0,-1,34,24);c.translate(2,1);checks(c,30,20);c.restore()
       }
       c.save();c.translate(96+actor.x*56,120+actor.z*56);c.rotate(-actor.a);
       c.fillStyle='#8fffd4';c.strokeStyle='#12352a';c.lineWidth=3;
       c.beginPath();c.moveTo(17,0);c.lineTo(-10,11);c.lineTo(-6,0);c.lineTo(-10,-11);c.closePath();c.stroke();c.fill();c.restore()
     }
-    let angle=actor.a-2.05,moveTime=0,active=0,phase=0,completed=false,turning=0;
+    let angle=actor.a-1.1,moveTime=0,active=0,phase=0,completed=false,turning=0;
     let t=0,offset=0,follow=0;
     // A circle swept in short steps protects both the nose and the shell
     // during a turn. Resolve the normal component but keep tangential motion.
@@ -17615,11 +17785,10 @@ const BabyTrails=(()=>{
       active+=(target-active)*(1-Math.exp(-dt*14));
       turning+=(actor.turnRate-turning)*(1-Math.exp(-dt*9));
       phase+=(actor.steer?.drive<0?-1:1)*(paddle?Swim.paddleHz(step/dt)*dt:step*6.9)+Math.abs(turning)*dt*.40;
-      if(step>0)for(const m of markers){
-        if(m.hit!==null||Math.hypot(actor.x-m.x,actor.z-m.z)>.174)continue;
-        m.hit=t;m.inner.visible=false;
-        ui.counter.textContent=(++count)+' / '+markers.length;
-        if(count<markers.length)api.point?.()
+      if(step>0&&flag.visible&&Math.hypot(actor.x-flag.position.x,actor.z-flag.position.z)<=.174){
+        ui.counter.textContent=(++count)+' / '+points.length;
+        placeFlag();
+        if(flag.visible)api.point?.()
       }
     }
 
@@ -17662,7 +17831,7 @@ const BabyTrails=(()=>{
       if(w&&h&&w/h!==cam.aspect){cam.aspect=w/h;cam.updateProjectionMatrix()}
       const {x,z}=actor;
       if(actor.steer||follow>0){
-        // Show the face at rest on entry, then ease in behind the hatchling.
+        // Frame the first flag and hatchling, then ease in behind the hatchling.
         follow=Math.min(1,follow+dt);
         angle+=(actor.view.a-angle)*(1-Math.exp(-dt*(2+9*follow)))
       }
@@ -17677,7 +17846,7 @@ const BabyTrails=(()=>{
       cover=Math.max(cover,1-clamp((margin-.4)/.51,0,1));
       offset+=(cover-offset)*(1-Math.exp(-dt*6));
       const tilt=(pool?.57:.54)+.31*offset;
-      const distance=Math.max(1.02,1.13/Math.max(cam.aspect,.72));
+      const distance=Math.max(1.24,1.72/Math.max(cam.aspect,.72));
       const d=distance*Math.cos(tilt),ground=height(x,z),y=paddle?level+.01:ground+.059;
       cam.position.set(x-d*u,y+Math.sin(tilt)*distance,z-d*v);
       cam.lookAt(x+.153*u,y,z+.153*v);
@@ -17693,12 +17862,12 @@ const BabyTrails=(()=>{
         t+=dt;time.value=t;
         for(let left=dt;left>1e-6;left-=1/60)travel(Math.min(left,1/60));
         if(moveTime>=3)ui.tip.style.opacity='0';
-        drawPoints();animate();camera(dt);
+        animate();camera(dt);drawFlag();drawMap();
         if(!photographed&&moveTime>.28){photographed=true;api.firstMove?.()}
         if(paddle){WaterFX.stroke(scene,rig,level,poolBounds);WaterFX.frame(scene,dt)}
         api.ren.render(scene,cam);
         // finish() disposes the scene synchronously, after the last substep.
-        if(!completed&&count===markers.length){completed=true;api.finish()}
+        if(!completed&&count===points.length){completed=true;api.finish()}
       },
       close(){
         ui.close();sun.shadow.dispose();WaterFX.dispose(scene);
@@ -18245,7 +18414,7 @@ const HomeWings=(()=>{
   const rooms=[
     {id:'sun',name:'베란다',price:500,caption:'일광욕 · 화분 키우기',actions:['일광욕','물 주기'],color:'#f8cf70'},
     {id:'yard',name:'뒷마당',price:1000,caption:'잔디밭 · 공놀이',actions:['공 던지기'],color:'#a4d796'},
-    {id:'pool',name:'대형 수영장',price:1500,caption:'다이빙 · 워터슬라이드',actions:[],color:'#84d9eb'}
+    {id:'pool',name:'대형 수영장',price:1500,caption:'자유 수영 · 놀이 시설 별매',actions:[],color:'#84d9eb'}
   ];
   // Use the same local measurements for the basin, toys, wakes and reflections.
   const basin={x:-.86,z:.22,hx:2.18,hz:1.62};
@@ -18256,12 +18425,18 @@ const HomeWings=(()=>{
       height:1.38,radius:.49,lip:.245,head:2.53,end:.66,base:-1.46,top:1.02}
   };
   const poolObstacles=[
-    {x:rides.dive.from.x,z:.5,hx:.44,hz:.87},
-    {x:-2.64,z:rides.dive.to.z,hx:.49,hz:.36},
-    {x:rides.slide.from.x,z:.28,hx:.49,hz:1.74},
-    {x:1.05,z:.59,hx:.395,hz:.49},
+    {item:'dive',x:rides.dive.from.x,z:.5,hx:.44,hz:.87},
+    {item:'dive',x:-2.64,z:rides.dive.to.z,hx:.49,hz:.36},
+    {item:'slide',x:rides.slide.from.x,z:.28,hx:.49,hz:1.74},
+    {item:'slide',x:1.05,z:.59,hx:.395,hz:.49},
     {x:-2.55,z:-1.45,hx:.216,hz:.25}
   ];
+  function nextRide(deco,last){
+    if(!deco?.dive)return deco?.slide?'slide':null;
+    if(!deco.slide)return 'dive';
+    if(last)return last==='slide'?'dive':'slide';
+    return Math.random()<.5?'dive':'slide'
+  }
   const clamp=t=>Math.max(0,Math.min(1,t));
   const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
   const launch=3.44,entry=4.18,surface=5.24;
@@ -18414,7 +18589,11 @@ const HomeWings=(()=>{
     wall(half-.07,half+.07,-depth,north);
     wall(half-.1,half+.1,south,2*mid+depth);
     for(const [id,room] of rooms){
-      if(owned(s,id))for(const o of room.obs)shapes.push({...o,...world(id,o.x,o.z)})
+      if(!owned(s,id))continue;
+      for(const o of room.obs){
+        if(o.item&&!s.deco?.[o.item])continue;
+        shapes.push({...o,...world(id,o.x,o.z)})
+      }
     }
     const inside=q=>{
       const id=zone(q);
@@ -18540,6 +18719,10 @@ const HomeWings=(()=>{
         cache.set(id,room)
       }
       if(cache.has('sun'))cache.get('sun').grow(state().wings.leaves);
+      for(const room of cache.values()){
+        if(!room.furniture)continue;
+        for(const [key,obj] of Object.entries(room.furniture))obj.visible=!!state().deco[key]
+      }
       api.connect(cache)
     }
     function buildFloor(){
@@ -18709,6 +18892,8 @@ const HomeWings=(()=>{
       const room=cache.get(zone(p));
       if(!room||p.destination||p.then||p.act||room.ball?.air||engaged(p))return;
       if(session.actors.some(a=>a!==p&&zone(a)===room.id&&(a.act||a.then&&a.then!=='arrive'&&!a.bedGoal)))return;
+      const ride=room.id==='pool'&&nextRide(state().deco,p.lastRide);
+      if(room.id==='pool'&&!ride)return;
       if(manual)wake(p);
       p.path=[];p.rest=0;
       if(room.id==='sun')go(p,-1.22,.03,'sun');
@@ -18716,11 +18901,9 @@ const HomeWings=(()=>{
         const ball=room.ball;
         ball.from.copy(ball.mesh.position);ball.tx=local('yard',p.x,p.z).x>0?-1.68:1.68;ball.tz=Math.random()*1.36-.73;
         ball.air=true;ball.t=0;ball.player=p;cue('bounce')
-      }else if(room.id==='pool'){
-        // Choose freely on the first visit, then take turns on the two rides.
-        const dive=p.lastRide?p.lastRide==='slide':Math.random()<.5;
-        const key=dive?'dive':'slide',{from}=rides[key];
-        go(p,from.x,from.z,key)
+      }else if(ride){
+        const {from}=rides[ride];
+        go(p,from.x,from.z,ride)
       }
     }
     function startAct(p,key){
@@ -18826,6 +19009,7 @@ const HomeWings=(()=>{
       }else if(session.time>=p.playAt){
         p.playAt=Infinity;
         if(id==='pool'){
+          if(!state().deco.dive&&!state().deco.slide)return;
           action(p,false);
           // A sibling may still be riding. Try again before leaving the pool.
           if(!p.then)p.playAt=session.time+1.5
@@ -19112,7 +19296,7 @@ const HomeWings=(()=>{
       actor:()=>observer()||session.actors.find(a=>a.key===state().petId),get on(){return !!session.id&&!session.background}}
   }
 
-  return {create,rooms,basin,inBasin,rides,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,canWater,water,interval,layout,plan,zone,roomAt,world,local,floorPlan}
+  return {create,rooms,basin,inBasin,rides,nextRide,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,canWater,water,interval,layout,plan,zone,roomAt,world,local,floorPlan}
 })();
 if(typeof module!=='undefined')module.exports=HomeWings;
 
@@ -19401,19 +19585,24 @@ function HomeWingArt(id,tools){
     wave.receiveShadow=false;wave.renderOrder=2;
 
     const steel=new T.MeshStandardMaterial({color:0xb8ced4,roughness:.26,metalness:.64});
-    const rail=points=>{
+    const rail=(parent,points)=>{
       const path=new T.CatmullRomCurve3(points.map(xyz=>new T.Vector3(...xyz)));
-      pmk(fixed,new T.TubeGeometry(path,24,.021,9,false),steel,0,0,0)
+      pmk(parent,new T.TubeGeometry(path,24,.021,9,false),steel,0,0,0)
     };
     for(const s of [-1,1]){
       const post=-2.55+s*.186;
-      rail([[post,0,-1.67],[post,.22,-1.62],[post,.24,-1.36],[post,.07,-1.27],[post,-.86,-1.27]]);
+      rail(fixed,[[post,0,-1.67],[post,.22,-1.62],[post,.24,-1.36],[post,.07,-1.27],[post,-.86,-1.27]]);
       pcy(fixed,.054,.063,.018,steel,post,0,-1.67)
     }
     for(let i=0;i<5;i++)pbx(fixed,.364,.029,.1,steel,-2.55,-.11-i*.18,-1.27);
 
+    // Batch separately from the deck so the shop can preview each model
+    // and the same room can be reused after buying a ride or loading a save.
+    const dive=group(scene),slide=group(scene);
+    room.furniture={dive,slide};
+    dive.visible=slide.visible=false;
     // Treads, satin metal handrails and an independently hinged springboard.
-    const tower=group(fixed,via.x,0,0),anchor=-3.11;
+    const tower=group(dive,via.x,0,0),anchor=-3.11;
     for(let i=1;i<=11;i++){
       const z=-.37+.86*(i-.5)/11,y=height*(i-.5)/11;
       pbx(tower,.83,y,.079,blue,0,0,z);
@@ -19421,7 +19610,7 @@ function HomeWingArt(id,tools){
     }
     for(const s of [-1,1]){
       const post=via.x+s*.43;
-      rail([[post,0,-.37],[post,.22,-.37],[post,.36,-.29],[post,1.36,.51],
+      rail(dive,[[post,0,-.37],[post,.22,-.37],[post,.36,-.29],[post,1.36,.51],
         [post,1.39,.64],[post,1.39,s>0?.69:1.24],[post,height,s>0?.69:1.24]]);
       for(const z of [.64,1.19]){
         pcy(tower,.06,.073,height-.084,steel,s*.32,0,z);
@@ -19430,7 +19619,8 @@ function HomeWingArt(id,tools){
     }
     pbx(tower,.90,.115,.88,blue,0,height-.128,via.z);
     pbx(tower,.90,.013,.88,cream,0,height-.013,via.z);
-    const spring=group(scene,anchor,height,via.z),len=edge-anchor;
+    pmerge(dive);
+    const spring=group(dive,anchor,height,via.z),len=edge-anchor;
     prb(spring,len,.071,.73,.036,gold,len/2,-.071,0);
     for(let i=0;i<5;i++)pbx(spring,.021,.003,.68,cream,len-.07-i*.049,0,0,{ns:true});
     pmerge(spring);
@@ -19494,26 +19684,26 @@ function HomeWingArt(id,tools){
     const white=new T.MeshStandardMaterial({color:lc('#fff8e7'),roughness:.34,side:T.DoubleSide});
     for(let j=0;j<16;j++){
       const z=tube.base+(j+.5)*tread,y=stairY(z);
-      pbx(fixed,.86,.098,tread+.004,enamel,sx,y-.098,z);
-      pbx(fixed,.86,.015,tread-.003,white,sx,y-.012,z);
-      pbx(fixed,.68,.004,.022,blue,sx,y+.003,z-tread*.28)
+      pbx(slide,.86,.098,tread+.004,enamel,sx,y-.098,z);
+      pbx(slide,.86,.015,tread-.003,white,sx,y-.012,z);
+      pbx(slide,.68,.004,.022,blue,sx,y+.003,z-tread*.28)
     }
     for(const side of [-1,1]){
       const rx=sx+side*.426;
       for(const z of [-.94,.12,1.07,1.89]){
         const h=stairY(z);
-        pcy(fixed,.048,.055,h,steel,rx,0,z);
-        pcy(fixed,.079,.089,.045,enamel,rx,.008,z);
-        if(z<1.12||side>0)pcy(fixed,.018,.018,.31,steel,rx,h,z)
+        pcy(slide,.048,.055,h,steel,rx,0,z);
+        pcy(slide,.079,.089,.045,enamel,rx,.008,z);
+        if(z<1.12||side>0)pcy(slide,.018,.018,.31,steel,rx,h,z)
       }
-      rail([[rx,.02,-1.46],[rx,.25,-1.46],[rx,.36,-1.36],[rx,1.64,.94],
+      rail(slide,[[rx,.02,-1.46],[rx,.25,-1.46],[rx,.36,-1.36],[rx,1.64,.94],
         [rx,1.69,1.04],[rx,1.38,1.06]]);
     }
     const deckTop=tube.height;
-    prb(fixed,.99,.14,.99,.039,enamel,sx,deckTop-.15,tube.via.z);
-    prb(fixed,.99,.022,.99,.03,cream,sx,deckTop-.022,tube.via.z);
+    prb(slide,.99,.14,.99,.039,enamel,sx,deckTop-.15,tube.via.z);
+    prb(slide,.99,.022,.99,.03,cream,sx,deckTop-.022,tube.via.z);
     for(const y of [deckTop+.17,deckTop+.35]){
-      rail([[sx+.43,y,1.03],[sx+.43,y,1.81],[sx+.34,y,1.95],[sx-.39,y,1.95]])
+      rail(slide,[[sx+.43,y,1.03],[sx+.43,y,1.81],[sx+.34,y,1.95],[sx-.39,y,1.95]])
     }
     // Single indexed skins keep the window clear while the turtle passes.
     function sheet(n,m,material,point){
@@ -19527,7 +19717,7 @@ function HomeWingArt(id,tools){
       geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
       geo.setIndex(indices);geo.computeVertexNormals();
-      return pmk(fixed,geo,material,0,0,0,{ns:material.transparent})
+      return pmk(slide,geo,material,0,0,0,{ns:material.transparent})
     }
     const arc=(lo,hi,r,mat)=>sheet(40,20,mat,(u,v)=>flumePoint(section(u),lo+(hi-lo)*v,r));
     const roof=new T.MeshPhongMaterial({color:0x77edf9,specular:0xe9ffff,shininess:74,
@@ -19538,10 +19728,10 @@ function HomeWingArt(id,tools){
     const seam=new T.MeshStandardMaterial({color:lc('#dc6529'),roughness:.28});
     for(const u of [0,.22,.50,.78,1]){
       const q=section(u),end=u===0||u===1;
-      const r=pmk(fixed,new T.TorusGeometry(radius,end?.042:.022,10,40),end?citrus:white,q.x,q.y,q.z);
+      const r=pmk(slide,new T.TorusGeometry(radius,end?.042:.022,10,40),end?citrus:white,q.x,q.y,q.z);
       r.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(
         Math.cos(q.a)*Math.cos(q.pitch),Math.sin(q.pitch),Math.sin(q.a)*Math.cos(q.pitch)));
-      if(end)pmk(fixed,new T.TorusGeometry(radius+.04,.011,8,40),seam,q.x,q.y,q.z,{ry:pi/2})
+      if(end)pmk(slide,new T.TorusGeometry(radius+.04,.011,8,40),seam,q.x,q.y,q.z,{ry:pi/2})
     }
     const stream=new T.ShaderMaterial({uniforms:{t:water.uniforms.t},transparent:true,depthWrite:false,side:T.DoubleSide,
       vertexShader:`varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -19558,7 +19748,8 @@ function HomeWingArt(id,tools){
       return {x:q.x-u*.47,y:q.y-.40*u*u,z:q.z+(v-.5)*.048*u}
     });
     const foam=new T.MeshBasicMaterial({color:0xd4fbff,transparent:true,opacity:.72,depthWrite:false});
-    const froth=group(scene,tube.end-.42,-.019,tube.to.z);
+    pmerge(slide);
+    const froth=group(slide,tube.end-.42,-.019,tube.to.z);
     for(let i=0;i<18;i++){
       const bubble=psp(froth,.022+rand()*.037,foam,(rand()-.5)*.13,rand()*.024,(rand()-.5)*.5,{s:[1,.6,1]});
       bubble.renderOrder=4
@@ -21286,6 +21477,36 @@ if(typeof module!=='undefined')module.exports=VillageMarkets;
 
 </script>
 <script>
+// Shop stock belongs to the household. Compute a local calendar boundary,
+// so a change to daylight saving time cannot move either visit by an hour.
+const HomeVendor=(()=>{
+  const prices={pellet:3,lettuce:5,shampoo:5},items=Object.keys(prices),limit=3;
+  function visit(s,time){
+    const start=new Date(time),hour=start.getHours();
+    if(hour<5)start.setDate(start.getDate()-1);
+    start.setHours(hour<5||hour>=17?17:5,0,0,0);
+    const slot=start.getTime();
+    if(s.vendor?.slot!==slot)s.vendor={slot,seen:false,pellet:0,lettuce:0,shampoo:0};
+    return s.vendor
+  }
+  function left(v,k){
+    return Math.max(0,limit-Math.max(0,Math.floor(+v[k]||0)))
+  }
+  function buy(s,k,time,pay){
+    if(!items.includes(k))return false;
+    const v=visit(s,time),n=left(v,k);
+    if(!n||!pay(prices[k]))return false;
+    v[k]=limit-n+1;
+    if(k==='shampoo')s.shampoo++;
+    else s.food[k]++;
+    return true
+  }
+  return {visit,prices,items,left,buy}
+})();
+if(typeof module!=='undefined')module.exports=HomeVendor;
+
+</script>
+<script>
 // Residents use the same X / -Z heading convention as the walking turtle.
 // Each route follows a shoulder and leaves the centre of the road for traffic.
 const Neighbors=(()=>{
@@ -22514,7 +22735,43 @@ const Details=(()=>{
     tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
     return tex
   }
-  function dust(r,clean){
+  // One draw call per affected turtle. Reuse its swarm when the player
+  // switches focus, and keep the little orbiting bodies out of hit tests.
+  const swarms=new WeakMap();
+  let flyGeo,flyMat,fly,part;
+  function flies(root,clean,time){
+    let mesh=swarms.get(root);
+    if(!(clean<10)){if(mesh)mesh.visible=false;return}
+    if(!mesh){
+      fly??=new THREE.Object3D();part??=new THREE.Object3D();
+      mesh=new THREE.InstancedMesh(flyGeo??=new THREE.SphereGeometry(.01,10,7),
+        flyMat??=new THREE.MeshBasicMaterial(),12);
+      mesh.name='shell flies';mesh.raycast=()=>{};mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const colors=[0x080d10,0x030304,0xbde6ef,0xbde6ef].map(c=>new THREE.Color(c).convertSRGBToLinear());
+      for(let i=0;i<mesh.count;i++)mesh.setColorAt(i,colors[i%4]);
+      root.add(mesh);swarms.set(root,mesh)
+    }
+    mesh.visible=true;
+    const h=root.userData.species==='giant'?.285:.228;
+    let index=0;
+    function oval(x,y,z,sx,sy,sz,roll=0){
+      part.position.set(x,y,z);part.scale.set(sx,sy,sz);part.rotation.x=roll;
+      part.updateMatrix();mesh.setMatrixAt(index++,part.matrix.premultiply(fly.matrix))
+    }
+    for(let i=0;i<3;i++){
+      const t=time+i*2.1+root.id*.53,a=t*(1.8+i*.22)+.28*Math.sin(5*t);
+      fly.position.set(-.035+.199*Math.cos(a)+.018*Math.sin(t*12),
+        h+.034*Math.sin(5.6*t)+.007*Math.cos(17*t),.178*Math.sin(a)+.025*Math.cos(t*8));
+      fly.rotation.y=-a-Math.PI/2;fly.updateMatrix();
+      oval(0,0,0,1.32,.94,.99);oval(.013,0,0,.81,.8,.84);
+      const flap=.53+.53*Math.sin(73*t);
+      for(const side of [-1,1])oval(-.004,.006+.013*Math.sin(flap),side*.014*Math.cos(flap),.78,.21,1.45,-side*flap)
+    }
+    mesh.instanceMatrix.needsUpdate=true
+  }
+  function dust(r,clean,time=0){
+    flies(r.o||r.turtle,clean,time);
     const m=motion(r),shell=m.shell??=r.body.getObjectByName('t_shell');
     if(!shell)return;
     let layer=m.layer??=shell.getObjectByName('shell dust');
@@ -23486,7 +23743,7 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=()=>S.tipsyUntil>0&&VillageMarkets.tipsy(S,marketDate().getTime());
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -23522,7 +23779,7 @@ const FM={on:false,arr:false,wide:false,tx:0,tz:0,dx:0,dz:1,idle:0,react:0,lx:0,
 const FIMG=MenuIcons.food;
 // stages of growing up: an egg, a baby with its yolk sac that lives in the tank, a young turtle in the room (slow on its feet), the grown turtle
 const GST=[{n:'알',sz:.3,head:1},{n:'아기 거북이',sz:.34,need:Growth.needs[1],head:1.24},{n:'어린 거북이',sz:.6,need:Growth.needs[2],head:1.1},{n:'어른 거북이',sz:1,head:1}];
-const {threshold:GROW_HUNGER,hungerPerHour:HUNGER_PER_HOUR,cleanPerHour:CLEAN_PER_HOUR}=Growth;
+const {threshold:GROW_HUNGER}=Growth;
 const gst=()=>GST[S&&S.stage>=0&&S.stage<=3?S.stage:3];let GRK=1;
 const bodySize=p=>GST[p.stage].sz*PetFamily.buildScale(p.egg,p.stage)*(.8+cl(p.bond)*.003);
 const size=()=>bodySize(S)*GRK;
@@ -24360,10 +24617,6 @@ function strawberry(small=false){
 const fimg=k=>FIMG[k]?`<img class="ic" src="${FIMG[k]}" alt="">`:'<span class="ic"></span>';
 
 /* ---------- state ---------- */
-// per hour: hunger 10, clean 4, mood 5 (+8 hungry, +5 dirty, +3 lamp off)
-function decay(sec){const h=sec/3600;S.hunger=cl(S.hunger-HUNGER_PER_HOUR*h);S.clean=cl(S.clean-CLEAN_PER_HOUR*h);S.mood=cl(S.mood-(5+(S.hunger<25?8:0)+(S.clean<25?5:0))*h)}
-// time away: at most 12 h counts, and it never pushes a stat below 20 (or below where it already was)
-function awayDecay(){const pre={hunger:S.hunger,clean:S.clean,mood:S.mood};decay(Math.min(Math.max(0,(now()-S.last)/1000),43200));for(const k in pre)S[k]=Math.max(S[k],Math.min(pre[k],20))}
 // Developer privileges stay on this device. Never write a synthetic balance
 // to a save: purchases are free and actual earnings remain in the wallet.
 const devKey=storagePrefix+'turtle-dev-growth';
@@ -24422,7 +24675,7 @@ function boot(hot,switching=false){
   for(const[k]of ST)S[k]=cl(S[k]);
   for(const k in FOODS)S.food[k]=Math.max(0,Math.floor(+S.food[k]||0));
   // Retired decorations shouldn't survive a load or queue a visit to a missing mesh.
-  S.deco=Object.fromEntries(Object.keys(DECO).map(id=>[id,!!S.deco[id]]));
+  S.deco=Object.fromEntries(Object.keys(DECO).map(id=>[id,!!S.deco[id]&&RoomDecor.available(S,id)]));
   if(Array.isArray(S.tip.curiosity))S.tip.curiosity=S.tip.curiosity.filter(item=>item?.type!=='deco'||Object.hasOwn(DECO,item.id));
   S.coins=Math.max(0,Math.floor(+S.coins||0));S.wins=+S.wins||0;S.races=+S.races||0;S.plays=+S.plays||0;S.walks=+S.walks||0;S.walkM=+S.walkM||0;
   S.name=String(S.name||'').slice(0,8);if(!S.tut||typeof S.tut!=='object')S.tut={st:'name',ack:0};if(typeof S.tut.st!=='string')S.tut.st='name';S.tut.ack=S.tut.ack?1:0;
@@ -24451,14 +24704,13 @@ function boot(hot,switching=false){
   else if(imported)setDeveloper(false);
   else try{developer=localStorage.getItem(devKey)===String(S.born)}catch{}
   if(S.albumId)memories.preload();
-  TU.seen=S.tut.seen||'';vEnsure();resumeCare()}
+  TU.seen=S.tut.seen||'';vEnsure();if(!switching)resumeCare()}
 function resumeCare(){
   const gap=Math.min(Math.max(0,(now()-S.last)/1000),7*86400);
   if(gap>=1800){
     cancelInstinct(T);T.welcome=Instincts.greeting(S,gap)
   }
-  advanceHouse(gap,true);
-  if(S.stage>0)awayDecay()
+  advanceHouse(gap,true)
 }
 const hush=()=>{};   // lines that only narrated what the player can see stay unsaid
 let toastT=0;function note(t){
@@ -25825,7 +26077,7 @@ const wingToys={
   finish(){if(TY.room)putAwayToy()},
   step(session,dt,assign,wake){
     if(!TY.g)return;
-    if(mode!=='play'||session.background||session.recall||session.view?.room!==TY.room){putAwayToy();return}
+    if(mode!=='play'||session.background||session.recall||viewedRoom()!==TY.room){putAwayToy();return}
     const wand=TY.wand;
     if(TY.actor&&!availablePlayer(TY.actor)){
       if(TY.st==='mouth')dropFromMouth();
@@ -26657,7 +26909,7 @@ function stepTimers(dt){
 }
 function step(dt,actor=null){
   if(!actor){
-    tm+=dt;tickVisit(dt);stepTankBabies(dt);decay(dt);grazeStep(T,dt);
+    tm+=dt;tickVisit(dt);stepTankBabies(dt);grazeStep(T,dt);
     stepFood(dt);stepToy(dt);stepParticles(dt);stepTimers(dt)
   }
   const z=size();
@@ -26912,7 +27164,7 @@ function homeSink(o,x,z){
 let mirrors;
 function residentWater(r,key,p){
   mirrors.add(r,key,p,QS.lv===0);
-  Details.dust(r,(key===S.petId?S:S.family[key])?.clean);
+  Details.dust(r,(key===S.petId?S:S.family[key])?.clean,tm);
   WaterFX.drops(scene,r,key);
   if(inPool(p.x,p.z))WaterFX.stroke(scene,r,WATER,inPool);
   else if(p.swim&&wingWater(p.x,p.z))WaterFX.stroke(scene,r,-.024,wingWater)
@@ -27210,9 +27462,13 @@ function drawStatus(){
     care?.tip||(s?need(p):p.egg?'따뜻하고 촉촉해요.':'키울 알을 골라 주세요.'));
   for(const [k] of ST){
     const measured=(s===1||s===2)&&k==='hunger'||s===2&&k==='clean';
-    const v=measured?Math.floor(p[k]):Math.round(p[k]);
+    // A value just below a threshold should not round up to "clean" or "fed".
+    const low=p[k]<Growth.limits[k];
+    const v=measured||low?Math.floor(p[k]):Math.round(p[k]);
     uiText($('v-'+k),v);$('b-'+k).style.width=v+'%'
   }
+  const rate=Growth.bondRate(p);
+  uiText($('bondLoss'),rate?'시간당 −'+rate:'');
   uiText($('day'),(Math.floor((now()-p.born)/864e5)+1)+'일째');
   uiText($('len'),(bodySize(p)*30).toFixed(1)+'cm');
   uiText($('stg'),`${s}단계 · ${GST[s].n}`+(s<3?` (${(Math.floor(Math.min(1,k)*1000)/10).toFixed(1)}%)`:''));
@@ -27226,8 +27482,77 @@ function ui(){tutTick();stageUI();updateRoster();roomShelf();syncHouseFloor();
   if($('ov-stat').classList.contains('on'))drawStatus();
   uiText($('coin'),coinBalance());
   for(const k in FOODS)uiText($('c-'+k),S.food[k]);
-  settingsUI();uiText($('bathCount'),bathPaid?'사용 중':S.shampoo+'개')
+  vendorUI();settingsUI();uiText($('bathCount'),bathPaid?'사용 중':S.shampoo+'개')
 }
+// The seller waits at home. Opening a visit never interrupts a lesson or
+// changes which turtle the player is caring for.
+const vendorBell=$('vendorBell'),vendorSheet=$('ov-vendor');
+const vendorLabels={pellet:['사료','줌'],lettuce:['상추','장'],shampoo:['샴푸','개']};
+let greetedVisit,displayedVisit;
+function vendorAvailable(){
+  return ready&&S.egg&&!TU.intro&&!TU.open&&!lessonControls()&&!activity&&!NUR.anim&&!NUR.evo&&
+    NUR.hatch<0&&!MG.on&&!WK.on&&!RC.on&&!PX.on&&!POUR.on&&!T.handFood&&!drag&&!FM.on&&!NUR.called&&
+    VC.st==='idle'&&!VC.typed&&(mode==='pet'||mode==='feed')&&$('watchExit').hidden
+}
+function vendorUI(){
+  const open=vendorSheet.classList.contains('on');
+  if(!open&&(!vendorAvailable()||ovOn()))return uiHidden(vendorBell,true);
+  const v=HomeVendor.visit(S,now());
+  uiHidden(vendorBell,open||HomeVendor.items.every(k=>!HomeVendor.left(v,k)));
+  vendorBell.classList.toggle('arrived',!v.seen);
+  if(!vendorBell.hidden&&greetedVisit!==v){
+    greetedVisit=v;
+    if(!v.seen)vendorBell.classList.add('welcome')
+  }
+  if(!open)return;
+  if(!$('vendorGoods').childElementCount){
+    for(const k of HomeVendor.items){
+      const [name,unit]=vendorLabels[k],card=document.createElement('article');
+      card.innerHTML='<div class="goodsPic">'+(k==='shampoo'?bagSupply(k):fimg(k))+'</div>'+
+        '<strong>'+name+' 1'+unit+'</strong><small id="vStock-'+k+'"></small>'+
+        '<button type="button" data-vendor-buy="'+k+'"><svg aria-hidden="true"><use href="#i-coin"/></svg>'+
+        '<span>'+HomeVendor.prices[k]+'코인</span></button>';
+      $('vendorGoods').append(card)
+    }
+  }
+  if(displayedVisit!==v){
+    displayedVisit=v;v.seen=true;
+    const morning=new Date(v.slot).getHours()===5;
+    uiText($('vendorTime'),'다음 방문 '+(morning?'오후':'오전')+' 5시');
+    uiText($('vendorMsg'),'한 번 방문할 때마다 세 개씩 가져와요.')
+  }
+  uiText($('vendorCash'),coinBalance().toLocaleString('ko-KR')+' 코인');
+  let available=false,inStock=false;
+  for(const k of HomeVendor.items){
+    const count=HomeVendor.left(v,k),owned=k==='shampoo'?S.shampoo:S.food[k];
+    const price=HomeVendor.prices[k],enabled=count>0&&canAfford(price);
+    const stock=$('vStock-'+k),button=stock.nextElementSibling;
+    uiText(stock,'남은 수량 '+count+' · 보유 '+owned);
+    uiText(button.lastElementChild,count?price+'코인':'품절');
+    button.firstElementChild.toggleAttribute('hidden',!count);
+    uiDisabled(button,!enabled);
+    uiAttr(button,'aria-label',vendorLabels[k][0]+(count?' '+price+'코인에 구매':' 품절'));
+    if(count)inStock=true;
+    if(enabled)available=true
+  }
+  if(!available)uiText($('vendorMsg'),inStock?'코인이 부족해요.':'다 팔렸어요. 다음에 또 만나요!')
+}
+vendorBell.onanimationend=()=>vendorBell.classList.remove('welcome');
+vendorBell.onclick=()=>{
+  if(ovOn()||!vendorAvailable())return;
+  setRosterOpen(false);noteOff();displayedVisit=null;
+  show('vendor');vendorUI();save()
+};
+$('vendorGoods').onclick=e=>{
+  const button=e.target.closest('[data-vendor-buy]');
+  if(!button||button.disabled||!vendorSheet.classList.contains('on'))return;
+  const k=button.dataset.vendorBuy;
+  if(!HomeVendor.buy(S,k,now(),payCoins)){vendorUI();return}
+  const [name,unit]=vendorLabels[k];
+  SND.coin();ui();save();
+  if($('vendorGoods').querySelector('button:enabled'))uiText($('vendorMsg'),name+' 1'+unit+' 구매했어요.')
+};
+
 function closeTrays(){uiHidden($('tray'),true);uiHidden($('ttray'),true)}
 function exitWatch(){
   if($('watchExit').hidden)return;
@@ -27300,8 +27625,8 @@ let activity=null;
 const earlyActivities={
   light:['검란','빛을 움직여 알 속을 살펴봐요.','look',EggWatch],
   heart:['심장 소리 듣기','청진기를 대고 박동을 찾아봐요.','snd',EggWatch],
-  steps:['첫걸음 연습','모래밭의 포인트 10개를 지나가요.','walk',BabyTrails],
-  swim:['첫 수영 연습','물 위의 포인트 10개를 지나가요.','tur',BabyTrails],
+  steps:['첫걸음 연습',`모래밭에서 체커기 ${BabyTrails.points.length}개를 차례로 지나가요.`,'walk',BabyTrails],
+  swim:['첫 수영 연습',`물 위에서 체커기 ${BabyTrails.points.length}개를 차례로 지나가요.`,'tur',BabyTrails],
   wipe:['유리 닦기','김이 서린 유리를 뽀득뽀득 닦아요.','cleanTank',TankCare],
   ash:['난로 재 치우기','불을 끄지 않고 재받이를 비울 수 있어요.','brush',TankCare],
   palm:['손바닥에 올리기','','hand',PalmTime]
@@ -27327,7 +27652,7 @@ function earlyMenu(care){
   $('earlyTitle').textContent=care?'수조 관리':S.stage?'첫 연습':'알 관찰';
   $('earlyOptions').innerHTML=keys.map(key=>{
     let [title,hint,icon]=earlyActivities[key];
-    if(key==='swim'&&S.egg==='giant'){title='얕은 물 적응';hint='얕은 물의 포인트 10개를 지나가요.'}
+    if(key==='swim'&&S.egg==='giant'){title='얕은 물 적응';hint=`얕은 물에서 체커기 ${BabyTrails.points.length}개를 차례로 지나가요.`}
     const blocked=lessonKey()?lessonKey()!==key:care&&!canClean(key);
     return `<button class="earlyChoice" data-early="${key}" ${blocked?'disabled':''}><svg aria-hidden="true"><use href="#i-${icon}"/></svg><span>${title}<small>${hint}</small>${care?careGauge(key):''}</span></button>`
   }).join('');
@@ -27393,7 +27718,7 @@ function startActivity(key){
         const bonus=(S.endurance>endurance?' 심폐지구력 +'+Number((S.endurance-endurance).toFixed(1)):'')+(S.bond>bond?' 친밀도 +'+Number((S.bond-bond).toFixed(1)):'');
         save();closeAll();
         $('observeTitle').textContent=(key==='swim'&&S.egg==='giant'?'얕은 물 적응':title)+' 완료!';
-        $('observeText').textContent='포인트 10개를 모두 지났어요.'+bonus;
+        $('observeText').textContent=`체커기 ${BabyTrails.points.length}개를 모두 지났어요.`+bonus;
         show('observe');SND.happy();return
       }
       if(mod===EggWatch){
@@ -27538,7 +27863,7 @@ function wholeRoom(){
   if(NUR.anim||NUR.hatch>=0||!S.egg||MG.on||WK.on||RC.on)return;
   const room=viewedRoom();
   resetRoomInteraction();
-  if(extensions.on)extensions.watch({room:room||'home'});
+  if(extensions.on)extensions.watch(room==='hall'?null:{room:room||'home'});
   updateViewButton()
 }
 // A focused view backs out to its own room. A room backs out to the
@@ -27566,7 +27891,7 @@ function viewButton(){
       if(mode!=='pet')setMode('pet',true)
     }
   }
-  const text=level==='focus'?'방 전체':'집 전체';
+  const text=level==='focus'&&viewedRoom()!=='hall'?'방 전체':'집 전체';
   uiText($('roomBackText'),text);
   uiAttr(b,'aria-label',text+' 보기');uiAttr(b,'title',text+' 보기');
   uiHidden(b,level==='house'||TU.intro||nurOn()&&(!S.egg||!NUR.ok||NUR.hatch>=0||MG.on));
@@ -27585,7 +27910,8 @@ function selectHouseRoom(e){
   const q=W.ray.ray.intersectPlane(planPlane,tmp);
   if(!q)return;
   const id=HomeWings.roomAt(S,q);
-  if(!id)return;
+  // The hall is walkable, but it has no separate overview.
+  if(!id||id==='hall')return;
   if(id==='home'&&!extensions.on)wholeRoom();
   else extensions.watch({room:id})
 }
@@ -27880,7 +28206,7 @@ snailSurface.onpointerup=lookEnd;
 snailSurface.onlostpointercapture=snailSurface.onpointercancel=lookCancel;
 snailSurface.onclick=e=>{if(e.detail===0)snailTap(e)};
 function drawTank(dt){
-  tm+=dt;if(S.stage>0)decay(dt);
+  tm+=dt;
   // Both tanks use the same live room camera, including the return trip.
   const tank=homePets.tank;tank.cam=cam;
   const d=Math.max(.745,1.17/cam.aspect)*Math.tan(Math.PI/10)/Math.tan(cam.fov*Math.PI/360);
@@ -28607,6 +28933,8 @@ function resultSheet(){
 $('podNext').onclick=resultSheet;
 function drawMeet(dt){
   const intro=RC.phase==='intro',award=RC.phase==='award'||RC.phase==='res';
+  // Practice keeps the hall's model. Keep its swarm moving on this clock too.
+  if(RC.rs[0])Details.dust(RC.rs[0],S.clean,tm);
   if(RC.practice)return drawPractice(dt);
   if(award||(intro&&RC.t>=12)){
     const venue=Arenas.get('ceremony',scene.environment);
@@ -28892,28 +29220,37 @@ $('dclear').onclick=()=>{S.wear={};matchOutfit();save();outfitUI();$('dnote').te
 function atStall(kind){
   return PX.on&&PX.id==='bakery'&&PX.hot?.stall===kind&&inAura(PX.hot,PX)
 }
-// Stock uses the shop models and portraits so that each item looks the
-// same at the stall and in storage. Render only visible previews, once each.
+// The shop and storage share thumbnails. Draw just the visible models once each.
 const bagImages=new Map();
 let bagFrame=0;
 function paintBag(){
   cancelAnimationFrame(bagFrame);
-  if(!$('ov-bag').classList.contains('on'))return;
-  const list=$('bagItems'),area=list.getBoundingClientRect();
+  if($('ov-bag').classList.contains('on')&&paintStock($('bagItems')))return;
+  if($('ov-deco').classList.contains('on'))paintStock($('decorList'))
+}
+function paintStock(list){
+  const area=list.getBoundingClientRect();
   for(const tile of list.querySelectorAll('canvas[data-preview]')){
     const rect=tile.getBoundingClientRect();
     if(rect.top>area.bottom||rect.bottom<area.top)continue;
     const {preview,id}=tile.dataset,key=preview==='deco'?preview+id:S.egg+':'+id;
-    let image=bagImages.get(key);
-    if(image){tile.replaceWith(image);continue}
+    const image=bagImages.get(key);
+    if(image){
+      // Opening storage leaves the furniture sheet behind it.
+      tile.getContext('2d').drawImage(image,0,0);
+      delete tile.dataset.preview;continue
+    }
     if(preview==='deco')decorPortrait(id,tile,0);
     else fittingPreview(Wardrobe.select({},id),tile,.53);
     delete tile.dataset.preview;bagImages.set(key,tile);
-    bagFrame=requestAnimationFrame(paintBag);break
+    bagFrame=requestAnimationFrame(paintBag);return true
   }
 }
-$('bagItems').addEventListener('scroll',()=>{cancelAnimationFrame(bagFrame);bagFrame=requestAnimationFrame(paintBag)},{passive:true});
-new ResizeObserver(paintBag).observe($('bagItems'));
+const previewObserver=new ResizeObserver(paintBag);
+for(const list of [$('bagItems'),$('decorList')]){
+  list.addEventListener('scroll',()=>{cancelAnimationFrame(bagFrame);bagFrame=requestAnimationFrame(paintBag)},{passive:true});
+  previewObserver.observe(list)
+}
 function bagSupply(id){
   const drawings={
     tomato:'<path d="M28 46Q19 14 49 12Q40 29 64 30" fill="none" stroke="#52904f" stroke-width="4"/>'+[[32,40],[63,42],[46,59]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle r="16" fill="#dd452d" stroke="#b23e22" stroke-width="2"/><ellipse cy="-4" cx="-6" rx="4" ry="2.4" fill="#ffb57a"/><path fill="#47983e" d="M0 -22L4 -16L12 -13L3 -12L0 -8L-3 -12L-11 -14L-4 -16Z"/></g>`).join(''),
@@ -28951,7 +29288,7 @@ function openStorage(){
   // A set remains one purchase even when its pieces are worn separately.
   for(const id of Wardrobe.items(S.closet,true))if(S.closet[id])add('dress',id,Wardrobe.catalog[id][0],1,Wardrobe.category(id)==='set'?'세트':'개');
   for(const [id,d] of Object.entries(DECO))if(S.deco[id])add('deco',id,d.n,1);
-  const labels={all:'전체',food:'먹이',supply:'생활·수확',toy:'장난감',dress:'꾸미기',deco:'방 장식'};
+  const labels={all:'전체',food:'먹이',supply:'생활·수확',toy:'장난감',dress:'꾸미기',deco:'가구'};
   const paper={food:'#e6efd9',supply:'#ffedca',toy:'#f8dfd9',dress:'#eae4f8',deco:'#dcedf2'};
   const tile=({kind,id,label,count,unit})=>{
     const art=kind==='food'?fimg(id):kind==='toy'?`<img src="${TIMG[id]}" alt="">`:
@@ -28973,10 +29310,14 @@ function openStorage(){
 document.querySelectorAll('[data-storage]').forEach(b=>b.onclick=openStorage);
 const furnishing={id:'',angle:0};
 function decorPortrait(id,cv=$('decorView'),angle=furnishing.angle){
-  const source=W.deco[id];
+  if(!RoomDecor.available(S,id))return;
+  const room=DECO[id].room;
+  if(room!=='home'&&!houseRooms?.has(room))extensions.furnish();
+  const source=room==='home'?W.deco[id]:houseRooms?.get(room)?.furniture?.[id];
   if(!source)return;
   const display=new THREE.Scene(),model=source.clone(true);
   display.environment=scene.environment;model.visible=true;model.rotation.y=0;
+  if(room!=='home')model.scale.z*=HomeWings.plan[room].sign;
   const spin=new THREE.Group();spin.add(model);display.add(spin);
   const box=new THREE.Box3().setFromObject(model,true);
   model.position.sub(box.getCenter(V()));
@@ -28984,7 +29325,8 @@ function decorPortrait(id,cv=$('decorView'),angle=furnishing.angle){
   const light=new THREE.DirectionalLight(0xfff1da,1.85);light.position.set(3,5,4);
   display.add(light,new THREE.HemisphereLight(0xfffdeb,0xffecd3,1.28));
   const aspect=cv.width/cv.height,camera=new THREE.OrthographicCamera(-aspect,aspect,1,-1,.01,20);
-  camera.position.set(.95,id==='plant'?6:id==='log'?2.4:.63,5);
+  if(room==='pool')camera.position.set(id==='dive'?3.5:-3.5,2.45,5);
+  else camera.position.set(.95,id==='plant'?6:id==='log'?2.4:.63,5);
   camera.lookAt(0,0,0);camera.updateMatrixWorld();
   // Fit the rotated model to the frame, including tall plants and wide shelves.
   const bounds=new THREE.Box3(),matrix=new THREE.Matrix4();
@@ -29002,19 +29344,30 @@ function decorPortrait(id,cv=$('decorView'),angle=furnishing.angle){
   renderPortrait(display,camera,cv)
 }
 function decorShop(id){
-  if(!atStall('deco')||!DECO[id])return;
-  const list=$('decorList'),scroll=list.scrollTop,d=DECO[id],owned=S.deco[id];
+  if(!atStall('deco')||!RoomDecor.available(S,id))return;
+  const list=$('decorList'),d=DECO[id],owned=S.deco[id];
+  const rooms=RoomDecor.sections(S),current=rooms.find(r=>r.id===d.room);
+  const scroll=DECO[furnishing.id]?.room===d.room?list.scrollTop:0;
+  $('decorRooms').innerHTML=rooms.map(r=>
+    '<button data-decor-room="'+r.id+'" aria-pressed="'+(r===current)+'">'+r.name+'</button>').join('');
   furnishing.id=id;
   $('decorCoins').textContent=coinBalance()+' 코인';
   $('decorName').textContent=d.n;$('decorDesc').textContent=d.d;
   $('decorAction').textContent=owned?'설치됨':d.price+' 코인에 구매';
   $('decorAction').disabled=owned||!canAfford(d.price);
   $('decorNote').textContent=owned?'집에 있어요':!canAfford(d.price)?(d.price-S.coins)+' 코인 부족':'미리 보기';
-  list.innerHTML=Object.entries(DECO).map(([k,item])=>
-    '<button class="ditem" data-decor="'+k+'" aria-pressed="'+(k===id)+'"><i style="--fabric:'+item.c+'"></i>'+
-    '<span>'+item.n+'</span><small>'+(S.deco[k]?'설치됨':item.price+' 코인')+'</small></button>').join('');
-  list.scrollTop=scroll;decorPortrait(id)
+  list.classList.toggle('featured',current.items.length<=2);
+  list.innerHTML=current.items.map(k=>
+    '<button class="ditem" data-decor="'+k+'" aria-pressed="'+(k===id)+'"><canvas data-preview="deco" data-id="'+k+'" width="144" height="108" aria-hidden="true"></canvas>'+
+    '<span>'+DECO[k].n+'</span><small>'+(S.deco[k]?'설치됨':DECO[k].price+' 코인')+'</small></button>').join('');
+  list.scrollTop=scroll;decorPortrait(id);paintBag()
 }
+$('decorRooms').onclick=e=>{
+  const button=e.target.closest('[data-decor-room]');
+  if(!button||button.getAttribute('aria-pressed')==='true')return;
+  const room=RoomDecor.sections(S).find(r=>r.id===button.dataset.decorRoom);
+  if(room){furnishing.angle=0;decorShop(room.items[0])}
+};
 $('decorList').onclick=e=>{
   const btn=e.target.closest('[data-decor]');if(!btn)return;
   furnishing.angle=0;decorShop(btn.dataset.decor)
@@ -29024,10 +29377,10 @@ $('decorAction').onclick=()=>{
   const id=furnishing.id;
   if(!atStall('deco')||!$('ov-deco').classList.contains('on')||!RoomDecor.buy(S,id,developer))return;
   // A walk can leave other residents roaming on a cached floor plan.
-  if(id==='log')extensions.rearrange();
-  Instincts.purchase(S,'deco',id);
+  if(id==='log'||DECO[id].room!=='home')extensions.rearrange();
+  if(DECO[id].room==='home')Instincts.purchase(S,'deco',id);
   SND.coin();hudPlace();ui();save();decorShop(id);
-  $('decorNote').textContent='방에 놓았어요!'
+  $('decorNote').textContent='설치했어요!'
 };
 
 function shop(){
@@ -30630,7 +30983,7 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   for(const c of WK.coins)if(!c.got){c.m.rotation.y+=dt*3;c.m.position.y=groundY(c.x,c.z)+.16+Math.sin(tm*3+c.s)*.025;c.m.visible=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>.7}
   for(const g of VW.tags){const d=Math.hypot(g.x-WK.x,g.z-WK.z);g.sp.material.opacity=Math.max(0,Math.min(1,(34-d)/10));g.sp.visible=d<34}
   camAim(dt,false);tipsyView(t,WK,true);VW.sky.position.copy(cam.position);vlifeDraw();
-  Details.dust(t,S.clean);
+  Details.dust(t,S.clean,tm);
   WaterFX.drops(VW.scene,t,S.petId);
   const zoom=WK.tipsyTurn>0?1:(WK.view.stallZoom||1);
   if(zoom!==1){cam.zoom=zoom;cam.updateProjectionMatrix()}
@@ -30894,7 +31247,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
     if(!extensions.on&&homePets.others.length&&!lessonControls()){
       extensions.startTrip({room})
     }
-    if(extensions.on)extensions.watch({room},true)
+    if(extensions.on)extensions.watch(room==='hall'?extensions.session.view:{room},true)
   }
   setMode(m,!!lessonControls());tutShow();
   if(m==='pet'&&S.stage>0&&!canPet()&&!NUR.called&&!lessonControls())note('말하기로 이름을 부르고 가까이 오면 쓰다듬어 주세요.')
@@ -30993,8 +31346,8 @@ function lessonCard(key){
     helloEgg:['알에게 인사해요','아래 ‘말하기’를 눌러 인사해 보세요. 목소리나 글로 말을 걸면 알이 흔들려요. 자주 인사하면 아기가 더 친근하게 느껴요.','#callb','말하기로 인사하기'],
     wipe:['수조 유리 닦기','‘수조 관리’에서 ‘유리 닦기’를 열고 물방울을 문질러 닦아요. 모서리까지 꼼꼼히 닦아 주세요.','#nurChores','수조 관리 → 유리 닦기'],
     ash:['재받이를 비워요','‘수조 관리’에서 ‘난로 재 치우기’를 골라요. 삽을 잡고 재 위로 끌어간 다음 양동이에 놓으세요. 불이 켜져 있어도 돼요.','#nurChores','수조 관리 → 난로 재 치우기'],
-    steps:['첫걸음 떼기','‘첫 연습’에서 첫걸음을 골라요. 레버를 위로 밀면 앞으로, 아래로 당기면 뒤로 가요. 좌우로 방향을 바꾸며 동그란 포인트 10개를 모두 지나 보세요.','#nurPlay','첫 연습 → 첫걸음 연습'],
-    swim:[giant?'발을 담가 봐요':'첫 수영을 해요',giant?'갈라파고스땅거북은 얕은 물에서 연습해요. ‘첫 연습’에서 ‘얕은 물 적응’을 열고 포인트 10개를 걸어서 지나 보세요.':'‘첫 연습’에서 ‘첫 수영 연습’을 열고 포인트 10개를 헤엄쳐 지나 보세요. 조금씩 심폐지구력이 자라요.','#nurPlay',giant?'첫 연습 → 얕은 물 적응':'첫 연습 → 첫 수영 연습'],
+    steps:['첫걸음 떼기',`‘첫 연습’에서 첫걸음을 골라요. 레버를 위아래로 움직여 전진하거나 후진하고, 좌우로 방향을 바꿔요. 하나씩 나타나는 체커기 ${BabyTrails.points.length}개를 지나 보세요.`,'#nurPlay','첫 연습 → 첫걸음 연습'],
+    swim:[giant?'발을 담가 봐요':'첫 수영을 해요',giant?`갈라파고스땅거북은 얕은 물에서 연습해요. ‘첫 연습’에서 ‘얕은 물 적응’을 열고 하나씩 나타나는 체커기 ${BabyTrails.points.length}개를 걸어서 지나 보세요.`:`‘첫 연습’에서 ‘첫 수영 연습’을 열고 하나씩 나타나는 체커기 ${BabyTrails.points.length}개를 헤엄쳐 지나 보세요. 조금씩 심폐지구력이 자라요.`,'#nurPlay',giant?'첫 연습 → 얕은 물 적응':'첫 연습 → 첫 수영 연습'],
     palm:['손바닥 위에서 쓰다듬기','오른쪽 ‘손바닥’을 누르고 아기가 스스로 올라올 때까지 기다려요. 머리나 등을 살살 쓰다듬어 하트를 띄워 보세요. 아기 때는 손 위에서만 쓰다듬을 수 있어요.','#nurPalm','손바닥에서 아기 쓰다듬기'],
     youngPet:['방에서 쓰다듬기','‘말하기’로 이름을 부르면 가까이 와요. 얼굴이 가까이 보이면 머리나 등을 살살 문질러 주세요.','#callb','이름을 불러 쓰다듬기'],
     requests:['오늘의 부탁','오른쪽 ‘부탁’을 열어 오늘의 부탁 다섯 가지를 살펴봐요. 하나씩 들어주면 코인을 받아요. 장난감은 보유한 물건이 있을 때 ‘장난감’에서 꺼내요.','#reqb','부탁 확인하기'],
@@ -31450,12 +31803,11 @@ function frame(n){
   const covered=TU.intro&&!$('intro')?.classList.contains('out');
   if(covered||document.documentElement.dataset.rotate==='true'){
     SND.fire(false);followSound(0);growTick(elapsed,false);
-    if(S.stage>0)decay(elapsed);
     requestAnimationFrame(frame);return
   }
   // Hold the pose during a photo without stopping the real-time care clock.
   if(memories.active){
-    growTick(elapsed,false);if(S.stage>0)decay(elapsed);
+    growTick(elapsed,false);
     requestAnimationFrame(frame);return
   }
   SND.fire((!activity||activity.mod===TankCare)&&nurOn()&&NUR.ok&&!TU.intro&&!MG.on&&S.nur.fuel>0);
@@ -31473,22 +31825,21 @@ function frame(n){
     if(mode!=='pet'||FM.on||WK.on||RC.on||MG.on||!!activity)residentFocus=0;
     else if((residentFocus-=elapsed)<=0&&(camMode==='close'||nurOn()&&NUR.cam==='tank'))wholeRoom()
   }
-  if(S.stage>0&&elapsed>dt)decay(elapsed-dt);
   if(extensions.on&&!WK.on&&!RC.on&&!MG.on&&!activity&&!$('ov-snail').classList.contains('on')){
-    tm+=dt;decay(dt);stepTankBabies(dt);extensions.draw(dt)
+    tm+=dt;stepTankBabies(dt);extensions.draw(dt)
   }else if(activity){
-    tm+=dt;if(S.stage>0)decay(dt);
+    tm+=dt;
     if(activity.mod.draw)activity.mod.draw(activity.key==='farewell'||activity.key==='picnic'?Math.min(.2,elapsed):dt);
     else if(activity.mod===TankCare){nurStep(dt);nurDraw(dt)}
   }else if($('ov-snail').classList.contains('on'))drawTank(dt);
   else if(MG.on){
-    tm+=dt;if(S.stage>0)decay(dt);
+    tm+=dt;
     // Catch up the short animation after a slow frame, never advance an unseen target.
     if(MG.k==='chop'&&MG.ph!=='aim'){
       for(let left=Math.min(elapsed,.2);left>0&&MG.ph!=='aim';left-=1/60)mgStep(Math.min(left,1/60))
     }else mgStep(dt);
     mgDraw(dt)
-  }else if(RC.on){tm+=dt;decay(dt);for(let left=Math.min(elapsed,.35);left>0;left-=.025)stepRace(Math.min(left,.025));drawMeet(dt)}else if(pxOn()){tm+=dt;decay(dt);if((PX.busy?.cs||PX.mini)&&!ovOn()){
+  }else if(RC.on){tm+=dt;for(let left=Math.min(elapsed,.35);left>0;left-=.025)stepRace(Math.min(left,.025));drawMeet(dt)}else if(pxOn()){tm+=dt;if((PX.busy?.cs||PX.mini)&&!ovOn()){
       for(let left=Math.min(elapsed,PX.mini?.18:.75);left>0&&(PX.busy||PX.mini);left-=.05)stepPlace(Math.min(.05,left))
     }else if(PX.steer&&!PX.busy){
       // Match outdoor walking even when a slow frame spans several steps.
@@ -31496,12 +31847,11 @@ function frame(n){
     }else stepPlace(dt);
     if(RC.on)drawMeet(dt);else drawPlace(dt)}else if(readingMap){
     // Leave the last rendered frame untouched, including a turn in progress.
-    decay(dt)
-  }else if(WK.on){tm+=dt;decay(dt);
+  }else if(WK.on){tm+=dt;
       const speed=WK.phase==='home'&&WK.trip.quick&&WK.trip.path.length?3:1;
       for(let left=Math.min(.25,elapsed)*speed;left>1e-8;left-=.05)stepWalk(Math.min(left,.05))
 
-    drawWalk(dt)}else if(nurOn()){tm+=dt;if(S.stage>0)decay(dt);nurStep(dt);nurDraw(dt)}else{step(dt);draw(dt)}
+    drawWalk(dt)}else if(nurOn()){tm+=dt;nurStep(dt);nurDraw(dt)}else{step(dt);draw(dt)}
   if(!RC.on&&!WK.on&&!MG.on&&!activity)viewButton();
   snailBubble();movementAudio(dt);flushReward();
   if(n>=alertCheck){alertCheck=n+3000;notifyCare()}
@@ -32654,7 +33004,7 @@ function drawPlace(dt,snap){
   if(PX.mini&&!PX.mini.driver)miniDraw(P,PX.mini,dt);
   (P.scene.userData.focus||(P.scene.userData.focus=V())).set(PX.x,gy+.14,PX.z);PLANTS.U.time.value=tm;if(P.draw)P.draw(dt||0);if(P.live)for(const f of P.live)f(dt||0);if(P.flies)pfliesDraw(P,P.climate?.state);{const sw=P.scene.userData.sway;if(sw)for(const w of sw){w.o.rotation.z=Math.sin(tm*1.1+w.ph)*.035*w.k;w.o.rotation.x=Math.sin(tm*.8+w.ph*1.7)*.025*w.k}}
   const bb=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);bb.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';bb.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';bb.classList.toggle('on',true)}else bb.classList.toggle('on',false);
-  Details.dust(t,S.clean);
+  Details.dust(t,S.clean,tm);
   if(Details.shake(t,S.petId,PX.swim>.5,dt||0,!b))WaterFX.soak(S.petId,true);
   WaterFX.drops(P.scene,t,S.petId);
   if(PX.swim>.5&&!b&&P.water?.(PX.x,PX.z))WaterFX.stroke(P.scene,t,waterY,P.water);
@@ -33960,7 +34310,7 @@ PLD.bakery={n:'거북상점',bounds:[-1.45,1.45,-.5,2.12],start:[0,1.66,Math.PI/
         m.rotation.y=a;m.scale.multiplyScalar([1.8,1.76,.86][j+1]);food.add(m)
       }
     }
-    const decor=stall('deco','방 장식','#4b98cd',1.46,1.41,[.93,1.41]);
+    const decor=stall('deco','가구','#4b98cd',1.46,1.41,[.93,1.41]);
     // Display miniatures from the current catalog. These share the original
     // geometry so keep them out of the destructive fixture merge.
     for(const [id,x,y,z,k] of [['sail',-.145,.337,.021,.38],['sea',.14,.377,-.015,.27]]){
@@ -34533,7 +34883,7 @@ const growthRate=()=>developer?720:1;
 function advanceHouse(sec,away=false){
   if(sec<=0)return;
   const others=Object.values(S.family);
-  if(!others.length&&S.stage===3)return;
+  if(!others.length&&S.stage===3)return Growth.decay(S,sec,away);
   const young=others.filter(p=>p.stage<2);
   if(nurOn()&&S.egg)young.push(S);
   const rate=growthRate();
@@ -34546,15 +34896,12 @@ function advanceHouse(sec,away=false){
       if(!p.stage&&Number.isFinite(at))p.hatchAt=start+at*1000
     }
   }
-  if(S.stage===2&&(away||!RC.on))others.push(S);
+  // Charge every profile once, after growth has sampled the starting
+  // meters and before a completed stage can change the selected turtle.
+  others.push(S);
   for(const p of others){
-    if(p.stage===2)Growth.advance(p,sec,null,rate);
-    if(!p.stage||p===S)continue;
-    const h=away?Math.min(12,sec/3600):sec/3600;
-    const drop=(v,d)=>Math.max(away?Math.min(20,v):0,v-d*h);
-    p.hunger=drop(p.hunger,HUNGER_PER_HOUR);
-    p.clean=p.stage===1?Math.max(p.clean,70):drop(p.clean,CLEAN_PER_HOUR);
-    p.mood=drop(p.mood,5+(p.hunger<25?8:0)+(p.clean<25?5:0))
+    if(p.stage===2&&(p!==S||away||!RC.on))Growth.advance(p,sec,null,rate);
+    Growth.decay(p,sec,away)
   }
 }
 function nurFix(){const N=S.nur&&typeof S.nur==='object'?S.nur:(S.nur={}),num=(v,d,a,b)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
@@ -35437,7 +35784,7 @@ function drawSibling(item,p){
   r.mouth.scale.y=b.chomp>0&&Math.sin(b.chomp*22)>0?2.2:1;
   r.head.position.y=W.headY;
   Instincts.drowse(r,b);idleMouth(r);poseGrazing(b,r,GST[1]);
-  Details.dust(r,p.clean);
+  Details.dust(r,p.clean,tm);
   item.shadow.position.x=x;item.shadow.position.z=depth;item.shadow.rotation.z=b.a
 }
 function drawNurseryProps(dt,N){
@@ -35493,7 +35840,7 @@ function babyDraw(dt){floorUndo();const B=NUR.B,z=babySize()*(S.stage===0?GST[1]
   W.head.rotation.y=(B.tilt||0)+(B.v>.01?0:B.look+Math.sin(tm*.6+B.phase)*.25);if(W.tail)W.tail.scale.setScalar(1);
   W.eyes.forEach(e=>{if(e)e.scale.y=T.blink<0?.12:1});if(W.mouth)W.mouth.scale.y=B.chomp>0&&Math.sin(B.chomp*22)>0?2.2:1;
   Instincts.drowse(W,B);idleMouth(W);poseGrazing(B);
-  Details.dust(W,S.clean);
+  Details.dust(W,S.clean,tm);
   const food=NUR.meal;
   Details.gaze(W,food?NV.a.set(NL.tx+food.x,food.y,NL.sz+food.z):NUR.called?cam.position:null,dt);
   W.blob.position.set(NL.tx+B.x,NL.fy+.002,NL.sz+B.z);W.blob.rotation.z=B.a;W.blob.scale.setScalar(z);W.blob.material.opacity=.8}
@@ -35696,7 +36043,6 @@ function growTick(dt,visible=true){
   if(!S||!ready)return;
   if(GRK<1)GRK=Math.min(1,GRK+(1-GRK)*Math.min(1,dt*1.2)+dt*.02);
   advanceHouse(dt);
-  if(S.stage===1)S.clean=Math.max(S.clean,70);
   if(!visible||TU.intro)return;
   // Count visible time only. The button can still advance the card early.
   if(NUR.evoN){
@@ -35979,10 +36325,11 @@ const floorGroup=new THREE.Group();
 scene.add(floorGroup);
 let gallery,houseRooms,houseLight,floorKey='';
 const hasWing=id=>HomeWings.owned(S,id);
+const wingItems=Object.keys(DECO).filter(id=>DECO[id].room!=='home');
 function syncHouseFloor(){
   const enabled=HomeWings.rooms.some(r=>hasWing(r.id));
   if(!enabled){floorGroup.visible=false;floorKey='';return}
-  const key=HomeWings.rooms.map(r=>S.wings[r.id]||0).join();
+  const key=HomeWings.rooms.map(r=>S.wings[r.id]||0).join()+'|'+wingItems.filter(id=>S.deco[id]).join();
   if(key!==floorKey&&!extensions.on){
     floorKey=key;
     pready(()=>{
@@ -36047,8 +36394,6 @@ function houseDraw(session,dt){
     // Raise the camera near the garden fence and slide to keep the shell in view.
     elevation=.62+.23*Math.max(sm01(Math.max(0,Math.min(1,z-7.5))),here==='pool'?.65:0);
     distance=(1.12+.69*follow.size)*Math.max(1,.49/halfWidth)
-  }else if(room==='hall'){
-    y=.14;elevation=.52;distance=Math.min(13.6,Math.max(11,1.25+2*half/(halfWidth*.86)))
   }
   const blend=session.id?k*sm01(Math.min(1,session.time/.6)):k;
   // Use the same lounge framing when a resident wanders into another room.
@@ -36073,7 +36418,6 @@ function houseDraw(session,dt){
     }
   }else if(room==='home')overview(blend);
   else if(expanded&&!follow&&site)roomOverview(site.x,site.z,blend);
-
   else{
     camLook.lerp(tmp.set(x,y,z),blend);
     // Pull back while crossing between distant subjects, then settle in.
@@ -36189,7 +36533,7 @@ const extensions=HomeWings.create({
 
 function start(data){
   boot(data);reqEnsure(true);
-  $('meters').innerHTML=ST.map(([k,n,c])=>`<div class="st"><div class="sl"><span>${n}</span><b id="v-${k}"></b></div><div class="bar"><i id="b-${k}" style="background:${c}"></i></div></div>`).join('');
+  $('meters').innerHTML=ST.map(([k,n,c])=>`<div class="st"><div class="sl"><span>${n}</span>${k==='bond'?'<span id="bondLoss"></span>':''}<b id="v-${k}"></b></div><div class="bar"><i id="b-${k}" style="background:${c}"></i></div></div>`).join('');
   $('tray').innerHTML=Object.entries(FOODS).map(([k,f])=>`<button class="fd" data-food="${k}">${fimg(k)}<span>${f.n} <b id="c-${k}"></b></span></button>`).join('');
   $('tray').addEventListener('click',e=>{
     const b=e.target.closest('[data-food]');if(!b)return;
