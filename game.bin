@@ -18298,14 +18298,14 @@ const PalmTime=(()=>{
       if(hint.textContent!==text)hint.textContent=text;
       if(!arrived&&walk===1){arrived=true;api.finish()}
     }
-    current={animate,release(){
+    current={animate,get stroking(){return !!drag},release(){
       layer.remove();sun.shadow.dispose();
       for(const resource of owned)resource.dispose()
     }}
   }
   function draw(dt){current?.animate(dt)}
   function close(){current?.release();current=null}
-  return {open,draw,close}
+  return {open,draw,close,get stroking(){return current?.stroking}}
 })();
 
 </script>
@@ -24057,7 +24057,7 @@ const StatFeedback=(()=>{
       let a=actors.get(p.petId);
       if(!a||a.order!==p.order){
         a?.el?.remove();
-        a={id:p.petId,order:p.order,base:{},pending:null,el:null};
+        a={id:p.petId,order:p.order,base:{},batches:new Map(),pending:null,el:null};
         actors.set(a.id,a)
       }
       for(const k of meters)a.base[k]=p[k]
@@ -24072,16 +24072,36 @@ const StatFeedback=(()=>{
       const a=actors.get(p.petId);
       if(a)a.base[k]=amount==null?p[k]:a.base[k]+amount
     }
+    function accumulate(q,k,value,t){
+      active=true;
+      q.values[k]=(q.values[k]||0)+value;
+      q.last=t
+    }
     function add(p,k,value,t){
       const a=actors.get(p.petId);
       if(!a||a.order!==p.order||!Number.isFinite(value)||Math.abs(value)<1e-8)return;
-      active=true;
-      // Combine consecutive bites or strokes. Small frame-based costs (e.g.
-      // distance walked) accumulate until the motion stops.
-      const q=a.pending??={values:{},since:t,large:false};
-      q.values[k]=(q.values[k]||0)+value;
-      q.last=t;
-      if(Math.abs(value)>=.08)q.large=true
+      const q=a.pending??={values:{}};
+      accumulate(q,k,value,t);
+      if(Math.abs(value)>=.08)q.ready=true
+    }
+    // Consume just this action's actual gains now, so the next frame's
+    // regular capture cannot count them twice. Keep a running total for each
+    // activity and resident, even while another result is being displayed.
+    function batch(p,action,keys,source=null,t=performance.now()){
+      const a=actors.get(p.petId);
+      if(!a||a.order!==p.order)return;
+      let q=a.batches.get(action);
+      for(const k of keys){
+        const value=p[k]-a.base[k];
+        if(!Number.isFinite(value)||Math.abs(value)<1e-8)continue;
+        a.base[k]=p[k];
+        // Restoring a full meter after one care tick in the water is not
+        // another bath. Never start a new result with that tiny top-up.
+        if(!q&&p[k]===100&&value<.0005)continue;
+        if(!q)a.batches.set(action,q={values:{}});
+        accumulate(q,k,value,t)
+      }
+      if(q)q.source=source
     }
     function collect(p,t){
       const a=actors.get(p.petId);
@@ -24098,13 +24118,7 @@ const StatFeedback=(()=>{
       add(s,'feathers',(Number(s.place?.friend?.f)||0)-feathers,t)
     }
     function update(a,t){
-      const q=a.pending;
-      if(!q)return;
-      if(a.el&&t-a.shown<140)return;
-      const continuing=a.el&&t-a.shown<900&&
-        !Object.keys(q.values).some(k=>a.values[k]*q.values[k]<0);
-      const values=continuing?{...a.values}:{};
-      for(const k in q.values)values[k]=(values[k]||0)+q.values[k];
+      const {values}=a.pending;
       a.pending=null;
       const rows=[];
       for(const k in labels){
@@ -24113,25 +24127,29 @@ const StatFeedback=(()=>{
         const [name,color,icon=k]=labels[k];
         rows.push(`<span data-stat="${k}" class="${values[k]>0?'gain':'loss'}"><svg aria-hidden="true" style="color:${color}"><use href="#g-${icon}"/></svg>${name} <b>${text}</b></span>`)
       }
-      if(!rows.length){a.el?.remove();a.el=null;return}
-      if(!a.el){
-        a.el=document.createElement('div');
-        a.el.className='statFloat';a.el.dataset.pet=a.id;
-        a.el.setAttribute('aria-hidden','true');
-        a.start=t
-      }
-      a.values=values;a.shown=t;
+      if(!rows.length)return;
+      a.el=document.createElement('div');
+      a.el.className='statFloat';a.el.dataset.pet=a.id;
+      a.el.setAttribute('aria-hidden','true');
+      a.shown=t;
       a.el.innerHTML=rows.join('')
     }
-    function paint(t,host,anchor){
+    function paint(t,host,anchor,ongoing){
       if(!active)return;
       active=false;
       const placed=[];
       for(const a of actors.values()){
         if(a.el&&t-a.shown>=durationMs){a.el.remove();a.el=null}
+        for(const [action,b] of a.batches){
+          if(ongoing(a.id,action,t-b.last,b.source)){active=true;continue}
+          a.batches.delete(action);
+          const result=a.pending??={values:{}};
+          for(const k in b.values)accumulate(result,k,b.values[k],t);
+          result.ready=true
+        }
         if(!a.pending&&!a.el)continue;
         const q=a.pending;
-        const ready=q&&(q.large||t-q.last>=160||t-q.since>=5000);
+        const ready=q&&!a.el&&(q.ready||t-q.last>=160);
         if(!a.el&&!ready){active=true;continue}
         const point=host&&anchor(a.id);
         if(!point){
@@ -24147,7 +24165,7 @@ const StatFeedback=(()=>{
         if(!a.el)continue;
         const el=a.el;
         if(el.parentNode!==host)host.append(el);
-        const age=t-a.shown,appear=Math.min(1,(t-a.start)/120);
+        const age=t-a.shown,appear=Math.min(1,age/120);
         const fade=Math.max(0,(age-(durationMs-fadeMs))/fadeMs);
         const half=el.offsetWidth/2,height=el.offsetHeight;
         const inset=half+5,limit=point.width-inset;
@@ -24167,7 +24185,7 @@ const StatFeedback=(()=>{
         el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-100%)`
       }
     }
-    return {baseline,capture,ignore,add,reset,paint,get active(){return active}}
+    return {baseline,capture,ignore,add,batch,reset,paint,get active(){return active}}
   }
   return {create,signed}
 })();
@@ -25578,6 +25596,7 @@ function bite(f,actor=T){
     if(previous&&Friendships.share(previous,pet))meetFriends(previous,pet,5)
   }
   f.lastPet=pet.petId;
+  recordBite(pet,f);
   actor.chomp=.45;actor.lunge=.3;actor.busy=f.bowl?.85:.6;
   if(actor!==T)actor.sharing=.42;
   puff('c',f.bowl?f.bowl.crumbs:f.m.position,f.bowl?2:4,ctex(d.crumb));SND.chomp();
@@ -25716,13 +25735,14 @@ function handFeedStep(dt){const h=T.handFood,z=size(),d=FOODS[h.k];h.t+=dt;
     if(!lowerToFood(T,h,dt))return
   }
   if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;Instincts.taste(S,h.k);reqHit('hand');reqHit('eat_'+h.k);tutEvent('eat')}T.chomp=.45;T.lunge=.3;S.hunger=cl(S.hunger+d.fill);S.mood=cl(S.mood+d.mood+.5);PetFamily.gainBond(S,.6*(1-S.bond/115));
+    recordBite(S,h);
     puff('c',h.m.position,4,ctex(d.crumb));SND.chomp();
     WaterFX.bite(h.m,h.left,d.bites*d.count);
     if(h.left<=0){T.handFood=null;say(d.say);puff('h',headPos(),3);SND.happy();save()}
   }}
 
 /* ---------- petting ---------- */
-let bathPaid=false;
+let bathPaid=false,bathFinished=false;
 const canPet=()=>S.stage>=2&&FM.on&&FM.arr&&mode==='pet';
 let lastPetSound=-1;
 function petSound(){
@@ -25737,10 +25757,13 @@ function rub(p){if(mode!=='brush'&&!canPet())return;FM.idle=0;
       S.shampoo--;bathPaid=true;if(S.tut.st==='bath')S.tut.washing=1;save();note('샴푸를 썼어요. 남은 샴푸 '+S.shampoo+'개')
     }
     WaterFX.soak(S.petId);
-    const b=S.clean;S.clean=cl(S.clean+.45);S.mood=cl(S.mood+.25);if(Math.random()<.35)puff('b',p,1);if(Math.random()<.5)SND.scrub();if(S.clean>=90)tutEvent('bath');
+    const b=S.clean;S.clean=cl(S.clean+.45);S.mood=cl(S.mood+.25);
+    statFeedback.batch(S,'bath',bathStats);
+    if(S.clean>=100||S.clean>=90&&S.tut.st==='bath')bathFinished=true;
+    if(Math.random()<.35)puff('b',p,1);if(Math.random()<.5)SND.scrub();if(S.clean>=90)tutEvent('bath');
     if(b<100&&S.clean>=100){reqHit('shine');say('반짝반짝!');puff('s',headPos(),5);SND.happy();hush('등껍질이 반짝반짝해졌어요!')}}
-  else{petSound();lessonDone('youngPet');reqHit('pet');S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));if(Math.random()<.22)puff('h',p,1);if(T.hideT>0)T.hideT=Math.min(T.hideT,.25);if(T.sayT<=0&&Math.random()<.18)say(['좋아요','헤헤','더 해줘요','기분 최고'][Math.random()*4|0])}}
-function scratch(p){if(!canPet())return;lessonDone('youngPet');petSound();FM.idle=0;reqHit('scratch');T.scr=Math.min(1,T.scr+.35);S.mood=cl(S.mood+1.2);PetFamily.gainBond(S,.015*(1-S.bond/115));if(Math.random()<.25)puff('h',p,1);T.hideT=Math.min(T.hideT,.2);
+  else{petSound();lessonDone('youngPet');reqHit('pet');S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));statFeedback.batch(S,'pet',petStats);if(Math.random()<.22)puff('h',p,1);if(T.hideT>0)T.hideT=Math.min(T.hideT,.25);if(T.sayT<=0&&Math.random()<.18)say(['좋아요','헤헤','더 해줘요','기분 최고'][Math.random()*4|0])}}
+function scratch(p){if(!canPet())return;lessonDone('youngPet');petSound();FM.idle=0;reqHit('scratch');T.scr=Math.min(1,T.scr+.35);S.mood=cl(S.mood+1.2);PetFamily.gainBond(S,.015*(1-S.bond/115));statFeedback.batch(S,'pet',petStats);if(Math.random()<.25)puff('h',p,1);T.hideT=Math.min(T.hideT,.2);
   if(T.sayT<=0&&Math.random()<.22)say(['시원해요','거기거기!','헤헤','좋아요~'][Math.random()*4|0]);if(Math.random()<.2)SND.happy()}
 function tapHead(){if(!canPet())return;lessonDone('youngPet');reqHit('hello');FM.idle=0;const shy=FM.on?(S.bond<20?.5:.08):(S.bond<35?1:.3);
   if(Math.random()<shy){T.hideT=1.8;S.mood=cl(S.mood-1);say('깜짝!');SND.hide();hush(`${jo(NM(),'이','가')} 놀라서 등껍질 속에 숨었어요. 등을 문질러 달래 주세요.`)}
@@ -25906,6 +25929,7 @@ function doTrick(k,o){if(S.stage<3)return false;o=o||{};const D=TRK[k];if(!D||T.
   if(k==='roll')rollStart(q,o);
   T.busy=Math.max(T.busy,D.dur+.15);FM.idle=0;FREE.halt=0;FREE.micro='';
   S.mood=cl(S.mood+(o.voice?2.5:.8));PetFamily.gainBond(S,(o.voice?.5:.15)*(1-S.bond/115));say(D.sayit);
+  statFeedback.batch(S,'trick',petStats);
   if(k==='flip'||k==='hstand'||k==='roll'||k==='wmill')SND.whoosh();else if(k==='hide')SND.hide();else if(k==='paw'||k==='down')SND.boop();else SND.happy();
   if(o.voice&&!o.pre){reqHit('trick');puff('h',headPos(),3)}return true}
 // an advanced trick that does not come off: a wobble, and the starting pose is kept for another go
@@ -27477,7 +27501,7 @@ function step(dt,actor=null){
     stepFood(dt);stepToy(dt);stepParticles(dt);stepTimers(dt)
   }
   const z=size();
-  if(TR.on||T.trick)S.hunger=cl(S.hunger-dt*.14);
+  if(TR.on||T.trick){S.hunger=cl(S.hunger-dt*.14);statFeedback.batch(S,'trick',['hunger'])}
   if(!actor&&mode==='play'&&TY.g&&(TY.wand?.active||TY.st==='held'||TY.st==='mouth'||FT.st==='go'||Math.hypot(TY.v.x,TY.v.z)>.08))S.hunger=cl(S.hunger-dt*.1);
   const wet=actor?houseWater(T.x,T.z):inPool(T.x,T.z);
   if(wet!==T.wasWet){if(wet&&!actor)ring(T.x,T.z,1.3);T.wasWet=wet}
@@ -27568,10 +27592,14 @@ function step(dt,actor=null){
     T.y+=(gy-T.y)*Math.min(1,dt*10);T.pit+=(Math.atan(sp)-T.pit)*k;T.rol+=(-Math.atan(sr)-T.rol)*k}
   if(visitor?.p===T&&visitor.y!=null)T.y=visitor.y;
   if(!mv&&Math.hypot(T.x-STONE.x,T.z-STONE.z)<.16){
-    S.mood=cl(S.mood+dt*.9);
+    S.mood=cl(S.mood+dt*.9);statFeedback.batch(S,'move',['mood']);
     if(!T.instinct&&(T.bask+=dt)>7){T.bask=0;say('따뜻해요~');puff('s',headPos(),3)}
   }
-  if(wet)S.clean=cl(S.clean+dt*.06);
+  if(wet){
+    S.clean=cl(S.clean+dt*.06);
+    if(mode==='brush'&&S.clean>=100)bathFinished=true;
+    statFeedback.batch(S,mode==='brush'?'bath':'move',['clean'])
+  }
   T.needT-=dt;
   if(T.needT<=0){
     T.needT=14;
@@ -27911,6 +27939,28 @@ function homeBubble(z){
 
 /* ---------- temporary stat changes over each visible resident ---------- */
 const statFeedback=StatFeedback.create();
+const mealStats=['hunger','mood','bond'],petStats=['mood','bond'],bathStats=['clean','mood'];
+function recordBite(pet,food){
+  // Use the animation clock for chewing, including on slow devices.
+  statFeedback.batch(pet,'meal',mealStats,{food,at:tm})
+}
+function statActionOngoing(id,action,quiet,source){
+  const main=id===S.petId;
+  switch(action){
+    case 'bath':return main&&mode==='brush'&&(!bathFinished||!!drag);
+    case 'pet':return main&&(activity?.mod===PalmTime?PalmTime.stroking:canPet()&&!!drag);
+    case 'trick':return main&&(TR.on||!!T.trick);
+    case 'meal':{
+      const {food,at}=source;
+      if(tm-at<.45||main&&T.handFood===food)return true;
+      const pet=main?S:S.family[id];
+      // A serving may change hands, be abandoned, or outlast a full diner.
+      return pet?.hunger<96&&food.lastPet===id&&tm-at<2&&
+        (F.includes(food)||NUR.F.includes(food)||food.serving&&NUR.F.some(f=>f.serving===food.serving))
+    }
+    case 'move':return quiet<180
+  }
+}
 function meetFriends(p,q,points){
   if(!p||!q)return;
   const old=Friendships.score(p,q);
@@ -27956,7 +28006,7 @@ function drawStatFeedback(t){
   const palm=activity?.mod===PalmTime;
   const covered=MG.on||TU.intro||RC.on&&RC.phase==='intro'||(!palm&&ovOn())||
     document.body.classList.contains('watchOnly')||$('pfade').classList.contains('on');
-  statFeedback.paint(t,covered?null:palm?$('ov-activity'):stage,statAnchor)
+  statFeedback.paint(t,covered?null:palm?$('ov-activity'):stage,statAnchor,statActionOngoing)
 }
 
 /* ---------- HUD ---------- */
@@ -28197,7 +28247,7 @@ function setMode(m,quiet){
   }
   if(m==='brush'&&S.tut.st==='bath'&&S.tut.washing)bathPaid=true;
   if(m==='brush'&&!bathPaid&&!S.shampoo){note('목욕하려면 샴푸가 필요해요. 산책 중 거북상점에 들러 주세요.');return}
-  if(m!=='brush')bathPaid=false;
+  if(m!=='brush')bathPaid=bathFinished=false;
   if(m==='feed'){
     if(NUR.called){NUR.called=0;trst()}
     if(!Object.values(S.food).some(n=>n>0)&&(S.stage<2||S.hunger<20)){
@@ -31282,6 +31332,7 @@ function walkMeters(st){
   if(st<=0)return;
   const start=WK.walked,old=[S.clean,S.bond];
   WK.walked+=st;Activities.walk(S,start,WK.walked);
+  statFeedback.batch(S,'move',['clean','bond']);
   ['clean','bond'].forEach((k,i)=>WK.gain[k]=(WK.gain[k]||0)+S[k]-old[i]);
   if(Math.floor(start/5)!==Math.floor(WK.walked/5))save()
 }
@@ -35314,7 +35365,7 @@ PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.
       const leaf=pmk(s,new THREE.CircleGeometry(r,48,.3,5.9),leafMat,x,.012,z,{rx:-Math.PI/2,rz:x*3,ns:true});
       if(pad===lily)P.pad=leaf
     }
-    P.tick=dt=>{pwaterTick(P,dt);P.fish.tick(dt,PX);if(PX.swim>.5&&!PX.mini){if(!P.cleanT&&S.clean<99){P.cleanT=1;hush('헤엄치니까 몸이 깨끗해져요!')}pgain({clean:dt*.9,mood:dt*.15})}};
+    P.tick=dt=>{pwaterTick(P,dt);P.fish.tick(dt,PX);if(PX.swim>.5&&!PX.mini){if(!P.cleanT&&S.clean<99){P.cleanT=1;hush('헤엄치니까 몸이 깨끗해져요!')}pgain({clean:dt*.9,mood:dt*.15});statFeedback.batch(S,'move',bathStats)}};
     P.draw=()=>{P.pad.rotation.z=Math.sin(tm*.7)*.15};pondFriend(P)
   },
   enter(P){P.cleanT=0;P.fish.reset();meetWildFriend(P)},
@@ -36470,6 +36521,8 @@ function babyBite(f,b){
   tutEvent('eat');
   pet.hunger=cl(pet.hunger+d.fill*(f.k==='pellet'?.6:.8));
   pet.mood=cl(pet.mood+d.mood*.6);PetFamily.gainBond(pet,.35);
+  f.lastPet=pet.petId;
+  recordBite(pet,f);
   b.chomp=.45;b.lunge=.3;b.busy=.6;
   puff('c',f.m.position,3,ctex(d.crumb));SND.chomp();
   WaterFX.bite(f.m,f.bites-f.bite,f.bites);
@@ -36480,7 +36533,7 @@ function babyBite(f,b){
   save()
 }
 function palmPet(){
-  S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));
+  S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));statFeedback.batch(S,'pet',petStats);
   reqHit('pet');petSound()
 }
 function nurDrop(x,z){const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 산책 중 거북상점에서 사 주세요.`);return}
@@ -36489,10 +36542,11 @@ function nurDrop(x,z){const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이'
   const nav=babyNav(),safe=mealPoint(NUR.B,nav,x,z);
   if(!safe){note('먹이를 조금 더 넓은 곳에 놓아 주세요.');return}
   S.food[sel]--;const n=sel==='pellet'?3:1,bt=sel==='pellet'?1:Math.max(1,d.bites-1);
+  const serving=n>1?{}:null;
   for(let i=0;i<n;i++){
     const m=W.food[sel].clone();m.scale.multiplyScalar(sel==='pellet'?.75:.42);m.rotation.y=Math.random()*6.28;NUR.g.add(m);
     const pt=i?mealPoint(NUR.B,nav,safe.x+(Math.random()-.5)*.035,safe.z+(Math.random()-.5)*.035)||safe:safe;
-    NUR.F.push({k:sel,extra:i>0,x:pt.x,z:pt.z,y:NL.fy+.2+i*.03,vy:0,land:false,m,bite:0,bites:bt})
+    NUR.F.push({k:sel,serving,extra:i>0,x:pt.x,z:pt.z,y:NL.fy+.2+i*.03,vy:0,land:false,m,bite:0,bites:bt})
   }
   ui();save()}
 function nurFoodStep(dt){for(const f of NUR.F){if(!f.land){const fl=NL.fy;f.vy-=6*dt;f.y+=f.vy*dt;
@@ -36770,7 +36824,7 @@ function nurSync(switching){
   // Keep the glass, fire and furniture live during a focus change. A hatch
   // or an unfinished animation still needs the full scene cleanup.
   const reuse=switching&&NUR.ok&&NUR.g&&!NUR.anim&&NUR.hatch<0&&!NUR.cup&&!NUR.cap;
-  syncTank();matchOutfit();stageUI.k='';bathPaid=false;NUR.called=0;NUR.evo=false;
+  syncTank();matchOutfit();stageUI.k='';bathPaid=bathFinished=false;NUR.called=0;NUR.evo=false;
   NUR.evoN=0;NUR.anim=null;NUR.hatch=-1;NUR.sel='';GRK=1;closeAll();tintSet();
   if(reuse){
     $('supplyHint').hidden=true;
