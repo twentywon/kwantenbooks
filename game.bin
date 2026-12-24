@@ -918,6 +918,7 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
  #marketNote{padding:6px}
 }
 #ov-shop .stockLink{margin-left:auto}
+#ov-deco .mirror.contactShadow{background:linear-gradient(150deg,#c5e4e1,#ecf5dd)}
 #ov-deco .mirror{background:radial-gradient(ellipse 32% 6% at 49% 88%,#38665237,transparent),linear-gradient(150deg,#c5e4e1,#ecf5dd)}
 #decorNote{top:9px;left:11px;font-size:14px}
 #decorRooms{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
@@ -927,17 +928,22 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 #decorList .ditem{grid-template-columns:min(34%,52px) 1fr;gap:2px 4px}
 #decorList canvas{grid-row:span 2;width:100%;height:auto}
 #decorList.featured .ditem{display:flex;flex-direction:column;justify-content:center;padding-block:10px;gap:5px;font-size:16px}
+#decorList.featured .ditem:only-child{grid-column:1/-1}
 #decorList.featured canvas{width:min(100%,138px);height:min(23dvh,104px);object-fit:contain}
 #decorDesc{word-break:keep-all}
 @media(orientation:landscape) and (max-height:540px){
  #ov-deco{padding:6px 12px}
  #decorRooms{margin-bottom:6px}
- #decorRooms button{min-height:35px;font-size:15px}
+ #decorRooms button{min-height:35px;font-size:clamp(13px,2.05vw,15px);padding:5px 3px}
  #ov-deco #decorList{max-height:calc(88dvh - 95px)}
  #ov-deco #decorView{height:calc(78dvh - 146px)}
  #ov-deco .dinfo{padding:4px;font-size:13px}
  #ov-deco .dleft .row{margin-top:4px}
  #ov-deco .tb{min-height:40px;padding:6px 10px}
+}
+@media(max-width:640px){
+ #decorRooms{gap:3px}
+ #decorRooms button{flex:1 1 auto;padding-inline:4px}
 }
 .stockLink{background:#e3f1dd;color:#205947}
 @media(max-width:450px){
@@ -1729,7 +1735,7 @@ html[data-rotate=true] #rotateForPlay{
 .wingCard small{font-size:clamp(12px,1.7vw,15px);color:#527163;flex-grow:1}
 .wingCard button,#wingHUD button{font:17px Jua,sans-serif;border:0;border-radius:12px;min-height:36px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;touch-action:manipulation}
 .wingCard button{width:100%;padding:4px 2px}
-.wingCard .wingVisit,#wingActions button{background:#10735c;box-shadow:0 3px #074938;color:#fff9e3}
+.wingCard .wingVisit{background:#10735c;box-shadow:0 3px #074938;color:#fff9e3}
 .wingCard .wingVisit:disabled{background:#dde6d9;color:#677365;box-shadow:0 3px #c3d3c1}
 .wingCard footer{width:100%;display:flex;gap:5px}
 .wingCard .wingCancel{background:#f4f2de;color:#42594f;width:42%;flex-shrink:0}
@@ -1744,13 +1750,11 @@ html[data-rotate=true] #rotateForPlay{
 #wingHUD button{pointer-events:auto;padding:6px 12px;min-height:40px;box-shadow:0 3px 0 #123a32be}
 #wingTitle,#wingTip{color:#fff9df;background:#123c35df;border-radius:22px;padding:8px 13px;white-space:nowrap}
 #wingTitle{position:absolute;top:max(11px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
-#wingActions{position:absolute;display:flex;gap:8px;bottom:max(19px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left))}
-#wingActions button{background:#ffdb7e;color:#533717;min-width:77px}
 #wingTip{position:absolute;top:61px;left:50%;transform:translateX(-50%)}
 body.winging :is(#nhud,.zoomi){display:none!important}
 body.winging #roster{z-index:3}
 body.walking #wingHUD,body.racing #wingHUD,body.pouring #wingHUD{display:none}
-@media(max-width:715px){#wingTitle{display:none}#wingActions button{font-size:14px;min-width:55px;padding:5px 9px}}
+@media(max-width:715px){#wingTitle{display:none}}
 @media(max-height:515px){
   #ov-wings{padding:6px 12px}
   #ov-wings .sheet{max-height:calc(100dvh - 14px);padding:8px 12px}
@@ -2198,7 +2202,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <div id="wingHUD" hidden>
     <span id="wingTitle" hidden></span>
     <div id="wingTip" role="status" hidden></div>
-    <div id="wingActions"></div>
   </div>
   <div class="wload" id="wload" hidden></div>
   <div class="phud" id="phud" hidden>
@@ -9605,6 +9608,9 @@ const RoomDecor=(()=>{
     ivy:{room:'home',n:'담쟁이 화분',price:75,d:'매듭 아래로 초록 잎이 늘어져요.'},
     whale:{room:'home',n:'고래 벽등',price:110,d:'거실 풀장 옆 벽을 환하게 밝혀요.'},
     mobile:{room:'home',n:'달과 별 모빌',price:120,d:'초승달과 반짝이는 별이 빙글빙글 돌아요.'},
+    sunbed:{room:'sun',n:'썬베드',price:100,max:3,d:'거북이가 창밖을 보며 쉴 수 있어요.'},
+    grower:{room:'sun',n:'상추 재배기',price:250,d:'4시간마다 재배기를 눌러 상추 3장을 수확해요.'},
+    picnic:{room:'yard',n:'소풍 테이블',price:180,d:'나무 벤치와 소풍 바구니가 한 세트예요.'},
     dive:{room:'pool',n:'다이빙대',price:200,d:'거북이가 발판을 딛고 물속으로 뛰어들어요.'},
     slide:{room:'pool',n:'워터슬라이드',price:300,d:'거북이가 투명한 터널을 타고 미끄러져요.'}
   };
@@ -9620,14 +9626,27 @@ const RoomDecor=(()=>{
       id,name,items:ids.filter(key=>catalog[key].room===id)
     })).filter(section=>section.items.length)
   }
-  function buy(s,id,free=false){
+  function count(s,id){
     const d=catalog[id];
-    if(!available(s,id)||s.deco[id])return false;
+    if(!d?.max)return s.deco[id]?1:0;
+    return Math.min(d.max,Math.max(0,Math.floor(Number(s.deco[id]))||0))
+  }
+  function normalize(s){
+    s.deco=Object.fromEntries(Object.keys(catalog).map(id=>{
+      const n=available(s,id)?count(s,id):0;
+      return [id,catalog[id].max?n:!!n]
+    }))
+  }
+  function buy(s,id,free=false,now=Date.now()){
+    const d=catalog[id];
+    if(!available(s,id)||count(s,id)>=(d.max||1))return false;
     if(!free){
       if(s.coins<d.price)return false;
       s.coins-=d.price
     }
-    s.deco[id]=true;return true
+    s.deco[id]=d.max?count(s,id)+1:true;
+    if(id==='grower')s.wings.planted=now;
+    return true
   }
   function install(scene,objects,{pm,pmk,prb,pmerge,canvasTex,loungeWood}){
     const tau=Math.PI*2,ivory='#fff4cb',wood=loungeWood('#aa7954'),ocean='#356f72',
@@ -9942,7 +9961,7 @@ const RoomDecor=(()=>{
       if(mobile.visible)mobile.rotation.y=Math.sin(time*.61)*.62
     }
   }
-  return {catalog,available,sections,buy,install,driftwood}
+  return {catalog,available,sections,count,normalize,buy,install,driftwood}
 })();
 if(typeof module!=='undefined')module.exports=RoomDecor;
 
@@ -10859,9 +10878,12 @@ const GroundPath=(()=>{
     }
     return true;
   }
-  function build(shapes,radius,inside){
-    const walls=shapes.map(o=>o.r!=null?{...o,r:o.r+radius}:{...o,hx:o.hx+radius,hz:o.hz+radius});
+  function build(shapes,radius,inside,footRadius=radius){
+    // Low obstacles need room for a full stride but a raised head can
+    // reach over them. Walking, turning and routing always use all walls.
+    const walls=shapes.map(o=>o.r!=null?{...o,r:o.r+(o.low?footRadius:radius)}:{...o,hx:o.hx+radius,hz:o.hz+radius});
     const clear=(a,b)=>!walls.some(o=>blocked(a,b,o));
+    const reach=(a,b)=>!walls.some(o=>!o.low&&blocked(a,b,o));
     const free=p=>inside(p)&&clear(p,p);
     const points=[];
     for(const o of walls){
@@ -10923,7 +10945,7 @@ const GroundPath=(()=>{
       }
       return null;
     }
-    return {clear,free,route,nearest};
+    return {clear,free,route,nearest,reach,footRadius};
   }
   return {build,blocked};
 })();
@@ -10977,7 +10999,6 @@ const Favors=(()=>{
       shine:{c:'care',t:'등껍질 반짝반짝 닦아 주세요',how:'풀장에서 목욕하며 청결을 100까지 채워요.',goal:1,coins:15},
       call:{c:'bond',t:'내 이름을 불러 주세요',how:'말하기에서 이름을 불러 거북이가 다가오게 해요.',goal:2,coins:10},
       hello:{c:'bond',t:'우리 얼굴 보며 인사해요',how:'이름을 불러 가까이 오면 머리를 가볍게 톡 눌러요.',goal:2,coins:10},
-      water:{c:'plant',t:'해바라기에 물 줄까요?',how:'베란다에서 물 주기를 눌러요.',goal:1,coins:10},
       photo:{c:'album',t:'오늘 내 모습도 찍어 주세요',how:'추억 앨범에서 사진 찍기를 누르고 셔터를 눌러요.',goal:1,coins:10},
       outfit:{c:'dress',adult:true,t:'오늘은 뭘 입을까요?',how:'꾸미기에서 가지고 있는 아이템을 착용해요.',goal:1,coins:12},
       trick:{c:'train',adult:true,t:'배운 재주를 보여 줄게요',how:'훈련에서 배운 말을 확인하고 말하기로 시켜 보세요.',goal:2,coins:15},
@@ -10998,14 +11019,13 @@ const Favors=(()=>{
   function goal(k,base,lv){
     if(['race','agility','talent','practice'].includes(k))return base+Math.floor(lv/2);
     if(k==='distance')return base+lv*35;
-    if(k.startsWith('walk_')||['shine','photo','water','outfit','harvest','greet'].includes(k))return base;
+    if(k.startsWith('walk_')||['shine','photo','outfit','harvest','greet'].includes(k))return base;
     return base+lv*(k==='pet'?12:k==='scratch'?5:1)
   }
   function available(k,s,remaining,ctx){
     if(k==='fetch_ball')return !!s.toys.ball;
     if(k==='fetch')return Object.values(s.toys).some(Boolean);
     if(k==='shine')return (s.shampoo>0||ctx.washing)&&s.clean<100;
-    if(k==='water')return ctx.canWater;
     if(k==='outfit')return ctx.dress;
     if(k==='trick')return ctx.trained;
     if(k==='harvest')return s.place?.garden?.plots?.some(p=>p?.c&&p.g>=1);
@@ -18412,10 +18432,26 @@ function HomeGallery(tools){
 // membership and room keys are also used to choose the next open doorway.
 const HomeWings=(()=>{
   const rooms=[
-    {id:'sun',name:'베란다',price:500,caption:'일광욕 · 화분 키우기',actions:['일광욕','물 주기'],color:'#f8cf70'},
-    {id:'yard',name:'뒷마당',price:1000,caption:'잔디밭 · 공놀이',actions:['공 던지기'],color:'#a4d796'},
-    {id:'pool',name:'대형 수영장',price:1500,caption:'자유 수영 · 놀이 시설 별매',actions:[],color:'#84d9eb'}
+    {id:'sun',name:'베란다',price:500,caption:'통창 너머로 햇살이 드는 방',color:'#f8cf70'},
+    {id:'yard',name:'뒷마당',price:1000,caption:'울타리로 둘러싸인 잔디밭',color:'#a4d796'},
+    {id:'pool',name:'대형 수영장',price:1500,caption:'자유 수영 · 놀이 시설 별매',color:'#84d9eb'}
   ];
+  // Keep the aisle around the low end wide enough for a full-grown tortoise.
+  const beds=[-.64,.32,1.28].map(z=>({x:-2.10,z,hx:.9,hz:.39}));
+  // Hermite knots [distance, height, slope]. The wicker mesh, paws and
+  // shadow follow the same continuous profile even at the two bends.
+  const contour=[[-.9,.058,.77],[-.34,.30,0],[.20,.246,0],[.9,.86,1.55]];
+  function bedHeight(x){
+    const i=x<-.34?0:x<.20?1:2;
+    const [a,h,m]=contour[i],[b,k,n]=contour[i+1],d=b-a;
+    const t=Math.max(0,Math.min(1,(x-a)/d));
+    return h+(k-h)*t*t*(3-2*t)+d*t*(1-t)*(m*(1-t)-n*t)
+  }
+  function bedFoot(seat,size){
+    return world('sun',seat.x-seat.hx-.21*size-.09,seat.z)
+  }
+  // Ease from the floor onto the rounded lip of the weave.
+  const bedSurface=x=>bedHeight(x)*ease((x+.99)/.09);
   // Use the same local measurements for the basin, toys, wakes and reflections.
   const basin={x:-.86,z:.22,hx:2.18,hz:1.62};
   const inBasin=(x,z)=>Math.abs(x-basin.x)<basin.hx&&Math.abs(z-basin.z)<basin.hz;
@@ -18525,7 +18561,7 @@ const HomeWings=(()=>{
       if(w.pool)s.coins=Math.max(0,Number(s.coins)||0)+2000;
       w.pool=2
     }
-    w.leaves=Math.max(0,Math.min(4,old.leaves|0));w.watered=Math.max(0,+old.watered||0)
+    if(w.sun&&s.deco?.grower)w.planted=Number.isFinite(old.planted)?old.planted:Date.now()
   }
   function buy(s,id,pay){
     const room=byId(id);
@@ -18537,20 +18573,23 @@ const HomeWings=(()=>{
     const quiet=available.filter(r=>!actors.some(a=>a.destination===r.id||zone(a)===r.id));
     return (quiet.length?quiet:available).map(r=>r.id)
   }
-  const interval=30*60000;
-  function canWater(s,now){
-    return owned(s,'sun')&&s.wings.leaves<4&&now-s.wings.watered>=interval
+  const cropTime=4*3600000;
+  function cropProgress(s,now){
+    if(!s.deco?.grower||!owned(s,'sun')||!Number.isFinite(s.wings.planted))return 0;
+    return clamp((now-s.wings.planted)/cropTime)
   }
-  function water(s,now){
-    if(!canWater(s,now))return false;
-    s.wings.leaves++;s.wings.watered=now;return true
+  function harvest(s,now){
+    if(cropProgress(s,now)<1)return false;
+    s.food.lettuce+=3;
+    s.wings.planted=now;
+    return true
   }
   // Small illustrated views in the floor plan. Only the three fixed IDs
   // produce markup, never a pet name or text read from a save.
   function miniature(id){
     const shapes={
-      sun:'<circle cx="68" cy="20" r="15" fill="#fff5be"/><g stroke="#fff6cb" stroke-width="3"><path d="M42 20H35 M50 5l-5-5 M87 5l6-6 M90 20h7"/></g><path d="M40 52Q33 32 12 31Q10 48 40 52M40 46Q37 24 57 14Q62 34 40 46" fill="#2d8b52"/><path d="M38 53Q26 29 34 11Q48 15 38 53" fill="#5ea84a"/><path d="M20 45h37l-5 23H25Z" fill="#b95938"/><rect x="17" y="42" width="43" height="7" rx="3" fill="#e97a52"/>',
-      yard:'<path d="M0 47Q23 25 51 50L100 29V80H0Z" fill="#519858"/><path d="M0 55Q63 41 100 50V80H0Z" fill="#82b53f"/><circle cx="53" cy="39" r="25" fill="#fff7d1"/><path d="M32 25Q46 35 71 22Q48 7 32 25" fill="#e15e49"/><path d="M36 57Q55 60 78 40Q70 67 48 64" fill="#e8ad24"/><path d="M54 27Q43 37 41 58L29 50Q24 34 32 25" fill="#1682ae"/>',
+      sun:'<circle cx="70" cy="20" r="14" fill="#fff5be"/><path fill="#f1e5c9" d="M0 52L100 44V78H0Z"/><path d="M5 10H95V53H5ZM32 10V52M66 10V52" stroke="#fff9e7" stroke-width="4" fill="none"/><path d="M10 67Q24 51 46 55T87 30Q74 75 52 66T10 70Z" fill="#ba9d78" stroke="#937b60" stroke-width="2"/><path d="M10 66Q24 50 46 54T87 29" stroke="#fff3d5" stroke-width="5" fill="none"/>',
+      yard:'<path d="M0 47Q23 25 51 50L100 29V80H0Z" fill="#519858"/><path d="M0 55Q63 41 100 50V80H0Z" fill="#82b53f"/><path d="M40 33L19 70M60 33L81 70M30 53H73" stroke="#744529" stroke-width="7"/><path d="M16 32H84M6 51H34M66 51H94" stroke="#edb671" stroke-width="8"/><path d="M43 21V15Q51 4 59 15V21" stroke="#875436" stroke-width="3" fill="none"/><rect x="39" y="17" width="24" height="11" rx="2" fill="#b6713a"/>',
       pool:'<path d="M0 41Q25 33 50 41T100 41V80H0Z" fill="#258baa"/><path d="M0 57Q25 49 50 57T100 57" fill="none" stroke="#6cebe5" stroke-width="5"/><ellipse cx="50" cy="41" rx="29" ry="18" fill="none" stroke="#fff7e5" stroke-width="14"/><ellipse cx="50" cy="41" rx="29" ry="18" pathLength="100" fill="none" stroke="#ef6c4b" stroke-dasharray="13 12" stroke-width="14"/>'};
     return `<svg viewBox="0 0 100 78" aria-hidden="true">${shapes[id]}</svg>`
   }
@@ -18572,6 +18611,8 @@ const HomeWings=(()=>{
     return id==='home'||owned(s,id)?id:null
   }
   const place=id=>byId(id)?.name||(id==='home'?'거실':'복도');
+  // Include the lateral sweep of the front feet when turning by a saucer.
+  const footRadius=size=>Math.ceil(.225*size*100)/100;
   function floorPlan(s,rooms,home,pathfinder=GroundPath){
     const shapes=home.slice();
     const wall=(x1,x2,z1,z2)=>shapes.push({x:(x1+x2)/2,z:(z1+z2)/2,hx:(x2-x1)/2,hz:(z2-z1)/2});
@@ -18591,7 +18632,7 @@ const HomeWings=(()=>{
     for(const [id,room] of rooms){
       if(!owned(s,id))continue;
       for(const o of room.obs){
-        if(o.item&&!s.deco?.[o.item])continue;
+        if(o.item&&!(s.deco?.[o.item]>=(o.count||1)))continue;
         shapes.push({...o,...world(id,o.x,o.z)})
       }
     }
@@ -18606,13 +18647,14 @@ const HomeWings=(()=>{
     const paths=new Map();
     return {shapes,inside,nav(size){
       const r=Math.ceil(.185*size*100)/100;
-      if(!paths.has(r))paths.set(r,pathfinder.build(shapes,r,inside));
-      return paths.get(r)
+      const feet=footRadius(size),key=r+'/'+feet;
+      if(!paths.has(key))paths.set(key,pathfinder.build(shapes,r,inside,feet));
+      return paths.get(key)
     }}
   }
 
   function create(api){
-    const {state,save,pay,canPay,balance,canEnter,prepare,begin,finish,show,close,coin,cue,createRoom,profileRig,animate,render,button}=api;
+    const {state,save,pay,canPay,balance,canEnter,prepare,begin,finish,show,close,coin,cue,createRoom,profileRig,animate,render}=api;
     const $=id=>document.getElementById(id),hud=$('wingHUD');
     const lounge={room:'home'};
     const session={id:'',pending:false,actors:[],time:0,cool:12,menu:'',view:lounge,preferred:undefined};
@@ -18678,51 +18720,32 @@ const HomeWings=(()=>{
     }
     function updateHUD(){
       const viewed=observer(),id=viewed?zone(viewed):session.view?.room;
-      const p=viewed||session.actors.find(p=>zone(p)===id&&!p.destination);
-      const room=byId(id);
-      const key=[id,p?.key,!!p?.destination,!!p?.act,!!p?.then,!!(p&&engaged(p))].join('|');
-      if(session.label===key)return;
-      session.label=key;
+      if(session.label===id)return;
+      session.label=id;
       $('wingTitle').textContent=id?place(id):'';
-      $('wingTitle').hidden=!id;
-      $('wingActions').replaceChildren();
-      if(!room||viewed&&engaged(viewed))return;
-      room.actions.forEach((name,i)=>{
-        // Leave care and play available without giving the player a steering input.
-        if(!(id==='sun'&&i===1)&&(!p||p.destination||p.act||p.then))return;
-        const b=button(name);b.dataset.action=i;
-        b.onclick=()=>{
-          if(session.until!==Infinity)session.until=session.time+10;
-          if(id==='sun'&&i===1)waterPlant();
-          else if(zone(p)===id)action(p)
-        };
-        $('wingActions').append(b)
-      })
+      $('wingTitle').hidden=!id
     }
     function instruction(text,seconds=3){
       $('wingTip').textContent=text;$('wingTip').hidden=!text;session.tipTime=session.time+seconds
     }
-    function waterPlant(){
-      const s=state(),left=interval-(Date.now()-s.wings.watered);
-      if(s.wings.leaves>=4)return instruction('해바라기가 활짝 피었어요!');
-      if(left>0)return instruction(Math.ceil(left/60000)+'분 뒤에 물을 줄 수 있어요.');
-      if(water(s,Date.now())){
-        session.watering=2;api.watered();save();cue('water');
-        instruction(s.wings.leaves===4?'첫 꽃이 피었어요!':'물 주기  '+s.wings.leaves+' / 4')
-      }
+    function refreshCrop(){
+      const room=cache.get('sun');
+      if(!room?.furniture?.grower?.visible)return;
+      const growth=Math.floor(cropProgress(state(),Date.now())*120)/120;
+      if(room.growth!==growth){room.grow(growth);room.growth=growth}
     }
-
     function furnish(){
       for(const {id} of rooms)if(owned(state(),id)&&!cache.has(id)){
         const room=createRoom(id),slot=plan[id];
         room.group.position.set(slot.x,0,slot.z);room.group.scale.z=slot.sign;
         cache.set(id,room)
       }
-      if(cache.has('sun'))cache.get('sun').grow(state().wings.leaves);
       for(const room of cache.values()){
         if(!room.furniture)continue;
         for(const [key,obj] of Object.entries(room.furniture))obj.visible=!!state().deco[key]
       }
+      cache.get('sun')?.beds?.forEach((bed,i)=>bed.visible=state().deco?.sunbed>i);
+      refreshCrop();
       api.connect(cache)
     }
     function buildFloor(){
@@ -18790,7 +18813,7 @@ const HomeWings=(()=>{
         if(state()!==s||!canEnter()||api.paused())return;
         const preferred=session.preferred;
         begin();
-        Object.assign(session,{preferred,time:0,id:'house',label:'',view,until:8,watering:0});
+        Object.assign(session,{preferred,time:0,id:'house',label:'',view,until:8});
         try{
           buildFloor();
           rebind();
@@ -18808,7 +18831,10 @@ const HomeWings=(()=>{
         if(p){
           if(p.size!==obj.size){
             wake(p);api.food?.cancel(p);
-            Object.assign(p,nav.nearest(p),{path:[],goal:null,then:null,destination:'',rest:1})
+            if(p.act==='sunbed'){
+              // Growing changes the clearance at the foot of the bed.
+              p.landing.x=bedFoot(p.seat,obj.size).x
+            }else Object.assign(p,nav.nearest(p),{path:[],goal:null,then:null,destination:'',rest:1})
           }
           Object.assign(p,obj,{nav})
         }else{
@@ -18883,28 +18909,30 @@ const HomeWings=(()=>{
       session.cool=Math.max(0,session.cool-dt);
       return !session.cool&&rooms.some(r=>owned(state(),r.id))
     }
-    const speeds={slide:slideEnd,dive:surface,sun:7};
+    const speeds={slide:slideEnd,dive:surface,sunbed:13};
     function go(p,x,z,then){return assign(p,world(zone(p),x,z),then)}
     function engaged(p){
       return p.recalling||p.care||p.meal||p.toy||api.engaged?.(p)
     }
-    function action(p,manual=true){
-      const room=cache.get(zone(p));
-      if(!room||p.destination||p.then||p.act||room.ball?.air||engaged(p))return;
-      if(session.actors.some(a=>a!==p&&zone(a)===room.id&&(a.act||a.then&&a.then!=='arrive'&&!a.bedGoal)))return;
-      const ride=room.id==='pool'&&nextRide(state().deco,p.lastRide);
-      if(room.id==='pool'&&!ride)return;
-      if(manual)wake(p);
-      p.path=[];p.rest=0;
-      if(room.id==='sun')go(p,-1.22,.03,'sun');
-      else if(room.id==='yard'){
-        const ball=room.ball;
-        ball.from.copy(ball.mesh.position);ball.tx=local('yard',p.x,p.z).x>0?-1.68:1.68;ball.tz=Math.random()*1.36-.73;
-        ball.air=true;ball.t=0;ball.player=p;cue('bounce')
-      }else if(ride){
-        const {from}=rides[ride];
-        go(p,from.x,from.z,ride)
+    function chooseBed(p){
+      // Reserve independent beds. The same approach serves as the landing
+      // when the occupant steps down, even if a new bed has since been added.
+      const seats=beds.slice(0,state().deco?.sunbed||0).sort((a,b)=>Math.abs(a.z+plan.sun.z-p.z)-Math.abs(b.z+plan.sun.z-p.z));
+      for(const seat of seats){
+        if(session.actors.some(a=>a!==p&&(a.act==='sunbed'||a.then==='sunbed')&&a.seat===seat))continue;
+        const near=bedFoot(seat,p.size);
+        if(!p.nav.free(near)||!assign(p,near,'sunbed'))continue;
+        p.seat=seat;
+        return true
       }
+      return false
+    }
+    function playPool(p){
+      if(session.actors.some(a=>a!==p&&zone(a)==='pool'&&(a.act||a.then&&a.then!=='arrive'&&!a.bedGoal)))return;
+      const ride=nextRide(state().deco,p.lastRide);
+      if(!ride)return;
+      const {from}=rides[ride];
+      go(p,from.x,from.z,ride)
     }
     function startAct(p,key){
       if(key==='sleep'){
@@ -18927,15 +18955,12 @@ const HomeWings=(()=>{
         if(id==='sun'&&p.personality==='shy')p.depart+=8;
         return
       }
-      if(key==='kick'){
-        const ball=cache.get(zone(p))?.ball;
-        if(!ball||ball.air)return;
-        ball.from.copy(ball.mesh.position);ball.air=true;ball.t=0;
-        ball.tx=0;ball.tz=1.12;ball.returning=true;
-        p.rest=1.2;cue('bounce');return
+      if(key==='sunbed'){
+        p.landing={x:p.x,z:p.z,a:p.a};
+        p.turnToBed=Math.atan2(Math.sin(-p.a),Math.cos(p.a))
       }
       if(rides[key])p.lastRide=key;
-      p.time=0;p.act=key;if(key==='sun')p.a=-.64;
+      p.time=0;p.act=key
     }
     // Only release the sleep route. A recall or meal may already own the path.
     function wake(p){
@@ -18983,7 +19008,7 @@ const HomeWings=(()=>{
         return false
       }
       if(p.bedtime||p.bedGoal)return true;
-      if(p.destination||p.then||cache.get('yard')?.ball?.player===p)return false;
+      if(p.destination||p.then)return false;
       return session.time>=(p.sleepAt??20+p.slot*2.3)&&seekBed(p)
     }
     // Decide independently, including while another turtle is being watched.
@@ -19010,11 +19035,10 @@ const HomeWings=(()=>{
         p.playAt=Infinity;
         if(id==='pool'){
           if(!state().deco.dive&&!state().deco.slide)return;
-          action(p,false);
+          playPool(p);
           // A sibling may still be riding. Try again before leaving the pool.
           if(!p.then)p.playAt=session.time+1.5
-        }else if(p.personality==='social'||p.personality==='shy'&&id==='sun'||Math.random()<.72)
-          action(p,false)
+        }else if(id==='sun'&&state().deco?.sunbed&&!chooseBed(p))p.playAt=session.time+2
       }
     }
 
@@ -19034,11 +19058,34 @@ const HomeWings=(()=>{
         if(p.time>=slideEntry&&!p.splash){
           p.splash=true;room.splash(p.x,p.z,p.size);cue('water')
         }
-      }else p.pitch=.025*Math.sin(t*7);
+      }else if(key==='sunbed'){
+        // Climb the low foot, turn on the seat and look out through the glass.
+        // Sample both pairs of feet so the shell follows the woven curve.
+        const b=p.seat,q=p.landing;
+        if(p.recalling&&p.time>3.6&&p.time<10)p.time=10;
+        // Another turtle may pass the foot of the bed during the nap.
+        if(p.time>=10&&p.time<10.5){
+          for(const a of session.actors){
+            if(a===p||Math.hypot(a.x-q.x,a.z-q.z)>=.215*(p.size+a.size))continue;
+            p.time=10;
+            if(!a.act&&!a.then)yieldTo(a,p)
+          }
+        }
+        const u=p.time,k=ease((u-.5)/2)-ease((u-10.5)/2.5);
+        p.x=q.x+(b.x+.05-q.x)*k;
+        p.a=q.a+p.turnToBed*ease(u/.5)+Math.PI*ease(u-2.5);
+        const x=p.x-b.x,step=.115*p.size,dir=Math.cos(p.a);
+        const front=bedSurface(x+step*dir),rear=bedSurface(x-step*dir);
+        p.y=.003+(front+rear)/2;
+        p.pitch=Math.atan2(front-rear,2*step);
+        p.relax=ease((u-3.5)*2)-ease((u-10)*2);
+        p.turn=u<.5||u>2.5&&u<3.5
+      }
       if(rides[key])Object.assign(p,world(room.id,p.x,p.z));
       if(t>=1){
         Routines.visit(p.profile,room.id,true);
         p.act=null;p.y=null;p.splash=false;p.pitch=0;p.rest=1.9;
+        if(key==='sunbed'){p.relax=0;p.landing=p.seat=null}
         if(rides[key])cue('happy')
       }
     }
@@ -19105,6 +19152,8 @@ const HomeWings=(()=>{
       if(!p.nav.free(q)||!p.nav.clear(p,q))return false;
       for(const other of session.actors){
         if(p===other)continue;
+        if(other.landing&&(other.time<3.5||other.time>=10)&&Math.hypot(q.x-other.landing.x,q.z-other.landing.z)<.215*(p.size+other.size)&&
+          Math.hypot(q.x-other.landing.x,q.z-other.landing.z)<Math.hypot(p.x-other.landing.x,p.z-other.landing.z))return false;
         if(lanes[other.act]&&inLane(other.act,q,p.size+other.size))return false;
         if(priority(other,p)&&other.then&&other.path.length&&!(p.yieldUntil>session.time)){
           const end=other.path[0],r=.21*(p.size+other.size);
@@ -19196,7 +19245,7 @@ const HomeWings=(()=>{
       const diving=p.act==='dive',sliding=p.act==='slide';
       const wet=id==='home'?api.wet(p.x,p.z):cache.get(id)?.water?.(q.x,q.z)&&(!diving||p.time>=entry)&&(!sliding||p.time>=slideEntry);
       p.swim=!!wet;
-      const ground=id==='home'?api.height(p.x,p.z):id==='pool'&&q.x>1.48?.008:id==='sun'&&Math.abs(q.x+1.25)<.94&&Math.abs(q.z)<.6?.018:0;
+      const ground=id==='home'?api.height(p.x,p.z):id==='pool'&&q.x>1.48?.008:p.relax?bedHeight(p.x-p.seat.x):0;
       const y=p.y??(id==='pool'&&wet?-.049+.009*Math.sin(session.time*3):ground+.003);
       animate(p,dt,session.time);
       if(sliding&&p.time>3&&!wet){
@@ -19232,24 +19281,7 @@ const HomeWings=(()=>{
       session.time+=dt;
       if(session.view?.key&&session.time>=session.until)setView(session.preferred??null);
       if(!$('wingTip').hidden&&session.time>session.tipTime)instruction('');
-      const b=cache.get('yard')?.ball;
-      if(dt&&b?.air){
-        const t=b.t=Math.min(1,b.t+dt/1.14);
-        b.mesh.position.set(b.from.x+(b.tx-b.from.x)*t,.109+.52*(1-t)*Math.abs(Math.sin(t*6.283)),b.from.z+(b.tz-b.from.z)*t);
-        b.mesh.rotation.z+=dt*7;
-        if(t===1){
-          b.air=false;
-          const p=b.player;
-          if(!b.returning&&!engaged(p)&&!p.bedtime&&!p.bedGoal&&!p.destination&&zone(p)==='yard')go(p,b.tx+(local('yard',p.x,p.z).x>b.tx?.28:-.28)*p.size,b.tz,'kick');
-          b.returning=false;b.player=null
-        }
-      }
-      if(session.watering>0){
-        const r=cache.get('sun');
-        session.watering=Math.max(0,session.watering-dt);
-        r.pour(1-session.watering/2);
-        if(session.watering<1)r.grow(state().wings.leaves)
-      }
+      refreshCrop();
       if(dt){
         if(!session.background)api.tick?.(dt);
         if(session.recall)advanceRecall(session.recall);
@@ -19278,7 +19310,7 @@ const HomeWings=(()=>{
         }else display(p,0)
       }
       if(session.background&&session.view?.room==='home')return;
-      if(dt&&session.id&&!session.background&&!remoteView()&&!api.active?.()&&session.time>9&&(!session.view?.key||session.until===Infinity)&&!session.watering&&
+      if(dt&&session.id&&!session.background&&!remoteView()&&!api.active?.()&&session.time>9&&(!session.view?.key||session.until===Infinity)&&
           session.actors.every(p=>!engaged(p)&&!p.bedtime&&!p.bedGoal&&p.returned&&zone(p)==='home'&&p.z<=.94)){
         leave();return
       }
@@ -19291,22 +19323,22 @@ const HomeWings=(()=>{
     }
     return {session,menu,recall,cancelRecall,background,discard,
       wake(key){const p=session.actors.find(a=>a.key===key);if(p)wake(p)},
-      furnish,rearrange,draw,needed,startTrip,watch,rebind,resetCamera,
+      furnish,refreshCrop,rearrange,draw,needed,startTrip,watch,rebind,resetCamera,
       get browsing(){return (!session.id||session.background)&&session.view?.room!=='home'},
       actor:()=>observer()||session.actors.find(a=>a.key===state().petId),get on(){return !!session.id&&!session.background}}
   }
 
-  return {create,rooms,basin,inBasin,rides,nextRide,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,canWater,water,interval,layout,plan,zone,roomAt,world,local,floorPlan}
+  return {create,rooms,basin,inBasin,rides,nextRide,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,beds,bedHeight,bedFoot,cropTime,cropProgress,harvest,layout,plan,zone,roomAt,world,local,floorPlan,footRadius}
 })();
 if(typeof module!=='undefined')module.exports=HomeWings;
 
 // Each wing is a child of the lounge scene. Local coordinates are kept
 // for the equipment and its animations, not for the walking surface.
 function HomeWingArt(id,tools){
-  const {THREE:T,pmt,pimTex,pmk,pcy,pbx,psp,prb,pfin,pmerge,pao,pblob,pplanter,ptree,pbush,pflower,pplants,pfence,ptex,pwaterMat,rng,lc}=tools;
+  const {THREE:T,pm,loungeWood,pmt,pimTex,pmk,pcy,pbx,psp,prb,pmerge,pao,ptree,pbush,pflower,pplants,pfence,ptex,pwaterMat,rng,lc}=tools;
   const scene=new T.Group();
   const rand=rng(788),pi=Math.PI,obs=[],live=[],clear=[];
-  const green='#256652',cream='#fff2d5',ivory='#fffbeb',oak='#b37c4d',rust='#d66842',blue='#218ca1',gold='#f4be52';
+  const green='#256652',cream='#fff2d5',ivory='#fffbeb',oak='#b37c4d',blue='#218ca1',gold='#f4be52';
   const group=(g,x=0,y=0,z=0)=>{const o=new T.Group();o.position.set(x,y,z);g.add(o);return o};
   const fixed=group(scene),outside=id==='yard'||id==='sun';
   const animate=(dt,time)=>{for(const fn of live)fn(dt,time)};
@@ -19328,10 +19360,6 @@ function HomeWingArt(id,tools){
       const a=i*pi/4,k=r*(.67+rand()*.5);
       psp(g,.053,'#67a34d',x+k*Math.cos(a)*.52,.064,z+k*Math.sin(a)*.5,{s:[.86,1.5,.49],ry:-a,rz:-.86})
     }
-  }
-  function pot(x,z,k=1){
-    pplanter(fixed,x,z,k,rust);pao(fixed,x,z,.52*k,.43*k);
-    obs.push({x,z,r:.12*k})
   }
   const fence=id==='yard';
   if(outside){
@@ -19443,51 +19471,173 @@ function HomeWingArt(id,tools){
   if(id==='sun'){
     const deck=pmt('plank',4.6,5.1,{c:'#f9e4bb'});
     plane(8.4,5.2,deck,0,0,0);
-    const cloth=mat(ptex(256,256,c=>{
-      c.fillStyle='#fff6cf';c.fillRect(0,0,256,256);
-      for(let i=0;i<8;i++){c.fillStyle=i%2?'#e29049':'#f8b959';c.fillRect(i*32,0,17,256)}
-      for(let i=0;i<144;i++){c.fillStyle='#fff5dc3b';c.fillRect(0,i*2,256,.7)}
+    // Reeds alternate over and under each other. The broad face, round
+    // shoulder and dark gap of each strand also drive the wicker bump map.
+    function sunbed(){
+      const bed=new T.Group(),fiber=rng(386);
+      const weave=ptex(256,256,c=>{
+        c.fillStyle='#614e40';c.fillRect(0,0,256,256);
+        for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+          c.save();c.translate(i*16+8,j*16+8);
+          if((i+j)%2)c.rotate(pi/2);
+          const cane=c.createLinearGradient(0,-8,0,8);
+          for(const [at,tint] of [[0,'#8c7561'],[.16,'#d6c4ae'],[.29,'#ecdec8'],[.64,'#d7c5ad'],[.9,'#b39c85'],[1,'#826750']]){
+            cane.addColorStop(at,tint)
+          }
+          c.fillStyle=cane;c.fillRect(-8,-7,16,14);
+          c.fillStyle='rgba(80,50,23,'+(.02+fiber()*.095)+')';c.fillRect(-8,-8,16,16);
+          c.fillStyle='#54391530';
+          for(let k=0;k<3;k++)c.fillRect(-8,fiber()*11-5.5,16,.7);
+          c.fillStyle='#4431214a';c.fillRect(-8,-7,2,14);c.fillRect(7,-7,1,14);
+          c.restore()
+        }
+      },2.95,2.78);
+      const rattan=new T.MeshStandardMaterial({map:weave,bumpMap:weave,bumpScale:.002,roughness:.72,envMapIntensity:.53});
+      const sideMat=rattan.clone();sideMat.color.copy(lc('#dfd0bc'));
+      const binding=pm('#bba790',.69);
+      pao(bed,.035,.03,2.16,1.19);
+      for(const x of [-.79,.29])pao(bed,x,0,x<0?.53:1.15,1.06);
+      for(const z of [-.306,.306]){
+        pbx(bed,.122,.026,.076,pm('#574e44',.83),.317,0,z);
+        pao(bed,.317,z,.28,.18)
+      }
+      const path=Array.from({length:97},(_,i)=>{
+        const x=-.868+1.74*i/96;
+        return new T.Vector2(x,HomeWings.bedHeight(x))
+      });
+      function bend(a,b,c,d,e,f){
+        const arc=new T.CubicBezierCurve(path[path.length-1],new T.Vector2(a,b),new T.Vector2(c,d),new T.Vector2(e,f));
+        path.push(...arc.getPoints(12).slice(1))
+      }
+      // Sweep the lower edge back to its glides, then over the knee arch
+      // and down to the glass-facing end without a separate frame.
+      bend(.892,.847,.896,.80,.874,.76);
+      bend(.752,.554,.6,.033,.317,.033);
+      bend(.05,.033,-.093,.161,-.34,.161);
+      bend(-.54,.161,-.681,.014,-.817,.014);
+      bend(-.89,.014,-.904,.052,-.868,HomeWings.bedHeight(-.868));
+      path.pop();
+      // Fit the weave in metres along the whole curved ribbon. Projecting
+      // straight down on a steep bend would flatten it into long stripes.
+      let arc=0;
+      const xyz=[],uv=[],idx=[];
+      for(let i=0;i<=path.length;i++){
+        const p=path[i%path.length];
+        if(i)arc+=p.distanceTo(path[i-1]);
+        for(const z of [.376,-.376]){
+          xyz.push(p.x,p.y,z);uv.push(arc,z)
+        }
+        const a=i*2;
+        if(i)idx.push(a-2,a,a-1,a,a+1,a-1)
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      geo.setIndex(idx);geo.computeVertexNormals();
+      pmk(bed,geo,rattan);
+      for(const side of [-1,1]){
+        const profile=new T.Shape(path.map(p=>new T.Vector2(side*p.x,p.y)));
+        const z=side*.376;
+        pmk(bed,new T.ShapeGeometry(profile),sideMat,0,0,z,{ry:side<0?pi:0});
+        const piping=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(p.x,p.y,z)),true);
+        pmk(bed,new T.TubeGeometry(piping,228,.011,8,true),binding)
+      }
+      return pmerge(bed)
+    }
+    const first=sunbed();
+    room.beds=HomeWings.beds.map(({x,z,hx,hz},i)=>{
+      const b=i?first.clone():first;
+      b.position.set(x,0,z);b.visible=false;scene.add(b);
+      obs.push({item:'sunbed',count:i+1,x,z,hx,hz});
+      return b
+    });
+
+    // Countertop hydroponics. The recessed light panel stays bright at night,
+    // with a separate, nearly clear door in front of the individual rosettes.
+    const x=-2.53,z=-1.95,grower=group(scene,x,0,z);
+    room.furniture={sunbed:first,grower};grower.visible=false;
+    obs.push({item:'grower',x,z,hx:.94,hz:.335});
+    const shell=pm('#f3f4f1',.34),gasket=pm('#afb9b9',.45);
+    const backLight=new T.MeshStandardMaterial({color:lc('#f4f6f5'),roughness:.6,emissive:lc('#fafff2'),emissiveIntensity:.46});
+    const lamp=new T.MeshBasicMaterial({color:0xf9ffde});
+    pao(grower,0,0,2.18,.95);
+    for(const side of [-1,1]){
+      prb(grower,.158,.048,.57,.022,gasket,side*.798,0,0);
+      prb(grower,.165,.96,.666,.062,shell,side*.855,.034,0);
+      pbx(grower,.023,.702,.018,gasket,side*.776,.225,.294);
+      pao(grower,side*.74,0,.5,.91)
+    }
+    prb(grower,1.629,.223,.623,.04,shell,0,.044,0);
+    prb(grower,1.652,.11,.643,.045,shell,0,.888,0);
+    pbx(grower,1.591,.66,.05,backLight,0,.251,-.287);
+    pbx(grower,1.488,.023,.45,lamp,0,.869,0);
+    pbx(grower,1.54,.013,.016,gasket,0,.874,.295);
+    pbx(grower,1.532,.032,.556,gasket,0,.254,0);
+    pbx(grower,1.546,.054,.056,shell,0,.268,.281);
+    pbx(grower,1.538,.011,.54,backLight,0,.284,0);
+    const controls=pm('#5b6e73',.24);
+    prb(grower,.094,.094,.027,.013,controls,.851,.814,.323);
+    for(let i=0;i<3;i++)psp(grower,.007,lamp,.826+.025*i,.862,.339);
+    for(let i=0;i<7;i++)pbx(grower,.007,.008,.142,gasket,.939,.202+i*.028,-.148);
+    pbx(grower,.22,.014,.015,gasket,0,.142,.31);
+    psp(grower,.009,lamp,.128,.15,.315);
+    const glass=new T.MeshBasicMaterial({depthWrite:false,transparent:true,map:ptex(256,128,c=>{
+      const glare=c.createLinearGradient(0,0,215,100);
+      for(const [at,alpha] of [[0,.17],[.10,.036],[.24,.05],[.246,.18],[.33,.14],[.34,.035],[.37,.036],[.38,.1],[.39,.03],[.84,.06],[1,.2]]){
+        glare.addColorStop(at,'rgba(234,248,255,'+alpha+')')
+      }
+      c.fillStyle=glare;c.fillRect(0,0,256,128)
+    })});
+    pmk(grower,new T.PlaneGeometry(1.535,.625),glass,0,.577,.302,{ns:true}).renderOrder=3;
+    for(let i=0;i<5;i++){
+      pcy(grower,.104,.092,.02,controls,(i-2)*.299,.29,0);
+      pao(grower,(i-2)*.299,0,.495,.44,.294)
+    }
+    pmerge(grower);
+
+    // The leaf edges crinkle more strongly near the tip. A pale central rib,
+    // lateral veins and a dark base make the overlapping layers legible.
+    const veins=ptex(128,128,c=>{
+      const tint=c.createLinearGradient(0,0,0,128);
+      tint.addColorStop(0,'#a8cf4e');tint.addColorStop(.43,'#78ae38');tint.addColorStop(1,'#325d25');
+      c.fillStyle=tint;c.fillRect(0,0,128,128);
+      c.strokeStyle='#f1ffb26a';c.lineWidth=2;
+      for(let j=0;j<8;j++)for(const side of [-1,1]){
+        const v=124-j*13;
+        c.beginPath();c.moveTo(64,v);c.quadraticCurveTo(64+side*34,v-10,64+side*62,v-50);c.stroke()
+      }
+      c.fillStyle='#e3f4a865';c.beginPath();c.moveTo(58,128);c.lineTo(64,7);c.lineTo(70,128);c.fill()
+    });
+    const greens=['#92bf58','#b7e576','#e0eb93'].map(tint=>new T.MeshStandardMaterial({
+      map:veins,color:lc(tint),emissive:lc(tint),emissiveMap:veins,emissiveIntensity:.28,roughness:.73,side:T.DoubleSide
     }));
-    prb(fixed,1.88,.017,1.17,.055,cloth,-1.25,0,.01);
-    for(let s of [-1,1])for(let i=0;i<25;i++)pbx(fixed,.089,.008,.012,cream,-1.25+s*.971,.003,-.556+i*.046);
-    for(const x of [-3.12,-2.56,-1.92,2.41,3.04])pot(x,-1.89,1.46+rand()*.6);
-    pot(-3.39,1.14,2.5);pot(3.44,.78,2.35);
-    const x=1.25,z=-.85;
-    pcy(fixed,.326,.23,.36,rust,x,.02,z);pcy(fixed,.362,.354,.068,'#c25429',x,.334,z);
-    pcy(fixed,.317,.317,.03,'#6a4429',x,.377,z);pcy(fixed,.326,.323,.06,rust,x,0,z);
-    pao(fixed,x,z,1.08,.92);obs.push({x,z,r:.34});
-    const stalk=group(scene,x,.408,z);
-    pcy(stalk,.014,.023,.69,'#39724c',0,0,0);
-    for(let i=0;i<6;i++){
-      const d=i%2?1:-1;
-      psp(stalk,.099,i%2?'#588a34':'#6eaa48',d*.103,.12+i*.076,0,{s:[1.74,.18,.71],rz:d*.47})
+    function lettuce(){
+      const head=new T.Group();
+      for(let j=0;j<15;j++){
+        const layer=Math.floor(j/5),phase=rand()*pi*2;
+        const height=.127+layer*.116+rand()*.091,spread=.232-layer*.077;
+        const geo=new T.PlaneGeometry(1,1,8,12),{uv,position}=geo.attributes;
+        for(let i=0;i<position.count;i++){
+          const u=uv.getX(i)*2-1,v=uv.getY(i);
+          const edge=Math.sin(17*v+9*u+phase)*v*(.16+u*u);
+          const w=.112*Math.pow(Math.sin(pi*v*.979),.57)*(.61+v);
+          position.setXYZ(i,u*w*(1+.16*edge),
+            height*v+.09*Math.sin(pi*v)+.024*edge,
+            spread*v+.019*Math.sin(6*v+phase)*v+.027*edge-.036*v*u*u)
+        }
+        geo.computeVertexNormals();
+        pmk(head,geo,greens[layer],0,0,0,{ry:j*2.4,ns:true})
+      }
+      return pmerge(head,false)
     }
-    const bloom=group(stalk,0,.7,.05);bloom.rotation.x=-.49;
-    for(let i=0;i<14;i++){
-      const a=i*pi/7;
-      psp(bloom,.055,i%2?'#f4aa27':'#ffcd37',Math.cos(a)*.126,Math.sin(a)*.126,0,{s:[1.75,.67,.45],rz:a})
+    const crop=group(grower,0,.301,0);crop.name='lettuce';
+    const head=lettuce();
+    for(let i=0;i<5;i++){
+      const plant=i?head.clone():head;
+      plant.position.x=(i-2)*.293;plant.rotation.set((rand()-.5)*.31,rand()*pi*2,(rand()-.5)*.35);
+      crop.add(plant)
     }
-    psp(bloom,.098,'#794726',0,0,.03,{s:[1,1,.53]});pmerge(bloom);
-    room.grow=n=>{stalk.scale.setScalar(.24+n*.19);bloom.visible=n>=4};
-    const can=group(scene,x+.8,1.18,z+.18);
-    pcy(can,.174,.182,.288,blue,0,0,0);
-    pcy(can,.19,.19,.032,green,0,.275,0);
-    pcy(can,.153,.153,.014,'#194940',0,.305,0);
-    const spout=new T.CatmullRomCurve3([new T.Vector3(-.115,.052,0),new T.Vector3(-.24,.107,0),new T.Vector3(-.39,.32,0)]);
-    pmk(can,new T.TubeGeometry(spout,14,.044,12,false),blue,0,0,0);
-    psp(can,.082,gold,-.39,.32,0,{s:[1,.42,1],rz:.58});
-    pmk(can,new T.TorusGeometry(.147,.027,8,22),green,.184,.172,0);
-    const drops=Array.from({length:16},()=>psp(scene,.018,'#64cfff',0,0,0,{s:[.76,2.1,.76]}));
-    room.pour=t=>{
-      const k=Math.min(1,t*5,(1-t)*5);
-      can.visible=k>0;can.position.y=1.16+.43*(1-k);can.rotation.z=k*1.14;
-      drops.forEach((d,i)=>{
-        const a=i*2.36,f=(i*.31+t*3.1)%1;
-        d.visible=k>.93;
-        d.position.set(x+.34+f*(.133*Math.cos(a)-.31),.912-.508*f*f,z+.18+f*(.17*Math.sin(a)-.16))
-      })
-    };
-    room.pour(0);clear.push(()=>room.pour(0));
+    room.grow=f=>{for(const plant of crop.children)plant.scale.setScalar(.18+.82*f)};
     for(let k=0;k<2;k++){
       const rope=group(room.front,k?2.06:-2.06,.98,2.54);
       for(let i=0;i<9;i++){
@@ -19514,23 +19664,73 @@ function HomeWingArt(id,tools){
     ptree(tree,-3.57,-1.91,.91);pplants(tree);scene.add(tree);
     obs.push({x:-3.57,z:-1.91,r:.22});
     pao(tree,-3.36,-1.75,1.8,1.2);
-    const quilt=mat(ptex(128,128,c=>{
-      c.fillStyle='#fff2dd';c.fillRect(0,0,128,128);c.fillStyle='#cd503e85';
-      c.fillRect(0,0,64,128);c.fillRect(0,0,128,64)
-    },7,5));
-    plane(1.1,.734,quilt,2.15,.005,-1.146);
-    const hamper=group(fixed,2.28,.006,-1.26);
-    for(let i=0;i<7;i++)prb(hamper,.382,.034,.25,.061,i%2?'#aa6a40':'#d89d64',0,i*.032,0);
-    pmk(hamper,new T.TorusGeometry(.143,.016,7,24,pi),oak,0,.2,0);
-    obs.push({x:2.28,z:-1.26,hx:.2,hz:.15});pao(fixed,2.28,-1.26,.69,.45,.006);
-    const ball=group(scene);
-    for(let j=0;j<6;j++){
-      pmk(ball,new T.SphereGeometry(.109,8,20,j*pi/3,pi/3+.002),[rust,ivory,gold,ivory,blue,ivory][j],0,0,0)
+    // A trestle, two fixed benches and their basket are sold as one set.
+    const x=1.63,z=-.70,picnic=group(scene,x,0,z);
+    room.furniture={picnic};picnic.visible=false;
+    // Project the tabletop and both benches onto the two floor axes.
+    const a=picnic.rotation.y=pi/15,c=Math.cos(a),s=Math.sin(a);
+    obs.push({item:'picnic',x,z,hx:1.18*c+.90*s,hz:.90*c+1.18*s});
+    const boards=['#c98c51','#d49c61','#cb9255'].map(loungeWood);
+    const support=loungeWood('#a96c3c'),iron=pm('#67564a',.43,{metalness:.66});
+    pao(picnic,0,0,2.85,2.09);
+    for(const x of [-.63,.6])pao(picnic,x+.06,.086,1.69,1.95);
+    for(const side of [-1,1])pao(picnic,.069,.064+side*.683,2.72,.57);
+    for(const side of [-1,1]){
+      const ax=side*.805;
+      // Coplanar edges of the benches sit on a full-width bearer bolted to
+      // the sloping legs. A pair of braces triangulate the underside.
+      pbx(picnic,.105,.093,.87,support,ax,.623,0);
+      pbx(picnic,.088,.102,1.742,support,ax+.097*side,.284,0);
+      pbx(picnic,.813,.091,.078,support,ax*.56,.49,0,{rz:-side*.488});
+      for(const end of [-1,1]){
+        pbx(picnic,.105,.774,.13,support,ax,-.038,end*.447,{rx:-end*.559});
+        pao(picnic,ax,end*.667,.405,.39);
+        const bolt=ax+side*.15;
+        pcy(picnic,.023,.023,.021,iron,bolt,.325,end*.46,{rz:pi/2},6);
+        pcy(picnic,.018,.018,.01,iron,bolt,.331,end*.798,{rz:pi/2},6)
+      }
+      for(const k of [-1,1]){
+        const seatZ=side*(.71+k*.094);
+        pbx(picnic,2.352,.06,.178,boards[k+1],0,.386,seatZ);
+        for(const end of [-1,1])pcy(picnic,.01,.01,.002,iron,end*.902,.445,seatZ,{ns:true},8)
+      }
     }
-    pmerge(ball);const shadow=pao(scene,0,0,.38,.23);
-    room.ball={mesh:ball,from:new T.Vector3()};
-    const resetBall=()=>{ball.position.set(-.84,.109,-.28);room.ball.air=room.ball.returning=false};
-    resetBall();clear.push(resetBall);live.push(()=>{shadow.position.x=ball.position.x;shadow.position.z=ball.position.z});
+    for(let j=-2;j<=2;j++){
+      pbx(picnic,2.352,.068,.166,boards[(j+3)%3],0,.716,j*.178);
+      for(const end of [-1,1])pcy(picnic,.011,.011,.002,iron,end*.805,.783,j*.178,{ns:true},8)
+    }
+    // The former gingham blanket now lies beneath the basket on the table.
+    const quilt=mat(ptex(128,128,c=>{
+      c.fillStyle='#fff4e0';c.fillRect(0,0,128,128);c.fillStyle='#b5433290';
+      c.fillRect(0,0,64,128);c.fillRect(0,0,128,64);
+      for(let j=0;j<128;j+=4){
+        c.fillStyle='#ffefd64d';c.fillRect(0,j,128,1);
+        c.fillStyle='#71382329';c.fillRect(j,0,1,128)
+      }
+    },7,5));
+    const cloth=group(picnic,.275,.785,-.022);cloth.rotation.y=-.112;
+    pbx(cloth,.959,.009,.644,quilt,0,0,0);
+    pao(cloth,.043,0,.83,.61,.01);
+    pao(cloth,.069,.033,.76,.479,.011);
+    const hamper=group(cloth,.043,.01,0);hamper.rotation.y=.314;hamper.scale.setScalar(1.29);
+    const wicker=mat(ptex(128,128,c=>{
+      for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+        const x=i*16,y=j*16,grain=c.createLinearGradient(x,y,x+16,y);
+        grain.addColorStop(0,'#a86737');grain.addColorStop(.28,'#d9a46c');grain.addColorStop(.71,'#c98c4a');grain.addColorStop(1,'#a36833');
+        c.fillStyle=grain;c.fillRect(x,y,16,16);
+        if((i+j)%2){c.fillStyle='#4e270e58';c.fillRect(x,y,16,16)}
+      }
+    },6,4));
+    for(let i=0;i<7;i++)prb(hamper,.382,.034,.25,.043,wicker,0,i*.032,0);
+    prb(hamper,.393,.021,.263,.031,support,0,.214,0);
+    prb(hamper,.397,.016,.266,.032,boards[1],0,.235,0);
+    pmk(hamper,new T.TorusGeometry(.148,.016,8,28,pi),support,0,.24,0);
+    for(const side of [-1,1]){
+      pbx(hamper,.026,.197,.258,'#895230',.098*side,.042,0);
+      pbx(hamper,.024,.018,.271,'#895230',.098*side,.246,0);
+      pbx(hamper,.033,.032,.012,'#d4a55b',.098*side,.199,.13)
+    }
+    pmerge(picnic);
     pplants(scene)
   }
   if(id==='pool'){
@@ -20041,7 +20241,6 @@ const Instincts=(()=>{
     shine:'등껍질에 광 좀 내 볼까?',
     call:'날 불러. 바로 갈게',
     hello:'내 머리 톡, 그게 우리 인사야',
-    water:'해바라기 물은 내가 챙길게',
     photo:'지금이야. 멋지게 한 장 찍어 줘',
     outfit:'오늘은 멋 좀 내 볼까?',
     trick:'배운 동작, 제대로 보여 줄게',
@@ -20064,7 +20263,6 @@ const Instincts=(()=>{
     shine:['등껍질 반짝반짝 광내자!','등껍질을 닦아 줄래요…?','등껍질 반짝이게 해 줘요~'],
     call:['내 이름 크게 불러 줘!','내 이름… 불러 줄래요?','내 이름 또 불러 줘요~'],
     hello:['머리 톡! 이렇게 인사하자!','머리에 살짝 톡… 해 볼래요?','우리 머리 톡톡 인사해요~'],
-    water:['베란다에 물 주러 가자!','해바라기한테… 물 줄까요?','나랑 해바라기에 물 줘요~'],
     photo:['내 사진도 찍어 줘!','사진 한 장만… 찍어 줄래요?','예쁘게 찍어 줘요~'],
     outfit:['멋 부리고 나가자!','어울리는 걸 골라 줄래요?','오늘은 뭘 입혀 줄 거예요~?'],
     trick:['배운 재주 보여 줄게!','배운 거… 한번 해 볼게요.','배운 재주 보여 줄래요~'],
@@ -23302,6 +23500,10 @@ if(typeof module!=='undefined')module.exports=DeviceCare;
 // Reservations live on the moving house actors, never in saved pet profiles.
 // The shared floor navigator supplies the same doors and clearances as free play.
 const WingFood=(()=>{
+  const rim=.094;
+  const saucers=[-.5,-1.24,.24].map((x,i)=>({i,x,z:.42,r:rim,low:true}));
+  // Reach for the pellets from outside the lip, even for the smallest juvenile.
+  const standOff=(nav,f,reach)=>f.bowl?Math.max(reach,rim+nav.footRadius+.009):reach;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const busy=p=>p.act||p.care||p.recalling||p.toy;
   // Old saves stored a separate dish in each turtle profile. Carry all paid
@@ -23358,13 +23560,13 @@ const WingFood=(()=>{
       api.reset(p)
     }
     function reserve(s,p,f,assign,wake){
-      const reach=api.reach(p),a=Math.atan2(p.z-f.z,p.x-f.x);
+      const reach=standOff(p.nav,f,api.reach(p)),a=Math.atan2(p.z-f.z,p.x-f.x);
       // Stop one neck length short. Try alternate sides beside walls,
       // furniture and other diners, without moving the food or the pet.
       for(let i=0;i<16;i++){
         const angle=a+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/8;
         const q={x:f.x+reach*Math.cos(angle),z:f.z+reach*Math.sin(angle)};
-        if(!p.nav.free(q)||!p.nav.clear(q,f))continue;
+        if(!p.nav.free(q)||!p.nav.reach(q,f))continue;
         if(s.actors.some(other=>other!==p&&other.meal&&
           distance(other.goal||other,q)<.23*(p.size+other.size)))continue;
         if(p.bedGoal||p.bedtime)wake(p);
@@ -23428,7 +23630,7 @@ const WingFood=(()=>{
     }
     return {drop,step,pose:api.pose,cancel,finish,reset(){parked.length=0}}
   }
-  return {create,dishes,distribute}
+  return {create,dishes,distribute,saucers,standOff}
 })();
 if(typeof module!=='undefined')module.exports=WingFood;
 
@@ -24675,7 +24877,7 @@ function boot(hot,switching=false){
   for(const[k]of ST)S[k]=cl(S[k]);
   for(const k in FOODS)S.food[k]=Math.max(0,Math.floor(+S.food[k]||0));
   // Retired decorations shouldn't survive a load or queue a visit to a missing mesh.
-  S.deco=Object.fromEntries(Object.keys(DECO).map(id=>[id,!!S.deco[id]&&RoomDecor.available(S,id)]));
+  RoomDecor.normalize(S);
   if(Array.isArray(S.tip.curiosity))S.tip.curiosity=S.tip.curiosity.filter(item=>item?.type!=='deco'||Object.hasOwn(DECO,item.id));
   S.coins=Math.max(0,Math.floor(+S.coins||0));S.wins=+S.wins||0;S.races=+S.races||0;S.plays=+S.plays||0;S.walks=+S.walks||0;S.walkM=+S.walkM||0;
   S.name=String(S.name||'').slice(0,8);if(!S.tut||typeof S.tut!=='object')S.tut={st:'name',ack:0};if(typeof S.tut.st!=='string')S.tut.st='name';S.tut.ack=S.tut.ack?1:0;
@@ -24849,7 +25051,7 @@ function greenDraw(){for(const s of GREEN.sway){const o=s.o,a=Math.sin(tm*.9+s.p
 
 /* ---------- Three shared dishes. Food belongs to the house, not a profile. ---------- */
 const BOWLN=FOODS.pellet.count;
-const dishes=[-.5,-1.24,.24].map((x,i)=>({i,x,z:.42,y:rugH(x,.42),chew:0}));
+const dishes=WingFood.saucers.map(({i,x,z})=>({i,x,z,y:rugH(x,z),chew:0}));
 const POUR={on:false,t:0,dish:null,bag:null,bits:null,n:28,look:V()};
 const hasPellets=()=>S.bowls.some(Boolean);
 const nearDish=(p,r)=>dishes.some(d=>Math.hypot(p.x-d.x,p.z-d.z)<r);
@@ -24939,6 +25141,14 @@ function grazeStep(a,dt){
 function lowerToFood(a,f,dt){
   const g=a.graze,p=f.m.position;
   g.x=f.bowl?f.x:p.x;g.z=f.bowl?f.z:p.z;
+  if(f.bowl){
+    // A short neck grazes the near side of the pile. Keep feet outside
+    // the terracotta lip rather than moving the whole animal forward.
+    const d=PetRoom.gap(a,f),profile=a.profile||residentProfile(a);
+    const reach=grazeReach(a.r||W,GST[profile.stage])*(a===T?size():a.size);
+    const offset=Math.min(.053,Math.max(0,d-reach))/d;
+    g.x+=(a.x-f.x)*offset;g.z+=(a.z-f.z)*offset
+  }
   g.y=p.y+(f.bowl?f.y+.021*f.m.scale.y:foodHeight[f.k||f.t]*f.m.scale.y);
   g.t=Math.min(.46,g.t+dt);g.active=true;
   return g.t>=.46
@@ -24946,10 +25156,11 @@ function lowerToFood(a,f,dt){
 function mouthClear(nav,a,b){
   // A long neck can reach past the space reserved for the shell and
   // feet of a future hatchling. Keep the actual egg and rocks clear.
-  if(S.stage!==1||nav!==NUR.nav)return nav.clear(a,b);
+  if(S.stage!==1||nav!==NUR.nav)return nav.reach(a,b);
   return !NUR.obs.some(o=>GroundPath.blocked(a,b,{x:o.x,z:o.z,r:o.egg ? .04 : o.r+.006}))
 }
 function grazeStance(a,f,nav,reach){
+  reach=WingFood.standOff(nav,f,reach);
   const dir=Math.atan2(a.z-f.z,a.x-f.x);
   for(let i=0;i<24;i++){
     const r=dir+Math.ceil(i/2)*(i%2?1:-1)*Math.PI/12;
@@ -24986,6 +25197,7 @@ function mealPoint(a,nav,x,z){
 }
 function grazeMeal(a,f,z,dt,sp){
   const baby=a!==T,nav=baby?babyNav():roomPath();
+  if(!baby&&!nav.free(a))Object.assign(a,nav.nearest(a));
   const rig=baby&&a!==NUR.B?NUR.models.get(a.id).rig:W;
   const reach=grazeReach(rig,baby?GST[1]:gst())*z;
   // Keep one target through the approach so a cluster of pellets cannot
@@ -25011,8 +25223,13 @@ function grazeMeal(a,f,z,dt,sp){
     if(baby)babyBite(f,a);else bite(f)
   }
 }
+function relaxNeck(r){
+  const neck=r.extendedNeck;if(!neck)return;
+  neck.position.x=neck.rotation.z=0;neck.scale.x=1;r.extendedNeck=null
+}
 function poseGrazing(a,r=W,stage=gst()){
-  const g=a.graze;if(!g||!g.t||r===W&&S.egg!=='giant')return;
+  relaxNeck(r);
+  const g=a.graze;if(!g||!g.t||r===W&&S.egg!=='giant'&&!g.food?.bowl)return;
   const k=sm01(g.t/.39),head=r.head,m=r.mouth.position,s=stage.head;
   // Solve in the body frame so the mouth follows the actual morsel on
   // sloping ground, in the tank, in a hand, and on the moving water.
@@ -25021,13 +25238,21 @@ function poseGrazing(a,r=W,stage=gst()){
   const length=Math.hypot(m.x,m.y)*s;
   const dy=THREE.MathUtils.clamp(p.y-W.headY,-.73*length,.62*length);
   const dx=Math.sqrt(Math.max(.001,length*length-dy*dy-p.z*p.z));
-  const x=THREE.MathUtils.clamp(p.x-dx,W.headX-.034,W.headX+.034);
+  const x=THREE.MathUtils.clamp(p.x-dx,W.headX-.034,W.headX+(g.food?.bowl ? .1 : .034));
   head.position.x+=(x-head.position.x)*k;
   head.position.y+=(p.y-dy-head.position.y)*k;
   head.rotation.x*=1-k;
   head.rotation.y+=(Math.atan2(-p.z,dx)-head.rotation.y)*k;
   head.rotation.z+=(Math.asin(dy/length)-Math.atan2(m.y,m.x)-head.rotation.z)*k;
   head.scale.lerp(grazeTip.setScalar(s),k);
+  // Stretch the short neck back to the chest as the head reaches over
+  // the rim. Its mesh spans .07 and follows the head's pitch.
+  const shift=(head.position.x-W.headX)/s;
+  if(g.food?.bowl&&shift>0&&(a.profile||residentProfile(a)).egg!=='giant'){
+    const neck=r.extendedNeck=head.getObjectByName('t_neck');
+    neck.position.x=-shift/2;neck.scale.x=1+shift/.07;
+    neck.rotation.z=-head.rotation.z*.65
+  }
   if(!a.chomp)r.mouth.scale.y+=1.2*sm01((g.t-.22)/.16)
 }
 function bite(f,actor=T){
@@ -25163,11 +25388,12 @@ const wingFood=WingFood.create({
       p.chomp-=dt;
       if(p.chomp>0&&Math.sin(p.chomp*22)>0)p.r.mouth.scale.y=2.2
     }
-    if(!p.graze)return;
+    if(!p.graze)return relaxNeck(p.r);
     p.r.head.position.y=W.headY;
     grazeStep(p,dt);poseGrazing(p,p.r,GST[p.profile.stage])
   },
   reset(p){
+    relaxNeck(p.r);
     if(p.graze)p.r.head.position.y=W.headY;
     p.graze=null;p.busy=p.chomp=0
   }
@@ -25349,13 +25575,13 @@ function nameLesson(txt,h){const N=S.voice.name,keys=nameKeys(),m=Math.max(...ke
   if(!ok){if(VC.odd&&vsame(h,VC.odd)>=.7&&h.length<=24)ok=true;else{VC.odd=h;T.nod=.3;if(T.sayT<=0)say('?');
       note(`“${txt}”${bat(txt)?'으로':'로'} 들렸어요. ${wq(NM())} 이름을 또박또박 불러 주세요. 같은 소리로 한 번 더 들리면 그 소리를 이름으로 기억해요.`);return}}
   VC.odd='';if(m<.999&&N.w.length<4&&txt.length<=16&&!N.w.some(w=>vkey(w)===h))N.w.push(txt);
-  N.n++;SND.call();const nm=S.name,c=`(${N.n}/${VN})`;
+  N.n++;SND.call();const nm=S.name;
   if(N.n>=VN){N.n=VN;S.mood=cl(S.mood+6);PetFamily.gainBond(S,2);SND.fanfare();callTurtle();puff('h',headPos(),5);reqHit('teach');
     note(`${jo(nm,'이','가')} 이름을 알아들었어요!`)}
-  else if(N.n===1){T.nod=.4;say('?');FREE.halt=1.8;FREE.micro='look';hush(`“${txt}” ${jo(nm,'이','가')} 소리에 귀를 쫑긋해요. 계속 불러 주세요. ${c}`)}
-  else if(N.n===2){T.face=2.4;say('??');hush(`“${txt}” ${jo(nm,'이','가')} 이쪽을 돌아봐요. 한 번 더! ${c}`)}
+  else if(N.n===1){T.nod=.4;say('?');FREE.halt=1.8;FREE.micro='look';hush(`“${txt}” ${jo(nm,'이','가')} 소리에 귀를 쫑긋해요. 계속 불러 주세요.`)}
+  else if(N.n===2){T.face=2.4;say('??');hush(`“${txt}” ${jo(nm,'이','가')} 이쪽을 돌아봐요. 한 번 더!`)}
   else{const b=callSpot(),f=N.n===3?.4:.75;T.tx=T.x+(b.tx-T.x)*f;T.tz=T.z+(b.tz-T.z)*f;T.idle=4.5;T.face=0;say(N.n===3?'나?':'나 부르는 거예요?');puff('h',headPos(),1);
-    hush(`“${txt}” ${jo(nm,'이','가')} ${N.n===3?'몇 걸음 다가와요':'가까이 다가와요'}. 조금만 더! ${c}`)}
+    hush(`“${txt}” ${jo(nm,'이','가')} ${N.n===3?'몇 걸음 다가와요':'가까이 다가와요'}. 조금만 더!`)}
   save();ui()}
 
 /* --- tricks --- */
@@ -25397,6 +25623,16 @@ function rollStep(q,dt){let v=Math.hypot(q.vx,q.vz);
       {const ox=nx-POOL.x,oz=nz-POOL.z,d=Math.hypot(ox,oz)||1e-6,ux=ox/d,uz=oz/d,vn=q.vx*ux+q.vz*uz,ins=Math.hypot(T.x-POOL.x,T.z-POOL.z)<POOL.r+.02;
         const R=ins?POOL.r-.12:POOL.outer+.04; // bounce on either side of the soft rim
         if(ins?d>R:d<R){if(ins?vn>0:vn<0){q.vx-=1.8*vn*ux;q.vz-=1.8*vn*uz}nx=POOL.x+ux*R;nz=POOL.z+uz*R;hit=true}}
+      // Rolling bypasses normal steering. Sweep the centre-to-centre
+      // segment too, so a fast roll can't cross a dish between frames.
+      const feet=HomeWings.footRadius(size());
+      for(const d of WingFood.saucers){
+        if(!GroundPath.blocked(T,{x:nx,z:nz},{...d,r:d.r+feet}))continue;
+        const a=Math.atan2(T.z-d.z,T.x-d.x),ux=Math.cos(a),uz=Math.sin(a);
+        const speed=q.vx*ux+q.vz*uz;
+        if(speed<0){q.vx-=1.8*speed*ux;q.vz-=1.8*speed*uz}
+        nx=T.x;nz=T.z;hit=true;break
+      }
       const c=furnitureAt(nx,nz,.11);
       if(c){
         if(Math.abs(T.x-c.x)>=c.hx+.11){nx=c.x+Math.sign(T.x-c.x)*(c.hx+.11);q.vx*=-.8}
@@ -25455,7 +25691,7 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
   row.hidden=!fm||tb.hidden&&st.hidden;if(VC.typed&&VC.st==='idle'&&!$('vbar').hidden)$('vin').placeholder=vAsk()}
 
 /* --- the microphone (dictation) and the typed way --- */
-function vAsk(){if(S.stage===0)return '알에게 해 줄 말';if(TR.on){const r=S.voice.tr[TR.k];return r&&r.w.length?`${rago(r.w[0])} 말해요`:'붙일 말을 짧게'}return !S.name?'지어 줄 이름':vName()?'':`이름 부르기 ${S.voice.name.n}/${VN}`}
+function vAsk(){if(S.stage===0)return '알에게 해 줄 말';if(TR.on){const r=S.voice.tr[TR.k];return r&&r.w.length?`${rago(r.w[0])} 말해요`:'붙일 말을 짧게'}return !S.name?'지어 줄 이름':vName()?'':'이름 부르기'}
 function vbar(){const b=$('vbar'),lis=VC.st!=='idle',on=(lis||VC.typed)&&!$('callb').disabled&&!RC.on&&!WK.on&&!pxOn();b.hidden=!on;$('callb').setAttribute('aria-pressed',on);$('callt').textContent=lis?'듣는 중':'말하기';if(!on)return;
   $('vin').hidden=$('vsend').hidden=lis;$('vkb').hidden=!lis;$('vtxt').hidden=!lis;b.classList.toggle('lis',VC.st==='listening');
   if(lis){const t=VC.part||VC.buf.trim();$('vtxt').textContent=VC.st==='starting'?'마이크를 여는 중…':t?`“${t}”`:`듣는 중… ${vAsk()}`.trimEnd()}else $('vin').placeholder=vAsk()}
@@ -26041,8 +26277,15 @@ function fetchStep(dt,z,sp){
       FT.t2+=dt;const L=mouthL(),dd=Math.hypot(p.x-T.x,p.z-T.z);
       if(dd>L+.25||Math.hypot(TY.v.x,TY.v.z)>.6){FT.st='go';return true}
       const df=turnTo(Math.atan2(-(p.z-T.z),p.x-T.x),dt*.8),m=mouthPos(),ex=p.x-m.x,ez=p.z-m.z,c=Math.cos(T.a),sn=Math.sin(T.a),along=ex*c-ez*sn,side=Math.abs(ex*sn+ez*c);
-      if(df<.1){if(along>.006){T.want=Math.min(.2,along*4+.04);const st=Math.min(along,T.v*dt);T.x+=c*st;T.z-=sn*st}
-        else if(along<-.012){const st=Math.min(-along,.12*dt);T.x-=c*st;T.z+=sn*st;T.bk=.12}   // a little step back
+      if(df<.1){
+        if(along>.006||along<-.012){
+          const back=along<0,st=back?Math.max(along,-.12*dt):Math.min(along,T.v*dt);
+          const pos={x:T.x+c*st,z:T.z-sn*st},nav=roomPath();
+          if(nav.free(pos)&&nav.clear(T,pos)){
+            Object.assign(T,pos);
+            if(back)T.bk=.12;else T.want=Math.min(.2,along*4+.04)
+          }
+        }
         else if(side<.02&&(TY.wet||p.y-d.h<topAt(p.x,p.z,p.y-d.h)+.012)){FT.st='pick';FT.t=.3}}   // floating, or lying still on the ground
       if(FT.t2>3.5){FT.st='pick';FT.t=.3}
       return true}
@@ -26236,17 +26479,17 @@ function syncCompanions(positions=new Map()){
   // A fixed fallback would pile identical siblings on top of one another.
   const adults=Object.entries(S.family).filter(([,p])=>p.stage>=2);
   if(!adults.length)return;
-  const nav=companionNav(adults.some(([,p])=>p.egg==='giant'));
-  const floor=[];
+
   for(const [key,profile] of adults){
     const r=cloneTurtle(null,profile.egg,profile.personality);
     if(profile.stage===3)Wardrobe.apply(r.o,profile.wear);
-    const z=bodySize(profile);
+    const z=bodySize(profile),nav=roomPath(z);
     r.o.scale.setScalar(z);r.head.scale.setScalar(GST[profile.stage].head);
     const clearance=q=>homePets.others.reduce((d,p)=>Math.min(d,PetRoom.gap(q,p)-.225*(z+p.size)),nurOn()?Infinity:PetRoom.gap(q,T)-.225*(size()+z));
     let start=[positions.get(key),...spots.map(([x,z])=>({x,z}))].find(q=>q&&nav.free(q)&&clearance(q)>0);
     if(!start){
-      if(!floor.length)for(let x=-2;x<=2;x+=.12)for(let z=-1.9;z<.83;z+=.12){
+      const floor=[];
+      for(let x=-2;x<=2;x+=.12)for(let z=-1.9;z<.83;z+=.12){
         if(nav.free({x,z}))floor.push({x,z})
       }
       let best=-Infinity;
@@ -26316,21 +26559,22 @@ function drawCompanion(p,dt){
   const sink=swimming?homeSink(r.o,p.x,p.z):0;
   r.o.position.set(p.x,(slope?slope.y:y)+p.lift+.002-sink,p.z);r.o.rotation.set(slope?slope.roll:0,p.a,p.pitch+(slope?slope.pitch:0),'YXZ');
   Details.gaze(r,p.instinct?.kind==='nap'?null:play?TY.p:homePets.pair?.other===p?T:p.instinct?.focus||p.goal,dt);
-  if(p.graze)poseGrazing(p,r,GST[S.family[p.key].stage]);
+  if(p.graze||r.extendedNeck)poseGrazing(p,r,GST[S.family[p.key].stage]);
   if(Details.shake(r,p.key,swimming,dt,!climbing&&!p.lift&&!p.nuzzle&&!p.instinct))WaterFX.soak(p.key,true);
   if(!climbing)Footing.track(r.o,r.legs,hAt,p.cyc,p.v,gaitDuty(p.v),{scene,now:tm,owner:p.key,inside:true,wet:swimming,water:inPool,skip:!free});
   p.shadow.position.set(p.x,y+.003,p.z);p.shadow.rotation.z=p.a;p.shadow.visible=p.lift<.02;
   p.shadow.material.opacity=swimming?.24:.78
 }
-function companionNav(giant=homePets.others.some(p=>p.kind==='giant')){
+function companionNav(){
+  const giant=S.egg==='giant'||homePets.others.some(p=>p.kind==='giant');
   const key=[multiHome(),S.deco.log,S.snail.adopted,caseOn(),giant].join('/');
   if(homePets.navKey!==key){
     const shapes=roomObstacles();
     // The water and basking stone are walkable, including after changing focus.
     // The flat-ground check for paired gestures still excludes both.
-    // Use the same walkable ground near low saucers as the dining path.
-    // Inflating them into walls here would teleport diners after a bite.
-    homePets.nav=GroundPath.build(shapes,giant?giantRadius:.207,p=>Math.abs(p.x)<3.75&&p.z> -2.08&&p.z<(giant?.95:.84));
+    // A coordinated walk or greeting must fit the largest participant.
+    const feet=HomeWings.footRadius(giant?bodySize({egg:'giant',stage:3,bond:100}):1.1);
+    homePets.nav=GroundPath.build(shapes,giant?giantRadius:.207,p=>Math.abs(p.x)<3.75&&p.z> -2.08&&p.z<(giant?.95:.84),feet);
     homePets.navKey=key
   }
   return homePets.nav
@@ -26527,7 +26771,7 @@ function rareStep(dt,requested){
     const toys=hungryToPlay()||T.tired>0?[]:ownedToys();
     const tank=S.snail.adopted&&homePets.tank;
     const can={mirror:true,feathers:true,toy:toys.length,stack:others.length>=2,snail:tank};
-    const ctx={actor:T,scale:size(),key:S.egg,others,obstacles:[...roomObstacles(),...dishes.map(({x,z})=>({x,z,r:.12}))],
+    const ctx={actor:T,scale:size(),key:S.egg,others,obstacles:roomObstacles(),
       tank,habitat,toys,pool:POOL,floor:roomPath(),flat:p=>!inPool(p.x,p.z)&&hAt(p.x,p.z)<=.011};
     const candidates=requested?[requested]:Surprises.order(can,lastRare);
     for(const kind of candidates){
@@ -26558,6 +26802,7 @@ function roomMeals(){
 }
 function companionMeal(p,f,dt){
   const pet=S.family[p.key],nav=roomPath(p.size);
+  if(!nav.free(p))Object.assign(p,nav.nearest(p));
   cancelInstinct(p);p.play=null;p.goal=null;p.v=0;
   if(p.busy>0)return;
   const reach=grazeReach(p.r,GST[pet.stage])*p.size;
@@ -26607,7 +26852,7 @@ function socialStep(dt,meals){
   for(const p of homePets.others){
     if(p===visitor?.p)continue;
     if(p!==pair?.other){
-      const profile=S.family[p.key];
+      const profile=S.family[p.key],nav=roomPath(p.size);
       if(mode==='play'&&TY.g&&!FM.on&&!p.returnTo&&profile?.hunger>=15&&T.tired<=0&&!hungryToPlay()){
         cancelInstinct(p);playCompanion(p,dt,nav,profile)
       }else if(meals?.has(p)){
@@ -26652,15 +26897,16 @@ function roomObstacles(){
   const shapes=TOBS.filter(o=>!o[3]||S.deco[o[3]]).map(([x,z,r])=>({x,z,r}));
   if(S.deco.log)shapes.push(roomLog);
   if(caseOn())shapes.push(Arenas.cabinet);
-  shapes.push(BENCH,SIDEBOARD,...nurserySpace);
+  shapes.push(BENCH,SIDEBOARD,...nurserySpace,...WingFood.saucers);
   return shapes
 }
 function roomPath(scale=size()){
-  const radius=roomRadius(scale),key=[multiHome(),S.deco.log,caseOn(),S.snail.adopted].join('/');
+  const radius=roomRadius(scale),feet=HomeWings.footRadius(scale),sizeKey=radius+'/'+feet;
+  const key=[multiHome(),S.deco.log,caseOn(),S.snail.adopted].join('/');
   if(roomKey!==key){roomNavs.clear();roomKey=key}
-  if(!roomNavs.has(radius))roomNavs.set(radius,GroundPath.build(roomObstacles(),radius,
-    p=>Math.abs(p.x)<=3.75&&p.z>=-2.3&&p.z<=1.05));
-  return roomNavs.get(radius)
+  if(!roomNavs.has(sizeKey))roomNavs.set(sizeKey,GroundPath.build(roomObstacles(),radius,
+    p=>Math.abs(p.x)<=3.75&&p.z>=-2.3&&p.z<=.95,feet));
+  return roomNavs.get(sizeKey)
 }
 function steer(tx,tz,stop,dt,sp,face,free){
   const nav=extensions.on?extensions.actor().nav:roomPath();
@@ -26703,8 +26949,7 @@ function freeDir(x,z){const cx=-x,cz=-.6-z,cl_=Math.hypot(cx,cz)||1;
 // where to stand to pick the toy up: the mouth over it, the feet on the same level (not up on the pool's rim or the stone), clear of walls and furniture
 function approachPt(L){const p=TY.p,d=TOYS[TY.k],tg=TY.wet?null:topAt(p.x,p.z,p.y-d.h);let best={ok:false,tx:p.x,tz:p.z},bc=1e9;
   for(let i=0;i<24;i++){const th=i/24*6.2832,c=Math.cos(th),sn=Math.sin(th),x=p.x-c*L,z=p.z+sn*L;
-    if(x<-3.75||x>3.75||z<-2.3||z>.95||furnitureAt(x,z,.16*size()))continue;
-    if(TOBS.some(([cx,cz,cr,dk])=>(!dk||S.deco[dk])&&Math.hypot(x-cx,z-cz)<cr))continue;
+    if(!roomPath().free({x,z}))continue;
     if(tg!==null){const h=hAt(x,z),hm=hAt(x+c*L*.5,z-sn*L*.5),hb=hAt(x-c*.1,z+sn*.1);if(Math.abs(h-tg)>.015||Math.abs(hm-tg)>.02||Math.abs(hb-tg)>.02)continue}
     // the nearest such spot, a little in favour of the way the turtle is already facing
     const cost=Math.hypot(x-T.x,z-T.z)+.08*(1-Math.cos(th-T.a));if(cost<bc){bc=cost;best={ok:true,x,z,tx:p.x,tz:p.z}}}
@@ -26962,7 +27207,7 @@ function step(dt,actor=null){
       if(idle&&(T.welcome||T.instinct?.kind==='welcome'))homeInstinct(dt,sp);
       else if(tgt&&!(fetch&&FT.st)){
         const hurry=sp*Instincts.enthusiasm(S,tgt.t);
-        if(S.egg==='giant')grazeMeal(T,tgt,z,dt,hurry);
+        if(tgt.bowl||S.egg==='giant')grazeMeal(T,tgt,z,dt,hurry);
         else{const r=steer(tgt.x,tgt.z,.2*z,dt,hurry,true);if(r.arr&&tgt.land&&Math.abs(r.df)<.35&&PetRoom.gap(T,tgt)<.2*z+.012)bite(tgt)}
       }
       else if(fetch&&fetchStep(dt,z,sp)){}
@@ -29287,7 +29532,7 @@ function openStorage(){
   for(const id of ownedToys())add('toy',id,TOYS[id].n,1);
   // A set remains one purchase even when its pieces are worn separately.
   for(const id of Wardrobe.items(S.closet,true))if(S.closet[id])add('dress',id,Wardrobe.catalog[id][0],1,Wardrobe.category(id)==='set'?'세트':'개');
-  for(const [id,d] of Object.entries(DECO))if(S.deco[id])add('deco',id,d.n,1);
+  for(const [id,d] of Object.entries(DECO))if(S.deco[id])add('deco',id,d.n,RoomDecor.count(S,id));
   const labels={all:'전체',food:'먹이',supply:'생활·수확',toy:'장난감',dress:'꾸미기',deco:'가구'};
   const paper={food:'#e6efd9',supply:'#ffedca',toy:'#f8dfd9',dress:'#eae4f8',deco:'#dcedf2'};
   const tile=({kind,id,label,count,unit})=>{
@@ -29308,6 +29553,20 @@ function openStorage(){
   show('bag');select('all')
 }
 document.querySelectorAll('[data-storage]').forEach(b=>b.onclick=openStorage);
+function tryHarvestLettuce(e){
+  const machine=houseRooms?.get('sun')?.furniture?.grower;
+  if(!S.deco.grower||!machine?.visible||!visibleHit(e,[machine]))return false;
+  const time=now();
+  if(HomeWings.harvest(S,time)){
+    extensions.refreshCrop();
+    SND.happy();ui();save();
+    note('상추 3장을 수확했어요!')
+  }else{
+    const left=Math.ceil((1-HomeWings.cropProgress(S,time))*HomeWings.cropTime/60000);
+    note('상추 수확까지 '+(left>=60?Math.floor(left/60)+'시간 ':'')+(left%60?left%60+'분':''))
+  }
+  return true
+}
 const furnishing={id:'',angle:0};
 function decorPortrait(id,cv=$('decorView'),angle=furnishing.angle){
   if(!RoomDecor.available(S,id))return;
@@ -29317,6 +29576,7 @@ function decorPortrait(id,cv=$('decorView'),angle=furnishing.angle){
   if(!source)return;
   const display=new THREE.Scene(),model=source.clone(true);
   display.environment=scene.environment;model.visible=true;model.rotation.y=0;
+  if(id==='grower')model.getObjectByName('lettuce')?.children.forEach(head=>head.scale.setScalar(1));
   if(room!=='home')model.scale.z*=HomeWings.plan[room].sign;
   const spin=new THREE.Group();spin.add(model);display.add(spin);
   const box=new THREE.Box3().setFromObject(model,true);
@@ -29326,6 +29586,9 @@ function decorPortrait(id,cv=$('decorView'),angle=furnishing.angle){
   display.add(light,new THREE.HemisphereLight(0xfffdeb,0xffecd3,1.28));
   const aspect=cv.width/cv.height,camera=new THREE.OrthographicCamera(-aspect,aspect,1,-1,.01,20);
   if(room==='pool')camera.position.set(id==='dive'?3.5:-3.5,2.45,5);
+  else if(id==='sunbed')camera.position.set(-2.45,1.65,5);
+  else if(id==='grower')camera.position.set(1.65,1.18,5);
+  else if(id==='picnic')camera.position.set(2.65,2.8,5);
   else camera.position.set(.95,id==='plant'?6:id==='log'?2.4:.63,5);
   camera.lookAt(0,0,0);camera.updateMatrixWorld();
   // Fit the rotated model to the frame, including tall plants and wide shelves.
@@ -29338,14 +29601,16 @@ function decorPortrait(id,cv=$('decorView'),angle=furnishing.angle){
     bounds.union(g.boundingBox.clone().applyMatrix4(matrix))
   });
   const dims=bounds.getSize(V()),c=bounds.getCenter(V());
-  const h=Math.max(dims.y,dims.x/aspect,.001)*.65;
+  const hasShadow=room==='sun'||room==='yard';
+  if(cv.id==='decorView')cv.parentElement.classList.toggle('contactShadow',hasShadow);
+  const h=Math.max(dims.y,dims.x/aspect,.001)*(hasShadow?.55:.65);
   camera.left=c.x-aspect*h;camera.right=c.x+aspect*h;
   camera.top=c.y+h;camera.bottom=c.y-h;camera.updateProjectionMatrix();
   renderPortrait(display,camera,cv)
 }
 function decorShop(id){
   if(!atStall('deco')||!RoomDecor.available(S,id))return;
-  const list=$('decorList'),d=DECO[id],owned=S.deco[id];
+  const list=$('decorList'),d=DECO[id],n=RoomDecor.count(S,id),owned=n>=(d.max||1);
   const rooms=RoomDecor.sections(S),current=rooms.find(r=>r.id===d.room);
   const scroll=DECO[furnishing.id]?.room===d.room?list.scrollTop:0;
   $('decorRooms').innerHTML=rooms.map(r=>
@@ -29355,11 +29620,11 @@ function decorShop(id){
   $('decorName').textContent=d.n;$('decorDesc').textContent=d.d;
   $('decorAction').textContent=owned?'설치됨':d.price+' 코인에 구매';
   $('decorAction').disabled=owned||!canAfford(d.price);
-  $('decorNote').textContent=owned?'집에 있어요':!canAfford(d.price)?(d.price-S.coins)+' 코인 부족':'미리 보기';
+  $('decorNote').textContent=d.max?n+' / '+d.max+'개 설치':owned?'집에 있어요':!canAfford(d.price)?(d.price-S.coins)+' 코인 부족':'미리 보기';
   list.classList.toggle('featured',current.items.length<=2);
   list.innerHTML=current.items.map(k=>
     '<button class="ditem" data-decor="'+k+'" aria-pressed="'+(k===id)+'"><canvas data-preview="deco" data-id="'+k+'" width="144" height="108" aria-hidden="true"></canvas>'+
-    '<span>'+DECO[k].n+'</span><small>'+(S.deco[k]?'설치됨':DECO[k].price+' 코인')+'</small></button>').join('');
+    '<span>'+DECO[k].n+'</span><small>'+(DECO[k].max?RoomDecor.count(S,k)+' / '+DECO[k].max+'개':S.deco[k]?'설치됨':DECO[k].price+' 코인')+'</small></button>').join('');
   list.scrollTop=scroll;decorPortrait(id);paintBag()
 }
 $('decorRooms').onclick=e=>{
@@ -29380,7 +29645,7 @@ $('decorAction').onclick=()=>{
   if(id==='log'||DECO[id].room!=='home')extensions.rearrange();
   if(DECO[id].room==='home')Instincts.purchase(S,'deco',id);
   SND.coin();hudPlace();ui();save();decorShop(id);
-  $('decorNote').textContent='설치했어요!'
+  if(!DECO[id].max)$('decorNote').textContent='설치했어요!'
 };
 
 function shop(){
@@ -29427,11 +29692,11 @@ $('nms').addEventListener('click',()=>{
   else hush(`이름을 ${rago(name)} 바꿨어요.`)
 });
 // after a new name: straight on to teaching it by voice (this runs inside the press on Save, so the microphone may open)
-function nameStep(){hush(`이제 이름은 ${S.name}${bat(S.name)?'이에요':'예요'}. 새 이름을 ${VN}번 불러서 가르쳐 주세요. (0/${VN})`);if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else vbar()}
+function nameStep(){hush(`이제 이름은 ${S.name}${bat(S.name)?'이에요':'예요'}. 새 이름을 불러서 가르쳐 주세요.`);if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else vbar()}
 $('nmi').addEventListener('keydown',e=>{if(e.key==='Enter')$('nms').click()});
 function resetScene(next,locations){
   stopRare();
-  Details.reset(W);
+  Details.reset(W);relaxNeck(W);
   if(!locations){
     extensions.discard();wingFood.reset();restoreHouseCamera();WaterFX.reset();Footing.reset()
   }
@@ -29621,7 +29886,7 @@ function reqEnsure(quiet){
   if(S.stage<2)return;
   const day=reqDay(),old=S.req?.day,r=rng(parseInt(hash5(day+'|'+S.born),36));
   S.req=Favors.daily(REQD,S,day,r,{
-    serving:!!(T.handFood||F.length),washing:bathPaid,canWater:HomeWings.canWater(S,Date.now()),
+    serving:!!(T.handFood||F.length),washing:bathPaid,
     dress:!!Wardrobe.items(S.closet,false).length,
     trained:Object.keys(TRK).some(k=>S.voice.tr[k]?.n>=vNeed(k))
   });
@@ -29677,19 +29942,79 @@ const ndc=new THREE.Vector2();
 function castXY(cx,cy,objs){const r=cv.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);W.ray.setFromCamera(ndc,cam);return W.ray.intersectObjects(objs,false)[0]}
 const cast=(e,o)=>castXY(e.clientX,e.clientY,o);
 function handAt(x,y,on){const h=$('hand');if(!on){h.toggleAttribute('hidden',true);return}const r=stage.getBoundingClientRect();h.style.left=(x-r.left)+'px';h.style.top=(y-r.top)+'px';h.toggleAttribute('hidden',false)}
-/* Zoom is reserved for outings, competitions and the wood/pump games. */
+// The home camera crops its projected image around the fingers or cursor.
+// It never moves through a wall or changes the saved zoom for an outing.
+const homeCrop={zoom:1,target:1,x:.5,y:.5,hold:0};
+function canMagnify(){
+  if(!ready||!S.egg||TU.intro||ovOn()||activity||WK.on||PX.on||RC.on||MG.on||
+    NUR.anim||NUR.called||NUR.hatch>=0||FM.on||POUR.on||mode==='brush'||mode==='play')return false;
+  const level=cameraLevel();
+  return level==='room'||level==='focus'&&(camMode==='close'||extensions.on&&!!extensions.session.view?.key||
+    nurOn()&&NUR.cam==='tank'&&(individualView||S.stage===1))
+}
+function anchorCrop(x,y){
+  // A second gesture during the release must not jump to another edge.
+  if(homeCrop.zoom>1.02)return;
+  if(cameraLevel()==='room'){
+    const box=cv.getBoundingClientRect();
+    homeCrop.x=Math.max(0,Math.min(1,(x-box.left)/box.width));
+    homeCrop.y=Math.max(0,Math.min(1,(y-box.top)/box.height))
+  }else homeCrop.x=homeCrop.y=.5
+}
+function clearCrop(){homeCrop.zoom=homeCrop.target=1;homeCrop.hold=0}
+function homeProjection(dt){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return;
+  if(homeCrop.zoom!==1||homeCrop.target!==1){
+    if(!canMagnify())clearCrop();
+    else{
+      if(!pinch?.home&&homeCrop.hold<=0)homeCrop.target=1;
+      homeCrop.hold=Math.max(0,homeCrop.hold-dt);
+      const rate=homeCrop.target===1?10:32;
+      homeCrop.zoom+=(homeCrop.target-homeCrop.zoom)*(1-Math.exp(-rate*dt));
+      if(Math.abs(homeCrop.target-homeCrop.zoom)<.0005)homeCrop.zoom=homeCrop.target
+    }
+  }
+  // Keep the existing narrow-screen offset and all the hit tests aligned.
+  const inset=!activity&&!RC.on&&!WK.on&&!PX.on&&!MG.on&&S.stage>0&&w<640;
+  const offset=inset?(!$('tray').hidden||!$('ttray').hidden?74:29):0;
+  if(offset||homeCrop.zoom!==1){
+    const width=w/homeCrop.zoom,height=h/homeCrop.zoom;
+    cam.setViewOffset(w,h,offset+homeCrop.x*(w-width),homeCrop.y*(h-height),width,height)
+  }else if(cam.view?.enabled)cam.clearViewOffset()
+}
 const ZMIN=.6,ZMAX=2.4,PT=new Map();let pinch=null,pinchLock=false,zt=0;
 function setZoom(z){if(!(WK.on||PX.on||RC.on||MG.on)||FM.on||NUR.called)return;const n=Math.max(WK.on?.35:ZMIN,Math.min(ZMAX,z));if(Math.abs(n-ZM)<1e-4)return;ZM=n;const el=$('zoomi');el.textContent=`${ZM<1?'축소':'확대'} ${ZM.toFixed(1)}배`;el.classList.add('on');clearTimeout(zt);zt=setTimeout(()=>el.classList.remove('on'),900)}
-cv.addEventListener('wheel',e=>{if(!ready)return;e.preventDefault();const d=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;setZoom(ZM*Math.exp(-Math.max(-300,Math.min(300,d))*.0016))},{passive:false});
+cv.addEventListener('wheel',e=>{
+  if(!ready)return;
+  e.preventDefault();
+  const d=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;
+  const factor=Math.exp(-Math.max(-300,Math.min(300,d))*.0016);
+  if(!canMagnify()){setZoom(ZM*factor);return}
+  if(!homeCrop.hold)anchorCrop(e.clientX,e.clientY);
+  homeCrop.target=Math.min(ZMAX,Math.max(1,(homeCrop.hold?homeCrop.target:homeCrop.zoom)*factor));
+  homeCrop.hold=.26
+},{passive:false});
 function cancelGesture(){look=null;if(TY.wand)TY.wand.pointer=null;if(TY.st==='held'){TY.st='free';TY.v.set(0,0,0);TY.rest=0}drag=null;if(!T.handFood)handAt(0,0,false)}
 cv.addEventListener('pointerdown',e=>{PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(PT.size===2){const [a,b]=[...PT.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:ZM};pinchLock=true;cancelGesture();e.stopImmediatePropagation();e.preventDefault()}
+  if(PT.size===2){
+    const [a,b]=[...PT.values()],home=canMagnify();
+    pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:home?homeCrop.zoom:ZM,home};
+    if(home){anchorCrop((a.x+b.x)/2,(a.y+b.y)/2);homeCrop.hold=0}
+    pinchLock=true;cancelGesture();e.stopImmediatePropagation();e.preventDefault()
+  }
   else if(PT.size>2||pinchLock){e.stopImmediatePropagation();e.preventDefault()}},true);
 cv.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&PT.size>=2){const [a,b]=[...PT.values()];setZoom(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d);e.stopImmediatePropagation()}
+  if(pinch&&PT.size>=2){
+    const [a,b]=[...PT.values()],zoom=pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d;
+    if(pinch.home)homeCrop.target=Math.min(ZMAX,Math.max(1,zoom));
+    else setZoom(zoom);
+    e.stopImmediatePropagation()
+  }
   else if(pinchLock)e.stopImmediatePropagation()},true);
 const ptEnd=e=>{PT.delete(e.pointerId);if(PT.size<2)pinch=null;if(pinchLock){e.stopImmediatePropagation();if(PT.size===0)pinchLock=false}};
 cv.addEventListener('pointerup',ptEnd,true);cv.addEventListener('pointercancel',ptEnd,true);
+cv.addEventListener('lostpointercapture',ptEnd,true);
 /* ---------- village walks and the illustrated map ---------- */
 const VG=VILLAGE,VNODE=VG.nodes,VSTOP=Object.fromEntries(VG.stops.map(s=>[s.id,s]));
 const GATE=[-27.9,8],VLM=2.5,VSUN=new THREE.Vector3(-.5007,-.751,-.4306).normalize(),BRG=[17,25,1.7],BRR=1.5;   // the bridge: x from, x to, half width; BRR: length of the cobbled ramp at either end
@@ -31040,7 +31365,8 @@ function tapHouse(e){
     selectHouseRoom(e);return
   }
   if(extensions.browsing){
-    extensions.watch(null);return
+    if(!hitFamily(e)&&viewedRoom()==='sun')tryHarvestLettuce(e);
+    return
   }
   if(extensions.on){
     const rect=cv.getBoundingClientRect();
@@ -31054,14 +31380,11 @@ function tapHouse(e){
       else if(nearest===Infinity&&d<best){pick=p.key;best=d}
     }
     if(pick)watchResident(pick,true);
+    else if(viewedRoom()==='sun'&&tryHarvestLettuce(e))return;
     else if(homePets.tank?.root.visible&&cast(e,homePets.tank.all))openSnail();
     else{
       const roomHit=NUR.g?.visible&&nurseryHit(e);
-      if(!roomHit){
-        if(cameraLevel()==='focus')wholeRoom();
-        else extensions.watch(null);
-        return
-      }
+      if(!roomHit)return;
       const target=roomHit.object.userData.stove?'stove':'tank';
       const resident=target==='tank'&&residentAt(e);
       if(resident)focusResident(resident.id,true);else focusHabitat(target)
@@ -31078,7 +31401,6 @@ function tapRoom(e){
   if(hitFamily(e))return;
   const pet=cast(e,[...W.hitHead,...W.hitBody]);
   if(pet)note('말하기로 이름을 부르면 가까이에서 쓰다듬을 수 있어요.');
-  else if(residentFocus>0)wholeRoom()
 }
 cv.addEventListener('pointerdown',e=>{if(!ready)return;e.preventDefault();SND.wake();closeTrays();
   if(RC.on){if(RC.id==='swim')stroke();return}
@@ -31156,7 +31478,7 @@ function gesture(g,e){if(g.done)return true;if(!gestOK())return false;const now_
 // Each home view owns its framing. A drag rotates the boom around the
 // same subject without changing its distance, height, or the lower button.
 let homeYaw=0,look=null;
-function resetPeek(){look=null;homeYaw=0}
+function resetPeek(){look=null;homeYaw=0;clearCrop()}
 function frameHome(dt,k,indoors=false){
   // Keep the exact framing of the tapped dish, even in a moving close-up.
   if(POUR.on){camLook.copy(POUR.look);return}
@@ -31215,7 +31537,7 @@ function lookEnd(e){
 }
 function lookCancel(e){if(look?.id===e.pointerId)look=null}
 cv.addEventListener('lostpointercapture',lookCancel);
-window.addEventListener('blur',()=>{look=null;PT.clear();pinch=null;pinchLock=false});
+window.addEventListener('blur',()=>{look=null;PT.clear();pinch=null;pinchLock=false;homeCrop.hold=0});
 cv.addEventListener('pointermove',e=>{
   if(lookMove(e))return;
   if(TY.wand?.pointer===e.pointerId){aimWand(e);return}
@@ -31499,7 +31821,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,v
     case 'grow':return S.tut.ack?null:{id:'grow',t:'아기 거북이 돌보기',x:`온도 ${TLO}~${THI}°C, 습도 ${HLO}% 이상, 배부름 ${GROW_HUNGER} 이상을 유지해 주세요. 배가 부르고 유리와 재받이가 깨끗할수록 빨리 자라요. ‘첫 연습’과 ‘손바닥’으로 함께 놀아요.`,c:'아기 키우기',b:[['알겠어요','ack',1]]};
     case 'name':if(TU.cand)return{id:'name?'+TU.cand,t:'이름 짓기',x:`${rago(TU.cand)} 들렸어요. 이 이름으로 할까요?`,c:'이름 짓기',b:[['이 이름으로 할게요','ok',1],[mic?'다시 말하기':'다시 적기','again'],['직접 적기','type']]};
       return{id:'name',t:'이름을 지어 주세요',x:(S.stage===1?'알에서 막 깨어난 아기 거북이예요. 아직 이름이 없어요. ':'새 가족이 된 거북이예요. 아직 이름이 없어요. ')+(mic?'‘말하기’ 버튼을 누르고, 지어 줄 이름을 또렷하게 말해 주세요.':'‘말하기’ 버튼을 누르고, 지어 줄 이름을 적어 주세요.'),c:'이름 짓기 · ‘말하기’를 눌러요',tg:'#callb',b:[[mic?'목소리로 짓기':'이름 적기','voice',1],['직접 적기','type']]};
-    case 'call':return{id:'call',t:'이름을 가르쳐 주세요',x:`‘말하기’를 누르고 ${wq(nm)} 하고 ${mic?'불러':'적어'} 주세요. ${VN}번 불러 주면 자기 이름을 알아듣고 다가와요.`,n:`${S.voice.name.n}/${VN}`,c:`이름 부르기 ${S.voice.name.n}/${VN}`,tg:'#callb',b:[go]};
+    case 'call':return{id:'call',t:'이름을 가르쳐 주세요',x:`‘말하기’를 누르고 ${wq(nm)} 하고 ${mic?'불러':'적어'} 주세요. 자기 이름을 알아듣고 다가올 때까지 반복해 주세요.`,c:'이름 부르기',tg:'#callb',b:[go]};
     case 'feed':if(hasPellets()||POUR.on)return{id:'eating',c:'밥 주기 · 다 먹을 때까지 기다려요'};
       if(TU.foodChosen)return{id:'feed',t:'밥 주기',x:dishHint,c:'밥 주기 · 빈 밥그릇을 눌러요',b:[go]};
       return{id:'feed',t:'밥 주기',x:`${jo(nm,'이','가')} 배가 고파 보여요. 오른쪽 ‘먹이’에서 ‘사료’를 고르고 거실의 빈 밥그릇을 눌러 주세요. 사료를 부어 주면 엉금엉금 다가와서 먹어요.`,c:$('tray').hidden?'밥 주기 · 오른쪽에서 ‘먹이’':'밥 주기 · ‘사료’를 눌러요',tg:$('tray').hidden?via('[data-mode="feed"]'):'[data-food="pellet"]',b:[go]};
@@ -31815,10 +32137,7 @@ function frame(n){
   const readingMap=WK.on&&mapIsOpen();
   DN.k=dnNow();if(!readingMap&&!TU.intro)qTick(elapsed*1000);
   vTick();
-  const tray=!$('tray').hidden||!$('ttray').hidden;
-  const offset=!activity&&!RC.on&&!WK.on&&!PX.on&&!MG.on&&S.stage>0&&stage.clientWidth<640?(tray?74:29):0;
-  if(offset)cam.setViewOffset(stage.clientWidth,stage.clientHeight,offset,0,stage.clientWidth,stage.clientHeight);
-  else if(cam.view?.enabled)cam.clearViewOffset();
+  homeProjection(dt);
   growTick(elapsed);WaterFX.tick(dt);
   if(!$('watchExit').hidden&&(TU.open||NUR.hatch>=0||lessonControls()||ovOn()))exitWatch();
   if(residentFocus>0&&!ovOn()&&!extensions.on){
@@ -35107,7 +35426,7 @@ function startVisit(){
     ||queue[visitIndex%queue.length],kind=residentProfile(p).egg;
   if(p.returnTo||p.instinct||p===T&&T.welcome||baby?.busy>0)return;
   const {x,z}=rampPoint(-visitRamp.approach),door={x,z};
-  const nav=p===T?roomPath():companionNav();
+  const nav=roomPath(p===T?size():p.size);
   const path=nav.route(p,door);
   if(path[path.length-1]!==door){visitIndex++;visitWait=2;return}
   visitIndex++;
@@ -35491,10 +35810,10 @@ function nurStep(dt){const N=S.nur;
   }
   else if(homePets.others.length){
     stepFood(dt);
-    const nav=companionNav(),meals=roomMeals();
+    const meals=roomMeals();
     for(const p of homePets.others)if(p!==visitor?.p){
       if(meals?.has(p))companionMeal(p,meals.get(p),dt);
-      else wanderCompanion(p,dt,nav);
+      else wanderCompanion(p,dt,roomPath(p.size));
       drawCompanion(p,dt)
     }
   }
@@ -35996,11 +36315,7 @@ function supplyTap(e,hit){
 }
 function babyPetHint(){note('아기는 손바닥에 올라왔을 때 쓰다듬어 주세요.')}
 function nurTap(e){if(!NUR.ok||NUR.anim||NUR.hatch>=0||ovOn())return;const X=e.clientX,Y=e.clientY,hit=l=>l&&l.length?castXY(X,Y,l):null;
-  if(extensions.browsing){
-    if(!extensions.session.view)selectHouseRoom(e);
-    else if(!hitFamily(e))extensions.watch(null);
-    return
-  }
+  if(extensions.browsing)return tapHouse(e);
   if(mode==='feed'&&feedingPet(e))return;
   if(S.egg&&!NUR.called&&!lessonKey()&&S.tut.st!=='nfeed'&&supplyTap(e,hit))return;
   if(NUR.cam==='room'){hitFamily(e);return}
@@ -36329,7 +36644,7 @@ const wingItems=Object.keys(DECO).filter(id=>DECO[id].room!=='home');
 function syncHouseFloor(){
   const enabled=HomeWings.rooms.some(r=>hasWing(r.id));
   if(!enabled){floorGroup.visible=false;floorKey='';return}
-  const key=HomeWings.rooms.map(r=>S.wings[r.id]||0).join()+'|'+wingItems.filter(id=>S.deco[id]).join();
+  const key=HomeWings.rooms.map(r=>S.wings[r.id]||0).join()+'|'+wingItems.map(id=>RoomDecor.count(S,id)).join();
   if(key!==floorKey&&!extensions.on){
     floorKey=key;
     pready(()=>{
@@ -36441,7 +36756,7 @@ function houseDraw(session,dt){
   if(session.id&&!session.background)homeBubble(size())
 }
 const extensions=HomeWings.create({
-  food:wingFood,toys:wingToys,watered:()=>reqHit('water'),
+  food:wingFood,toys:wingToys,
   hour:()=>RL.weather?.hour??new Date().getHours(),
   active:()=>POUR.on||mode!=='pet'||FM.on||TR.on||VC.typed||VC.st!=='idle'||camMode==='display'||
     document.body.classList.contains('walking'),
@@ -36469,7 +36784,7 @@ const extensions=HomeWings.create({
   feet(p,ground,id){
     const home=id==='home';
     Footing.track(p.r.o,p.r.legs,home?hAt:()=>ground,p.cyc,p.v,gaitDuty(p.v),{
-      scene,now:tm,owner:p.key,inside:id!=='yard',wet:p.swim,skip:p.act==='sun'||p.y!=null,water:home?inPool:id==='pool'?wingWater:null
+      scene,now:tm,owner:p.key,inside:id!=='yard',wet:p.swim,skip:p.y!=null,water:home?inPool:id==='pool'?wingWater:null
     })
   },
   connect:furnishHouse,paused:()=>ovOn()||document.body.classList.contains('walking'),focus:id=>focusResident(id,true),
@@ -36498,7 +36813,6 @@ const extensions=HomeWings.create({
   show:()=>show('wings'),close:closeAll,
   cue:k=>k==='happy'?SND.happy():k==='water'?SND.splash(.2):k==='bounce'?SND.bounce(.73):SND.boop(),
   coin:()=>{SND.coin();ui()},
-  button(label){const b=document.createElement('button');b.textContent=label;return b},
   profileRig(p){
     const main=p===S,src=main?T:homePets.others.find(a=>a.key===p.petId);
     const r=main?{o:W.turtle,body:W.body,head:W.head,eyes:W.eyes,legs:W.legs,mouth:W.mouth}:src.r;
@@ -36511,14 +36825,16 @@ const extensions=HomeWings.create({
     return {r,shadow,profile:p,size:bodySize(p),personality:p.personality,stride:PetFamily.pace(p),src}
   },
   animate(p,dt,time){
-    const r=p.r,basking=p.act==='sun',swimming=p.swim;
+    const r=p.r,k=p.relax||0,swimming=p.swim;
     if(p.src===T)floorUndo();
     r.head.position.y=W.headY;r.head.rotation.x=0;
-    animTurtle(r,p.cyc,p.v,p.turn,dt,basking?'nap':'',time,0);
-    const k=basking?Math.min(1,p.time,7-p.time):0;
-    r.eyes.forEach(eye=>eye.scale.y=k>.5?.1:1);
-    if(basking)r.head.rotation.z=.12*k;
-    r.legs.forEach(leg=>leg.scale.setScalar(1+.22*k));
+    animTurtle(r,p.cyc,p.v,p.turn,dt,'',time,0);
+    if(k){
+      r.head.rotation.z+=.08*k;
+      r.head.position.y-=.018*k;
+      r.eyes.forEach(eye=>eye.scale.y*=1-.89*k*Math.max(0,Math.sin(time*1.4)));
+    }
+    r.legs.forEach(leg=>leg.scale.setScalar(1+.13*k));
     if(p.bedtime){
       Instincts.pose(r,p.bedtime);
       if(dt)restingSounds(p.profile,p.bedtime,dt);
