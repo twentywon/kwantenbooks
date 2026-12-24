@@ -24032,6 +24032,7 @@ if(typeof module!=='undefined')module.exports=TestScenes;
 <script>
 // Transient, per-resident changes. Never attach a display queue to a save.
 const StatFeedback=(()=>{
+  const durationMs=1000,fadeMs=350;
   const meters=['hunger','mood','clean','bond','endurance'];
   const labels={
     hunger:['배부름','#ffc376'],mood:['기분','#ff91ac'],clean:['청결','#76ddff'],
@@ -24127,7 +24128,7 @@ const StatFeedback=(()=>{
       active=false;
       const placed=[];
       for(const a of actors.values()){
-        if(a.el&&t-a.shown>=1850){a.el.remove();a.el=null}
+        if(a.el&&t-a.shown>=durationMs){a.el.remove();a.el=null}
         if(!a.pending&&!a.el)continue;
         const q=a.pending;
         const ready=q&&(q.large||t-q.last>=160||t-q.since>=5000);
@@ -24147,7 +24148,7 @@ const StatFeedback=(()=>{
         const el=a.el;
         if(el.parentNode!==host)host.append(el);
         const age=t-a.shown,appear=Math.min(1,(t-a.start)/120);
-        const fade=Math.max(0,(age-1150)/700);
+        const fade=Math.max(0,(age-(durationMs-fadeMs))/fadeMs);
         const half=el.offsetWidth/2,height=el.offsetHeight;
         const inset=half+5,limit=point.width-inset;
         let x=Math.max(inset,Math.min(limit,point.x));
