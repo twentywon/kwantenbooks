@@ -212,6 +212,13 @@ body.walking:not(.racing) .stage canvas.tipsy{filter:blur(clamp(1px,.32vmin,2.3p
 .bub{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:2px 12px;font:18px/1.5 Jua,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
 .bub::after{content:"";position:absolute;left:50%;bottom:-8px;width:12px;height:12px;background:#fff;border:2px solid var(--ink);border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 .bub.on{opacity:1}
+.statFloat{position:absolute;top:0;left:0;z-index:2;pointer-events:none;user-select:none;-webkit-user-select:none;
+  display:grid;justify-items:center;white-space:nowrap;color:#fffdf1;font:clamp(15px,3.8vmin,19px)/1.22 Jua,sans-serif;
+  text-shadow:0 2px 3px #10292299;will-change:opacity,transform}
+.statFloat span{display:flex;align-items:center;gap:.25em;paint-order:stroke fill;-webkit-text-stroke:3px #153b35}
+.statFloat svg{width:1.1em;height:1.1em;filter:drop-shadow(0 1px 1.2px #0c3028)}
+.statFloat b{color:#9bffb1;font:1.12em/1.1 Jua,sans-serif}
+.statFloat .loss b{color:#ffab95;-webkit-text-stroke-color:#542820}
 .pill{position:absolute;display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 6px;border-radius:999px;background:var(--cream);border:3px solid var(--line);color:var(--ink);font:19px/1.3 Jua,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 rgba(23,58,51,.25)}
 .tag{left:max(12px,env(safe-area-inset-left,0px));top:max(12px,env(safe-area-inset-top,0px));cursor:pointer}
 .tag .sep{width:2px;height:18px;background:#c9dcd3}
@@ -18170,6 +18177,7 @@ const PalmTime=(()=>{
     })));
     contact.castShadow=false;contact.rotation.x=-Math.PI/2;
     const turtle=api.model();
+    api.anchor?.(turtle,camera);
     const scale=.465*PetFamily.buildScale(api.S.egg,1);
     const {o,head,body,eyes,legs}=turtle;
     const bodyY=body.position.y,headX=head.position.x,headY=head.position.y;
@@ -24022,6 +24030,150 @@ if(typeof module!=='undefined')module.exports=TestScenes;
 
 </script>
 <script>
+// Transient, per-resident changes. Never attach a display queue to a save.
+const StatFeedback=(()=>{
+  const meters=['hunger','mood','clean','bond','endurance'];
+  const labels={
+    hunger:['배부름','#ffc376'],mood:['기분','#ff91ac'],clean:['청결','#76ddff'],
+    bond:['친밀도','#abef88'],endurance:['심폐지구력','#ffc376','mood'],
+    feathers:['페더스 친밀도','#bfe8ff','bond'],friend:['우정','#ffe490','bond']
+  };
+  function signed(amount){
+    const v=Math.abs(amount);
+    const scale=v>=.01?100:1000;
+    const n=Math.round((v+1e-9)*scale)/scale;
+    return n?(amount>0?'+':'−')+n:''
+  }
+  function create(){
+    const actors=new Map();
+    let house,feathers,active=false;
+    function reset(){
+      for(const a of actors.values())a.el?.remove();
+      actors.clear();house=null;active=false
+    }
+    function remember(p){
+      if(!p.petId)return;
+      let a=actors.get(p.petId);
+      if(!a||a.order!==p.order){
+        a?.el?.remove();
+        a={id:p.petId,order:p.order,base:{},pending:null,el:null};
+        actors.set(a.id,a)
+      }
+      for(const k of meters)a.base[k]=p[k]
+    }
+    function baseline(s){
+      if(house!==s){reset();house=s}
+      remember(s);
+      for(const id in s.family)remember(s.family[id]);
+      feathers=Number(s.place?.friend?.f)||0
+    }
+    function ignore(p,k,amount){
+      const a=actors.get(p.petId);
+      if(a)a.base[k]=amount==null?p[k]:a.base[k]+amount
+    }
+    function add(p,k,value,t){
+      const a=actors.get(p.petId);
+      if(!a||a.order!==p.order||!Number.isFinite(value)||Math.abs(value)<1e-8)return;
+      active=true;
+      // Combine consecutive bites or strokes. Small frame-based costs (e.g.
+      // distance walked) accumulate until the motion stops.
+      const q=a.pending??={values:{},since:t,large:false};
+      q.values[k]=(q.values[k]||0)+value;
+      q.last=t;
+      if(Math.abs(value)>=.08)q.large=true
+    }
+    function collect(p,t){
+      const a=actors.get(p.petId);
+      if(!a||a.order!==p.order)return;
+      for(const k of meters)if(p[k]!==a.base[k])add(p,k,p[k]-a.base[k],t)
+    }
+    // Read input and simulation changes immediately before the care clock
+    // runs. Its ordinary time decay is excluded by taking the next baseline
+    // immediately after it, including on devices rendering at a low frame rate.
+    function capture(s,t){
+      if(house!==s)return;
+      collect(s,t);
+      for(const id in s.family)collect(s.family[id],t);
+      add(s,'feathers',(Number(s.place?.friend?.f)||0)-feathers,t)
+    }
+    function update(a,t){
+      const q=a.pending;
+      if(!q)return;
+      if(a.el&&t-a.shown<140)return;
+      const continuing=a.el&&t-a.shown<900&&
+        !Object.keys(q.values).some(k=>a.values[k]*q.values[k]<0);
+      const values=continuing?{...a.values}:{};
+      for(const k in q.values)values[k]=(values[k]||0)+q.values[k];
+      a.pending=null;
+      const rows=[];
+      for(const k in labels){
+        const text=signed(values[k]||0);
+        if(!text)continue;
+        const [name,color,icon=k]=labels[k];
+        rows.push(`<span data-stat="${k}" class="${values[k]>0?'gain':'loss'}"><svg aria-hidden="true" style="color:${color}"><use href="#g-${icon}"/></svg>${name} <b>${text}</b></span>`)
+      }
+      if(!rows.length){a.el?.remove();a.el=null;return}
+      if(!a.el){
+        a.el=document.createElement('div');
+        a.el.className='statFloat';a.el.dataset.pet=a.id;
+        a.el.setAttribute('aria-hidden','true');
+        a.start=t
+      }
+      a.values=values;a.shown=t;
+      a.el.innerHTML=rows.join('')
+    }
+    function paint(t,host,anchor){
+      if(!active)return;
+      active=false;
+      const placed=[];
+      for(const a of actors.values()){
+        if(a.el&&t-a.shown>=1850){a.el.remove();a.el=null}
+        if(!a.pending&&!a.el)continue;
+        const q=a.pending;
+        const ready=q&&(q.large||t-q.last>=160||t-q.since>=5000);
+        if(!a.el&&!ready){active=true;continue}
+        const point=host&&anchor(a.id);
+        if(!point){
+          a.el?.remove();
+          // Hold new results behind a dialog. Discard changes for a turtle
+          // outside the camera rather than replaying them much later.
+          if(host&&a.pending&&t-a.pending.last>1800)a.pending=null;
+          if(a.el||a.pending)active=true;
+          continue
+        }
+        if(ready)update(a,t);
+        if(a.pending||a.el)active=true;
+        if(!a.el)continue;
+        const el=a.el;
+        if(el.parentNode!==host)host.append(el);
+        const age=t-a.shown,appear=Math.min(1,(t-a.start)/120);
+        const fade=Math.max(0,(age-1150)/700);
+        const half=el.offsetWidth/2,height=el.offsetHeight;
+        const inset=half+5,limit=point.width-inset;
+        let x=Math.max(inset,Math.min(limit,point.x));
+        let y=Math.max(height+6,point.y-6-5*appear-12*fade);
+        // Stagger labels of nearby diners. At the top edge use the nearest
+        // free side instead of stacking both labels against the screen edge.
+        for(const r of placed){
+          const gap=half+r.half+5;
+          if(Math.abs(x-r.x)>=gap||y<=r.top-4||y-height>=r.y+4)continue;
+          if(r.top>=height+10)y=r.top-4;
+          else if(r.x-gap>=inset&&(x<r.x||r.x+gap>limit))x=r.x-gap;
+          else x=Math.min(limit,r.x+gap)
+        }
+        placed.push({x,y,half,top:y-height});
+        el.style.opacity=String((.65+.35*appear)*(1-fade));
+        el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-100%)`
+      }
+    }
+    return {baseline,capture,ignore,add,reset,paint,get active(){return active}}
+  }
+  return {create,signed}
+})();
+if(typeof module!=='undefined')module.exports=StatFeedback;
+
+</script>
+<script>
 {
 const $=id=>document.getElementById(id);
 // The HUD refreshes frequently. Avoid replacing text nodes and invalidating
@@ -25061,13 +25213,16 @@ function boot(hot,switching=false){
   else if(imported)setDeveloper(false);
   else try{developer=localStorage.getItem(devKey)===String(S.born)}catch{}
   if(S.albumId)memories.preload();
-  TU.seen=S.tut.seen||'';vEnsure();if(!switching)resumeCare()}
+  TU.seen=S.tut.seen||'';vEnsure();
+  if(switching)statFeedback.baseline(S);
+  else resumeCare()
+}
 function resumeCare(){
   const gap=Math.min(Math.max(0,(now()-S.last)/1000),7*86400);
   if(gap>=1800){
     cancelInstinct(T);T.welcome=Instincts.greeting(S,gap)
   }
-  advanceHouse(gap,true)
+  advanceHouse(gap,true);statFeedback.reset();statFeedback.baseline(S)
 }
 const hush=()=>{};   // lines that only narrated what the player can see stay unsaid
 let toastT=0;function note(t){
@@ -25419,7 +25574,7 @@ function bite(f,actor=T){
   // If a second hungry friend finishes the leftovers, credit both diners.
   if(f.lastPet&&f.lastPet!==pet.petId){
     const previous=f.lastPet===S.petId?S:S.family[f.lastPet];
-    if(previous&&Friendships.share(previous,pet))Friendships.meet(previous,pet,5)
+    if(previous&&Friendships.share(previous,pet))meetFriends(previous,pet,5)
   }
   f.lastPet=pet.petId;
   actor.chomp=.45;actor.lunge=.3;actor.busy=f.bowl?.85:.6;
@@ -26221,7 +26376,7 @@ function fetched(catcher){
     const winner=catcher||TY.actor;
     for(const p of TY.party)if(p.toy?.joined){
       reward(p.profile);p.toy.joined=false;p.toy.cheer=.55;
-      if(p!==winner)Friendships.meet(winner.profile,p.profile,2)
+      if(p!==winner)meetFriends(winner.profile,p.profile,2)
     }
     puff('h',V().set(winner.x,.16*winner.size,winner.z),2);SND.happy();
     if(winner.src===T){say(TY.wand?'잡았다!':'또 던져 주세요!');T.nod=.5}
@@ -26230,7 +26385,7 @@ function fetched(catcher){
   }
   reward(S);
   for(const p of homePets.others)if(p.play?.joined){
-    reward(S.family[p.key]);Friendships.meet(S,S.family[p.key],2);p.play.joined=false;p.play.cheer=.55
+    reward(S.family[p.key]);meetFriends(S,S.family[p.key],2);p.play.joined=false;p.play.cheer=.55
   }
   puff('h',catcher?V().set(catcher.x,.16*catcher.size,catcher.z):headPos(),2);SND.happy();T.nod=.5;
   say(TY.k==='wand'?'잡았다!':['가져왔어요!','또 던져 주세요!','찾았다!','헤헤, 여기요'][Math.random()*4|0]);save();
@@ -26887,7 +27042,7 @@ function playCompanion(p,dt,nav,profile){
   if(challenge&&Math.cos(diff)>.9&&PetRoom.gap(p,target)<reach+.056&&Math.cos(p.a-T.a)<-.4){
     TY.tugged=true;TY.tug={p,t:0};
     say(S.personality==='teto'?'쉽게 안 놓지!':'내가 먼저 잡았어!');
-    Friendships.meet(S,profile,3)
+    meetFriends(S,profile,3)
   }
   if(!touch||Math.cos(diff)<.91||PetRoom.gap(p,target)>reach+.035||TY.v.length()>.32)return;
   if(wand){catchWand(p);return}
@@ -27007,7 +27162,7 @@ function socialStep(dt,meals){
   if(pair?.started&&!pair.photo&&pair.t>=(pair.kind==='ride'?1.35:.21)){
     pair.photo=true;
     if(pair.reunion)say(jo(petLabel(S.family[pair.other.key]),'이','가')+' 마중 왔네!');
-    Friendships.meet(S,S.family[pair.other.key],pair.reunion?8:4);
+    meetFriends(S,S.family[pair.other.key],pair.reunion?8:4);
     const p=pair.other,span=Math.max(p.size,size());
     memories.capture('friends',S,S.family[p.key],{x:(p.x+T.x)/2,y:T.y+.135*span,z:(p.z+T.z)/2,
       d:1.44*span,yaw:pair.a+Math.PI*(Math.cos(pair.a)<0?1:0),pitch:.42})
@@ -27026,7 +27181,7 @@ function socialStep(dt,meals){
         if(goal&&PetRoom.approach(p,goal,dt,nav,.71)){
           if(PetRoom.gap(T,p)<.4*(p.size+size())){
             p.a+=angD(PetRoom.towards(p,T),p.a)*Math.min(1,6*dt);
-            puff('h',headPos(),3);Friendships.meet(S,profile,6);
+            puff('h',headPos(),3);meetFriends(S,profile,6);
             say(jo(petLabel(profile),'이','가')+' 마중 왔네!')
           }
           homePets.reunion=null
@@ -27753,6 +27908,56 @@ function homeBubble(z){
   const hd=$('hand');if(T.handFood){const p=T.handFood.m.position.clone().project(cam);hd.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';hd.style.top=((1-p.y)/2*stage.clientHeight+6).toFixed(0)+'px';hd.toggleAttribute('hidden',false)}else if(!drag)hd.toggleAttribute('hidden',true);
 }
 
+/* ---------- temporary stat changes over each visible resident ---------- */
+const statFeedback=StatFeedback.create();
+function meetFriends(p,q,points){
+  if(!p||!q)return;
+  const old=Friendships.score(p,q);
+  const gain=Friendships.meet(p,q,points)-old;
+  if(gain>0){
+    const t=performance.now();
+    statFeedback.add(p,'friend',gain,t);
+    statFeedback.add(q,'friend',gain,t)
+  }
+}
+function statAnchor(id){
+  const main=id===S.petId,pet=main?S:S.family[id];
+  if(!pet?.stage||(!main&&(WK.on||PX.on||RC.on||activity)))return;
+  let rig,lens=cam;
+  if(activity){rig=activity.rig;lens=activity.camera}
+  else if(RC.on)rig=RC.rs[0];
+  else if(PX.on){rig=PX.P?.t;lens=PX.lens||cam}
+  else if(WK.on)rig=VW.t;
+  else if(main)rig=W;
+  else if(pet.stage===1)rig=NUR.models.get(id)?.rig;
+  else rig=homePets.others.find(p=>p.key===id)?.r;
+  const root=rig===W?W.turtle:rig?.o;
+  if(!root?.parent||!rig.skull||!lens)return;
+  for(let node=root;node;node=node.parent)if(!node.visible)return;
+  // Track the shell as well as the head, so a grazing turtle doesn't eat its
+  // own label. Use the camera that actually rendered this scene.
+  const mid=root.localToWorld(V().set(0,.235,0)).project(lens);
+  if(mid.z<-1||mid.z>1||Math.abs(mid.x)>1||Math.abs(mid.y)>1)return;
+  const head=rig.skull.getWorldPosition(V());
+  head.y+=.112*root.scale.x;head.project(lens);
+  const width=stage.clientWidth,height=stage.clientHeight;
+  const x=(1+mid.x*.72+head.x*.28)*width/2;
+  let y=(1-Math.max(mid.y,head.y))*height/2;
+  if(main&&!activity&&!RC.on&&$('bub').classList.contains('on')){
+    const b=$('bub');
+    y=Math.min(y,b.offsetTop-b.offsetHeight-2)
+  }
+  if(RC.on&&rig.lab?.visible)y=Math.min(y,(1-V().copy(rig.lab.position).project(lens).y)*height/2-12);
+  return {x,y,width}
+}
+function drawStatFeedback(t){
+  if(!statFeedback.active)return;
+  const palm=activity?.mod===PalmTime;
+  const covered=MG.on||TU.intro||RC.on&&RC.phase==='intro'||(!palm&&ovOn())||
+    document.body.classList.contains('watchOnly')||$('pfade').classList.contains('on');
+  statFeedback.paint(t,covered?null:palm?$('ov-activity'):stage,statAnchor)
+}
+
 /* ---------- HUD ---------- */
 function fitnessRing(){
   const ring=$('raceEndurance'),value=String(Number(S.endurance.toFixed(1)));
@@ -28102,6 +28307,7 @@ function startActivity(key){
     point(){SND.boop()},
     firstMove(){if(activity===a)memories.capture(key==='swim'&&S.egg==='giant'?'wade':key,S)},
     motion(actor,water){a.actor=actor;a.water=water},
+    anchor(rig,camera){a.rig=rig;a.camera=camera},
     pane:glassPane,wipe:SND.wipe,sound:()=>SND.soundtrack()?.ac||null,
     exit(){if(activity===a)leaveActivity()},
     stroke(){
@@ -32035,8 +32241,11 @@ function tutSet(st){
   delete S.tut.seen;S.tut.st=st;S.tut.ack=0;TU.cand='';TU.key='';TU.seen='';TU.foodChosen=false;
   S.tut.lesson=st==='done'?'':course()[0]||'';
   if(st==='tr1'&&FM.on)endFace(false);
-  if(st==='feed'){if(S.hunger>80)S.hunger=70;if(!S.food.pellet)S.food.pellet=1}
-  if(st==='bath'&&S.clean>=85)S.clean=60;
+  if(st==='feed'){
+    if(S.hunger>80){S.hunger=70;statFeedback.ignore(S,'hunger')}
+    if(!S.food.pellet)S.food.pellet=1
+  }
+  if(st==='bath'&&S.clean>=85){S.clean=60;statFeedback.ignore(S,'clean')}
   save();tutShow()}
 function tutEvent(e){if(!S||!S.tut)return;const st=S.tut.st;
   if(e==='eat'&&st==='nfeed'){S.tut.fed=1;tutSet('grow')}
@@ -32102,7 +32311,7 @@ function tutTick(){if(!S||!S.tut||!ready)return;const st=S.tut.st;
   if(st==='nfeed'&&!NUR.F.length&&!Object.values(S.food).some(n=>n>0))S.food.pellet=1;
   if(st==='bath'){
     if(!S.tut.washing&&!bathPaid&&!S.shampoo)S.shampoo=1;
-    if(S.clean>=100)S.clean=85
+    if(S.clean>=100){S.clean=85;statFeedback.ignore(S,'clean')}
   }
   if(st==='name'&&S.name)return tutSet(S.stage<2?'nfeed':'call');
   if(S.stage===0&&S.egg){const N=S.nur;
@@ -32420,7 +32629,7 @@ function frame(n){
 
     drawWalk(dt)}else if(nurOn()){tm+=dt;nurStep(dt);nurDraw(dt)}else{step(dt);draw(dt)}
   if(!RC.on&&!WK.on&&!MG.on&&!activity)viewButton();
-  snailBubble();movementAudio(dt);flushReward();
+  snailBubble();movementAudio(dt);flushReward();drawStatFeedback(performance.now());
   if(n>=alertCheck){alertCheck=n+3000;notifyCare()}
   acc+=dt;if(acc>.4){acc=0;if(!RC.on&&!WK.on)ui();checkFarewell()}requestAnimationFrame(frame)}
 /* ============ places: each stop on a walk opens into a little map of its own, with things to do inside ============ */
@@ -33580,7 +33789,7 @@ function drawPlace(dt,snap){
   glazing.update();
   const driver=PX.mini?.driver;
   const lens=P.elder&&pavilionGame?pavilionGame.camera(cam,dt):driver?.camera||cam;
-  ren.render(P.scene,lens);
+  PX.lens=lens;ren.render(P.scene,lens);
   driver?.afterDraw?.()
 }
 
@@ -35832,7 +36041,7 @@ function greetVisitor(B,dt){
   if(v.t<5||Math.abs(angD(toward,B.a))>.23)return;
   if(v.hello<0){
     v.hello=0;B.joy=1;SND.happy();
-    Friendships.meet(v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],6);
+    meetFriends(v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],6);
     EarlyLife.finish(B.id===S.petId?S:S.family[B.id],'visit',now());save();
     memories.capture('visit',v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],
       {x:(NL.tx+B.x+v.p.x)/2,y:NL.fy+.09,z:(NL.sz+B.z+v.p.z)/2,d:1.25,pitch:.55});
@@ -36116,7 +36325,12 @@ function nurStep(dt){const N=S.nur;
   stepTankBabies(dt);
   if(NUR.hatch>=0)hatchStep(dt);else if(S.stage===1)babyStep(dt);
   if(S.stage===0&&NUR.egg&&NUR.hatch<0)eggStep(dt);
-  if(S.stage===1&&NUR.hatch<0&&(N.t<TLO-1||N.h<HLO-8))S.mood=cl(S.mood-dt*.03)}
+  if(S.stage===1&&NUR.hatch<0&&(N.t<TLO-1||N.h<HLO-8)){
+    const before=S.mood;
+    S.mood=cl(S.mood-dt*.03);
+    statFeedback.ignore(S,'mood',S.mood-before)
+  }
+}
 
 /* --- the baby in the tank --- */
 function babyNav(){
@@ -36178,7 +36392,7 @@ function stepTankBabies(dt){
   }
   const busy=!!(NUR.called||visitor||NUR.hatch>=0||NUR.F.length||activity);
   Hatchlings.socialize(NUR.friends,group,nav,dt,busy,(a,b)=>{
-    Friendships.meet(a.id===S.petId?S:S.family[a.id],b.id===S.petId?S:S.family[b.id],3);
+    meetFriends(a.id===S.petId?S:S.family[a.id],b.id===S.petId?S:S.family[b.id],3);
     memories.capture('friends',a.id===S.petId?S:S.family[a.id],b.id===S.petId?S:S.family[b.id],
       {x:NL.tx+(a.x+b.x)/2,y:NL.fy+.038,z:NL.sz+(a.z+b.z)/2,d:.46,pitch:.77});
     if(nurOn()&&NUR.cam==='tank')puff('h',NV.a.set(NL.tx+(a.x+b.x)*.5,NL.fy+.065,NL.sz+(a.z+b.z)*.5),2)
@@ -36315,7 +36529,7 @@ function hatchStep(dt){const t=(NUR.hatch+=dt),e=NUR.egg,B=NUR.B,nx=NL.tx+NEST.x
     for(const piece of [NUR.cup,NUR.cap]){piece.removeFromParent();piece.geometry.dispose()}
     NUR.cup.material.map?.dispose();NUR.cup.material.dispose();NUR.cup=NUR.cap=null;
     syncResidents();
-    S.hunger=Math.min(S.hunger,62);S.born=now();if(developer)setDeveloper(true);B.busy=0;B.idle=2;bWander();save();stageUI();
+    S.hunger=Math.min(S.hunger,62);statFeedback.ignore(S,'hunger');S.born=now();if(developer)setDeveloper(true);B.busy=0;B.idle=2;bWander();save();stageUI();
     puff('h',headPos(),5);say('안녕!');evoShow(1)}}
 
 /* --- the stove: a log from the pile in through the door onto the grate, a bucket of water poured into the kettle --- */
@@ -36651,7 +36865,9 @@ function nurTap(e){if(!NUR.ok||NUR.anim||NUR.hatch>=0||ovOn())return;const X=e.c
 function growTick(dt,visible=true){
   if(!S||!ready)return;
   if(GRK<1)GRK=Math.min(1,GRK+(1-GRK)*Math.min(1,dt*1.2)+dt*.02);
+  statFeedback.capture(S,performance.now());
   advanceHouse(dt);
+  statFeedback.baseline(S);
   if(!visible||TU.intro)return;
   // Count visible time only. The button can still advance the card early.
   if(NUR.evoN){
