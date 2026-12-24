@@ -860,8 +860,9 @@ body:not(.cutting) #walkPet{pointer-events:auto}
 #streetHint{bottom:32px;max-width:min(570px,calc(100% - 330px))}
 #bigArrow{pointer-events:none}
 #msvg[role=group]{cursor:crosshair;touch-action:manipulation}
-#msvg [data-door]{cursor:pointer}
+#msvg [data-door]{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
 #msvg [data-door]:is(:hover,:focus-visible) circle[stroke]{fill:#ffe19c}
+#msvg [data-door]:focus-visible>rect[fill="transparent"]{fill:#ffd667;fill-opacity:.28}
 #pBag{pointer-events:auto;background:#fcf9df;color:#19493f;min-height:42px;border-radius:16px}
 #pinteract small:empty{display:none}
 #drillPrompt{position:absolute;top:max(13px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}
@@ -1011,23 +1012,30 @@ body:not(.cutting) #walkPet{pointer-events:auto}
 #chatLine{padding:.57em .95em;background:linear-gradient(110deg,#0a352ef7,#113e3cef);border-radius:0 .52em .52em .52em;border-bottom:3px solid #91edca;word-break:keep-all}
 #chatSub.friend #chatWho{background:#ffd478;color:#522714}
 #chatSub.friend #chatLine{background:linear-gradient(110deg,#222338f7,#2e3549f2);border-color:#ffcf6b}
-#outGame{inset:0;display:flex;align-items:center;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 10px max(20px,env(safe-area-inset-bottom));gap:8px;text-align:center;font-size:clamp(16px,2.5vmin,22px)}
-#outGame[hidden],#chatSub[hidden],#outGo[hidden],#outMeter[hidden]{display:none}
+#outGame{inset:0;display:flex;align-items:center;flex-direction:column;text-align:center}
+#outGame[hidden],#chatSub[hidden]{display:none}
 #outGame button{pointer-events:auto;touch-action:none;min-height:42px;border-radius:15px;border:0;padding:5px 15px;font-family:inherit;background:#fffbec;color:#174a3e}
 #outGame button:active{transform:translateY(2px)}
-.outingTop{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#102f2de8;border-radius:24px;padding:4px 5px 4px 18px;width:min(100%,540px);box-shadow:0 3px 9px #17271222}
-.outingTop b{font-weight:400;color:#ffe082}
-#outClose{font-size:.82em}
-#outGuide,#outFeedback{max-width:93%}
-.outPlay{margin-top:auto;display:flex;gap:10px;align-items:center;flex-direction:column;width:min(400px,93%)}
-#outFeedback{margin:0;color:#ffedaf}
-#outMeter{height:24px;position:relative;background:#123e3de8;border:3px solid #fffbef;border-radius:14px;width:95%;box-shadow:0 2px 4px #1d383780}
-#outMeter i{position:absolute;right:0;top:0;bottom:0;background:repeating-linear-gradient(115deg,#48bda3 0 8px,#39af94 8px 16px);border-radius:0 14px 14px 0}
-#outMeter b{position:absolute;top:-5px;bottom:-5px;width:8px;transform:translateX(-50%);background:#ffe16e;border-radius:9px;box-shadow:0 0 0 2px #775526}
-#outGame #outGo{font-size:1.18em;min-width:165px;min-height:54px;background:#ffdb76;color:#442c12;box-shadow:0 4px 0 #99602c}
-#outGo.on{background:#8affca!important;box-shadow:0 4px 0 #158566!important}
-#outGo:disabled{filter:grayscale(.52);color:#4c574a!important}
 body.playingOut .walkBar,body.playingOut .phint{display:none}
+#tagGame{position:absolute;inset:0;z-index:4;pointer-events:none;color:#fffdf3;font:clamp(16px,4vh,22px)/1.12 Jua,sans-serif;--edge:max(14px,env(safe-area-inset-right),env(safe-area-inset-left));--top:max(11px,env(safe-area-inset-top))}
+#tagGame[hidden],#tagGame [hidden]{display:none}
+#tagGame button{pointer-events:auto;touch-action:none;font:inherit;border:none;border-radius:22px;padding:9px 17px;min-height:40px;color:#174a40;background:#fffbea;box-shadow:0 3px 0 #143d37}
+#tagGame button:active{filter:brightness(.92)}
+#tagClose{position:absolute;right:var(--edge);top:var(--top)}
+#tagRadar{position:static;display:block;width:clamp(76px,23vh,134px);height:auto;border:3px solid #fffbea;border-radius:50%;box-shadow:0 2px 6px #143d3790;background:#b1d88d}
+.tagLocator{position:absolute;top:var(--top);left:var(--edge);display:grid;justify-items:center}
+#tagGap{position:relative;margin-top:-5px;padding:.3em .65em;border-radius:16px;background:#133d36ed;display:flex;align-items:center;gap:5px;font-size:.9em}
+#tagGap::before{content:"";width:.65em;height:.65em;background:#ff7059;border:1.5px solid #fff;border-radius:50%}
+#tagGame[data-closeby] #tagGap{background:#ab3e2f}
+.tagTimer,#tagResult{position:absolute;text-align:center;top:var(--top);left:50%;transform:translateX(-50%);text-shadow:0 2px 3px #153b31,0 0 7px #153b31;-webkit-text-stroke:3px #153b31;paint-order:stroke fill}
+.tagTimer{font-size:1.9em;min-width:5.4em;white-space:nowrap}
+#tagTrack{height:8px;margin-top:3px;border:2px solid #fffdf3;background:#143e37bf;border-radius:6px;box-shadow:0 1px 3px #173e37;overflow:hidden}
+#tagTrack i{display:block;height:100%;background:#ffd75d;transform-origin:left}
+#tagResult{display:grid;justify-items:center;gap:3px;white-space:nowrap;font-size:1.12em}
+#tagResult:not([hidden])~.tagTimer,#tagResult[hidden]~#tagAgain{display:none}
+#tagPointer{position:absolute;left:50%;transform:translate(-50%,-100%);width:clamp(16px,4.5vh,26px);filter:drop-shadow(0 2px 2px #18382880)}
+#tagResult strong{font:1.48em Jua,sans-serif}
+#tagGame #tagAgain{position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:140px;min-height:46px;background:#ffdf78;color:#483715;box-shadow:0 4px 0 #ae6a25;text-shadow:none;-webkit-text-stroke:0}
 #swingGame{position:absolute;inset:0;z-index:4;color:#fffdec;font:clamp(15px,3.8vh,21px)/1.15 Jua,sans-serif;touch-action:none;--sx:max(14px,env(safe-area-inset-right),env(safe-area-inset-left));--sy:max(14px,env(safe-area-inset-bottom))}
 #swingGame[hidden]{display:none}
 #swingGame button{font:inherit;touch-action:none;color:#164436;background:#fffbea;box-shadow:0 3px 0 #143d37;border:none;position:absolute;right:var(--sx);border-radius:20px;min-height:42px;padding:9px 16px}
@@ -1112,20 +1120,21 @@ body.playingOut .walkBar,body.playingOut .phint{display:none}
 body.cutting .bub{pointer-events:none}
 @media(max-height:540px){
  #chatSub{font-size:16px;width:67%;bottom:6%}#chatLine{padding:.34em .7em}
- #outGame{font-size:14px;gap:4px;padding:6px 8px 9px}.outingTop{width:400px}
- #outGame button{min-height:32px}#outGame #outGo{min-height:38px}.outPlay{gap:5px}
- #outMeter{height:17px;width:72%}#outFeedback:not(:empty){position:absolute;right:10px;bottom:22px;width:22%}
 }
 /* Keep the caller's face clear as the first-person camera approaches. */
 #outGame.freeze{--fx:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));--fy:max(12px,env(safe-area-inset-top));font-size:clamp(16px,2.4vmin,22px);padding:var(--fy) var(--fx) max(18px,env(safe-area-inset-bottom))}
-#outGame.freeze .outingTop{display:contents}
-#outGame.freeze #outName,#outGame.freeze #outScore,#outGame.freeze #outFeedback:empty{display:none}
+#outFeedback:empty{display:none}
 #outGame.freeze #outClose{position:fixed;top:var(--fy);right:var(--fx);font-size:1em;box-shadow:0 3px 0 #15493f;min-height:40px}
-#outGame.freeze[data-motion=run] #outGo.on{background:#ffa156!important;box-shadow:0 4px 0 #974f28!important}
+#outGame.freeze .outPlay{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+#outFeedback{margin:0;max-width:93%}
+#outGame.freeze #outGo{border-radius:25px;min-width:138px;min-height:56px;padding:6px 20px;font-size:1.12em;border:3px solid #fff6d9;background:#ffdb76;color:#442c12;box-shadow:0 4px 0 #99602c;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#outGo svg{display:none}
+#outGame.freeze.live #outGo{display:grid;place-items:center;align-self:flex-end;padding:0;border-radius:50%;min-width:0;min-height:0;width:clamp(80px,23vh,126px);aspect-ratio:1}
+#outGame.live #outGo svg{display:block;width:65%;height:65%;pointer-events:none}
+#outGame.live #outGoLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#outGame.freeze #outGo.on{background:#8affca;box-shadow:0 4px 0 #158566}
+#outGame.freeze[data-motion=run] #outGo.on{background:#ffa156;box-shadow:0 4px 0 #974f28}
 #outGame.freeze[data-motion=brake] #outGo{background:#ffdfab}
-#outGame.freeze .outPlay{width:100%;display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-end;gap:10px}
-#outGame.freeze #outFeedback{position:static;margin-right:auto;width:auto;max-width:55%;padding:.62em .9em;line-height:1.3;text-align:left;color:#fff9e3}
-#outGame.freeze #outGo{border-radius:25px;min-width:138px;min-height:56px;padding:6px 20px;font-size:1.12em;border:3px solid #fff6d9;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(max-width:620px){
   #outGame.freeze{--fx:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));font-size:14px}
   #outGame.freeze #outGo{min-width:122px;min-height:48px}
@@ -1898,6 +1907,9 @@ body:has(#ov-howto.on) #phud{visibility:hidden}
 .howCard footer{gap:12px}
 .howCard button{font:inherit;cursor:pointer;min-height:50px;padding:0 22px;border-radius:16px;gap:9px;touch-action:manipulation;border:2px solid #a2c6b3;color:#235545;background:#fffdf6;box-shadow:0 3px 0 #b9d0be}
 #howStart{width:35%;min-width:146px;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e;color:white}
+#ov-howto[data-kind=freeze] footer{display:grid;grid-template-columns:1fr minmax(146px,35%) 1fr}
+#ov-howto[data-kind=freeze] #howCancel{justify-self:end}
+#ov-howto[data-kind=freeze] #howStart{width:100%}
 .howCard button:focus-visible{outline:3px solid #f1b630;outline-offset:3px}
 .howCard button:active{transform:translateY(2px);box-shadow:none}
 @media(max-height:480px),(max-width:740px){
@@ -2355,13 +2367,29 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <div id="skipHint" aria-live="polite"></div>
     <footer><button id="skipGo" aria-keyshortcuts="E Space">방향 정하기</button></footer>
   </section>
+  <section id="tagGame" hidden aria-label="페더스와 술래잡기">
+    <div class="tagLocator"><canvas id="tagRadar" width="280" height="280" aria-label="페더스의 위치"></canvas><span id="tagGap"></span></div>
+    <svg id="tagPointer" hidden aria-hidden="true" viewBox="0 0 24 17"><path d="M2 3 Q2 1 5 1 H19 Q22 1 22 3 L14 14 Q12 17 10 14 Z" fill="#ffda61" stroke="#24463d" stroke-width="2"/></svg>
+    <div id="tagResult" hidden><strong id="tagOutcome" role="status"></strong><span id="tagScore"></span></div>
+    <div class="tagTimer"><span id="tagTime"></span><div id="tagTrack"><i></i></div></div>
+    <button id="tagClose">그만하기</button>
+    <button id="tagAgain" aria-keyshortcuts="E Space">한 번 더</button>
+  </section>
   <section id="outGame" hidden aria-label="산책 미니게임">
-    <div class="outingTop"><span id="outName"></span><b id="outScore"></b><button id="outClose">그만하기</button></div>
+    <button id="outClose">그만하기</button>
     <div id="outGuide"></div>
     <div class="outPlay">
       <p id="outFeedback" aria-live="polite"></p>
-      <div id="outMeter" hidden><i></i><b></b></div>
-      <button id="outGo" aria-keyshortcuts="E Space"></button>
+      <button id="outGo" aria-keyshortcuts="E Space">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="32" cy="7" r="4.8" fill="currentColor" stroke="none"/>
+          <path d="M11 19l7-6 9 3 6 7 9-3" stroke-width="4.5"/>
+          <path d="M27 16l-6 11" stroke-width="8"/>
+          <path d="M21 27l11 5 1 11M21 27l-7 11-10-2" stroke-width="5.4"/>
+          <path d="M4 24h8M7 29h3" stroke-width="2.7"/>
+        </svg>
+        <span id="outGoLabel"></span>
+      </button>
     </div>
   </section>
   <div id="chatSub" hidden aria-live="polite"><span id="chatWho"></span><div id="chatLine"></div></div>
@@ -8187,7 +8215,7 @@ if(typeof module!=='undefined')module.exports=Streets;
 const Outing=(()=>{
   const seconds={sow:8.4,harvest:8.6,weed:6.5,water:7.4,fill:6.6,fert:6.9,compost:7.7,
     drink:6.2,scratch:6.4,breeze:6.5,ride:8.3,
-    wave:6.8,munch:7.2,give:7.2,ball:6.7};
+    wave:6.8,munch:7.2,give:7.2};
   const duration=(key,lines)=>lines?Math.min(10,Math.max(6.6,lines.length*2.25)):seconds[key]||6.5;
   function phase(elapsed,total){
     const u=Math.min(1,Math.max(0,elapsed/total));
@@ -8205,7 +8233,7 @@ const Outing=(()=>{
     snack:['맛있는 냄새가 나는데?','반씩 나눠 먹자.','같이 먹으니까 더 달다!'],
     gift:['그 꽃은 누구 줄 거야?','널 위해 가져왔어.','고마워. 창가에 놓을게!'],
     freeze:['내가 벽을 보고 외칠게. 무궁화 꽃이 피었습니다!','그동안 살금살금 다가가면 되지?','응! 내가 돌아보면 그 자리에서 멈춰야 해.'],
-    ball:['공을 떨어뜨리지 말고 여섯 번!','내 쪽으로 올 때 받아칠게.','준비됐지? 내 공 받아!']
+    tag:['온 마을을 누비며 술래잡기 할까? 내가 술래야!','풀밭으로 가로질러도 돼?','그럼! 20초 동안 안 잡히면 네가 이겨.']
   };
   function dialogue(kind,friend,random=Math.random){
     if(kind!=='hi')return conversations[kind];
@@ -8248,22 +8276,14 @@ const Outing=(()=>{
     m.syllable=0
   }
   function game(kind){
-    if(kind==='freeze')return {kind,state:'ready',phase:'chant',t:0,duration:1,lastCall:0,
+    return {kind,state:'ready',phase:'chant',t:0,duration:1,lastCall:0,
       inputs:new Set(),tap:null,moving:false,running:false,braking:false,speed:0,
       distance:0,gait:0,progress:0,won:false,feedback:''};
-    return {kind,state:'ready',score:0,best:0,lives:3,t:0,hit:null,
-      turn:0,progress:0,window:0,feedback:'',won:false}
   }
   function serve(m,random=Math.random){
     if(m.state!=='ready')return;
-    m.state='live';m.t=0;m.turn=0;m.feedback='';m.hit=null;
-    if(m.kind==='freeze')return startChant(m,random);
-    flight(m)
-  }
-  function flight(m){
-    m.duration=1.4-.09*m.score;
-    m.window=.34;
-    m.progress=0
+    m.state='live';m.t=0;m.feedback='';
+    startChant(m,random)
   }
   function end(m,won,feedback){m.state='over';m.won=won;m.feedback=feedback}
   function resetFreeze(m){
@@ -8311,7 +8331,7 @@ const Outing=(()=>{
   function stepFreeze(m,dt,random){
     while(m.state==='live'){
       if(m.phase==='watch'&&(m.moving||m.braking)){
-        end(m,false,m.braking?'멈추기 전에 페더스가 돌아봤어요.':'페더스가 보고 있을 때 움직였어요.');
+        end(m,false,m.braking?'':'페더스가 보고 있을 때 움직였어요.');
         return 'caught'
       }
       if(dt<=0)return;
@@ -8337,35 +8357,10 @@ const Outing=(()=>{
       }
     }
   }
-  function press(m){
-    if(m.state!=='live'||m.kind==='freeze'||m.hit!==null||m.turn===1)return;
-    // One decision per inbound flight. Holding or repeating cannot auto-play.
-    m.hit=m.progress>=1-m.window;
-    m.feedback=m.hit?(m.progress>.91?'완벽해요!':'좋아요!'):'조금 빨랐어요.'
-  }
   function advance(m,dt,random=Math.random){
-    if(m.state!=='live')return;
-    if(m.kind==='freeze')return stepFreeze(m,dt,random);
-    m.t+=dt;
-    m.progress=Math.min(1,m.t/m.duration);
-    if(m.progress<1)return;
-    m.t=0;
-    if(m.turn===1){
-      if(m.score===6){end(m,true,'공을 여섯 번 받아냈어요!');return 'win'}
-      m.turn=0;m.hit=null;m.feedback='';flight(m);return 'serve'
-    }
-    if(m.hit){
-      m.score++;m.best=Math.max(m.best,m.score);
-      m.hit=null;m.progress=0;m.turn=1;m.duration=.86;
-      return 'bounce'
-    }
-    m.lives--;
-    const text=m.hit===false?'조금 빨랐어요.':'한 박자 일찍 눌러 봐요.';
-    if(!m.lives)end(m,false,'받아낸 공 '+m.score+'개');
-    else{m.state='ready';m.feedback=text}
-    return 'miss'
+    if(m.state==='live')return stepFreeze(m,dt,random)
   }
-  return {duration,phase,greetings,dialogue,chant,freeze,freezeInput,resetFreeze,game,serve,press,advance}
+  return {duration,phase,greetings,dialogue,chant,freeze,freezeInput,resetFreeze,game,serve,advance}
 })();
 if(typeof module!=='undefined')module.exports=Outing;
 
@@ -11567,6 +11562,139 @@ function trickWord(word){
   return key
 }
 if(typeof module!=='undefined')module.exports={Activities,GroundPath,trickWord,Favors};
+
+</script>
+<script>
+// A timed chase on the village ground. Both runners use the same building
+// footprints. No road masks, entrances, errands or walk counters apply here.
+const VillageTag=(()=>{
+  const paths=typeof module==='undefined'?GroundPath:require('./adventure.js').GroundPath;
+  const controls=typeof module==='undefined'?Streets:require('./streets.js');
+  const duration=20,leadIn=2,bonus=10;
+  const gap=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z);
+  const heading=(p,q)=>Math.atan2(p.z-q.z,q.x-p.x);
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  function create(buildings,bounds,start,size,pace){
+    // Keep a narrow margin at the seam where the town meets the distant hills.
+    const inside=p=>p.x>=bounds.x0+2&&p.x<=bounds.x1-2&&p.z>=bounds.z0+2&&p.z<=bounds.z1-2;
+    const shell=.185*size,feet=.17;
+    const arena=paths.build(buildings,Math.max(shell,feet),inside);
+    const runner=(x,z,speed)=>({x,z,a:0,view:{a:0},speed,v:0,turnRate:0,cyc:0});
+    const player=runner(start.x,start.z,pace*4),hunter=runner(start.x-5,start.z,pace*4*1.15);
+    const game={kind:'tag',state:'count',count:leadIn,time:0,won:false,player,hunter,arena,
+      gap:gap(player,hunter),touch:shell+feet+.045,step};
+    let target=null,refresh=0,commit=0,ready=1.25;
+    function move(a,dx,dz,dt){
+      const p={x:a.x+dx,z:a.z+dz};
+      // Slide along a facade when driven into it diagonally.
+      if(!arena.free(p)||!arena.clear(a,p)){
+        p.z=a.z;
+        if(!arena.free(p)||!arena.clear(a,p)){
+          p.x=a.x;p.z+=dz;
+          if(!arena.free(p)||!arena.clear(a,p))p.z=a.z
+        }
+      }
+      const d=gap(a,p);
+      a.v=d/dt;
+      a.cyc+=dt*Math.min(5.8,a.v*1.8);
+      a.x=p.x;a.z=p.z
+    }
+    function pursue(dt){
+      const a=hunter;
+      // Follow a clear line, using the shortest route around blocked corners.
+      // In the last metres Feathers commits to a lunge. A sharp turn can
+      // make him overshoot, but he still cannot charge through a building.
+      refresh-=dt;ready-=dt;
+      if(commit>0){
+        commit-=dt;
+        if(commit<=0)refresh=0
+      }else{
+        const clear=arena.clear(a,player);
+        if(clear)target=player;
+        else if(refresh<=0||!target||target===player||gap(a,target)<.01){
+          target=arena.route(a,player)[0];
+          refresh=.24
+        }
+        if(!target){a.v=0;return}
+        const delta=wrap(heading(a,target)-a.a);
+        const turn=dt*3.8;
+        a.a+=Math.max(-turn,Math.min(turn,delta));
+        if(clear&&ready<=0&&gap(a,player)<3.5&&Math.abs(delta)<.22){
+          commit=.76;ready=2.6
+        }
+        // Pivot at solid corners or when a nearby turtle is outside our
+        // turning circle. Otherwise we could orbit a stationary turtle.
+        if(clear&&Math.abs(delta)>.68&&gap(a,player)<3.5){a.v=0;return}
+        if(!clear){
+          const d=Math.abs(delta)>turn?0:Math.min(gap(a,target),a.speed*dt);
+          move(a,d*Math.cos(a.a),-d*Math.sin(a.a),dt);
+          return
+        }
+      }
+      move(a,a.speed*dt*Math.cos(a.a),-a.speed*dt*Math.sin(a.a),dt)
+    }
+    function step(elapsed,input){
+      if(game.state==='over')return;
+      if(game.count>0){
+        const t=Math.min(elapsed,game.count);
+        game.count-=t;elapsed-=t;
+        if(game.count>1e-9)return;
+        game.count=0;game.state='live'
+      }
+      // Short steps keep close passes and fast turns consistent on slow phones.
+      player.steer=input;
+      while(elapsed>1e-9){
+        const dt=Math.min(1/90,elapsed,duration-game.time);
+        elapsed-=dt;game.time+=dt;
+        const dir=input&&controls.drive(player,dt);
+        if(!input){player.turnRate=0;player.turn=false}
+        move(player,dir?dir.x*dir.speed*player.speed*dt:0,dir?dir.z*dir.speed*player.speed*dt:0,dt);
+        pursue(dt);
+        game.gap=gap(player,hunter);
+        const caught=game.gap<=game.touch&&arena.clear(player,hunter);
+        if(caught||game.time>=duration-1e-9){
+          game.won=!caught;game.state='over';
+          player.v=hunter.v=0;
+          return
+        }
+      }
+    }
+    return game
+  }
+  // Facing up matches the stick. Keep the pursuer on the rim if he falls behind.
+  function radar(c,v,{player:p,hunter:h,gap:d},yaw){
+    const r=c.canvas.width/2;
+    c.save();
+    c.translate(r,r);c.scale(r/14,r/14);
+    c.fillStyle='#b1d88d';c.fillRect(-14,-14,28,28);
+    c.rotate(yaw-Math.PI/2);c.translate(-p.x,-p.z);
+    c.lineCap='round';c.lineJoin='round';
+    c.fillStyle=c.strokeStyle='#61bfca';
+    c.beginPath();c.arc(v.pond.x,v.pond.z,v.pond.r,0,Math.PI*2);c.fill();
+    c.lineWidth=v.streamW;c.beginPath();
+    for(const [x,z] of v.stream)c.lineTo(x,z);
+    c.stroke();
+    c.strokeStyle='#f9ead0';c.lineWidth=3.6;c.beginPath();
+    for(const [a,b] of v.edges){
+      c.moveTo(...v.nodes[a]);c.lineTo(...v.nodes[b])
+    }
+    c.stroke();
+    for(const b of v.buildings){
+      const front=b.face==='n'||b.face==='s',w=front?b.w:b.d,l=front?b.d:b.w;
+      c.fillStyle=b.roof;c.fillRect(b.x-w/2,b.z-l/2,w,l)
+    }
+    c.translate(p.x,p.z);
+    c.strokeStyle='#fffdf0';c.lineWidth=.42;c.fillStyle='#f7583e';
+    const k=Math.min(1,12.5/d);
+    c.beginPath();c.arc((h.x-p.x)*k,(h.z-p.z)*k,1.06,0,Math.PI*2);c.fill();c.stroke();
+    c.rotate(-p.a);c.fillStyle='#114c42';c.beginPath();
+    c.moveTo(1.65,0);c.lineTo(-1.2,1.2);c.lineTo(-.6,0);c.lineTo(-1.2,-1.2);
+    c.closePath();c.fill();c.stroke();
+    c.restore()
+  }
+  return {create,duration,bonus,radar}
+})();
+if(typeof module!=='undefined')module.exports=VillageTag;
 
 </script>
 <script>
@@ -16598,7 +16726,7 @@ const TurtleClinic=(()=>{
     const place={
       n:'거북이 병원',bounds:[-1.44,1.44,.022,2.12],start:[0,1.66,Math.PI/2],
       sky:['#e2efed','#fff7dc'],fog:'#eef2ed',fogN:9,fogF:18,hi:1.31,si:1.52,
-      dist:2.72,pitch:.335,yawLim:.55,auraRadius:.265,build:hall,
+      dist:2.72,yawLim:.55,auraRadius:.265,build:hall,
       inv(){
         const p=patient(),today=day(),c=p.clinic;
         if(!testing()&&c.exam!==today)return ['하루 한 번 무료 돌봄'];
@@ -20822,7 +20950,7 @@ const Instincts=(()=>{
     '반씩 나눠 먹자.':'반씩 먹자. 큰 쪽은 네 거야.',
     '널 위해 가져왔어.':'네 거야. 네 생각이 나서.',
     '그동안 살금살금 다가가면 되지?':'그 틈에 다가가는 거지? 맡겨 둬.',
-    '내 쪽으로 올 때 받아칠게.':'내 쪽은 맡겨. 다 받아칠게.'
+    '풀밭으로 가로질러도 돼?':'풀밭으로 달려도 되지? 잡을 수 있으면 잡아 봐.'
   };
   // These lines describe the same situation in three different voices.
   // The slider, shell colour and growth stage do not determine the speaker.
@@ -20907,7 +21035,7 @@ const Instincts=(()=>{
     '반씩 나눠 먹자.':['반씩 먹자! 같이 먹어야지!','우리… 반씩 나눌까?','반씩 나눠 먹자아~'],
     '널 위해 가져왔어.':['네 선물이야! 열어 봐!','이거… 네 선물이야.','너 주려고 챙겨 왔지~'],
     '그동안 살금살금 다가가면 되지?':['네가 외칠 때 슬쩍 가면 되지?','그때… 살금살금 가면 돼?','응! 살금살금 다가갈게에~'],
-    '내 쪽으로 올 때 받아칠게.':['이쪽으로 보내! 받아칠게!','내 쪽으로 오면… 받아칠게.','내 쪽으로 보내 줘~ 받아칠게!']
+    '풀밭으로 가로질러도 돼?':['풀밭까지 달려 볼까?','저기… 풀밭으로 가도 돼?','풀밭으로 쌩쌩 달려도 돼~?']
   };
   // Familiarity follows the same milestones as the walking welcome.
   const familiar={
@@ -22320,9 +22448,9 @@ const Neighbors=(()=>{
     ['giant',.21,.33,[[-6,15.02],[1.6,14.92],[-19,15.05]]]
   ];
   const invitations=[
-    ['ball','안녕! 우리 집 마당에서 공놀이할래?'],
+    ['tag','온 마을을 누비며 술래잡기 할래?'],
     ['freeze','우리 집에서 무궁화 꽃이 피었습니다 할래?'],
-    ['ball','여기야! 나랑 공 주고받으러 갈래?'],
+    ['tag','내가 술래야! 같이 술래잡기 할래?'],
     ['freeze','내가 술래 할게. 내 뒤까지 올 수 있겠어?']
   ];
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -24332,11 +24460,9 @@ const PlayGuide=(()=>{
   function button(x,y,k=1){
     return g(x,y,k,dot(0,4,23,'#c17c22')+dot(0,0,23,white)+dot(0,0,20,sun)+finger(0,2,.76))
   }
-  function meter(power,ball=false){
+  function meter(power){
     return rect(31,53,158,34,17,white)+rect(33,55,154,30,15,ink)+
-      rect(40,62,140,16,8,'#2e6963')+(ball?
-        rect(139,62,41,16,8,mint)+rect(150,57,7,26,3,sun):
-        rect(40,62,power,16,8,sun)+rect(45,64,power-10,4,2,'#ffeb9d'))
+      rect(40,62,140,16,8,'#2e6963')+rect(40,62,power,16,8,sun)+rect(45,64,power-10,4,2,'#ffeb9d')
   }
   function stone(){
     const dial=shape('M9 66L83 5Q90 0 96 8A102 102 0 0 1 96 134Q90 142 83 137L9 76Q5 71 9 66Z',ink)+
@@ -24380,7 +24506,7 @@ const PlayGuide=(()=>{
         '구호에 맞춰 <strong>꾹 눌러</strong>','페더스 앞까지 가요.'],
       [background()+tracks+shadow(82,94,47)+turtle(80,71,.87,-9)+
         line('M45 42h49m-31-8h37',white,3)+g(153,47,1,line('M-11-9l-6-6M-1-15V-23M11-9l6-6',ink,3))+
-        button(161,73,.92),'한 번 톡, <strong>다시 꾹</strong> 누르면','더 빠르게 달려요.'],
+        button(161,73,.92),'더블 클릭 후 <strong>꾹 누르면</strong>','더 빠르게 달려요.'],
       [background()+shadow(88,96,43)+turtle(85,76,.9,4)+g(159,48,1,brake)+
         line('M56 54l-9-8m19 2-2-12M134 84l2 7m8-13 6 4',white,4),
         '돌아보기 전에 <strong>손을 떼요.</strong>','달릴 땐 조금 더 일찍!']
@@ -24407,18 +24533,37 @@ const PlayGuide=(()=>{
         '한 바퀴 돌아도','<strong>아래에서</strong> 또 눌러요.']
     ]
   }
-  function ball(){
-    const beach=(x,y,k)=>g(x,y,k,dot(0,0,24,white)+
-      shape('M-24 0A24 24 0 0 1 7-23Q-15-9-21 11Z',red)+
-      shape('M-19 15Q5 12 18-16A24 24 0 0 1-19 15Z',sun)+
-      shape('M-22 10Q-1 29 23-4A24 24 0 0 1-22 10Z','#70371120')+oval(-12,-14,5,3,'#ffffff96'));
+  function tag(){
+    const speed=line('M-73-10h21m-11 11h12m-21 12h17',white,3);
+    const runner=(x,y,k)=>shadow(x,y+20*k,39*k)+g(x,y,k,speed)+turtle(x,y,k,-8);
+    // Feathers in profile, with the same orange flippers and red glove as in town.
+    const coat='#25232f',orange='#ff8829';
+    const penguin=(x,y,k)=>shadow(x,y+4,22*k)+g(x,y,k,
+      g(-16,0,1,oval(0,0,10,4,orange),24)+g(9,1,1,oval(0,0,10,4,orange),-22)+
+      line('M8-30Q17-29 26-38',coat,7)+
+      shape('M-6-51Q-8-62 2-62Q10-62 9-51L10-38C12-26 26-5 4-4C-24-3-20-23-11-34Q-6-42-6-51Z',coat)+
+      oval(6,-20,9,15,white)+line('M-8-30Q-16-21-26-23',coat,8)+
+      shape('M7-52Q29-47 24-43Q14-40 6-44Z',orange)+dot(4,-55,2.9,white)+dot(5,-55,1.9,coat)+
+      line('M-6-61H10','#ba213c',6)+rect(-5,-72,14,11,4,'#ee363f')+
+      line('M-4-68L-8-73M0-69L-2-79M4-70V-81M8-68L10-77','#ee363f',4),14);
+    const watch=rect(-5,-28,10,8,3,ink)+dot(0,0,23,ink)+dot(0,0,19,white)+
+      shape('M0 0V-16A16 16 0 0 1 14 8Z',sun)+line('M0-13V0L10 6',ink)+dot(0,0,3.5,red);
+    const knob=dot(0,0,29,ink)+dot(0,0,25,'#368976')+dot(0,-8,17,white)+dot(0,-8,14,sun)+
+      line('M-8-32L0-41 8-32M-33-7L-40 0-33 7M33-7L40 0 33 7',ink,4)+finger(0,-5,.73,-21);
+    const lawn=grad('grass','#d6ec97','#91d29d')+rect(0,0,220,120,0,paint('grass'))+
+      line('M15 56l-2-5m6 5 3-6M63 24l-2-5m6 5 3-6M128 22l-3-6m7 6 2-5M191 86l-2-5m6 5 3-6','#75ba79')+
+      dot(57,40,4,white)+dot(57,40,2,sun)+dot(186,102,4,white)+dot(186,102,2,sun);
+    const cottage=shadow(0,2,36)+rect(-25,-35,50,36,3,'#fff1ba')+
+      rect(5,-20,13,21,2,'#905133')+rect(-17,-20,15,13,2,'#56abc4')+line('M-10-20v13m-7-7h14',white,2)+
+      shape('M-32-27L-20-46H20L32-27Z',red)+line('M-31-27H31','#a74e30',5)+line('M-18-44H18','#ffb185',3);
     return [
-      [background()+line('M32 74Q86-25 163 80m0-16v16l-16-2',ink,3,'5 5')+beach(119,42,.81)+
-        shadow(165,98,25)+'<g transform="translate(328) scale(-1 1)">'+turtle(164,82,.59)+'</g>','공이 내려오면','<strong>아래 막대</strong>를 봐요.'],
-      [background()+meter(0,true)+line('M110 38h22m-8-7 8 7-8 7',ink)+finger(156,79,.81),
-        '표시가 <strong>초록 칸</strong>에 오면','받아치기를 눌러요.'],
-      [background()+shadow(109,98,76)+[0,1,2,3,4,5].map(i=>beach(63+48*(i%3),43+40*Math.floor(i/3),.77)).join('')+hit(180,75),
-        '세 번 놓치기 전에','<strong>여섯 번</strong> 받아쳐요!']
+      [background()+g(115,34,.92,watch)+g(59,75,.74,speed)+penguin(44,92,.91)+runner(167,78,.86),
+        '나보다 빠른 페더스를','<strong>20초</strong> 동안 피해요!'],
+      [background()+g(60,67,1,knob)+runner(164,78,.88),
+        '레버를 <strong>위로</strong> 밀어 달리고','<strong>좌우로</strong> 방향을 틀어요.'],
+      [lawn+g(104,80,1,cottage)+line('M56 98H133Q154 98 154 78V57',ink,3,'5 6')+
+        line('M146 61L154 52 162 61',ink,3.5)+penguin(31,98,.73)+shadow(172,42,27)+turtle(173,30,.64,-10)+twinkle(206,46,.72),
+        '풀밭을 가로지르고','<strong>건물 옆에서</strong> 확 꺾어요.']
     ]
   }
   // Reuse the same isometric footprint at different offsets for the quiz.
@@ -24502,7 +24647,7 @@ const PlayGuide=(()=>{
     ]
   }
   const games={
-    freeze:['무궁화 꽃이 피었습니다',freeze],ball:['공놀이',ball],
+    freeze:['무궁화 꽃이 피었습니다',freeze],tag:['술래잡기',tag],
     stone:['물수제비',stone],fishing:['낚시',fishing],swing:['그네 타기',swing],
     sandFree:['자유롭게 모래성 쌓기',()=>sand(false)],sandQuiz:['모래성 퀴즈',()=>sand(true)],
     omok:['오목',omok],chop:['장작 패기',chop],pump:['물 긷기',pump]
@@ -28545,6 +28690,47 @@ function followRoomPet(dt,z){
   camLook.lerp(tmp.set(x,y,b),a);
   camPos.set(camLook.x,camLook.y+followRise*d,camLook.z+followRun*d)
 }
+// Keep the camera at the turtle's eye level and pull back along
+// its sight line for distant players.
+const soloPlayPitch=Math.atan2(.19,Math.hypot(.28,.95));
+function playCamera(blend){
+  if(TY.wand?.pointer!=null)return;
+  // A held toy already moves with the camera. Track its return spot instead.
+  const toy=TY.st==='held'?dropPt():TY.p;
+  // Lead a fast sideways flick by the camera's settling time so the
+  // ball stays visible at the edge of the screen during the throw.
+  const lead=TY.st==='free'&&!TY.wand?TY.v.x*.16:0;
+  let left=toy.x-.1+Math.min(0,lead),right=toy.x+.1+Math.max(0,lead);
+  let back=toy.z-.1,front=toy.z+.1,scale=0;
+  const players=TY.room?TY.party:homePets.others;
+  if(!TY.room){
+    scale=size();
+    const r=.215*scale;
+    left=Math.min(left,T.x-r);right=Math.max(right,T.x+r);
+    back=Math.min(back,T.z-r);front=Math.max(front,T.z+r)
+  }
+  for(const p of players)if(TY.room?p.toy:p.play){
+    const r=.215*p.size;
+    left=Math.min(left,p.x-r);right=Math.max(right,p.x+r);
+    back=Math.min(back,p.z-r);front=Math.max(front,p.z+r);
+    scale=Math.max(scale,p.size)
+  }
+  const solo=!TY.room&&!players.length;
+  const rise=solo?Math.sin(soloPlayPitch):followRise,run=solo?Math.cos(soloPlayPitch):followRun;
+  const x=(left+right)/2,z=back+.62*(front-back),ty=toy.y??.03;
+  const y=TY.wand?.19:Math.max(.11,.08*scale)+.35*Math.max(0,ty-.3);
+  const tv=Math.tan(cam.fov*Math.PI/360),near=(front-z)*run;
+  // Reserve the bottom of the screen for controls. At a low pitch a
+  // high toss also needs clearance above the nearest player's shell.
+  const floor=TY.room==='pool'?-.05:0;
+  const arm=Math.max(solo&&!TY.wand?1.28:1.72,
+    near+(right-left)*.5/(tv*cam.aspect*.72),
+    near+((front-z)*rise+(y-floor)*run)/(tv*.58),
+    near+((z-back)*rise+(.24*scale-y)*run)/(tv*.78),
+    (toy.z-z)*run+((ty+.09-y)*run-(toy.z-z)*rise)/(tv*.72));
+  camLook.lerp(tmp.set(x,y,z),blend);
+  camPos.set(x,y+arm*rise,z+arm*run)
+}
 function houseWater(x,z){return inPool(x,z)||wingWater(x,z)}
 function wingWater(x,z){
   const pool=HomeWings.plan.pool;
@@ -28691,46 +28877,7 @@ function draw(dt,actor=null){
     nurCam(dt);ren.render(scene,cam);return
   }
   if(FM.on&&!FM.wide||mode==='brush')careCamera(dt,z);
-  else if(mode==='play'&&TY.g&&(TY.wand||homePets.others.some(p=>p.play))){
-    // Include both the players and the toy. A held toy is relative to
-    // the camera, and the wand uses a fixed view while a finger is down.
-    const w=TY.wand;
-    if(!w||w.pointer===null){
-      const toy=TY.st==='held'?dropPt():TY.p;
-      let left=Math.min(T.x,toy.x),right=Math.max(T.x,toy.x);
-      let back=Math.min(T.z,toy.z),front=Math.max(T.z,toy.z);
-      for(const p of homePets.others)if(p.play){
-        left=Math.min(left,p.x);right=Math.max(right,p.x);
-        back=Math.min(back,p.z);front=Math.max(front,p.z)
-      }
-      const x=(left+right)*.5,b=.4*back+.6*front,y=w?.19:.11;
-      const tv=Math.tan(cam.fov*Math.PI/360),dz=toy.z-b+.09,near=.923*dz;
-      const d=roomDistance(x,y,b,Math.max(w?1.72:1.12,
-        near+(Math.abs(toy.x-x)+.12)/(tv*cam.aspect*.72),
-        near+(.384*dz+.923*y)/(tv*.74),
-        near+(.923*((toy.y??0)-y+.08)-.384*dz)/(tv*.76)));
-      camLook.lerp(tmp.set(x,y,b),Math.min(1,dt*4.8));
-      camPos.set(x,y+.384*d,b+.923*d)
-    }
-  }
-  else if(mode==='play'&&TY.g){
-    // Frame the turtle and the loose toy together. Follow the fetch instead
-    // of staying at the front of the room while the turtle runs away.
-    // A held toy is camera-relative, so use its return spot while aiming.
-    const p=TY.st==='free'?TY.p:TY.st==='held'?dropPt():T;
-    const halfSpan=Math.abs(T.x-p.x)*.5+.24*z;
-    const halfFov=Math.tan(cam.fov*Math.PI/360)*cam.aspect;
-    const extra=Math.max(0,halfSpan/(halfFov*.76)-Math.abs(T.z-p.z)*.5-1);
-    const front=Math.max(T.z,p.z),cz=front+1+extra;
-    const turtleDepth=cz-T.z,toyDepth=cz-p.z;
-    const cx=(T.x*toyDepth+p.x*turtleDepth)/(turtleDepth+toyDepth);
-    const cy=.44+.055*z+Math.min(1.6,extra*.55);
-    const turtlePitch=Math.atan2(T.y+.06*z-cy,turtleDepth);
-    const toyPitch=Math.atan2((p.y??.03)-cy,toyDepth);
-    const pitch=(turtlePitch+toyPitch)*.5-.032;
-    camPos.set(Math.max(-3.93,Math.min(3.93,cx)),cy,cz);
-    camLook.lerp(tmp.set(camPos.x,cy+Math.sin(pitch),cz-Math.cos(pitch)),Math.min(1,dt*4.8))
-  }
+  else if(mode==='play'&&TY.g)playCamera(Math.min(1,dt*4.8));
   else if(camMode==='close')followRoomPet(dt,z);
   else overview(Math.min(1,dt*4.8));
   frameHome(dt,Math.min(1,dt*(FM.on?9:4.8)),camMode==='close');
@@ -32116,12 +32263,17 @@ const angD=(a,b)=>{const d=a-b;return Math.atan2(Math.sin(d),Math.cos(d))};
 // Outdoor paths follow the road graph. Use a small local visibility graph
 // only where a step would cross scenery or another actor's footprint.
 let scenery;
-function villageObstacles(){
-  if(!scenery)scenery=[
+function villageBuildings(){
+  return [
     ...VG.buildings.map(b=>{const [l,r,n,s]=vfoot(b);return {x:b.x,z:b.z,hx:(r-l)/2,hz:(s-n)/2}}),
     {x:11,z:2.99,hx:2.85,hz:.23},
     hospital.porch,
-    {x:-10,z:-26.75,hx:2.75,hz:.47}, // gym entrance
+    {x:-10,z:-26.75,hx:2.75,hz:.47} // gym entrance
+  ]
+}
+function villageObstacles(){
+  if(!scenery)scenery=[
+    ...villageBuildings(),
     ...FENCES.map(([x,z,u,v])=>({x:(x+u)/2,z:(z+v)/2,hx:Math.abs(x-u)/2+.06,hz:Math.abs(z-v)/2+.06})),
     ...VG.trees.map(t=>({x:t.x,z:t.z,r:Math.max(.12,.2*t.s)})),
     ...VG.shrubs.map(([x,y,z,w,h,d])=>({x,z,r:Math.max(w,d)*.35})),
@@ -32488,7 +32640,7 @@ function stepNeighbors(dt,z){
   const el=$('friendInvite');
   if(offer&&el.hidden){
     uiText($('friendLine'),offer.line);
-    uiText($('friendYes'),offer.game==='ball'?'공놀이':'같이 놀기');
+    uiText($('friendYes'),offer.game==='tag'?'술래잡기':'같이 놀기');
     SND.talk(offer.line,2)
   }else if(!offer&&!el.hidden)SND.stopTalk();
   uiHidden(el,!offer)
@@ -32509,6 +32661,12 @@ $('friendYes').onclick=()=>{
 };
 const FENCES=[[-26.3,3.2,-26.3,7.3],[-26.3,8.7,-26.3,12.8],[-28.5,3.2,-26.3,3.2],[-28.5,12.8,-26.3,12.8],[27.5,4.5,27.5,14.5],[27.5,14.5,36.5,14.5],[36.5,14.5,36.5,4.5],[36.5,4.5,30.7,4.5],[29.3,4.5,27.5,4.5]];
 function segX(ax,az,bx,bz,f){const [cx,cz,dx,dz]=f,r=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx);if(Math.abs(r)<1e-9)return -1;const t=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/r,u=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/r;return t>0&&t<1&&u>=0&&u<=1?t:-1}
+// Use the gym's camera angle and shell position throughout a walk.
+// The line of sight is slightly flatter than the arm to show the path ahead.
+const walkPitch=.38;
+function walkAim(pitch=walkPitch,offset=.34){
+  return pitch-Math.atan(offset*Math.tan(cam.fov*Math.PI/360))
+}
 function camAim(dt,snap){
   if(mapIsOpen())return;
   const z=size(),por=cam.aspect<1;
@@ -32517,8 +32675,7 @@ function camAim(dt,snap){
   else if(!WK.steer)Streets.turn(view,desired,dt);
   const fx=Math.cos(view.a),fz=-Math.sin(view.a);
   const dist=(por?2.92:3.25)/ZM;
-  const h=(por?2.86:2.12)/Math.pow(ZM,.75)+WK.pitch*dist;
-  const cp=tmp.set(WK.x-fx*dist,WK.y+h,WK.z-fz*dist);
+  const cp=tmp.set(WK.x-fx*dist,WK.y,WK.z-fz*dist);
   { // pull the camera in front of any house between it and the turtle (slab test of the turtle-to-camera segment)
     const ox=WK.x,oz=WK.z,dx=cp.x-ox,dz=cp.z-oz;let best=1;
     for(const b of WK.market?marketBuildings:VG.buildings){
@@ -32529,7 +32686,7 @@ function camAim(dt,snap){
       let t0=0,t1=1,ok=true;
       for(const [o,d,lo,hi] of [[ox,dx,x0-m,x1+m],[oz,dz,z0-m,z1+m]]){if(Math.abs(d)<1e-6){if(o<lo||o>hi)ok=false;continue}const ta=(lo-o)/d,tb=(hi-o)/d;t0=Math.max(t0,Math.min(ta,tb));t1=Math.min(t1,Math.max(ta,tb))}
       if(ok&&t0<=t1&&t1>0)best=Math.min(best,t0)}
-    if(best<1){const k=Math.max(.12,best-.05);cp.x=ox+dx*k;cp.z=oz+dz*k;cp.y=WK.y+(cp.y-WK.y)}}
+    if(best<1){const k=Math.max(.12,best-.05);cp.x=ox+dx*k;cp.z=oz+dz*k}}
   { // picket fences (home yard, vegetable garden): rise over them, or come in front of them
     let tf=1;for(const f of FENCES){const t=segX(WK.x,WK.z,cp.x,cp.z,f);if(t>0&&t<tf)tf=t}
     if(tf<1){const need=WK.y+.95/tf;
@@ -32537,28 +32694,21 @@ function camAim(dt,snap){
   cp.y=Math.max(cp.y,Math.max(vH(cp.x,cp.z),groundY(cp.x,cp.z))+.22);
   // Dampen distance and elevation separately. Interpolating two world-space
   // camera positions cuts through the turtle on a U-turn.
-  const radius=Math.hypot(cp.x-WK.x,cp.z-WK.z);
+  const radius=Math.max(.84*z,Math.hypot(cp.x-WK.x,cp.z-WK.z));
   const smooth=(from,to,rate)=>snap?to:from+(to-from)*(1-Math.exp(-rate*dt));
   view.range=smooth(view.range,radius,radius<view.range?12:7);
   // The house test includes a buffer. Keep the camera inside that buffer as
   // it eases inward, even if a corner suddenly comes into view.
   if(radius<dist-.001)view.range=Math.min(view.range,radius+.42);
-  view.height=smooth(view.height,cp.y-WK.y,8);
-  const lead=Math.min(.62,view.range*.24);
+  // Shorten the arm at a doorway without looking vertically down at the shell.
+  // The street still supports manual vertical drag and clearance over fences.
+  const shell=.094*z,slope=Math.tan(walkPitch)+WK.pitch;
+  const pitch=Math.atan(Math.max(slope,(cp.y-WK.y-shell)/radius));
+  view.pitch=smooth(view.pitch,pitch,8);
+  view.height=shell+Math.tan(view.pitch)*view.range;
+  const aim=walkAim(view.pitch),lead=Math.min(.62,view.range*.24);
   WK.cp.set(WK.x-fx*view.range,WK.y+view.height,WK.z-fz*view.range);
-  WK.cl.set(WK.x+fx*lead,WK.y+.09*z,WK.z+fz*lead);
-  // Lift the sightline approaching a window. Keep the turtle's feet
-  // in frame and preserve the player's heading on the street.
-  let approach=0;
-  for(const lot of VG.buildings){
-    const dx=lot.x-WK.x,dz=lot.z-WK.z,d=Math.hypot(dx,dz);
-    if(d<.01||d>lot.d/2+6)continue;
-    approach=Math.max(approach,sm01((lot.d/2+6-d)/4.5)*sm01(((dx*fx+dz*fz)/d-.45)/.47))
-  }
-  view.lift=smooth(view.lift||0,approach,5);
-  const tilt=Math.atan2(view.height,view.range)-cam.fov*Math.PI/180*.34;
-  const ceiling=view.height-(view.range+lead)*Math.tan(tilt);
-  WK.cl.y+=view.lift*Math.max(0,Math.min(.96,ceiling-.09*z));
+  WK.cl.set(WK.x+fx*lead,WK.cp.y-(view.range+lead)*Math.tan(aim),WK.z+fz*lead);
   // A stall sits close to the pavement. Frame the canopy and the turtle
   // together, even with the camera pushed forwards by the opposite houses.
   let windowView=0;
@@ -32580,9 +32730,7 @@ function camAim(dt,snap){
   view.stallZoom=1;
   if(view.stall>.001){
     const floor=Math.atan2(view.height,view.range),roof=Math.atan2(view.height-2.94,view.range+subjectDepth);
-    const center=floor*.56+roof*.44;
-    WK.cl.y+=view.stall*(WK.cp.y-(view.range+lead)*Math.tan(center)-WK.cl.y);
-    const required=Math.min(.71,(floor-roof)*.57);
+    const required=Math.min(.81,Math.max(floor-aim,aim-roof)*1.08);
     view.stallZoom+=view.stall*(Math.min(1,Math.tan(cam.fov*Math.PI/360)/Math.tan(required))-1)
   }
   cam.position.copy(WK.cp);cam.lookAt(WK.cl);
@@ -33596,6 +33744,7 @@ function movementAudio(dt){
     if(RC.id==='agility'&&!RC.game.jump)return followSound(dt,RC.game,RC.game.wet);
     return followSound(0)
   }
+  if(PX.mini?.kind==='tag')return followSound(dt,PX.mini.player);
   if(PX.on)return followSound(dt,PX,PX.swim>.5);
   if(WK.on)return followSound(dt,WK);
   if(S.stage>=2)return followSound(dt,T,inPool(T.x,T.z));
@@ -33867,6 +34016,17 @@ function pfence(g,x0,z0,x1,z1,c){c=c||'#e9dcc0';const L=Math.hypot(x1-x0,z1-z0),
   for(const y of [.085,.2])pbx(q,L,.034,.018,c,0,y,0);
   for(let i=0;i<np;i++){const xa=-L/2+L*i/np,xb=-L/2+L*(i+1)/np,k=Math.max(1,Math.round((xb-xa-.052)/.062));for(let j=0;j<k;j++)pmk(q,PPKG,m,xa+.026+(xb-xa-.052)*(j+.5)/k,.022,0)}
   pmerge(q);const w=pmk(q,new THREE.BoxGeometry(L,.32,.05),m,0,.16,0);w.visible=false;w.userData.cutOnly=1;w.castShadow=false;return q}
+// Like the indoor walls, open only the side between the lens and the shell.
+// Keep the gate visible at entry and leave the minigames' own shots intact.
+function placeBoundary(P,mesh,edge,height){
+  (P.live||(P.live=[])).push(()=>{
+    const eye=cam.position,t=segX(PX.x,PX.z,eye.x,eye.z,edge);
+    mesh.visible=!!PX.mini||!!PX.busy||t<0||eye.y*t>height
+  })
+}
+function placeFence(P,x0,z0,x1,z1,c){
+  placeBoundary(P,pfence(P.scene,x0,z0,x1,z1,c),[x0,z0,x1,z1],.36)
+}
 // a boulder: a ball pushed in and out by a few slow waves, flattened where it sits, in weathered stone
 function pstone(g,x,z,s,c){const r=rng(Math.round((x*131+z*717)*100)+9),geo=new THREE.SphereGeometry(1,18,12),P=geo.attributes.position,W=[];for(let i=0;i<6;i++)W.push([(r()-.5)*5,(r()-.5)*5,(r()-.5)*5,r()*6.283,.05+r()*.09]);
   const uv=geo.attributes.uv;for(let i=0;i<P.count;i++){const px=P.getX(i),py=P.getY(i),pz=P.getZ(i);let d=1;for(const w of W)d+=Math.sin(px*w[0]+py*w[1]+pz*w[2]+w[3])*w[4];const fy=py<-.35?-.35+(py+.35)*.25:py;P.setXYZ(i,px*d,fy*d,pz*d);uv.setXY(i,uv.getX(i)*2,uv.getY(i))}
@@ -34233,7 +34393,7 @@ PUP.play=(P,s)=>{const d=new THREE.Group();s.add(d);
       const cell=(cx,cy,n)=>{x.strokeRect(cx-26,cy-26,52,52);x.fillText(n,cx,cy+2)};cell(64,290,1);cell(64,238,2);cell(38,186,3);cell(90,186,4);cell(64,134,5);cell(38,82,6);cell(90,82,7);cell(64,30,8)});t.encoding=THREE.sRGBEncoding;
     const m=new THREE.Mesh(new THREE.PlaneGeometry(.36,.9),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.rotation.set(-Math.PI/2,0,.5);m.position.set(-1.35,.0045,.8);m.userData.noCut=1;m.renderOrder=1;s.add(m)}
   {const q=new THREE.Group();q.position.set(-2.5,0,.2);q.rotation.y=Math.PI/2;d.add(q);const w=pmt('plank',1,.4,{c:'#c08a55'});pbx(q,.7,.03,.2,w,0,.2,0);pbx(q,.7,.16,.025,w,0,.3,-.1,{rx:-.15});for(const sx of [-1,1]){pbx(q,.04,.2,.04,'#5a6b78',sx*.3,0,.07);pbx(q,.04,.46,.04,'#5a6b78',sx*.3,0,-.1)}}
-  pmerge(d);
+  placeBoundary(P,pmerge(d),[-2.55,-.15,-2.55,.55],.47);
   const bl=[[-1.65,'#e8564a'],[-.55,'#ffd23f'],[.35,'#7fc8a8'],[1.75,'#b28cff']].map(([x,c],i)=>{const g=new THREE.Group();g.position.set(x,.36,-1.55);s.add(g);pmk(g,new THREE.CylinderGeometry(.002,.002,.42,4),'#fffbef',0,.21,0,{ns:true});psp(g,.085,pm(c,.35),0,.5,0,{s:[1,1.2,1]});pcone(g,.014,.02,c,0,.39,0,null,6);g.traverse(m=>{m.userData.noCut=1});return g});
   (P.live||(P.live=[])).push(()=>{bl.forEach((g,i)=>{g.rotation.z=Math.sin(tm*1.1+i*1.7)*.12;g.rotation.x=Math.sin(tm*.8+i)*.1})})};
 PUP.tree=(P,s)=>{
@@ -34574,23 +34734,22 @@ function placeMarks(P){
   const here=hidden||training?null:nearestAura(PX);
   interactionButton(here?.n,here?.exit?'나가기':here?.omok?'오목 두기':'상호작용');
   uiHidden($('phint'),!guide||hidden||!!here||!!PX.steer);
+  const cos=Math.cos(PX.view.a),sin=Math.sin(PX.view.a);
   for(const {h} of P.tags){
     const g=h.aura;g.visible=!hidden&&!training&&!!activeAura(h);
     if(!g.visible)continue;
     const {x,z}=h.zone;
     lightAura(g,h.zone,Math.max(0,pgroundY(x,z))+.032,PX.t,here===h||!here&&guide&&h.stall==='toy',here===h,h.exit);
-    if(P.D.yawLim!=null){
-      // A nearby ring can be between the new low camera and the shell.
-      // Keep its floor mark, but fade the column and floating exit sign.
-      const dx=x-PX.x,dz=z-PX.z,cos=Math.cos(PX.view.a),sin=Math.sin(PX.view.a);
-      const ahead=dx*cos-dz*sin,side=Math.abs(dx*sin+dz*cos);
-      const clear=sm01(Math.max((ahead-.03)/.25,(side-.17)/.22));
-      const [disc,beam,sparks,sign]=g.children;
-      if(sign)sign.material.opacity=clear;
-      sparks.material.opacity=clear;
-      beam.material.opacity*=clear;
-      disc.material.opacity*=.48+.52*clear
-    }
+    // A nearby ring can be between the new low camera and the shell.
+    // Keep its floor mark, but fade the column and floating exit sign.
+    const dx=x-PX.x,dz=z-PX.z;
+    const ahead=dx*cos-dz*sin,side=Math.abs(dx*sin+dz*cos);
+    const clear=sm01(Math.max((ahead-.03)/.25,(side-.17)/.22));
+    const [disc,beam,sparks,sign]=g.children;
+    if(sign)sign.material.opacity=clear;
+    sparks.material.opacity=clear;
+    beam.material.opacity*=clear;
+    disc.material.opacity*=.48+.52*clear
   }
 }
 // Walking is driven exclusively by the stick or movement keys.
@@ -34612,8 +34771,11 @@ function steerPlaceInput(x,z){
   if(racingCourse())RC.game.steer=input;
   else if(!PX.on&&WK.on&&WK.phase==='go'&&!ovOn())WK.steer=input;
   else{
-    if(!PX.on||PX.leaving||PX.busy||PX.mini||ovOn()||!$('pact').hidden)return;
-    PX.hot=null;PX.steer=input
+    if(!PX.on||PX.leaving||PX.busy||ovOn()||!$('pact').hidden)return;
+    if(PX.mini){
+      if(PX.mini.kind==='tag'&&['count','live'].includes(PX.mini.state))PX.steer=input;
+      else return
+    }else{PX.hot=null;PX.steer=input}
   }
   Streets.moveKnob(stick,x,z,input)
 }
@@ -34632,7 +34794,7 @@ stick.onpointerup=e=>{
 };
 stick.onlostpointercapture=stick.onpointercancel=e=>{if(PX.finger===e.pointerId)resetSteer()};
 function placeKey(e){
-  if(PX.mini||(RC.on?!racingCourse():!PX.on&&!WK.on)||!axes[e.code]||ovOn()||!$('pact').hidden||e.repeat)return;
+  if(PX.mini&&PX.mini.kind!=='tag'||(RC.on?!racingCourse():!PX.on&&!WK.on)||!axes[e.code]||ovOn()||!$('pact').hidden||e.repeat)return;
   if(e.type==='keydown'&&(e.ctrlKey||e.altKey||e.metaKey))return;
   e.preventDefault();
   if(e.type==='keydown')held.add(e.code);else held.delete(e.code);
@@ -34667,7 +34829,9 @@ function steerTarget(P,dt){
 }
 function pface(x,z){return Math.atan2(-(z-PX.z),x-PX.x)}
 function pturn(a,dt,rate){let df=a-PX.a;df=Math.atan2(Math.sin(df),Math.cos(df));PX.a+=Math.sign(df)*Math.min(Math.abs(df),dt*rate);if(Math.abs(df)>.05)PX.turn=true;return Math.abs(df)}
-function stepPlace(dt){if(ovOn())return;const P=PX.P,z=size();PX.t+=dt;PX.turn=false;PX.want=0;
+function stepPlace(dt){if(ovOn())return;
+  if(PX.mini?.kind==='tag'){stepTag(PX.mini,dt);return}
+  const P=PX.P,z=size();PX.t+=dt;PX.turn=false;PX.want=0;
   if(T.sayT>0)T.sayT-=dt;T.blink-=dt;if(T.blink<-.12)T.blink=2+Math.random()*3;
   PX.glT-=dt;if(PX.glT<=0){PX.glT=1.5+Math.random()*3;PX.gl=Math.random()<.5?(Math.random()-.5)*1:0}
   if(P.tick)P.tick(dt);
@@ -34708,12 +34872,12 @@ let hudPlaceT=0;
 function pgroundY(x,z){const P=PX.P;return P.ground?P.ground(x,z):0}
 // Keep a low forward view from the door onward. The walls open behind the
 // camera. Raise the eye only where a counter or a bench crosses its sightline.
-function indoorCamera(P,gy,yaw,dt,snap){
+function placeCamera(P,gy,yaw,dt,snap){
   const view=PX.view,D=P.D,sx=Math.sin(yaw),sz=Math.cos(yaw);
   const k=snap?1:1-Math.exp(-dt*9);
   const dist=D.dist/Math.max(.6,Math.min(2.2,ZM));
   view.range=snap?dist:view.range+(dist-view.range)*k;
-  let pitch=D.pitch;
+  let pitch=walkPitch;
   for(const o of P.obs){
     const dx=o.x-PX.x,dz=o.z-PX.z,depth=dx*sx+dz*sz;
     if(depth<=0)continue;
@@ -34724,20 +34888,21 @@ function indoorCamera(P,gy,yaw,dt,snap){
     const near=o.r?depth-Math.sqrt(Math.max(0,o.r*o.r-side*side)):
       Math.max(0,(Math.abs(dx)-o.hx)/Math.max(.001,Math.abs(sx)),(Math.abs(dz)-o.hz)/Math.max(.001,Math.abs(sz)));
     const weight=lateral*sm01((view.range-near)/.35);
-    const height=o.camHeight??(P.id==='pets'?.78:.55);
-    pitch=Math.max(pitch,D.pitch+(Math.atan2(height,Math.max(.14,near))-D.pitch)*weight)
+    const height=o.camHeight??(P.id==='pets'?.78:D.yawLim!=null?.55:.28);
+    pitch=Math.max(pitch,walkPitch+(Math.atan2(height,Math.max(.14,near))-walkPitch)*weight)
   }
   const speed=pitch>view.pitch?16:7;
   view.pitch=snap?pitch:view.pitch+(pitch-view.pitch)*(1-Math.exp(-dt*speed));
   // Anchor the shell below centre, leaving room for the path in front. A
   // change in zoom or height must not push the player underneath the HUD.
   PX.po+=(($('pact').hidden?.34:-.15)-PX.po)*k;
-  const aim=view.pitch-Math.atan(PX.po*Math.tan(cam.fov*Math.PI/360));
+  const aim=walkAim(view.pitch,PX.po);
   const back=Math.cos(view.pitch)*view.range,look=Math.cos(aim)*view.range;
   PX.cp.set(PX.x+sx*back,gy+.094*size()+Math.sin(view.pitch)*view.range,PX.z+sz*back);
   PX.look.set(PX.cp.x-sx*look,PX.cp.y-Math.sin(aim)*view.range,PX.cp.z-sz*look)
 }
 function drawPlace(dt,snap){
+  if(PX.mini?.kind==='tag'){drawTag(PX.mini,dt);return}
   const P=PX.P,D=P.D,t=P.t,z=size(),b=PX.busy;
   t.o.scale.setScalar(z);const yo=animTurtle(t,PX.cyc,PX.v,PX.turn,dt||.016,b?b.an:'',b?b.t:tm,PX.turnRate?PX.turnRate*.095:!b&&PX.v<.1?PX.gl:0);
   if(PX.swim>.5&&!b)Practice.swimPose(t,PX.cyc*Swim.turn);
@@ -34760,61 +34925,12 @@ function drawPlace(dt,snap){
       if(t.mouth)t.mouth.scale.y=1+b.speech*1.5
     }else if(!b&&PX.hot===P.frH)t.head.rotation.z+=.19
   }
-  // The garden and outdoor attractions retain their opening overview.
   const follow=PX.follow&&!PX.mini;
   if(!follow&&D.yawLim!=null)PX.yaw=Math.max(-D.yawLim,Math.min(D.yawLim,PX.yaw));
   const view=PX.view;
   if(!PX.steer)Streets.turn(view,Math.PI/2+(D.yaw||0)+PX.yaw,dt);
   const yaw=view.a-Math.PI/2;
-  if(D.yawLim!=null)indoorCamera(P,gy,yaw,dt,snap);
-  else{
-    const asp=stage.clientWidth/Math.max(1,stage.clientHeight),wide=asp>=1,pit0=(D.pitch||.8)-(wide?.12:0),dist0=(D.dist||2.2)*(wide?1.45:1+(1-asp)*.8)/Math.max(.6,Math.min(2.2,ZM));
-    // A wide view on arrival settles into the chase view.
-    if(PX.iw>0&&(PX.t>1.2||PX.v>.05||b||PX.steer||!$('pact').hidden))PX.iw=Math.max(0,PX.iw-(dt||.016)/1.4);
-    const iw=PX.iw*PX.iw*(3-2*PX.iw);
-    let pit=pit0-.3*iw;
-    if(follow){
-      // Rise just enough to see over the garden fence behind us.
-      const sx=Math.sin(yaw),sz=Math.cos(yaw);
-      const clearing=P.id==='tree';
-      const wideWall=clearing?D.bounds[1]+.1:D.fence?.[0]??2.05;
-      const endWall=clearing?(sz>0?D.bounds[3]+.22:D.bounds[2]-.1):
-        D.fence?Math.sign(sz)*D.fence[1]:sz>0?1.49:-1.42;
-      const spaceX=Math.abs(sx)<1e-6?Infinity:((sx>0?1:-1)*wideWall-PX.x)/sx;
-      const spaceZ=Math.abs(sz)<1e-6?Infinity:(endWall-PX.z)/sz;
-      const space=Math.max(.09,Math.min(spaceX,spaceZ));
-      const height=P.id==='friend'&&sz<0&&Math.abs(PX.x)<1.15?1.45:.55;
-      pit=Math.max(pit,.87,Math.min(1.39,Math.atan2(height,space)))
-    }
-    // Look below the eaves when approaching the seated host from the front.
-    if(P.elder&&!b){
-      const seat=P.elder.root.position,dx=seat.x-PX.x,dz=PX.z-seat.z;
-      const near=sm01((2.45-Math.hypot(dx,dz))/.98);
-      const front=sm01((Math.cos(yaw)-.45)/.49)*sm01((dz-.42)/.45);
-      pit+=(.395-pit)*near*front
-    }
-    const framing=1.79/Math.tan(cam.fov*Math.PI/360)/asp;
-    let dist=Math.max(dist0*(1+.7*iw),framing/Math.max(.6,Math.min(2.2,ZM)));
-    // on a wide screen look a little ahead of the turtle, so more of the place shows; with the panel open, keep the turtle above it
-    PX.po+=((!$('pact').hidden?(wide?.06:.2)*dist:(wide?-.17:-.2)*dist)-PX.po)*(snap?1:Math.min(1,(dt||.016)*3));
-    const offset=follow?Math.max(-.42*Math.cos(pit)*dist,PX.po):PX.po-iw*.75;
-    const L=tmp.set(PX.x+Math.sin(yaw)*offset,gy+.08+iw*.3,PX.z+Math.cos(yaw)*offset);
-    // Frame both rows and the gate together before settling into the follow view.
-    if(D.fence&&iw>0){
-      const [x,z]=D.fence,angle=1.04,half=Math.tan(cam.fov*Math.PI/360);
-      const overview=z*Math.cos(angle)+Math.max((z+.34)*Math.sin(angle), (x+.48)/asp)/half;
-      L.x*=1-iw;L.y*=1-iw;L.z+=(.42-L.z)*iw;
-      pit+=(angle-pit)*iw;
-      dist+=(overview/Math.max(.6,Math.min(2.2,ZM))-dist)*iw
-    }
-    // Ease into the walk from the overview and keep the orbit centered during turns.
-    const k=snap?1:1-Math.exp(-dt*8);
-    PX.look.lerp(L,k);
-    view.pitch=snap?pit:view.pitch+(pit-view.pitch)*k;
-    view.range=snap?dist:view.range+(dist-view.range)*k;
-    const radius=Math.cos(view.pitch)*view.range;
-    PX.cp.set(PX.look.x+Math.sin(yaw)*radius,PX.look.y+Math.sin(view.pitch)*view.range,PX.look.z+Math.cos(yaw)*radius);
-  }
+  placeCamera(P,gy,yaw,dt,snap);
   // a cutscene's own shot is blended over the usual one
   CUT.k=snap?0:CUT.k+((CUT.on?1:0)-CUT.k)*Math.min(1,(dt||.016)*4.5);if(CUT.k<.002)CUT.k=0;
   if(CUT.k>0&&CUT.c){if(CUT.on&&b){CUT.c.ly=b.y?b.y(b):0;cutCam(z,b.t/b.d)}const e=CUT.k*CUT.k*(3-2*CUT.k);cam.position.copy(PX.cp).lerp(CUT.cc,e);cam.lookAt(CUT.v3.copy(PX.look).lerp(CUT.cl,e))}
@@ -34949,7 +35065,7 @@ function cutStart(def,a){const P=PX.P,z=size();CUT.on=true;CUT.c={def,t:0,d:def.
 function cutEnd(){
   SND.stopTalk();$('chatSub').hidden=true;
   if(PX.P?.fr){
-    const f=PX.P.fr;f.t.speech=f.t.gesture=0;f.an='';PX.P.ball.visible=false
+    const f=PX.P.fr;f.t.speech=f.t.gesture=0;f.an=''
   }
   const c=CUT.c;CUT.on=false;document.body.classList.remove('cutting');if(!c||c.done)return;const P=PX.P;
   if(P){if(P.stream)P.stream.visible=false;const r=P.t;r.o.rotation.x=0;r.o.rotation.z=0;r.head.rotation.x=0;for(const k in (P.cprops||{}))P.cprops[k].visible=false}
@@ -35000,7 +35116,7 @@ function sceneCamera(P,b,dt,snap){
   const asp=cam.aspect,v=Math.tan(cam.fov*Math.PI/360),u=b?b.elapsed/b.seconds:0;
   const fit=(width,height)=>Math.max(height,width/asp)/(2*v);
   if(duo){
-    const f=P.fr,t=P.t.o.position,menu=!m&&!b,volley=m?.kind==='ball'||b?.game==='ball';
+    const f=P.fr,t=P.t.o.position,menu=!m&&!b;
     const dx=f.x-t.x,dz=f.z-t.z,gap=Math.max(.01,Math.hypot(dx,dz));
     // Choose one side from the stationary pair, not from a moving head or paw.
     // The hedge, water barrel and mailbox all sit close to the picket fence.
@@ -35018,9 +35134,9 @@ function sceneCamera(P,b,dt,snap){
     }
     const sway=b?.lines?Math.sin(Math.PI*b.elapsed/b.seconds*b.lines.length)*.065:0;
     const az=Math.atan2(dz,dx)+Math.PI*.5*dir+.18*dir+sway;
-    const dist=fit(gap+.55,volley?1.03:menu?.94:.77)*(1-.045*Math.sin(u*Math.PI));
-    const lift=Math.max(volley?.33:menu?.28:.215,Math.atan2(.41,Math.max(.18,room(dir))));
-    aim.set((t.x+f.x)*.5+dx*sway,volley?.219:menu?.065:.117,(t.z+f.z)*.5+dz*sway);
+    const dist=fit(gap+.55,menu?.94:.77)*(1-.045*Math.sin(u*Math.PI));
+    const lift=Math.max(menu?.28:.215,Math.atan2(.41,Math.max(.18,room(dir))));
+    aim.set((t.x+f.x)*.5+dx*sway,menu?.065:.117,(t.z+f.z)*.5+dz*sway);
     pos.set(aim.x+Math.cos(az)*Math.cos(lift)*dist,aim.y+Math.sin(lift)*dist,aim.z+Math.sin(az)*Math.cos(lift)*dist)
   }else if(fish){
     P.rod.camera(aim,pos,m,fit,PX,size())
@@ -35242,19 +35358,11 @@ Object.assign(CUTS,{
   // turns its back to the trunk and rubs up and down
   scratch:{d:3.6,goAt:2.9,near:.35,cam:{az:1.35,el:.2,dist:1.1,ly:.13},f(C){const t=C.t,tn=C.w,rub=C.win(.9,2.9,.3);C.yaw=Math.PI*tn;C.pit+=.3*rub;C.y+=(.5+.5*Math.sin(t*9))*.02*rub;C.roll+=Math.sin(t*9)*.05*rub;C.head(.15,Math.sin(t*2)*.3,rub);if(rub>.5)C.eyes(.2)}},
   // rides and games: the camera just comes along
-  // heading a ball back and forth with a friend: a little hop of the head each time the ball comes down on it
   hello:{cam:{two:1},f(C){
     const w=C.win(.65,1.93,.36),listen=C.win(1.84,2.77,.27);
     C.pit+=.23*w;C.head(.24+.08*Math.sin(C.t*6)-.14*listen,0,C.w);
     C.reach(C.hand,.32,.62+.29*Math.sin(C.t*12),.75,w);
     if(w>.6)C.after(()=>C.once('hello',()=>C.fx('h',C.at(C.r.head,.04,.12,0),0,.13,0,{s:.058,g:.03})))
-  }},
-  ball:{cam:{two:1},f(C){
-    C.head(.19+.08*Math.sin(C.t*3),0,C.w);
-    if(!CUT.c.dry){
-      const f=C.P.fr,b=C.P.ball;
-      b.visible=true;b.position.set(f.x,.44+.09*Math.abs(Math.sin(C.t*3)),f.z);b.rotation.y=C.t*3
-    }
   }},
   // riding the playground things: the action itself says where the turtle is and how it leans; here it is only kept out of what it rides
   ride:{free:1,live:1,envR:3,cam:{az:1.35,el:.3,dist:1.9,lf:0,ly:.14,orb:.25,push:0,keep:1},f(C){const a=C.arg;if(a&&a.act)a.act(C,PX.busy)}},
@@ -35314,7 +35422,7 @@ function leaveHowTo(play){
   }
   if(kind==='fishing'){startFishing();return}
   startMini(kind);
-  if(kind==='freeze'||kind==='ball')miniInput()
+  if(kind==='freeze')miniInput()
 }
 $('howStart').onclick=()=>leaveHowTo(true);
 $('howCancel').onclick=()=>leaveHowTo(false);
@@ -35513,6 +35621,152 @@ $('fishResult').addEventListener('keydown',e=>{
   (retry.disabled||document.activeElement===retry?$('fishDone'):retry).focus({preventScroll:true})
 });
 
+// Borrow the actual village while leaving both the street and the yard
+// coordinates intact. The chase never visits shops or collects road coins.
+let tagView=null;
+function startTag(){
+  const pending=PX.mini={kind:'tag',hot:PX.hot,state:'loading'};
+  uiHidden(stick,true);uiHidden($('pinteract'),true);
+  $('tagGame').hidden=false;$('tagResult').hidden=true;
+  $('tagPointer').setAttribute('hidden','');
+  miniText('tagTime','준비 중');miniText('tagClose','그만하기');
+  ensureVillage(()=>{
+    if(!PX.on||PX.leaving||PX.mini!==pending)return;
+    const restore=[];
+    function hide(o){if(o?.visible){restore.push(o);o.visible=false}}
+    for(const a of VW.neighbors?.actors||[]){
+      if(a!==VW.fr)hide(a.o);
+      hide(a.shadow)
+    }
+    for(const d of WK.doors||[])hide(d.aura);
+    for(const c of WK.coins)hide(c.m);
+    for(const fx of WK.fx)hide(fx.s);
+    for(const tag of VW.tags)hide(tag.sp);
+    const shadow=VW.blob.clone();VW.scene.add(shadow);
+    // Scenery may obstruct the camera, but is never a movement barrier.
+    const posts=(VW.scene.userData.lamps||[]).map(([x,,z])=>({x,z,r:.08}));
+    const screens=villageObstacles().concat(posts).map(o=>o.r?
+      {...o,r:o.r+.2}:{...o,hx:o.hx+.18,hz:o.hz+.18});
+    tagView={restore,shadow,screens,frVisible:VW.fr.o.visible,near:cam.near,far:cam.far,
+      walls:villageBuildings(),radar:$('tagRadar').getContext('2d')};
+    VW.fr.o.visible=true;VW.t.o.scale.setScalar(size());
+    cam.far=500;cam.updateProjectionMatrix();
+    restartTag()
+  })
+}
+function restartTag(){
+  if(PX.mini?.kind!=='tag'||!tagView||PX.leaving)return;
+  resetSteer();
+  const [x,z]=VNODE[VSTOP.friend.node],hot=PX.mini.hot;
+  const m=PX.mini=VillageTag.create(tagView.walls,VG.ground,{x,z},size(),Activities.walkSpeed*PetFamily.pace(S));
+  m.hot=hot;
+  tagView.range=0;tagView.yaw=0;
+  $('tagPointer').removeAttribute('hidden');
+  $('tagResult').hidden=true;uiHidden(stick,false);
+  miniText('tagClose','그만하기');
+  tagHUD(m)
+}
+function leaveTag(){
+  $('tagGame').hidden=true;
+  if(!tagView)return;
+  for(const o of tagView.restore)o.visible=true;
+  tagView.shadow.removeFromParent();VW.fr.o.visible=tagView.frVisible;
+  cam.near=tagView.near;cam.far=tagView.far;cam.updateProjectionMatrix();
+  tagView=null
+}
+function tagHUD(m){
+  const left=Math.max(0,VillageTag.duration-m.time);
+  miniText('tagTime',m.state==='count'?'준비 '+Math.ceil(m.count):left.toFixed(1)+'초');
+  miniText('tagGap','페더스 '+m.gap.toFixed(1)+' m');
+  $('tagGame').toggleAttribute('data-closeby',m.gap<2);
+  $('tagTrack').firstElementChild.style.transform='scaleX('+left/VillageTag.duration+')';
+  if(m.state==='over'){
+    uiHidden(stick,true);
+    $('tagResult').hidden=false;
+    miniText('tagClose','닫기');
+    miniText('tagOutcome',m.won?'따돌렸어요!':'잡혔어요!');
+    miniText('tagScore',m.won?'페더스와 친밀도 +'+VillageTag.bonus:m.time.toFixed(1)+'초 동안 도망쳤어요')
+  }
+}
+function stepTag(m,dt){
+  if(m.state==='loading'||m.state==='over')return;
+  const before=m.time;
+  m.step(dt,PX.steer);
+  S.hunger=cl(S.hunger-(m.time-before)*.1);
+  if(m.state==='over')finishMini(m);
+  tagHUD(m)
+}
+function tagFloor(x,z){return Math.max(groundY(x,z),vH(x,z))}
+function tagClearance(obstacles,p,x,z,arm){
+  let reach=arm;
+  const end={x:p.x-arm*x,z:p.z-arm*z};
+  for(const o of obstacles){
+    if(!GroundPath.blocked(p,end,o))continue;
+    let lo=0,hi=reach;
+    for(let i=0;i<8;i++){
+      const d=(lo+hi)/2;
+      end.x=p.x-d*x;end.z=p.z-d*z;
+      if(GroundPath.blocked(p,end,o))hi=d;else lo=d
+    }
+    reach=lo;end.x=p.x-reach*x;end.z=p.z-reach*z
+  }
+  return reach
+}
+function tagCamera(m,dt){
+  const p=m.player,h=m.hunter,view=tagView;
+  const smooth=1-Math.exp(-10*dt);
+  view.yaw+=angD(p.a,view.yaw)*smooth;
+  const x=Math.cos(view.yaw),z=-Math.sin(view.yaw);
+  // Leave space behind the shell for the pursuer. Ease the camera back
+  // in as the gap closes, clipping foreground scenery up to the last wall.
+  const behind=Math.min(6,Math.max(0,(p.x-h.x)*x+(p.z-h.z)*z));
+  const depth=3.05+.35*size()+behind*.91;
+  // Shorten the arm before it enters a house. Otherwise the side of a
+  // window or sign can appear inside out as we round the building.
+  const wall=tagClearance(view.walls,p,x,z,depth+.7);
+  const minimum=1.4*size(),goal=Math.max(minimum,wall-.7);
+  view.range=view.range?Math.min(Math.max(minimum,wall-.2),view.range+(goal-view.range)*smooth):goal;
+  const arm=view.range,eye=cam.position;
+  eye.set(p.x-arm*x,0,p.z-arm*z);
+  const middle=arm-Math.min(arm*.36,behind*.55),shell=tagFloor(p.x,p.z)+.115*size();
+  eye.y=Math.max(tagFloor(eye.x,eye.z)+.35,shell+middle*Math.tan(walkPitch));
+  const pitch=Math.atan2(eye.y-shell,middle);
+  cam.lookAt(tmp.set(eye.x+x,eye.y-Math.tan(pitch),eye.z+z));
+  // Only cut away objects directly on the line of sight. A tree behind a
+  // runner should not cause the camera to jump as we race around a corner.
+  const reach=tagClearance(view.screens,p,x,z,arm);
+  const depthAtShell=arm*Math.cos(pitch)+(eye.y-shell)*Math.sin(pitch);
+  const near=Math.max(.05,Math.min(depthAtShell-.36*size(),(arm-reach)/Math.cos(pitch)));
+  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
+  const delta=pitch-Math.atan2(eye.y-shell-.14*size(),arm);
+  $('tagPointer').style.top=(50-50*Math.tan(delta)/Math.tan(cam.fov*Math.PI/360))+'%'
+}
+function drawTag(m,dt){
+  if(!tagView)return;
+  const {player:p,hunter:h}=m,{scene:s,t,fr,blob}=VW,k=size();
+  tagCamera(m,dt);
+  const moving=m.state==='live';
+  const slope=Footing.attitude(p.x,p.z,p.a,k,tagFloor);
+  const lift=animTurtle(t,p.cyc,p.v,moving&&p.turn,dt,'',tm);
+  t.o.position.set(p.x,slope.y+lift,p.z);t.o.rotation.set(slope.roll,p.a,slope.pitch,'YXZ');
+  t.eyes.forEach(e=>{e.scale.y=T.blink<0?.12:1});
+  Footing.track(t.o,t.legs,tagFloor,p.cyc,p.v,gaitDuty(p.v),{scene:s,now:tm,skip:true});
+  const y=animPeng(fr,h.cyc,h.v,false,dt,m.state==='over'&&!m.won?'nod':'',tm);
+  fr.o.position.set(h.x,tagFloor(h.x,h.z)+y,h.z);
+  fr.o.rotation.y=h.a;
+  blob.position.set(p.x,tagFloor(p.x,p.z)+.004,p.z);
+  blob.rotation.z=p.a;blob.scale.setScalar(k);
+  tagView.shadow.position.set(h.x,tagFloor(h.x,h.z)+.004,h.z);
+  tagView.shadow.rotation.z=h.a;
+  (s.userData.focus||(s.userData.focus=V())).copy(t.o.position);
+  VW.sky.position.copy(cam.position);Footing.tick(s,tm);
+  VW.climate.update(dt,QS.lv,ren.domElement.height,DN.force,shadeAt(p.x,p.z));
+  vlifeDraw();glazing.update();ren.render(s,cam);
+  VillageTag.radar(tagView.radar,VG,m,tagView.yaw)
+}
+$('tagClose').onclick=stopMini;
+$('tagAgain').onclick=restartTag;
+
 function startMini(kind){
   const P=PX.P;
   closePanel();noteOff();resetSteer();PX.v=PX.want=0;T.sayT=0;
@@ -35527,47 +35781,28 @@ function startMini(kind){
     else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',root:stage,renderer:ren});
     return
   }
+  if(kind==='tag'){startTag();return}
   const m=PX.mini=Outing.game(kind);
   m.hot=PX.hot;
-  if(kind==='freeze')setupFreeze(P,m);
-  $('outGame').hidden=false;$('outGame').classList.toggle('freeze',kind==='freeze');
-  miniText('outName',kind==='freeze'?'':'공놀이');
-  miniHUD(m)
-}
-function miniHUD(m){
-  if(m.kind==='freeze'){freezeHUD(m);return}
-  const ready=m.state==='ready',over=m.state==='over';
-  const go=$('outGo'),meter=$('outMeter');
-  const score='공 '+m.score+'/6 · 기회 '+m.lives;
-  const hint=over?(m.won?'환상의 호흡이에요!':'한 판 끝!'):'공이 내려올 때 초록 칸에서 받아쳐요.';
-  miniText('outScore',score);miniText('outGuide',hint);
-  miniText('outFeedback',m.feedback);
-  miniText('outClose',over?'닫기':'그만하기');
-  uiHidden(meter,ready||over||m.turn);
-  if(!meter.hidden){
-    meter.firstElementChild.style.width=m.window*100+'%';
-    meter.lastElementChild.style.left=m.progress*100+'%'
-  }
-  uiDisabled(go,!ready&&!over&&(!!m.turn||m.hit!==null));
-  go.classList.toggle('on',!meter.hidden&&m.progress>=1-m.window&&!go.disabled);
-  miniText('outGo',over?'한 번 더':ready?'공 받기 시작':m.turn?'페더스 차례':'받아치기')
+  setupFreeze(P,m);
+  $('outGame').hidden=false;$('outGame').classList.add('freeze');
+  freezeHUD(m)
 }
 function miniInput(stamp){
   const m=PX.mini;if(!m||!PX.on||PX.leaving||ovOn())return;
   SND.wake();
   if(m.driver){m.driver.press?.(stamp);return}
   if(m.kind==='fishing'){reelFish(m);return}
+  if(m.kind==='tag'){if(m.state==='over')restartTag();return}
   if(m.state==='over'){
     const kind=m.kind,hot=m.hot;
     stopMini();PX.hot=hot;startMini(kind);return
   }
   if(m.state==='ready'){
     Outing.serve(m);
-    if(m.kind==='freeze')SND.talk(Outing.chant,m.duration,m.beats,m.t);
-    else SND.whoosh()
-  }else Outing.press(m);
-  if(m.state==='over')finishMini(m);
-  miniHUD(m)
+    SND.talk(Outing.chant,m.duration,m.beats,m.t)
+  }
+  freezeHUD(m)
 }
 
 // Play on the strip of grass just left of the front step. Keep the original
@@ -35582,8 +35817,7 @@ function setupFreeze(P,m){
   Object.assign(f,{x:PX.x,z:wall,a:Math.PI/2,v:0,go:null,an:'',anT:0});
   f.t.attentive=false;f.t.gesture=f.t.speech=0;
   m.startZ=PX.z;
-  $('outMeter').hidden=true;
-  const go=$('outGo');go.disabled=false;go.classList.remove('on');
+  const go=$('outGo');go.classList.remove('on');
   go.setAttribute('aria-keyshortcuts','E Space W ArrowUp')
 }
 function leaveFreeze(P,m){
@@ -35594,7 +35828,7 @@ function leaveFreeze(P,m){
   Object.assign(f,{x:h.fx,z:h.fz,a:h.fa,v:0,wt:3,an:'',at:0});
   f.t.attentive=false;f.t.speech=f.t.gesture=0;
   P.frOb.x=P.frH.x=h.fx;P.frOb.z=P.frH.z=h.fz;
-  $('outGame').classList.remove('freeze');$('outGo').setAttribute('aria-keyshortcuts','E Space');
+  $('outGame').classList.remove('freeze','live');$('outGo').setAttribute('aria-keyshortcuts','E Space');
   $('outGuide').replaceChildren();
   $('outGame').removeAttribute('data-phase');
   $('outGame').removeAttribute('data-motion');
@@ -35651,7 +35885,7 @@ function freezeHUD(m){
   const box=$('outGame');
   if(phase!==box.dataset.phase){
     box.dataset.phase=phase;
-    miniText('outScore','');
+    box.classList.toggle('live',!ready&&!over);
     miniText('outFeedback',over?m.feedback:'');
     miniText('outClose',over?'닫기':'그만하기');
     box.removeAttribute('data-motion')
@@ -35660,7 +35894,7 @@ function freezeHUD(m){
   const motion=over||ready?'idle':m.braking?'brake':m.running?'run':m.moving?'walk':'idle';
   if(box.dataset.motion!==motion){
     box.dataset.motion=motion;
-    miniText('outGo',ready?'시작하기':over?'한 번 더':motion==='run'?'달리는 중':motion==='brake'?'멈추는 중':'꾹 눌러 걷기')
+    miniText('outGoLabel',ready?'시작하기':over?'한 번 더':motion==='run'?'달리는 중':motion==='brake'?'멈추는 중':'꾹 눌러 걷기, 더블 클릭 후 꾹 눌러 달리기')
   }
   go.classList.toggle('on',m.moving)
 }
@@ -35674,16 +35908,13 @@ function freezeHold(id,down,now,cancel){
 function finishMini(m){
   if(m.settled)return;
   m.settled=true;resetSteer();
-  const P=PX.P;
-  const f=pst('friend');
   finishPlay('friend');
-  if(m.kind==='freeze'){
-    if(m.won){f.f=(+f.f||0)+Outing.freeze.bonus;pgain({mood:5},'friend:freeze')}
-  }else{
-    P.ball.visible=false;P.fr.t.sqz=0;
-    if(m.score){if(!pday(f).ball){pday(f).ball=1;f.f=(+f.f||0)+1}pgain({mood:m.score},'friend:ball')}
+  if(m.won){
+    const f=pst('friend');
+    f.f=(+f.f||0)+(m.kind==='tag'?VillageTag.bonus:Outing.freeze.bonus);
+    pgain({mood:5},'friend:'+m.kind);SND.happy()
   }
-  if(m.won)SND.happy();hudPlace();save()
+  hudPlace();save()
 }
 function stopMini(){
   const m=PX.mini;if(!m)return;
@@ -35694,7 +35925,7 @@ function stopMini(){
   }
   if(m.kind==='freeze')leaveFreeze(P,m);
   m.driver?.close();
-  if(P.fr){P.ball.visible=false;P.fr.t.sqz=0}
+  if(m.kind==='tag')leaveTag();
   PX.mini=null;PX.hot=null;PX.focus=0;
   // Resume the chase camera from the player's restored heading.
   PX.view.a=PX.a;PX.view.turnRate=0;
@@ -35704,7 +35935,7 @@ function stopMini(){
   if(!PX.leaving){hudPlace();save()}
 }
 function miniStep(dt){
-  const m=PX.mini,P=PX.P;
+  const m=PX.mini;
   if(m.driver){m.driver.step?.(dt);return}
   if(m.kind==='fishing'){fishStep(m,dt);return}
   if(m.kind==='freeze'){
@@ -35712,34 +35943,11 @@ function miniStep(dt){
     else if(m.state==='over')m.reaction=(m.reaction||0)+dt;
     return
   }
-  if(m.state!=='live')return;
-  const event=Outing.advance(m,dt);
-  if(event){
-    SND.bounce(event==='miss'?.6:1.4);
-    if(event==='bounce')pfxAt('s',.19,4);
-    if(event==='serve')P.fr.t.sqz=.08
-  }
-  if(m.state==='over')finishMini(m);
-  miniHUD(m)
 }
 function miniDraw(P,m,dt){
   if(m.kind==='fishing'){
     P.rod.pose(m,PX,size(),dt);
-    P.t.head.rotation.z+=m.won?.22:m.tug*.21-.135;
-    return
-  }
-  const live=m.state==='live',p=m.progress;
-  if(m.kind==='freeze')return;
-  if(m.kind==='ball'){
-    const f=P.fr,ball=P.ball;
-    ball.visible=m.state!=='over';f.t.sqz*=.85;
-    const u=live?(m.turn?1-p:p):0;
-    const tx=PX.x+Math.cos(PX.a)*.123*size(),tz=PX.z-Math.sin(PX.a)*.123*size();
-    const h=.43*(1-u)+(.166*size()+.052)*u+.67*u*(1-u);
-    ball.position.set(f.x+(tx-f.x)*u,h,f.z+(tz-f.z)*u);
-    ball.rotation.set(PX.t*2.6,PX.t*4,0);
-    P.t.head.rotation.z+=.15+Math.sin(u*Math.PI)*.14;
-    if(m.turn&&p<.22)P.t.head.rotation.z+=.29*Math.sin(Math.PI*p/.22)
+    P.t.head.rotation.z+=m.won?.22:m.tug*.21-.135
   }
 }
 const freezeKeys=new Set(['KeyW','ArrowUp','Space','KeyE']);
@@ -35921,7 +36129,7 @@ function gardenPaths(s,rows,aisle,side){
   pmk(s,new THREE.PlaneGeometry(10,10),mat,0,.003,0,{rx:-Math.PI/2,ns:true})
 }
 PLD.garden={n:'텃밭',fence:[4.35,3.3],bounds:[-4.06,4.06,-3.01,3.01],start:[0,2.13,Math.PI/2],
-  sky:['#7fbfeb','#eaf4ee'],dist:2.7,pitch:.97,fogN:15,fogF:36,auraRadius:.26,
+  sky:['#7fbfeb','#eaf4ee'],dist:2.7,fogN:15,fogF:36,auraRadius:.26,
   build(P,s){
     // Keep the cached meshes, but use the current save's plots on each visit.
     let G;
@@ -35932,9 +36140,9 @@ PLD.garden={n:'텃밭',fence:[4.35,3.3],bounds:[-4.06,4.06,-3.01,3.01],start:[0,
     P.sun.shadow.camera.updateProjectionMatrix();
     pmk(s,new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({map:ptx('grass'),roughness:.95}),0,0,0,{rx:-Math.PI/2,ns:true});
     gardenPaths(s,ZS,aisle,side);
-    pfence(s,-edge,-end,edge,-end);
+    placeFence(P,-edge,-end,edge,-end);
     for(const k of [-1,1]){
-      pfence(s,k*edge,-end,k*edge,end);pfence(s,k*edge,end,k*.65,end);
+      placeFence(P,k*edge,-end,k*edge,end);placeFence(P,k*edge,end,k*.65,end);
       pbush(s,k*1.62,3.69,1.3);pbush(s,k*3.83,3.72,1.1);
       for(let i=0;i<3;i++)ptree(s,k*(5.55+.4*(i%2)),-2.9+i*2.6,1.45+.16*i,i%2?'#4f9a45':'#5aa34c')
     }
@@ -36102,7 +36310,7 @@ const gymArt=buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontT
 PLD.gym={
   n:'체육관',bounds:[-13.62,13.62,-14.60,2.243],start:[0,1.66,Math.PI/2],
   sky:['#dfece6','#f4ebe0'],fog:'#edf1ed',fogN:32,fogF:55,hi:1.21,si:1.67,
-  dist:2.74,pitch:.38,yawLim:.18,swimY:.066,build:gymArt.hall,enter:P=>gymArt.visit(P,()=>RC.on||!!PX.training)
+  dist:2.74,yawLim:.18,swimY:.066,build:gymArt.hall,enter:P=>gymArt.visit(P,()=>RC.on||!!PX.training)
 };
 const hospital=TurtleClinic.create({
   pbx,pcy,psm,pmk,prb,ptex,pmt,ptube,pao,pmerge,phot,fontThen,shopArt,pplanter,
@@ -36113,10 +36321,10 @@ const petShopArt=buildPetShopArt({pbx,pcy,psp,psm,pmk,prb,ptex,pao,pmerge,phot,f
 PLD.pets={
   n:'애완동물샵',bounds:[-1.45,1.45,-.65,2.12],start:[0,1.66,Math.PI/2],
   sky:['#fff3df','#f8e2be'],fog:'#f5e9d4',fogN:9,fogF:18,hi:1.32,si:1.56,
-  dist:2.45,pitch:.414,yawLim:.55,build:petShopArt.hall
+  dist:2.45,yawLim:.55,build:petShopArt.hall
 };
 
-PLD.bakery={n:'거북상점',bounds:[-1.45,1.45,-.5,2.12],start:[0,1.66,Math.PI/2],sky:['#f3e3c8','#f7ecd9'],fog:'#f2e6d2',fogN:8,fogF:18,hi:1.2,si:1.6,dist:2.45,pitch:.43,yawLim:.55,
+PLD.bakery={n:'거북상점',bounds:[-1.45,1.45,-.5,2.12],start:[0,1.66,Math.PI/2],sky:['#f3e3c8','#f7ecd9'],fog:'#f2e6d2',fogN:8,fogF:18,hi:1.2,si:1.6,dist:2.45,yawLim:.55,
   build(P,s){
     shopArt.room(P,s,false);
     // Leave space to walk around the island and between the side counters.
@@ -36315,7 +36523,7 @@ function pondShore(P,s){
   pflies(P,s,[[-3.85,1.5,'#ffe27a',1.08,.49],[.28,-1.87,'#bfe6ff',1.33,.48],[3.83,-1.74,'#ffe27a',.72,.55]])
 }
 PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.78,Math.PI/2],
-  sky:['#86c3ea','#e8f4f2'],dist:3.04,pitch:.96,swimY:.05,fogN:14,fogF:36,
+  sky:['#86c3ea','#e8f4f2'],dist:3.04,swimY:.05,fogN:14,fogF:36,
   build(P,s){
     const {rx,rz,cz,fishingSpot,rock,lily}=Pond;
     P.exitPoint=[0,3.58];P.water=Pond.water;P.ground=Pond.ground;
@@ -36378,12 +36586,12 @@ PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.
   hello:()=>PX.P.wildH.on?jo(PX.P.wildH.n,'이','가')+' 왼쪽 물가에 있어요!':'연못에 왔어요. 비단잉어가 헤엄쳐요!'};
 
 /* ======================= 놀이터 ======================= */
-PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],sky:['#8cc8f0','#eef6f6'],dist:2.3,pitch:.88,
+PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],sky:['#8cc8f0','#eef6f6'],dist:2.3,
   build(P,s){const st=pst('play');pgrass(P,s);
     // Keep the exit on the open side of the entrance, clear of the swing feet.
     P.exitPoint=[-.58,1.19];
     pmk(s,new THREE.PlaneGeometry(3.9,2.9),new THREE.MeshStandardMaterial({map:ptx('rubber'),roughness:.95}),0,.002,0,{rx:-Math.PI/2,ns:true});
-    pfence(s,-2.05,-1.55,2.05,-1.55,'#ffd76a');pfence(s,-2.05,-1.55,-2.05,1.45,'#ffd76a');pfence(s,2.05,-1.55,2.05,1.45,'#ffd76a');
+    placeFence(P,-2.05,-1.55,2.05,-1.55,'#ffd76a');placeFence(P,-2.05,-1.55,-2.05,1.45,'#ffd76a');placeFence(P,2.05,-1.55,2.05,1.45,'#ffd76a');
     for(let i=0;i<6;i++)ptree(s,-3.3+i*1.3,-2.6-(i%2)*.5,1.3+(i%3)*.3,i%2?'#4f9a45':'#5aa34c');ptree(s,-3,1,1.3);ptree(s,3.1,.6,1.4);
     // sandbox
     const sb=new THREE.Group();sb.position.set(-1.1,0,-.55);s.add(sb);for(const [w,d,x,z] of [[1.28,.08,0,-.46],[1.28,.08,0,.46],[.08,.84,-.6,0],[.08,.84,.6,0]])pbx(sb,w,.085,d,'#b98a58',x,0,z);
@@ -36497,7 +36705,7 @@ PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],s
 /* ======================= 정자나무 ======================= */
 const PAV={x0:.925,x1:1.875,z0:-1.27,z1:-.37};
 function pavY(x,z){const dx=Math.max(PAV.x0-x,0,x-PAV.x1),dz=Math.max(PAV.z0-z,0,z-PAV.z1),d=Math.hypot(dx,dz);return d<=0?.12:d<.12?.12-d*.5:d<.22?.06*(1-(d-.12)/.1):0}
-PLD.tree={n:'정자나무',bounds:[-2.95,2.95,-2.2,2.08],start:[0,1.8,Math.PI/2],sky:['#93c9ec','#f0f5ea'],dist:2.82,pitch:.86,auraRadius:.225,
+PLD.tree={n:'정자나무',bounds:[-2.95,2.95,-2.2,2.08],start:[0,1.8,Math.PI/2],sky:['#93c9ec','#f0f5ea'],dist:2.82,auraRadius:.225,
   build(P,s){pgrass(P,s,30,30,'#f2f6e6');P.ground=pavY;
     P.exitPoint=[.71,1.81];
     // Keep the trunk, the contact proxy and the approach aligned even
@@ -36604,7 +36812,7 @@ PLD.tree={n:'정자나무',bounds:[-2.95,2.95,-2.2,2.08],start:[0,1.8,Math.PI/2]
   hello:()=>'거북이 이장 할아버지가 정자에서 기다리고 계세요.'};
 
 /* ======================= 페더스의 집 ======================= */
-PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math.PI/2],sky:['#8cc6ee','#eef6f2'],dist:2.3,pitch:.86,
+PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math.PI/2],sky:['#8cc6ee','#eef6f2'],dist:2.3,
   build(P,s){const F=pst('friend');pgrass(P,s);
     pmk(s,new THREE.PlaneGeometry(.7,1.6),new THREE.MeshStandardMaterial({map:ptx('stone'),roughness:.9}),0,.002,.55,{rx:-Math.PI/2,ns:true});
     // the house
@@ -36633,10 +36841,10 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
     pbx(hs,2.265,.056,.041,'#f9edcf',0,.785,.589);
     pcy(hs,.022,.022,2.25,edge,0,.78-1.125,.617,{rz:Math.PI/2});
     for(const x of [-.6,.7])pwin(hs,x,.42,.45,.3,.3,{shut:'#4686a8',box:['#ff7aa2','#ffd23f','#ffffff']});
-    pmerge(hs);
+    placeBoundary(P,pmerge(hs),[-1.34,-1.05,.94,-1.05],1.45);
     pao(s,-.2,-1.115,2.67,.39);
     psign(s,'페더스의 집',-1.44,-.99,.18,'#2f7fd0',.4);
-    pfence(s,-2.05,-1.15,-2.05,1.45,'#ffffff');pfence(s,2.05,-1.15,2.05,1.45,'#ffffff');pfence(s,-2.05,1.45,-.4,1.45,'#ffffff');pfence(s,.4,1.45,2.05,1.45,'#ffffff');
+    placeFence(P,-2.05,-1.15,-2.05,1.45,'#ffffff');placeFence(P,2.05,-1.15,2.05,1.45,'#ffffff');placeFence(P,-2.05,1.45,-.4,1.45,'#ffffff');placeFence(P,.4,1.45,2.05,1.45,'#ffffff');
     for(let i=0;i<5;i++)ptree(s,-3.4+i*1.7,-2.9-(i%2)*.4,1.4+(i%3)*.3,i%2?'#4f9a45':'#5aa34c');
     // Yard furnishings flank the open approach to the house wall.
     {const vy=c=>new THREE.MeshPhysicalMaterial({color:lc(c),roughness:.3,clearcoat:.8,clearcoatRoughness:.15});pcy(s,.4,.4,.02,vy('#7fd0ee'),1.1,0,-.5);for(const [c,y] of [['#ff8fb0',.036],['#fffbef',.104]])pmk(s,new THREE.TorusGeometry(.41,.037,14,48),vy(c),1.1,y,-.5,{rx:Math.PI/2});pmk(s,new THREE.CylinderGeometry(.012,.012,.02,10),pm('#fffbef',.5),1.555,.1,-.5,{rz:Math.PI/2})}pwater(P,s,new THREE.CircleGeometry(.37,32),1.1,.075,-.5,'#49a6d6','#bfeaf5');P.obs.push({x:1.1,z:-.5,r:.44});
@@ -36650,8 +36858,6 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
     // 페더스
     const fr=buildPeng(true);fr.o.scale.setScalar(.9);s.add(fr.o);
     P.fr={t:fr,x:.35,z:.05,a:Math.PI/2+.4,v:0,cyc:0,an:'',at:0,go:null,wt:2};const ob={x:.35,z:.05,r:.155};P.obs.push(ob);P.frOb=ob;
-    const ball=makeToy('ball');ball.g.remove(ball.pick);P.ball=ball.g;
-    s.add(P.ball);P.ball.scale.setScalar(1.32);P.ball.visible=false;
     const h=phot(P,{n:'페더스',x:.35,z:.05,fa:null,ty:.56,desc:()=>{const f=+F.f||0;return `이웃 펭귄 친구 페더스예요. 친밀도 ${'♥'.repeat(Math.min(5,1+Math.floor(f/10)))} (${f})`},acts:()=>friendActs(P,F)},[fr.o]);
     Object.defineProperty(h,'st',{get(){const f=P.fr,dx=PX.x-f.x,dz=PX.z-f.z,d=Math.hypot(dx,dz)||1;return[f.x+dx/d*.42,f.z+dz/d*.42]}});P.frH=h;
     P.tick=dt=>{pwaterTick(P,dt);friendStep(P,dt)};
@@ -36664,7 +36870,7 @@ PLD.friend={n:'페더스의 집',bounds:[-1.95,1.95,-1.0,1.35],start:[0,1.2,Math
       }
       h.x=P.frOb.x=f.x;h.z=P.frOb.z=f.z
     }},
-  enter(P){const f=P.fr;Object.assign(f,{x:.35,z:.05,go:null,onArrive:null,an:'',v:0});P.ball.visible=false;f.t.o.visible=true;f.t.speech=f.t.gesture=0;f.t.attentive=false},
+  enter(P){const f=P.fr;Object.assign(f,{x:.35,z:.05,go:null,onArrive:null,an:'',v:0});f.t.o.visible=true;f.t.speech=f.t.gesture=0;f.t.attentive=false},
   inv(){const F=pst('friend');return[`페더스와 친밀도 ${+F.f||0}`,F.bq?`꽃다발 ${F.bq}`:'']},hello:()=>'페더스의 집에 왔어요. 페더스가 반가워해요!'};
 function friendStep(P,dt){if(PX.mini?.kind==='freeze')return;const f=P.fr;f.at+=dt;if(f.anT>0){f.anT-=dt;if(f.anT<=0&&f.an!=='nap')f.an=''}
   if(PX.steer)f.go=null;
@@ -36713,7 +36919,7 @@ function friendActs(P,F){
   }});
   return acts.concat([
     {t:Outing.chant,talk:'freeze',game:'freeze',cs:'hello',d:3.7},
-    {t:'공놀이',sub:'6번 받아치기',talk:'ball',game:'ball',cs:'ball',d:4.8}
+    {t:'술래잡기',talk:'tag',game:'tag',cs:'hello',d:4.8}
   ])
 }
 
@@ -38356,20 +38562,7 @@ function houseDraw(session,dt){
   }else if((FM.on||mode==='brush')&&follow?.care){
     careCamera(dt,follow.size)
   }else if(mode==='play'&&TY.g&&TY.room){
-    if(TY.wand?.pointer==null){
-      const toy=TY.st==='held'?dropPt():TY.p;
-      let left=toy.x,right=toy.x,back=toy.z,front=toy.z;
-      for(const p of session.actors)if(p.toy){
-        left=Math.min(left,p.x);right=Math.max(right,p.x);front=Math.max(front,p.z);back=Math.min(back,p.z)
-      }
-      // Leave finger space above the bottom controls when a playmate
-      // starts at the far end of the room.
-      const center=(left+right)/2,depth=back+.62*(front-back);
-      const arm=Math.max(1.72,.9+(right-left)*.74/halfWidth,1.16+(front-back)*1.70);
-      camLook.lerp(tmp.set(center,.11,depth),blend);
-      const rise=TY.room==='pool'?.76:.64;
-      camPos.set(center,.11+arm*rise,depth+arm*Math.sqrt(1-rise*rise))
-    }
+    playCamera(blend)
   }else if(room==='home')overview(blend);
   else if(expanded&&!follow&&site)roomOverview(site.x,site.z,blend);
   else{
