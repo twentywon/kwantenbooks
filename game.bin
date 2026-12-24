@@ -32274,10 +32274,11 @@ function buildVillage(g,lms,tiles,splat){
       m=new THREE.ShaderMaterial({vertexShader:VVS,fragmentShader:VFS,fog:true,vertexColors:true,defines:defs,uniforms:THREE.UniformsUtils.merge([base(),{tex:{value:null},texS:{value:tx?tx[1]:1},texK:{value:tx?tx[2]:0},texMean:{value:new THREE.Vector3(...(tx?TILES[tx[0]]:[1,1,1]))},skyH:{value:skyH},skyZ:{value:skyZ}}])});
       m.uniforms.lm.value=lms[grp]||lms.vg_props;if(tx)m.uniforms.tex.value=tiles[tx[0]]}
     if(m.uniforms&&m.uniforms.time)m.uniforms.time=VSH.time;return cache[key]=m};
-  const panes=[],root=g.scene;root.traverse(o=>{if(!o.isMesh)return;let p=o,grp='';while(p){if(/^(vg_|water_|sign_)/.test(p.name)){grp=p.name.replace(/_\d+$/,'');break}p=p.parent}
+  const props=[],panes=[],root=g.scene;root.traverse(o=>{if(!o.isMesh)return;let p=o,grp='';while(p){if(/^(vg_|water_|sign_)/.test(p.name)){grp=p.name.replace(/_\d+$/,'');break}p=p.parent}
     const mn=(o.material&&o.material.name)||'';if(mn==='v_terrain'&&o.geometry.attributes.color)o.geometry.deleteAttribute('color');
     if(mn==='v_roof'||mn==='v_paint')vRetint(o.geometry,mn==='v_roof');
     if(grp==='vg_props'){
+      props.push(o);
       vGateCut(o.geometry);
       // The baked model has two lamp posts inside the new market footprint.
       if(mn==='v_metal'||mn==='v_glass')vCutBoxes(o.geometry,[[-14,0,14.2,.25,3.5,.25],[-21.8,0,12,.25,3.5,.25]])
@@ -32333,7 +32334,7 @@ function buildVillage(g,lms,tiles,splat){
   let lit=.6;if(lmPix){const a=[];for(let i=0;i<4000;i++){const k=(Math.random()*lmPix.w*lmPix.h|0)*4;a.push(lmPix.d[k+1])}a.sort((p,q)=>p-q);lit=Math.max(.2,Math.pow(a[Math.floor(a.length*.85)]/255,2.2))}
   let life=null;try{life=buildVLife(s,splat,lmPix)}catch(e){console.error(e)}
   try{vwLamps(s)}catch(e){console.error(e)}
-  VW={scene:s,sandTile:tiles.sand,sky,sun:sl,climate:Climate.attach(THREE,s,sl),t,blob,fr,tags,coinG,coinM,lmPix:lmPix&&lightProbe(lmPix),lit,root,life}}
+  VW={scene:s,sandTile:tiles.sand,sky,sun:sl,climate:Climate.attach(THREE,s,sl),t,blob,fr,tags,coinG,coinM,lmPix:lmPix&&lightProbe(lmPix),lit,root,life,props}}
 // street lamps beside the roads and paths: posts by day, and at night each one is a warm pool of light (the night pass reads userData.lamps: x, head y, z, ground y)
 function vwLamps(s){const L=[],N=VG.nodes,inB=(x,z)=>(VG.buildings||[]).some(b=>Math.abs(x-b.x)<b.w/2+.8&&Math.abs(z-b.z)<b.d/2+.8),wet=(x,z)=>(VG.stream||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<VG.streamW/2+1.2)||(VG.pond&&Math.hypot(VG.pond.x-x,VG.pond.z-z)<VG.pond.r+.6);
   VG.edges.forEach(([a,b,kind],ei)=>{if(kind==='bridge')return;const A=N[a],B=N[b],dx=B[0]-A[0],dz=B[1]-A[1],len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,off=(kind==='path'?VG.pathW:VG.roadW)/2+.6,n=Math.max(1,Math.round(len/(kind==='path'?9:11)));
@@ -35780,6 +35781,7 @@ function tagHUD(m){
   $('tagGame').toggleAttribute('data-closeby',m.gap<2);
   if(m.state==='over'){
     uiHidden(stick,true);
+    $('tagPointer').setAttribute('hidden','');
     $('tagResult').hidden=false;
     miniText('tagClose','닫기');
     miniText('tagOutcome',m.won?'페더스를 잡았어요!':'잡혔어요!');
@@ -35816,15 +35818,45 @@ function tagClearance(obstacles,p,x,z,arm){
   }
   return reach
 }
+// Choose a side view once at contact. Playground rides and other small
+// decorations don't block runners, but can get in the way of the final shot.
+function tagFinishView(m,view){
+  const p=m.player,h=m.feathers;
+  const x=(p.x+h.x)/2,z=(p.z+h.z)/2,depth=1.24+.64*size();
+  const side=Math.atan2(p.z-h.z,h.x-p.x)+Math.PI/2;
+  const sides=[side,side+Math.PI].sort((a,b)=>Math.abs(angD(a,view.yaw))-Math.abs(angD(b,view.yaw)));
+  const angles=[...sides,...sides.flatMap(a=>[a-.52,a+.52])];
+  const eye=V(),dir=V(),ray=new THREE.Raycaster();
+  function visible(actor){
+    if(view.screens.some(o=>GroundPath.blocked(actor,eye,o)))return false;
+    // Check low on each body so a fence below eye level counts too.
+    const height=actor===p ? .08*size() : .085;
+    dir.set(actor.x,tagFloor(actor.x,actor.z)+height,actor.z).sub(eye);
+    ray.far=dir.length()-.08;
+    ray.set(eye,dir.normalize());
+    return !ray.intersectObjects(VW.props,false).length
+  }
+  const yaw=angles.find(a=>{
+    eye.set(x-depth*Math.cos(a),tagFloor(x,z)+.115*size()+depth*Math.tan(walkPitch),z+depth*Math.sin(a));
+    return visible(p)&&visible(h)
+  })??angles[0];
+  return {x,z,depth,yaw,blend:0}
+}
 function tagCamera(m,dt){
-  const p=m.player,h=m.feathers,view=tagView;
-  const smooth=1-Math.exp(-10*dt);
-  view.yaw+=angD(p.a,view.yaw)*smooth;
+  const h=m.feathers,view=tagView;
+  const finish=m.state==='over'?(view.finish??=tagFinishView(m,view)):null;
+  const smooth=1-Math.exp(-(finish?6:10)*dt);
+  let p=m.player;
+  if(finish){
+    finish.blend+=(1-finish.blend)*smooth;
+    p={x:p.x+(finish.x-p.x)*finish.blend,z:p.z+(finish.z-p.z)*finish.blend}
+  }
+  view.yaw+=angD(finish?finish.yaw:p.a,view.yaw)*smooth;
   const x=Math.cos(view.yaw),z=-Math.sin(view.yaw);
   // Leave space behind the shell for the pursuer. Ease the camera back
   // in as the gap closes, clipping foreground scenery up to the last wall.
-  const behind=m.it==='player'?0:Math.min(6,Math.max(0,(p.x-h.x)*x+(p.z-h.z)*z));
-  const depth=3.05+.35*size()+behind*.91;
+  const behind=finish||m.it==='player'?0:Math.min(6,Math.max(0,(p.x-h.x)*x+(p.z-h.z)*z));
+  const depth=finish?finish.depth:3.05+.35*size()+behind*.91;
   // Shorten the arm before it enters a house. Otherwise the side of a
   // window or sign can appear inside out as we round the building.
   const wall=tagClearance(view.walls,p,x,z,depth+.7);
