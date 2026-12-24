@@ -21715,22 +21715,25 @@ const HomeVendor=(()=>{
     if(hour<5)start.setDate(start.getDate()-1);
     start.setHours(hour<5||hour>=17?17:5,0,0,0);
     const slot=start.getTime();
-    if(s.vendor?.slot!==slot)s.vendor={slot,seen:false,pellet:0,lettuce:0,shampoo:0};
+    if(s.vendor?.slot!==slot)s.vendor={slot,seen:false,dismissed:false,pellet:0,lettuce:0,shampoo:0};
     return s.vendor
   }
   function left(v,k){
     return Math.max(0,limit-Math.max(0,Math.floor(+v[k]||0)))
   }
+  function available(v){
+    return !v.dismissed&&items.some(k=>left(v,k)>0)
+  }
   function buy(s,k,time,pay){
     if(!items.includes(k))return false;
     const v=visit(s,time),n=left(v,k);
-    if(!n||!pay(prices[k]))return false;
+    if(v.dismissed||!n||!pay(prices[k]))return false;
     v[k]=limit-n+1;
     if(k==='shampoo')s.shampoo++;
     else s.food[k]++;
     return true
   }
-  return {visit,prices,items,left,buy}
+  return {visit,prices,items,left,available,buy}
 })();
 if(typeof module!=='undefined')module.exports=HomeVendor;
 
@@ -27891,7 +27894,7 @@ function vendorUI(){
   const open=vendorSheet.classList.contains('on');
   if(!open&&(!vendorAvailable()||ovOn()))return uiHidden(vendorBell,true);
   const v=HomeVendor.visit(S,now());
-  uiHidden(vendorBell,open||HomeVendor.items.every(k=>!HomeVendor.left(v,k)));
+  uiHidden(vendorBell,open||!HomeVendor.available(v));
   vendorBell.classList.toggle('arrived',!v.seen);
   if(!vendorBell.hidden&&greetedVisit!==v){
     greetedVisit=v;
@@ -27932,9 +27935,15 @@ function vendorUI(){
 }
 vendorBell.onanimationend=()=>vendorBell.classList.remove('welcome');
 vendorBell.onclick=()=>{
-  if(ovOn()||!vendorAvailable())return;
+  if(ovOn()||!vendorAvailable()||!HomeVendor.available(HomeVendor.visit(S,now())))return;
   setRosterOpen(false);noteOff();displayedVisit=null;
   show('vendor');vendorUI();save()
+};
+vendorSheet.querySelector('[data-close]').onclick=()=>{
+  // Only dismiss the visit on screen, never a new arrival at the time boundary.
+  if(!vendorSheet.classList.contains('on')||displayedVisit!==S.vendor)return;
+  displayedVisit.dismissed=true;
+  save()
 };
 $('vendorGoods').onclick=e=>{
   const button=e.target.closest('[data-vendor-buy]');
