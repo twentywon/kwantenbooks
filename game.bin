@@ -738,9 +738,13 @@ body:is(.racing,.walking,.placing,.pouring) #byeb{display:none}
 #nm2 svg{width:30px;height:30px;padding:6px;border-radius:50%;background:#dcefe2;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #nm2:is(:active,:focus-visible) svg{background:var(--line);color:var(--cream)}
 #ov-stat .rec{grid-template-columns:1fr 1fr}
-#trait{display:flex;margin:6px 0 10px}
+#trait{display:flex;gap:7px;margin:6px 0 10px}
 #trait b{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:18px;background:var(--well);color:var(--line);white-space:nowrap;font:17px Jua,sans-serif}
 #trait svg{width:17px;height:17px}
+#trait #moodFeeling{background:#dcefe4;color:#21574b}
+#trait #moodFeeling[data-feel=happy]{background:#ffe8af;color:#764719}
+#trait #moodFeeling[data-feel=low]{background:#dfeaf8;color:#415d86}
+#moodFeeling svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.85}
 .fitRing{--base:var(--cream);--arc:#187568;--track:#deddd0;display:grid;place-content:center;text-align:center;border-radius:50%;width:72px;aspect-ratio:1;
   background:radial-gradient(closest-side,var(--base) 79%,transparent 81%),conic-gradient(var(--arc) var(--fill,0%),var(--track) 0)}
 .fitRing span{font:22px/1 Jua,sans-serif}
@@ -2511,7 +2515,10 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     </button>
     <button class="x" data-close>닫기</button>
   </div>
-  <div id="trait" role="group" aria-label="성격" hidden><b><svg aria-hidden="true"><use href="#i-spark"/></svg><span id="traitName"></span></b></div>
+  <div id="trait" role="group" aria-label="성격과 기분" hidden>
+    <b><svg aria-hidden="true"><use href="#i-spark"/></svg><span id="traitName"></span></b>
+    <b id="moodFeeling"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path id="moodFace"/></svg><span id="moodWord"></span></b>
+  </div>
   <div id="meters"></div>
   <dl class="rec"><div class="stgw"><dt>성장 단계</dt><dd id="stg"></dd></div><div><dt>키운 날</dt><dd id="day"></dd></div><div><dt>몸길이</dt><dd id="len"></dd></div>
     <div hidden id="bestFriend" class="stgw"><dt>단짝</dt><dd id="bestFriendName"></dd></div>
@@ -7690,6 +7697,105 @@ function b64buf(text){
 
 </script>
 <script>
+// Short-term enjoyment follows each individual, including across a reload.
+// A window begins with the first action. Repeating it never extends the wait.
+const Mood=(()=>{
+  const interval=10*60*1000;
+  const band=value=>value<35?'low':value<70?'calm':'happy';
+  const level=p=>band(p.mood);
+  function display(p){
+    const rounded=Math.round(p.mood);
+    return band(rounded)===level(p)?rounded:Math.floor(p.mood)
+  }
+  const preferences={
+    social:['walk','social','friend','visit:friend','visit:play'],
+    shy:['rest','breeze','palm','scratchTree'],
+    sweet:['pet','call','palm','teachName'],
+    teto:['race','practice','swim','steps','pool','trick']
+  };
+  function favorite(p,key){
+    const list=preferences[p.personality];
+    return Array.isArray(list)&&(list.includes(key)||key.startsWith('friend:')&&list.includes('friend'))
+  }
+  function normalize(p,at=Date.now()){
+    const data=p.enjoyment,keep={};
+    if(data&&typeof data==='object'){
+      for(const [key,item] of Object.entries(data)){
+        if(!/^[a-z][a-zA-Z:]{0,32}$/.test(key)||!valid(item,at,key.startsWith('care:')?6*interval:interval))continue;
+        keep[key]={start:item.start,used:item.used}
+      }
+    }
+    p.enjoyment=keep
+  }
+  function valid(e,at,span){
+    return e&&Number.isFinite(e.start)&&e.start<=at&&at-e.start<span&&Number.isFinite(e.used)&&e.used>=0
+  }
+  function entry(p,key,at,span=interval){
+    const memory=p.enjoyment??={};
+    if(!valid(memory[key],at,span))memory[key]={start:at,used:0};
+    return memory[key]
+  }
+  function wantsChange(p,key,at=Date.now()){
+    const e=p.enjoyment?.[key];
+    return !!(valid(e,at,interval)&&e.used>=3-1e-8)
+  }
+  function add(p,key,amount,cap){
+    if(!(amount>0)||p.mood>=cap)return 0;
+    const before=p.mood;
+    p.mood=Math.min(cap,before+amount*(favorite(p,key)?1.5:1));
+    return p.mood-before
+  }
+  // Integral of the reward curve. Four bites of one serving must give
+  // the same total as a single bite, even when a tier boundary is crossed.
+  const value=n=>Math.min(n,1)+Math.min(Math.max(n-1,0),1)*.5+Math.min(Math.max(n-2,0),1)*.25;
+  function reward(p,key,base,at=Date.now(),portion=1){
+    if(p.stage===0||!(base>0)||!(portion>0))return 0;
+    const e=entry(p,key,at),before=e.used;
+    e.used=Math.min(3,before+portion);
+    return add(p,key,base*(value(e.used)-value(before)),key==='social'?70:100)
+  }
+  // Time and actual cleanliness gained are independent of render/input rate.
+  // Passive comfort can settle an unhappy pet, but can't fill the meter alone.
+  const continuousRates={
+    rest:{rate:.1,limit:3,cap:70},
+    pool:{rate:.1,limit:3,cap:70},
+    swim:{rate:.2,limit:6,cap:100},
+    bath:{rate:.2,limit:5,cap:100}
+  };
+  function continuous(p,key,units,at=Date.now()){
+    const config=continuousRates[key];
+    if(!config||p.stage===0||!(units>0))return 0;
+    // The pond timer must not share a counter with first swimming practice.
+    const e=entry(p,'time:'+key,at),amount=Math.min(config.limit-e.used,units*config.rate);
+    if(!(amount>0))return 0;
+    e.used+=amount;
+    return add(p,key,amount,config.cap)
+  }
+  // Bond credit is earned through care, even if enjoyment is already full.
+  // Budget each kind of care independently, per real hour, before trait scaling.
+  function care(p,key,amount,at=Date.now()){
+    if(p.stage===0||!(amount>0))return 0;
+    const e=entry(p,'care:'+key,at,6*interval);
+    const credit=Math.min((key==='pet'?.5:1)-e.used,amount);
+    if(!(credit>0))return 0;
+    e.used+=credit;
+    const family=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
+    return family.gainBond(p,credit)
+  }
+  const food={pellet:2,lettuce:3,shrimp:4,berry:6};
+  function bite(p,kind,count,hand,at=Date.now()){
+    const base=food[kind];
+    const amount=p.stage===1?base*.6:base+(hand?1:0);
+    const gain=reward(p,'food:'+kind,amount,at,1/count);
+    if(p.hunger<65||hand)care(p,'meal',1/count,at);
+    return gain
+  }
+  return {level,display,favorite,normalize,wantsChange,reward,continuous,care,bite,interval}
+})();
+if(typeof module!=='undefined')module.exports=Mood;
+
+</script>
+<script>
 /* Trees, bushes and hedges shared by the village, the race venue and the places.
    The prototypes come from build/plants_build.py: a bark mesh and a leaf mesh each; leaves are crossed cards cut out of leaf_atlas.webp.
    PLANTS.load(assetDir) starts loading; PLANTS.ready(cb) calls back when they can be used.
@@ -8588,7 +8694,7 @@ const Skipping=(()=>{
         sound.splash(.45);
         record=m.score>(store.bestSkip||0);
         if(record){store.bestSkip=m.score;sound.happy()}
-        if(m.score)gain({mood:Math.min(6,m.score)});
+        if(m.score)gain({mood:Math.min(6,m.score)},'stone');
         save()
       }else sound.plop()
     }
@@ -8724,7 +8830,7 @@ const Swing=(()=>{
       m.peak=Math.max(m.peak,Math.abs(m.angle-m.lastBottom*turn))
     }
   }
-  function start({P,cam,size,store,sound,onClose,save}){
+  function start({P,cam,size,store,sound,onClose,save,gain}){
     const m=game(),{arm}=P.swing;
     const {o,head,legs}=P.t;
     const $=id=>document.getElementById(id);
@@ -8740,7 +8846,12 @@ const Swing=(()=>{
     function step(dt){
       const prior=m.loops;
       advance(m,dt);
-      if(m.loops>prior&&m.streak>(store.swingBest||0)){store.swingBest=m.streak;save()}
+      if(m.loops>prior){
+        const record=m.streak>(store.swingBest||0);
+        if(record)store.swingBest=m.streak;
+        if(!prior)gain({mood:4},'swing');
+        if(record||!prior)save()
+      }
       const target=Math.min(1,Math.max(0,(energy(m)-.25)/1.5));
       zoom+=(target-zoom)*(1-Math.exp(-dt*4))
     }
@@ -9129,7 +9240,7 @@ const Sandcastle=(()=>{
       '<rect x="-.4" y="-.4" width="10.8" height="10.8" rx=".6" fill="#fbe9c4" stroke="#ad7543" stroke-width=".55"/>'+tops.join('')+'</g>'
   }
 
-  function start({P,root,renderer,quiz,store,sound,onClose}){
+  function start({P,root,renderer,quiz,store,sound,onClose,gain,save}){
     const T=THREE,$=id=>root.querySelector('#sand'+id);
     const ui=$('Game'),world=$('World'),dialog=$('Dialog'),card=$('Card');
     const state=SandModel.model(store,quiz),{blocks}=state;
@@ -9196,7 +9307,7 @@ const Sandcastle=(()=>{
     }
     function change(){
       refresh();
-      if(state.won)sound.fanfare()
+      if(state.won){gain({mood:5},'sandQuiz');save();sound.fanfare()}
     }
     function action(id,doIt){$(id).onclick=()=>{sound.tick();doIt()}}
     action('Exit',onClose);action('No',onClose);
@@ -10425,13 +10536,20 @@ const PetArt=(()=>{
         if(sweet){
           // Embroidered crescents replace the beads, on the original blink pivots.
           eye.clear();
-          const arc=[];
+          const arc=[],down=[];
           for(let i=0;i<=12;i++){
             const t=i/6-1;
-            const q=front(eye.position.y+.0045-.008*t*t,eye.position.z+t*(slider?.013:.0105));
-            q.x+=.0014;arc.push(q.sub(eye.position))
+            const z=eye.position.z+t*(slider?.013:.0105);
+            const at=lift=>{
+              const q=front(eye.position.y+lift,z);q.x+=.0014;
+              return q.sub(eye.position)
+            };
+            arc.push(at(.0045-.008*t*t));
+            down.push(at(.003*t*t-side*.003*t-.002))
           }
-          eye.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc),20,.00245,8,false);
+          const stitch=points=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),20,.00245,8,false);
+          eye.geometry=stitch(arc);
+          Feelings.stitches(eye.geometry,stitch(down));
           eye.material=paint('#38231e')
         }else{
           const path=[];
@@ -10486,16 +10604,23 @@ const PetArt=(()=>{
     // Keep the original mouth pivot for feeding, chewing and yawning.
     if(slider)mouth.clear();
     mouth.updateMatrix();
-    const toMouth=mouth.matrix.clone().invert(),arc=[];
+    const toMouth=mouth.matrix.clone().invert(),arc=[],down=[],smiling=[];
     const width=personality==='social'?.035:personality==='shy'?.016:personality==='sweet'?.026:.031;
     for(let i=0;i<=12;i++){
       const t=i/12,u=t*2-1;
       const lift=personality==='teto'?.003*(1-t)**4+.008*t**3:
         personality==='shy'?.0018*u*u:personality==='sweet'?.005*u*u:.008*u*u;
-      const point=front(mouth.position.y+lift,u*width*.5);point.x+=.0008;
-      arc.push(point.applyMatrix4(toMouth))
+      const at=(y,w)=>{
+        const point=front(mouth.position.y+y,u*w*.5);point.x+=.0008;
+        return point.applyMatrix4(toMouth)
+      };
+      arc.push(at(lift,width));
+      down.push(at(.004-.006*u*u+(personality==='teto'?.0014*u:0),width*.94));
+      smiling.push(at(lift+.004*u*u,width*1.15))
     }
-    mouth.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc),20,.00185,8,false);
+    const stitch=points=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),20,.00185,8,false);
+    mouth.geometry=stitch(arc);
+    Feelings.stitches(mouth.geometry,stitch(down),stitch(smiling));
     mouth.material=paint('#492922');
     if(personality==='social'){
       const smile=group(mouth);smile.name='breed';
@@ -10928,6 +11053,89 @@ if(typeof module!=='undefined')module.exports={PetFamily,PetRoom};
 
 </script>
 <script>
+// Faces share pre-fitted stitches across turtles of the same kind. Switch
+// only this model's geometry so housemates can still feel differently.
+const Feelings=(()=>{
+  const mood=typeof module==='undefined'?Mood:require('./mood.js');
+  const variants=new WeakMap();
+  function stitches(calm,low,happy=calm){
+    const choices={calm,low,happy};
+    for(const g of [calm,low,happy])variants.set(g,choices)
+  }
+  function choose(mesh,state){
+    const choices=variants.get(mesh.geometry);
+    if(choices)mesh.geometry=choices[state]
+  }
+  // Called after a fresh head pose and blink. Leave the original rig alone
+  // during meals, naps, stunts and other fully authored gestures.
+  function pose(r,p,time,resting,busy){
+    const level=busy||!p||!p.stage?'calm':mood.level(p);
+    choose(r.mouth,level);
+    for(const child of r.mouth.children)if(child.name==='breed')child.visible=level!=='low';
+    for(const eye of r.eyes){
+      choose(eye,level);
+      if(eye.scale.y>.9)eye.scale.y*=level==='low'?.74:level==='happy'?1.08:1
+    }
+    if(!resting||level==='calm')return;
+    const t=time+(p.order||0)*1.73;
+    if(level==='low'){
+      // A slow sigh and a lowered chin. Keep the long neck off the ground.
+      r.head.rotation.z-=(p.egg==='giant'?.12:.15)+.036*Math.sin(t*1.65);
+      r.head.position.x-=.007;
+    }else{
+      // Briefly lift and cock the head, a little differently for each pet.
+      const lift=Math.max(0,Math.sin(t*1.35))**4;
+      r.head.rotation.z+=.078+.093*lift;
+      r.head.rotation.y+=.11*lift*Math.sin(t*2.7)
+    }
+  }
+  function curiosity(p){
+    const level=mood.level(p);
+    return level==='low'?.72:level==='happy'?1.25:1
+  }
+
+  // Only replace an existing reaction. Requests, hunger, hygiene and story
+  // dialogue keep their original priorities and timings.
+  const voices={
+    social:{
+      quiet:'다 같이 놀고 싶은데…',call:'나도 끼워 줄래?',pet:'같이 있으니까 좀 낫다.',
+      joy:'다들 나 좀 봐, 신나!',again:'또 던져 줘! 다 같이 잡자!',play:'한 번 더 해 볼까?'
+    },
+    shy:{
+      quiet:'따뜻한 데서 좀 쉴래요…',call:'잠깐 옆에 있어도 돼요?',pet:'살살… 이렇게 해 주세요.',
+      joy:'헤헤, 이제 마음이 놓여요.',again:'저… 한 번 더 해도 돼요?',play:'천천히 해 볼게요…'
+    },
+    sweet:{
+      quiet:'꼬옥 안아 주면 좋겠어…',call:'나 좀 토닥여 줘요…',pet:'조금만 더 이렇게 있어요…',
+      joy:'너무 좋아서 간질간질해~',again:'또 놀아 줘요, 응~?',play:'내가 가져왔어요…'
+    },
+    teto:{
+      quiet:'잠깐 숨 좀 돌릴게.',call:'왔어. 잠깐 같이 쉬자.',pet:'고마워. 좀 풀리네.',
+      joy:'컨디션 최고야. 한 판 갈까?',again:'한 번 더. 이번엔 멀리 던져.',play:'좋아. 감이 돌아오네.'
+    }
+  };
+  function dialogue(p,text){
+    const v=voices[p.personality];
+    if(!v||!p.stage)return;
+    const level=mood.level(p);
+    if(level==='low'){
+      switch(text){
+        case '심심해요…':return v.quiet;
+        case '불렀어? 나 왔어.':return v.call;
+        case '더 해줘요':case '기분 최고':case '좋아요':case '시원해요':return v.pet;
+        case '또 던져 주세요!':case '잡았다!':return v.play
+      }
+    }else if(level==='happy'){
+      if(text==='기분 최고'||text==='좋아요~')return v.joy;
+      if(text==='또 던져 주세요!')return v.again
+    }
+  }
+  return {stitches,pose,curiosity,dialogue}
+})();
+if(typeof module!=='undefined')module.exports=Feelings;
+
+</script>
+<script>
 // A visibility graph in the ground plane. Inflate the obstacles by the
 // actor's radius, so every edge is safe for the whole body, not just its centre.
 const GroundPath=(()=>{
@@ -11035,7 +11243,7 @@ const Activities=(()=>{
   }
   function distanceCost(meters){
     const m=Math.max(0,meters);
-    return {clean:m*.18,bond:Math.min(12,m*.0625)};
+    return {clean:m*.18,bond:Math.min(2,m*.01)};
   }
   function walk(s,from,to){
     const a=distanceCost(from),b=distanceCost(to);
@@ -13864,6 +14072,8 @@ const RaceTV=(()=>{
 // The live game and the time-away simulation both advance this same tank.
 const NurseryClimate=(()=>{
   const TLO=26,THI=30,HLO=80,HHI=100,AMB=21,BURN=3600,POTS=3600;
+  // A slightly cool or dry tank may pause growth before it affects mood.
+  const comfortT=25,comfortH=72;
   // Original tank decay rates. Exponential decay also works for long offline steps.
   const coolSeconds=14,drySeconds=150,heatSeconds=40;
   // These clocks run independently of fuel and growth acceleration.
@@ -13899,23 +14109,34 @@ const NurseryClimate=(()=>{
   function dry(h,air,slope,t){
     return h+(air-h-slope*drySeconds)*(-Math.expm1(-t/drySeconds))+slope*t
   }
-  function dryPhase(n,start,seconds,air,slope,window){
-    if(seconds<=0)return;
-    const before=n.h;
-    n.h=dry(before,air,slope,seconds);
-    if(!window||before<HLO||n.h>=HLO||start>=window.end)return;
+  function dryingCutoff(window,limit,before,after,start,seconds,air,slope){
+    if(!window||before<limit||after>=limit||start>=window.end)return;
     let lo=0,hi=seconds;
     for(let i=0;i<40;i++){
       const mid=(lo+hi)/2;
-      if(dry(before,air,slope,mid)>=HLO)lo=mid;
+      if(dry(before,air,slope,mid)>=limit)lo=mid;
       else hi=mid
     }
     window.end=Math.min(window.end,start+hi)
   }
+  function dryPhase(n,start,seconds,air,slope,window){
+    if(seconds<=0)return;
+    const before=n.h;
+    n.h=dry(before,air,slope,seconds);
+    if(!window)return;
+    dryingCutoff(window,HLO,before,n.h,start,seconds,air,slope);
+    dryingCutoff(window.comfort,comfortH,before,n.h,start,seconds,air,slope)
+  }
+  function coolingCutoff(window,limit,warm,after,burning){
+    if(window&&after<limit)window.end=Math.min(window.end,
+      warm<limit?0:burning+coolSeconds*Math.log((warm-AMB)/(limit-AMB)))
+  }
   // Optionally report the part of this interval warm and humid enough
   // for growth. The kettle may heat up and run dry in a single offline step.
   function step(n,dt,window){
+    const comfort=window?.comfort;
     if(window&&n.h<HLO)window.start=Infinity;
+    if(comfort&&n.h<comfortH)comfort.start=Infinity;
     accumulate(n,'wipe',dt);
     accumulate(n,'ash',dt);
 
@@ -13925,8 +14146,8 @@ const NurseryClimate=(()=>{
     n.fire=n.fuel>0?Math.min(1,.35+n.fuel*.22):0;
     const warm=fuel>0?THI:Math.min(n.t,THI);
     n.t=AMB+(warm-AMB)*Math.exp(-(dt-burning)/coolSeconds);
-    if(window&&n.t<TLO)window.end=Math.min(window.end,
-      warm<TLO?0:burning+coolSeconds*Math.log((warm-AMB)/(TLO-AMB)));
+    coolingCutoff(window,TLO,warm,n.t,burning);
+    coolingCutoff(comfort,comfortT,warm,n.t,burning);
 
     // A cold kettle needs a fire. Once boiling, each bucket supplies an
     // independent hour of steam, even if the last log has burned out.
@@ -13935,6 +14156,7 @@ const NurseryClimate=(()=>{
       const wait=(1-n.potK)*heatSeconds;
       if(wait<=burning+1e-8){
         if(window&&n.h<HLO)window.start=wait;
+        if(comfort&&n.h<comfortH)comfort.start=wait;
         const water=n.pot*POTS;
         moist=Math.min(dt,wait+water);
         n.pot=remaining(water-Math.max(0,dt-wait),POTS);
@@ -14400,39 +14622,34 @@ const Growth=(()=>{
   ];
   const threshold=tiers[tiers.length-1].food;
   const limits={hunger:threshold,clean:25,mood:20};
-  const hourlyLoss={hunger:1,clean:1,mood:.5};
+  const hourlyLoss={hunger:1,clean:1};
+  const moodLoss={base:3,hungry:3,dirty:2,uncomfortable:2};
   function bondRate(p){
     if(!p.stage||p.bond<=0)return 0;
     return (p.hunger<limits.hunger?hourlyLoss.hunger:0)+
-      (p.stage>1&&p.clean<limits.clean?hourlyLoss.clean:0)+
-      (p.mood<limits.mood?hourlyLoss.mood:0)
+      (p.stage>1&&p.clean<limits.clean?hourlyLoss.clean:0)
   }
-  // These three meters stop at 20 during an absence unless they started
-  // below it. Bond itself can fall to zero. Eggs don't consume care meters.
-  const lower=(before,after,away)=>Math.max(away?Math.min(before,20):0,after);
-  const until=(v,limit,rate,hours)=>Math.min(hours,Math.max(0,(v-limit)/rate));
-  function decay(p,sec,away=false){
+  // Mood always has a passive floor. Hunger and cleanliness only have
+  // one while away. Existing lower values must never increase by waiting.
+  const lower=(before,loss,floor)=>Math.max(Math.min(before,floor),before-loss);
+  const hoursBelow=(v,limit,rate,hours)=>Math.max(0,hours-Math.max(0,(v-limit)/rate));
+  function decay(p,sec,away=false,window){
     if(!p.stage||!(sec>0))return;
     const hours=Math.min(sec/hour,away?12:Infinity);
     const baby=p.stage===1;
-    const hungryAt=until(p.hunger,25,hungerPerHour,hours);
-    const dirtyAt=baby?hours:until(p.clean,limits.clean,cleanPerHour,hours);
-    let loss=hourlyLoss.hunger*(hours-until(p.hunger,limits.hunger,hungerPerHour,hours))+
-      hourlyLoss.clean*(hours-dirtyAt);
-    // Mood has up to three consecutive rates. Split at the exact times
-    // that hunger or dirt starts affecting it, including across a reload.
-    let mood=p.mood,t=0;
-    while(t<hours){
-      const end=Math.min(t<hungryAt?hungryAt:hours,t<dirtyAt?dirtyAt:hours);
-      const rate=5+(t>=hungryAt?8:0)+(t>=dirtyAt?5:0);
-      const span=end-t;
-      if(!away||p.mood<20)loss+=hourlyLoss.mood*(span-until(mood,limits.mood,rate,span));
-      mood-=rate*span;
-      t=end
-    }
-    p.hunger=lower(p.hunger,p.hunger-hours*hungerPerHour,away);
-    p.clean=baby?Math.max(p.clean,70):lower(p.clean,p.clean-hours*cleanPerHour,away);
-    p.mood=lower(p.mood,mood,away);
+    // Integrate each cause only for the fraction of the interval it applies.
+    // A cold and dry tank is one discomfort, shared by all hatchlings.
+    const hungry=hoursBelow(p.hunger,25,hungerPerHour,hours);
+    const dirty=baby?0:hoursBelow(p.clean,limits.clean,cleanPerHour,hours);
+    const comfort=baby&&window?.comfort;
+    const uncomfortable=comfort?hours-Math.max(0,Math.min(hours,comfort.end/hour)-comfort.start/hour):0;
+    const loss=hourlyLoss.hunger*hoursBelow(p.hunger,limits.hunger,hungerPerHour,hours)+
+      hourlyLoss.clean*dirty;
+    const mood=hours*moodLoss.base+hungry*moodLoss.hungry+dirty*moodLoss.dirty+
+      uncomfortable*moodLoss.uncomfortable;
+    p.hunger=lower(p.hunger,hours*hungerPerHour,away?20:0);
+    p.clean=baby?Math.max(p.clean,70):lower(p.clean,hours*cleanPerHour,away?20:0);
+    p.mood=lower(p.mood,mood,limits.mood);
     p.bond=Math.max(0,p.bond-loss)
   }
   function migrate(s){
@@ -14470,7 +14687,7 @@ const Growth=(()=>{
   // The shared tank advances once, irrespective of the number of occupants.
   // Preserve the starting dirt levels for each individual's time calculation.
   function tank(n,sec){
-    const window={start:0,end:n.due?0:sec,wipe:n.wipe||0,ash:n.ash||0};
+    const window={start:0,end:n.due?0:sec,wipe:n.wipe||0,ash:n.ash||0,comfort:{start:0,end:sec}};
     if(sec>0)climate.step(n,sec,window);
     return window
   }
@@ -15161,7 +15378,7 @@ if(typeof module!=='undefined')module.exports=Omok;
 </script>
 <script>
 // The large playing surface and the little board in the pavilion share one position.
-function createOmokBoard({sound,show,rng,visitHud}){
+function createOmokBoard({sound,show,rng,visitHud,onWin}){
   const panel=document.getElementById('ov-omok'),canvas=document.getElementById('omokBoard');
   const turn=document.getElementById('omokTurn'),text=document.getElementById('omokLine');
   const undo=document.getElementById('omokUndo'),exit=document.getElementById('omokExit');
@@ -15250,7 +15467,7 @@ function createOmokBoard({sound,show,rng,visitHud}){
     run=Omok.line(cells,i);
     if(run.length||moves.length===cells.length){
       finished=true;
-      if(stone===1&&run.length)sound.happy();
+      if(stone===1&&run.length){onWin();sound.happy()}
       refresh(!run.length?'막상막하구먼. 한 판 더 둘까?':stone===1?'다섯 개를 이었구나! 제법인데?':'허허, 이번엔 내가 먼저 이었네.',true,stone===2?i:undefined);
       return
     }
@@ -16460,6 +16677,7 @@ if(typeof module!=='undefined')module.exports=CareAlerts;
 <script>
 // Only the cooldowns and limits needed for care bonuses are per turtle.
 const EarlyLife=(()=>{
+  const mood=typeof module==='undefined'?Mood:require('./mood.js');
   const {gainBond}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
   const integer=(n,limit)=>Math.min(limit,Math.max(0,Math.trunc(+n||0)));
   const activities=['steps','swim','palm','visit'];
@@ -16489,7 +16707,8 @@ const EarlyLife=(()=>{
     const m=s.early;
     if(m.last[key]&&now-m.last[key]<12000)return;
     m.last[key]=now;
-    s.mood=Math.min(100,s.mood+3);
+    if(key==='visit')mood.reward(s,'social',2,now);
+    else mood.reward(s,key,key==='palm'?3:6,now);
     if(key==='steps'||key==='swim')s.endurance=Math.min(100,s.endurance+1);
     if(key==='swim'&&m.trials<5)m.trials++
     if(key==='steps'&&m.affection<5){gainBond(s,1);m.affection++}
@@ -21702,6 +21921,7 @@ const NightFair=(()=>{
 // Night stalls face south onto the street between the clinic and the turtle shop.
 const VillageMarkets=(()=>{
   const {entranceRadius}=typeof module==='undefined'?Streets:require('./streets.js');
+  const mood=typeof module==='undefined'?Mood:require('./mood.js');
   const menu=[
     ['tteok','컵떡볶이',12,23,'#cf4938'],
     ['fishcake','오뎅',8,16,'#237e87'],
@@ -21727,7 +21947,7 @@ const VillageMarkets=(()=>{
   function tipsy(s,now=Date.now()){
     return Number.isFinite(s.tipsyUntil)&&s.tipsyUntil>now
   }
-  function buy(s,id,date,developer,counter){
+  function buy(s,id,date,developer,counter,time=date.getTime()){
     if(!at(date)||!counters.find(d=>d.stall===counter)?.goods.includes(id))return false;
     const deal=menu.find(row=>row.id===id);
     if(!deal||(!developer&&s.coins<deal.cost)||(id==='beer'&&tipsy(s,date.getTime())))return false;
@@ -21738,7 +21958,7 @@ const VillageMarkets=(()=>{
       morning.setHours(6,0,0,0);
       s.tipsyUntil=morning.getTime()
     }else s.hunger=Math.min(100,s.hunger+deal.fill);
-    s.mood=Math.min(100,s.mood+4);
+    mood.reward(s,'market',4,time);
     return true
   }
   function build(api){return NightFair.build(api,row,counters,menu)}
@@ -24321,10 +24541,10 @@ const STONE={x:-2.70,z:-.808},LAMP=new THREE.Vector3(STONE.x,.88,STONE.z),WATER=
 const SUN_DIR=new THREE.Vector3(.7827,-.582,.2208).normalize(),SUN_COS=.582;
 const SHELL='#d4f0b2',lc=h=>new THREE.Color(h).convertSRGBToLinear();
 const FOODS={
-  pellet:{n:'사료',unit:'줌',fill:4,mood:1,price:8,pack:5,count:4,bites:1,crumb:'#9a6a35',say:'오독오독',d:'고소한 거북이 사료'},
-  lettuce:{n:'상추',unit:'장',fill:6,mood:1,price:9,pack:3,count:1,bites:3,crumb:'#86c64e',say:'아삭아삭',d:'싱싱한 잎채소'},
-  shrimp:{n:'건새우',unit:'마리',fill:14,mood:4,price:11,pack:2,count:1,bites:2,crumb:'#f19366',say:'바삭바삭!',d:'단백질이 많은 간식'},
-  berry:{n:'딸기',unit:'개',fill:6,mood:8,price:10,pack:1,count:1,bites:2,crumb:'#e0344a',say:'달콤해!',d:'가끔 주는 달콤한 별식'}};
+  pellet:{n:'사료',unit:'줌',fill:4,price:8,pack:5,count:4,bites:1,crumb:'#9a6a35',say:'오독오독',d:'고소한 거북이 사료'},
+  lettuce:{n:'상추',unit:'장',fill:6,price:9,pack:3,count:1,bites:3,crumb:'#86c64e',say:'아삭아삭',d:'싱싱한 잎채소'},
+  shrimp:{n:'건새우',unit:'마리',fill:14,price:11,pack:2,count:1,bites:2,crumb:'#f19366',say:'바삭바삭!',d:'단백질이 많은 간식'},
+  berry:{n:'딸기',unit:'개',fill:6,price:10,pack:1,count:1,bites:2,crumb:'#e0344a',say:'달콤해!',d:'가끔 주는 달콤한 별식'}};
 const SHAMPOO_PRICE=5;
 const DECO=RoomDecor.catalog;
 const ST=[['hunger','배부름','#f29a3a'],['mood','기분','#ff5d7d'],['clean','청결','#2aa3c6'],['bond','친밀도','#3f9a45']];
@@ -24336,7 +24556,7 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=()=>S.tipsyUntil>0&&VillageMarkets.tipsy(S,marketDate().getTime());
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},enjoyment:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -25291,6 +25511,7 @@ function boot(hot,switching=false){
     if(previous!==S.petId)src=S
   }
   Growth.migrate(S);
+  for(const pet of PetFamily.members(S))Mood.normalize(pet,now());
   Friendships.normalize(PetFamily.members(S),now());
   HomeWings.normalize(S);
   for(const[k]of ST)S[k]=cl(S[k]);
@@ -25344,7 +25565,7 @@ let toastT=0;function note(t){
 
 function noteOff(){const m=$('msg');m.textContent='';m.classList.remove('on');clearTimeout(toastT)}
 
-function needWord(){if(S.hunger<30)return '배고파요…';if(S.clean<30)return '등이 간지러워요…';if(S.mood<35)return '심심해요…';return ''}
+function needWord(){if(S.hunger<30)return '배고파요…';if(S.clean<30)return '등이 간지러워요…';if(Mood.level(S)==='low')return '심심해요…';return ''}
 function bubble(t){
   $('bub').textContent=t;T.sayT=2.2;
 }
@@ -25352,7 +25573,7 @@ function slur(t){
   return t.replace(/^([가-힣])/,'$1, $1').replace(/요([!.?]?)$/,'요오$1')
 }
 function say(t){
-  const line=Instincts.line(S,t);
+  const line=Feelings.dialogue(S,t)??Instincts.line(S,t);
   bubble(tipsyNow()&&(WK.on||PX.on)?slur(line):line)
 }
 function headPos(){const v=V();W.skull.getWorldPosition(v);return v}
@@ -25683,7 +25904,8 @@ function bite(f,actor=T){
     reqHit('eat_'+f.t,1,pet)
   }
 
-  pet.hunger=cl(pet.hunger+d.fill);pet.mood=cl(pet.mood+d.mood);PetFamily.gainBond(pet,.3);
+  Mood.bite(pet,f.t,d.count*d.bites,false,now());
+  pet.hunger=cl(pet.hunger+d.fill);
   // If a second hungry friend finishes the leftovers, credit both diners.
   if(f.lastPet&&f.lastPet!==pet.petId){
     const previous=f.lastPet===S.petId?S:S.family[f.lastPet];
@@ -25828,7 +26050,8 @@ function handFeedStep(dt){const h=T.handFood,z=size(),d=FOODS[h.k];h.t+=dt;
     if(T.graze?.food!==h)T.graze={food:h,t:0};
     if(!lowerToFood(T,h,dt))return
   }
-  if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;Instincts.taste(S,h.k);reqHit('hand');reqHit('eat_'+h.k);tutEvent('eat')}T.chomp=.45;T.lunge=.3;S.hunger=cl(S.hunger+d.fill);S.mood=cl(S.mood+d.mood+.5);PetFamily.gainBond(S,.6*(1-S.bond/115));
+  if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;Instincts.taste(S,h.k);reqHit('hand');reqHit('eat_'+h.k);tutEvent('eat')}T.chomp=.45;T.lunge=.3;Mood.bite(S,h.k,d.count*d.bites,true,now());
+    S.hunger=cl(S.hunger+d.fill);
     recordBite(S,h);
     puff('c',h.m.position,4,ctex(d.crumb));SND.chomp();
     WaterFX.bite(h.m,h.left,d.bites*d.count);
@@ -25843,6 +26066,18 @@ function petSound(){
   if(tm-lastPetSound<.38)return;
   lastPetSound=tm;SND.boop()
 }
+// A touch is a small part of a petting session. Body, palm and head
+// share the same allowance, so changing the hit target doesn't reset it.
+function petting(){
+  const at=now(),before=Mood.wantsChange(S,'pet',at);
+  Mood.reward(S,'pet',3,at,1/3);
+  Mood.care(S,'pet',.05,at);
+  statFeedback.batch(S,'pet',petStats);
+  const bored=before||Mood.wantsChange(S,'pet',at);
+  if(!before&&bored&&T.sayT<=0&&mode==='pet'&&!activity)
+    say(S.personality==='teto'?'이젠 몸 좀 풀자.':'이제 다른 놀이 할까요?')
+  return !bored
+}
 function rub(p){if(mode!=='brush'&&!canPet())return;FM.idle=0;
   if(mode==='brush'){if(!inPool(T.x,T.z)){if(T.sayT<=0)say('풀장으로 갈게요');if(!T.bathN||tm-T.bathN>6){T.bathN=tm;hush(`목욕은 풀장에서 해요. ${jo(NM(),'이','가')} 물에 들어가면 등껍질을 문질러 주세요.`)}T.busy=Math.min(T.busy,.15);return}
     if(!bathPaid){
@@ -25851,17 +26086,23 @@ function rub(p){if(mode!=='brush'&&!canPet())return;FM.idle=0;
       S.shampoo--;bathPaid=true;if(S.tut.st==='bath')S.tut.washing=1;save();note('샴푸를 썼어요. 남은 샴푸 '+S.shampoo+'개')
     }
     WaterFX.soak(S.petId);
-    const b=S.clean;S.clean=cl(S.clean+.45);S.mood=cl(S.mood+.25);
+    const b=S.clean,at=now();S.clean=cl(S.clean+.45);
+    Mood.continuous(S,'bath',S.clean-b,at);
+    Mood.care(S,'bath',(S.clean-b)/25,at);
     statFeedback.batch(S,'bath',bathStats);
     if(S.clean>=100||S.clean>=90&&S.tut.st==='bath')bathFinished=true;
     if(Math.random()<.35)puff('b',p,1);if(Math.random()<.5)SND.scrub();if(S.clean>=90)tutEvent('bath');
     if(b<100&&S.clean>=100){reqHit('shine');say('반짝반짝!');puff('s',headPos(),5);SND.happy();hush('등껍질이 반짝반짝해졌어요!')}}
-  else{petSound();lessonDone('youngPet');reqHit('pet');S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));statFeedback.batch(S,'pet',petStats);if(Math.random()<.22)puff('h',p,1);if(T.hideT>0)T.hideT=Math.min(T.hideT,.25);if(T.sayT<=0&&Math.random()<.18)say(['좋아요','헤헤','더 해줘요','기분 최고'][Math.random()*4|0])}}
-function scratch(p){if(!canPet())return;lessonDone('youngPet');petSound();FM.idle=0;reqHit('scratch');T.scr=Math.min(1,T.scr+.35);S.mood=cl(S.mood+1.2);PetFamily.gainBond(S,.015*(1-S.bond/115));statFeedback.batch(S,'pet',petStats);if(Math.random()<.25)puff('h',p,1);T.hideT=Math.min(T.hideT,.2);
+  else{petSound();lessonDone('youngPet');reqHit('pet');const enjoying=petting();if(T.hideT>0)T.hideT=Math.min(T.hideT,.25);
+    if(!enjoying)return;
+    if(Math.random()<.22)puff('h',p,1);if(T.sayT<=0&&Math.random()<.18)say(['좋아요','헤헤','더 해줘요','기분 최고'][Math.random()*4|0])}}
+function scratch(p){if(!canPet())return;lessonDone('youngPet');petSound();FM.idle=0;reqHit('scratch');T.scr=Math.min(1,T.scr+.35);T.hideT=Math.min(T.hideT,.2);
+  if(!petting())return;
+  if(Math.random()<.25)puff('h',p,1);
   if(T.sayT<=0&&Math.random()<.22)say(['시원해요','거기거기!','헤헤','좋아요~'][Math.random()*4|0]);if(Math.random()<.2)SND.happy()}
 function tapHead(){if(!canPet())return;lessonDone('youngPet');reqHit('hello');FM.idle=0;const shy=FM.on?(S.bond<20?.5:.08):(S.bond<35?1:.3);
   if(Math.random()<shy){T.hideT=1.8;S.mood=cl(S.mood-1);say('깜짝!');SND.hide();hush(`${jo(NM(),'이','가')} 놀라서 등껍질 속에 숨었어요. 등을 문질러 달래 주세요.`)}
-  else{T.nod=.9;S.mood=cl(S.mood+2);PetFamily.gainBond(S,.01);puff('h',headPos(),2);SND.boop();say(FM.on?['안녕!','헤헤','왜 불렀어요?'][Math.random()*3|0]:'안녕!')}}
+  else{T.nod=.9;Mood.reward(S,'pet',3,now(),1/3);puff('h',headPos(),2);SND.boop();say(FM.on?['안녕!','헤헤','왜 불렀어요?'][Math.random()*3|0]:'안녕!')}}
 
 /* ---------- call: the turtle walks up to the screen ---------- */
 
@@ -25955,6 +26196,7 @@ function hear(raw){const txt=String(raw||'').replace(/[\s\u200b]+/g,' ').replace
   if(!S.name){nameHeard(txt);return}
   if(S.stage===1){
     if(nameKeys().some(p=>vhit(h,p))){
+      Mood.reward(S,'call',2,now());
       NUR.called=16;NUR.near=false;NUR.cam='tank';resetPeek();ZM=1;
       NUR.B.sleep=NUR.B.busy=0;setMode('pet',true);trst();SND.call();say('네!')
     }else note('말하기로 '+NM()+' 이름을 불러 주세요.');
@@ -25964,7 +26206,7 @@ function hear(raw){const txt=String(raw||'').replace(/[\s\u200b]+/g,' ').replace
   if(needsNameLesson()){nameLesson(txt,h);return}
   const tk=S.stage===3&&vTrickHit(h,txt),nm=nameKeys().some(p=>vhit(h,p));
   if(!tk&&!nm&&FM.on&&VBYE.some(p=>vhit(h,p))){hush(`“${txt}” ${jo(NM(),'을','를')} 돌려보냈어요.`);say('또 불러요!');endFace(false);return}
-  if(nm){if(FM.on){T.nod=.5;if(!tk)say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}else{callTurtle();FM.q=tk||null;hush(`“${txt}” ${jo(NM(),'이','가')} 이름을 듣고 다가와요.`+(tk?'':' 오면 손으로 동작을 시켜 보세요.'));return}}
+  if(nm){Mood.reward(S,'call',2,now());if(FM.on){T.nod=.5;if(!tk)say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}else{callTurtle();FM.q=tk||null;hush(`“${txt}” ${jo(NM(),'이','가')} 이름을 듣고 다가와요.`+(tk?'':' 오면 손으로 동작을 시켜 보세요.'));return}}
   if(tk){voiceTrick(tk,txt);return}
   if(!nm){T.nod=.3;if(T.sayT<=0)say('?');hush(`“${txt}” ${jo(NM(),'은','는')} 아직 모르는 말이에요.`)}}
 function voiceTrick(k,txt){const r=S.voice.tr[k],D=TRK[k],nd=vNeed(k);
@@ -26003,7 +26245,7 @@ function nameLesson(txt,h){const N=S.voice.name,keys=nameKeys(),m=Math.max(...ke
       note(`“${txt}”${bat(txt)?'으로':'로'} 들렸어요. ${wq(NM())} 이름을 또박또박 불러 주세요. 같은 소리로 한 번 더 들리면 그 소리를 이름으로 기억해요.`);return}}
   VC.odd='';if(m<.999&&N.w.length<4&&txt.length<=16&&!N.w.some(w=>vkey(w)===h))N.w.push(txt);
   N.n++;SND.call();const nm=S.name;
-  if(N.n>=VN){N.n=VN;S.mood=cl(S.mood+6);PetFamily.gainBond(S,2);SND.fanfare();callTurtle();puff('h',headPos(),5);reqHit('teach');
+  if(N.n>=VN){N.n=VN;Mood.reward(S,'teachName',6,now());PetFamily.gainBond(S,2);SND.fanfare();callTurtle();puff('h',headPos(),5);reqHit('teach');
     note(`${jo(nm,'이','가')} 이름을 알아들었어요!`)}
   else if(N.n===1){T.nod=.4;say('?');FREE.halt=1.8;FREE.micro='look';hush(`“${txt}” ${jo(nm,'이','가')} 소리에 귀를 쫑긋해요. 계속 불러 주세요.`)}
   else if(N.n===2){T.face=2.4;say('??');hush(`“${txt}” ${jo(nm,'이','가')} 이쪽을 돌아봐요. 한 번 더!`)}
@@ -26022,7 +26264,7 @@ function doTrick(k,o){if(S.stage<3)return false;o=o||{};const D=TRK[k];if(!D||T.
   else poseSet(null);
   if(k==='roll')rollStart(q,o);
   T.busy=Math.max(T.busy,D.dur+.15);FM.idle=0;FREE.halt=0;FREE.micro='';
-  S.mood=cl(S.mood+(o.voice?2.5:.8));PetFamily.gainBond(S,(o.voice?.5:.15)*(1-S.bond/115));say(D.sayit);
+  Mood.reward(S,'trick',o.voice?2:1,now());say(D.sayit);
   statFeedback.batch(S,'trick',petStats);
   if(k==='flip'||k==='hstand'||k==='roll'||k==='wmill')SND.whoosh();else if(k==='hide')SND.hide();else if(k==='paw'||k==='down')SND.boop();else SND.happy();
   if(o.voice&&!o.pre){reqHit('trick');puff('h',headPos(),3)}return true}
@@ -26103,7 +26345,10 @@ function trainHear(txt,h){const k=TR.k,r=S.voice.tr[k];let bad='';
   if(bad){note(bad);T.nod=.3;trainEnd();return}
   trainRep(txt,h)}
 function trainRep(txt,h){const k=TR.k,D=TRK[k];let r=S.voice.tr[k];if(!r)r=S.voice.tr[k]={n:0,w:[]};
-  if(!r.w.some(w=>vkey(w)===h)&&r.w.length<4)r.w.push(txt);r.n=Math.min(vNeed(k),r.n+1);S.mood=cl(S.mood+1.5);PetFamily.gainBond(S,.4*(1-S.bond/115));puff('h',headPos(),3);T.nod=.5;if(T.pose&&D.hold===T.pose&&!T.trick)T.poseT=Math.min(T.poseT,1.4);   // it gets up again, ready for the next go
+  if(!r.w.some(w=>vkey(w)===h)&&r.w.length<4)r.w.push(txt);const first=r.n<vNeed(k);
+  r.n=Math.min(vNeed(k),r.n+1);
+  if(first){Mood.reward(S,'learn',1.5,now());PetFamily.gainBond(S,.25)}
+  puff('h',headPos(),3);T.nod=.5;if(T.pose&&D.hold===T.pose&&!T.trick)T.poseT=Math.min(T.poseT,1.4);   // it gets up again, ready for the next go
   TR.on=false;TR.offer=null;TR.offT=0;tutEvent('word');const w=r.w[0],nd=vNeed(k);   // one lesson for one go: the next needs the trick to be led again
   if(r.n>=nd){SND.fanfare();puff('s',headPos(),6);reqHit('teach');bubble(w+'!');learned(`${wq(w)}${bat(w)?'을':'를'} 배웠어요!`,`이제 ${rago(w)} 말하면 ${D.act}.`)}
   else{SND.happy();bubble(w+(r.n*2>=nd?'!':'…?'))}
@@ -26486,28 +26731,30 @@ function releaseToy(e){const t1=e.timeStamp||performance.now();HT.hist.push({x:e
 function fetched(catcher){
   // Only participants get credit for the catch, including their own requests.
   FT.n++;
+  const again=text=>Mood.wantsChange(S,'toy:'+TY.k,now())?
+    (S.personality==='teto'?'다른 걸로 해 보자.':'이번엔 다른 놀이 할까요?'):text;
   const reward=s=>{
     if(s===S)tutEvent('play');
     reqHit('fetch',1,s);if(TY.k==='ball')reqHit('fetch_ball',1,s);
-    s.plays++;s.mood=cl(s.mood+3);PetFamily.gainBond(s,.22*(1-s.bond/115))
+    s.plays++;Mood.reward(s,'toy:'+TY.k,7,now())
   };
   if(TY.room){
     const winner=catcher||TY.actor;
     for(const p of TY.party)if(p.toy?.joined){
       reward(p.profile);p.toy.joined=false;p.toy.cheer=.55;
-      if(p!==winner)meetFriends(winner.profile,p.profile,2)
+      if(p!==winner)meetFriends(winner.profile,p.profile,2,'toy')
     }
     puff('h',V().set(winner.x,.16*winner.size,winner.z),2);SND.happy();
-    if(winner.src===T){say(TY.wand?'잡았다!':'또 던져 주세요!');T.nod=.5}
+    if(winner.src===T){say(again(TY.wand?'잡았다!':'또 던져 주세요!'));T.nod=.5}
     if(FT.n>=8){FT.n=0;if(!developer)winner.toyRest=extensions.session.time+18}
     save();return
   }
   reward(S);
   for(const p of homePets.others)if(p.play?.joined){
-    reward(S.family[p.key]);meetFriends(S,S.family[p.key],2);p.play.joined=false;p.play.cheer=.55
+    reward(S.family[p.key]);meetFriends(S,S.family[p.key],2,'toy');p.play.joined=false;p.play.cheer=.55
   }
   puff('h',catcher?V().set(catcher.x,.16*catcher.size,catcher.z):headPos(),2);SND.happy();T.nod=.5;
-  say(TY.k==='wand'?'잡았다!':['가져왔어요!','또 던져 주세요!','찾았다!','헤헤, 여기요'][Math.random()*4|0]);save();
+  say(again(TY.k==='wand'?'잡았다!':['가져왔어요!','또 던져 주세요!','찾았다!','헤헤, 여기요'][Math.random()*4|0]));save();
   if(!developer&&FT.n>=6+Math.random()*4){FT.n=0;FT.st='';T.tired=18;T.tx=STONE.x;T.tz=STONE.z;T.idle=4;
     setTimeout(()=>{say('헥헥, 좀 쉴래요')},1200)}}
 function stepToy(dt){nearRing.material.opacity=0;W.bblob.visible=false;if(!TY.g){return}
@@ -27029,6 +27276,8 @@ function drawCompanion(p,dt){
   p.sharing=Math.max(0,(p.sharing||0)-dt);
   const action=p.sharing||play?.bite>0?'eat':play?.cheer>0?'nod':play?.up?'lookup':'';
   animTurtle(r,p.cyc,p.v,climbing?visitor.turn:play?.turn,dt,action,p.sharing||play?.bite||play?.cheer||0,play?.look);
+  for(const e of r.eyes)e.scale.y=1;
+  Feelings.pose(r,S.family[p.key],tm,p.v<.04&&!swimming&&!play,p.instinct||p.nuzzle||p.graze||action||climbing);
   if(swimming&&!action)Practice.swimPose(r,p.cyc*Swim.turn);
   if(p.instinct&&!play&&p!==visitor?.p){Instincts.pose(r,p.instinct);r.relaxed=true}
   idleMouth(r);
@@ -27128,7 +27377,7 @@ function wanderCompanion(p,dt,nav){
       return
     }
   }
-  if((p.pause-=dt)>0)return;
+  if((p.pause-=dt*Feelings.curiosity(profile))>0)return;
   if(!p.goal){
     p.goal=nav.nearest(Instincts.destination(profile.personality,p,STONE,POOL));
     if(p.goal&&nearDish(p.goal,.19*p.size+.09)){p.goal=null;return}
@@ -27703,7 +27952,7 @@ function step(dt,actor=null){
       else{const r=steer(T.tx,T.tz,.03,dt,sp,false,1);if(r.arr){
           if(!T.resting)T.idle=Instincts.pause(S.personality,T,STONE,T.idle);
           T.resting=true;
-          T.idle-=dt*(S.mood<30?.5:1);
+          T.idle-=dt*Feelings.curiosity(S);
           if(T.idle<=0){T.resting=false;wander()}
         }
         else if(T.v>.12&&Math.random()<dt*(S.personality==='social'?.06:.17)){FREE.halt=.6+Math.random()*1.7;FREE.micro=['sniff','sniff','look','look','scratch','turn'][Math.random()*6|0];FREE.ta=T.a+(Math.random()<.5?-1:1)*(.5+Math.random()*.9);
@@ -27731,7 +27980,6 @@ function step(dt,actor=null){
     T.y+=(gy-T.y)*Math.min(1,dt*10);T.pit+=(Math.atan(sp)-T.pit)*k;T.rol+=(-Math.atan(sr)-T.rol)*k}
   if(visitor?.p===T&&visitor.y!=null)T.y=visitor.y;
   if(!mv&&Math.hypot(T.x-STONE.x,T.z-STONE.z)<.16){
-    S.mood=cl(S.mood+dt*.9);statFeedback.batch(S,'move',['mood']);
     if(!T.instinct&&(T.bask+=dt)>7){T.bask=0;say('따뜻해요~');puff('s',headPos(),3)}
   }
   if(wet){
@@ -27901,6 +28149,25 @@ function residentWater(r,key,p){
   if(inPool(p.x,p.z))WaterFX.stroke(scene,r,WATER,inPool);
   else if(p.swim&&wingWater(p.x,p.z))WaterFX.stroke(scene,r,-.024,wingWater)
 }
+// Evaluate spontaneous rest and play once per live frame, regardless of
+// which turtle is selected or whether it is on the expanded floor.
+function homeComfort(dt){
+  if(mode!=='pet'||WK.on||PX.on||RC.on||MG.on||activity||ovOn()||TU.intro||dt<=0)return;
+  const at=now();
+  function visit(p,actor){
+    if(!p||p.mood>=70||actor.busy||actor.bedtime)return;
+    const resting=actor.relax>.5||actor.v<.02&&Math.hypot(actor.x-STONE.x,actor.z-STONE.z)<.16;
+    const moving=actor.v>.03&&(actor.swim||inPool(actor.x,actor.z));
+    if((resting||moving)&&Mood.continuous(p,resting?'rest':'pool',dt,at))
+      statFeedback.batch(p,'move',['mood'])
+  }
+  if(extensions.session.actors.length){
+    for(const a of extensions.session.actors)visit(a.profile,a)
+  }else{
+    if(S.stage>=2)visit(S,T);
+    for(const a of homePets.others)visit(S.family[a.key],a)
+  }
+}
 function homeWater(dt,actors){
   if(!mirrors){
     const b=HomeWings.basin;
@@ -27959,6 +28226,9 @@ function draw(dt,actor=null){
   if(W.tail)W.tail.scale.setScalar(1-h*.7);
   W.eyes.forEach(e=>{if(e)e.scale.y=T.blink<0?.12:1-.62*T.scr});
   if(W.mouth)W.mouth.scale.y=!actor&&TY.st==='mouth'?1.9:T.chomp>0&&Math.sin(T.chomp*22)>0?2.2:1;
+  Feelings.pose(W,S,tm,!T.mv&&!wet&&!FREE.micro&&T.dip<.1,
+    T.instinct||T.trick||T.pose||T.chomp>0||T.graze||T.hide>.02||T.handFood||TY.st==='mouth'||
+    homePets.pair||homePets.surprise||visitor?.p===T);
   if(homePets.pair?.nuzzle){
     const a=homePets.pair.other.nuzzle;
     W.head.rotation.y*=1-a;
@@ -28078,7 +28348,7 @@ function homeBubble(z){
 
 /* ---------- temporary stat changes over each visible resident ---------- */
 const statFeedback=StatFeedback.create();
-const mealStats=['hunger','mood','bond'],petStats=['mood','bond'],bathStats=['clean','mood'];
+const mealStats=['hunger','mood','bond'],petStats=['mood','bond'],bathStats=['clean','mood','bond'];
 function recordBite(pet,food){
   // Use the animation clock for chewing, including on slow devices.
   statFeedback.batch(pet,'meal',mealStats,{food,at:tm})
@@ -28100,9 +28370,16 @@ function statActionOngoing(id,action,quiet,source){
     case 'move':return quiet<180
   }
 }
-function meetFriends(p,q,points){
+function meetFriends(p,q,points,kind='social'){
   if(!p||!q)return;
   const old=Friendships.score(p,q);
+  // Playing with the same toy is already rewarded for every participant.
+  // A baby also gets its own greeting through EarlyLife.finish.
+  if(kind!=='toy'){
+    const at=now();
+    Mood.reward(p,'social',2,at);
+    if(kind!=='visit')Mood.reward(q,'social',2,at)
+  }
   const gain=Friendships.meet(p,q,points)-old;
   if(gain>0){
     const t=performance.now();
@@ -28204,8 +28481,8 @@ function updateCard(el,p){
 function updateMeters(el,p){
   el.querySelectorAll('.hg').forEach((bar,i)=>{
     const v=p[ST[i][0]];
-    bar.style.setProperty('--v',v);uiAttr(bar,'title',ST[i][1]+' '+Math.round(v));
-    bar.classList.toggle('low',v<(i===0?GROW_HUNGER:25))
+    bar.style.setProperty('--v',v);uiAttr(bar,'title',ST[i][1]+' '+(i===1?Mood.display(p):Math.round(v)));
+    bar.classList.toggle('low',i===1?Mood.level(p)==='low':v<(i===0?GROW_HUNGER:25))
   })
 }
 function setRosterOpen(open){
@@ -28242,6 +28519,11 @@ function updateRoster(){
   updateCard(main,S);
   if(!mates.hidden)for(const el of mates.children)updateCard(el,S.family[el.dataset.member])
 }
+const moodFaces={
+  low:['시무룩','M7 11h2m6 0h2M9 17q3-4 6 0'],
+  calm:['편안해요','M8 10v1m8-1v1M9 15q3 2 6 0'],
+  happy:['신나요','M6.5 11q1.5-3 3 0m5 0q1.5-3 3 0M8 14q4 6 8 0Z']
+};
 function drawStatus(){
   const p=S;
   uiText($('snm'),petLabel(p));
@@ -28252,6 +28534,12 @@ function drawStatus(){
   const trait=p.stage?PetFamily.personalities[p.personality]:null;
   uiHidden($('trait'),!trait);
   uiText($('traitName'),trait?.name);
+  if(trait){
+    const feeling=Mood.level(p),[word,path]=moodFaces[feeling];
+    uiAttr($('moodFeeling'),'data-feel',feeling);
+    uiAttr($('moodFace'),'d',path);
+    uiText($('moodWord'),word)
+  }
   const friend=p.stage&&Friendships.best(p,Object.values(S.family));
   uiHidden($('bestFriend'),!friend);
   if(friend)uiText($('bestFriendName'),petLabel(friend)+' · '+Friendships.score(p,friend)+' / 100');
@@ -28263,7 +28551,7 @@ function drawStatus(){
     const measured=(s===1||s===2)&&k==='hunger'||s===2&&k==='clean';
     // A value just below a threshold should not round up to "clean" or "fed".
     const low=p[k]<Growth.limits[k];
-    const v=measured||low?Math.floor(p[k]):Math.round(p[k]);
+    const v=k==='mood'?Mood.display(p):measured||low?Math.floor(p[k]):Math.round(p[k]);
     uiText($('v-'+k),v);$('b-'+k).style.width=v+'%'
   }
   uiText($('day'),(Math.floor((now()-p.born)/864e5)+1)+'일째');
@@ -29690,7 +29978,7 @@ function results(){
   $('meetPhoto').hidden=rank!==1;
   if(swim){S.races++;if(rank===1)S.wins++}
   reqHit(swim?'race':id)
-  S.mood=cl(S.mood+(rank===1?10:4));PetFamily.gainBond(S,2);
+  pgain({mood:rank===1?18:9,bond:1},'race');
   save();
   const title=RC.cup.n+' · '+Tournament.sports[id].name;
   $('rst2').textContent=title+' 결과';
@@ -29840,6 +30128,7 @@ function drawPractice(dt){
 function practiceResult(){
   RC.phase='res';
   const g=RC.game,gain=Activities.finishPractice(S,RC.id);
+  pgain({mood:6},'practice');
   reqHit('practice');
   $('rhud').hidden=$('judges').hidden=true;
   $('resl').replaceChildren();
@@ -30624,8 +30913,8 @@ const WEV={
   pond:{say:'시원해요!',msg:'연못가에서 물에 발을 담갔어요. 몸이 깨끗해졌어요.',g:{clean:10,mood:4},fx:'drop'},
   play:{say:'신난다!',msg:'놀이터 모래밭에서 신나게 뛰어놀았어요.',g:{mood:9},fx:'h'},
   garden:{say:'텃밭이다!',msg:'텃밭 할머니가 반갑게 맞아 줬어요.',g:{mood:3},fx:'h'},
-  tree:{say:'그늘이 좋아요',msg:'정자나무 아래에 다녀왔어요.',g:{mood:4,bond:2}},
-  friend:{say:'페더스야, 안녕!',msg:'친구 페더스가 집 앞으로 마중 나왔어요.',g:{mood:4,bond:1},fx:'h'},
+  tree:{say:'그늘이 좋아요',msg:'정자나무 아래에 다녀왔어요.',g:{mood:4}},
+  friend:{say:'페더스야, 안녕!',msg:'친구 페더스가 집 앞으로 마중 나왔어요.',g:{mood:4},fx:'h'},
   home:{say:'다녀왔어요!',msg:'',g:{},fx:'h'}};
 const WK={on:false,phase:'',x:0,y:0,z:0,a:0,v:0,t:0,vt:0,coins:[],gain:{},seen:{},zm0:1,yawOff:0,pitch:0,drag:null,cp:V(),cl:V(),fx:[],walked:0};
 let VW=null,VWload=null;
@@ -30734,10 +31023,10 @@ $('marketGoods').onclick=e=>{
      !WK.on||PX.on||WK.phase!=='go'||!WK.marketDoor||!Streets.nearby(WK,[WK.marketDoor]))return;
   if(VillageMarkets.at(date)!==WK.market){syncMarket();return}
   const id=button.dataset.trade,{hunger,mood}=S;
-  if(!VillageMarkets.buy(S,id,date,developer,WK.marketDoor.stall)){marketView();return}
+  if(!VillageMarkets.buy(S,id,date,developer,WK.marketDoor.stall,now())){marketView();return}
   const deal=VillageMarkets.stalls.night.deals.find(d=>d.id===id);
-  WK.gain.hunger=(WK.gain.hunger||0)+S.hunger-hunger;
-  WK.gain.mood=(WK.gain.mood||0)+S.mood-mood;
+  recordWalkGain('hunger',S.hunger-hunger);
+  recordWalkGain('mood',S.mood-mood);
   if(id==='beer')WK.tipsyTurn=2.7;
   SND.chomp();ui();save();hudWalk();
   marketView(id==='beer'?'한 잔 마셨어요!':jo(deal.name,'을','를')+' 먹었어요!')
@@ -31484,9 +31773,9 @@ const WFXP={h:{t:()=>TEX.h,s:.09,r:.2,v0:.25,v1:.3,g:-.05,l:1.2,h_:.25},drop:{t:
   crumb:{t:()=>ctex('#d9a35c'),s:.035,r:.1,v0:.2,v1:.3,g:2,l:.7,h_:.4},leafbits:{t:WFX.leaf,s:.05,r:.1,v0:.3,v1:.3,g:1.6,l:.8,h_:.4,w:1}};
 function walkMeters(st){
   if(st<=0)return;
-  const start=WK.walked,old=[S.clean,S.bond];
+  const start=WK.walked,{clean,bond}=S;
   WK.walked+=st;Activities.walk(S,start,WK.walked);
-  ['clean','bond'].forEach((k,i)=>WK.gain[k]=(WK.gain[k]||0)+S[k]-old[i]);
+  recordWalkGain('clean',S.clean-clean);recordWalkGain('bond',S.bond-bond);
   if(Math.floor(start/5)!==Math.floor(WK.walked/5))save()
 }
 // Doors, the market and invitations all use the destination's entrance,
@@ -31495,22 +31784,28 @@ function payVisit(door){
   if(developer)return true;
   const cost=Activities.enterStop(S,roads.distanceFromHome(door));
   if(!cost)return false;
-  WK.gain.hunger=(WK.gain.hunger||0)-cost;
+  recordWalkGain('hunger',-cost);
   hudWalk();save();return true
 }
-function gainAdd(g){
+// Only count the amount actually received after fatigue, preferences and caps.
+// Standalone activities in developer mode have no walk summary.
+function recordWalkGain(k,amount){
+  if(WK.on&&amount)WK.gain[k]=(WK.gain[k]||0)+amount
+}
+function pgain(g,action){
   for(const k in g){
     let v=g[k];
     if(k==='lettuce')S.food.lettuce+=v;
     else if(k==='coins')S.coins+=v;
     else if(k==='bond')v=PetFamily.gainBond(S,v);
-    else S[k]=cl(S[k]+v);
-    WK.gain[k]=(WK.gain[k]||0)+v
+    else if(k==='mood'&&action!=='clinic')v=Mood.reward(S,action,v,now());
+    else{const before=S[k];S[k]=cl(before+v);v=S[k]-before}
+    recordWalkGain(k,v)
   }
 }
 function visit(id){const e=WEV[id];if(!e)return;const first=!WK.seen[id];WK.seen[id]=true;say(e.say);T.sayT=3;
   if(id==='home')return;reqHit('walk_'+id);wfx(e.fx,WK.x,WK.y+.2,WK.z,e.fx==='h'?4:6);
-  if(first){reqHit('stops');gainAdd(e.g);hush(e.msg);SND.happy()}else hush(`${VSTOP[id].n}에 또 왔어요.`);
+  if(first){reqHit('stops');pgain(e.g,'visit:'+id);hush(e.msg);SND.happy()}else hush(`${VSTOP[id].n}에 또 왔어요.`);
 }
 // Keep one live camera and settings button so the album badge, tutorial
 // locks, app status and developer controls follow every change of scene.
@@ -31527,7 +31822,7 @@ function updateWalkPet(){
   const name=petLabel(S);
   uiText($('walkName'),name);
   uiAttr(walkPet,'data-species',S.egg);
-  uiAttr(walkPet,'aria-label',[name+' 상태 보기',...ST.map(([k,label])=>label+' '+Math.round(S[k]))].join(' · '));
+  uiAttr(walkPet,'aria-label',[name+' 상태 보기',...ST.map(([k,label])=>label+' '+(k==='mood'?Mood.display(S):Math.round(S[k])))].join(' · '));
   updateMeters(walkPet,S)
 }
 function hudWalk(){
@@ -31739,7 +32034,7 @@ function stepWalk(dt){
 
   WK.v+=(WK.want-WK.v)*Math.min(1,dt*(WK.want>WK.v?4:8));if(WK.v<.003)WK.v=0;
   WK.y=groundY(WK.x,WK.z);WK.cyc+=dt*(WK.steer?.drive<0?-1:1)*(WK.v>.04?gaitHz(WK.v,z):(WK.phase==='go'||WK.phase==='home')?pivotSteps(WK):WK.turn?2.4:0);
-  for(const c of WK.coins)if(!c.got&&Math.hypot(c.x-WK.x,c.z-WK.z)<.5){c.got=true;VW.scene.remove(c.m);gainAdd({coins:1});SND.coin();wfx('spark',c.x,c.m.position.y,c.z,5)}
+  for(const c of WK.coins)if(!c.got&&Math.hypot(c.x-WK.x,c.z-WK.z)<.5){c.got=true;VW.scene.remove(c.m);pgain({coins:1});SND.coin();wfx('spark',c.x,c.m.position.y,c.z,5)}
   for(let i=WK.fx.length-1;i>=0;i--){const p=WK.fx[i];p.s.position.x+=(p.vx+(p.w?Math.sin(WK.t*2+p.ph)*.15:0))*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.vy-=p.g*dt;p.l-=dt;p.s.material.opacity=Math.min(1,p.l*1.5);if(p.w)p.s.material.rotation+=dt*2;if(p.l<=0){VW.scene.remove(p.s);p.s.material.dispose();WK.fx.splice(i,1)}}
   if(Math.random()<dt*.08)SND.chirp();
   if(WK.t-WK.hudT>.25||!(WK.hudT>=0)){WK.hudT=WK.t;hudWalk()}}
@@ -31883,6 +32178,7 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
     scene:VW.scene,now:tm,weather:VW.climate.state?.weather,skip:!!WK.micro
   });
   t.eyes.forEach(e=>{e.scale.y=T.blink<0?.12:1});
+  Feelings.pose(t,S,tm,WK.v<.04&&!WK.turn,WK.micro||tipsyNow());
   VW.blob.position.set(WK.x,WK.y+.004,WK.z);VW.blob.rotation.z=WK.a;VW.blob.scale.setScalar(z*(1-yo*3));
   VW.neighbors.draw(dt,WK);
   VW.climate.update(dt,QS.lv,ren.domElement.height,DN.force,shadeAt(WK.x,WK.z));
@@ -31910,11 +32206,16 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
 const MM={vb:'',tf:''};
 const mmss=s=>{s=Math.round(s);return s<60?`${s}초`:`${Math.floor(s/60)}분${s%60?` ${s%60}초`:''}`};
 function finishWalk(done){if(!WK.on||WK.phase==='over')return;declineFriend();WK.phase='over';const m=WK.walked;
-  if(m>=1)gainAdd({mood:Math.min(14,2+m/12)});
+  if(m>=1)pgain({mood:Math.min(16,2+m/10)},'walk');
   if(m>=1)reqHit('distance',Math.floor(m));
   if(m>=1)S.walks=(+S.walks||0)+1;
   S.walkM=(+S.walkM||0)+Math.round(m);
-  const vis=Object.keys(WK.seen).filter(id=>WK.seen[id]&&id!=='home'&&VSTOP[id]),G=WK.gain,line=(n,v,u)=>v?`<li><span>${n}</span><b>${v>0?'+':''}${n==='친밀도'?Number(v.toFixed(1)):Math.round(v)}${u||''}</b></li>`:'';
+  const vis=Object.keys(WK.seen).filter(id=>WK.seen[id]&&id!=='home'&&VSTOP[id]),G=WK.gain;
+  function line(n,v,u=''){
+    if(!v)return '';
+    const value=n==='친밀도'||n==='기분'?Number(v.toFixed(1)):Math.round(v);
+    return value?`<li><span>${n}</span><b>${value>0?'+':''}${value}${u}</b></li>`:''
+  }
   $('wrt').textContent=done?'산책 끝!':'산책을 마쳤어요';
   $('wsum').textContent=`${Math.round(m)}m를 ${mmss(WK.t)} 동안 걸었어요.`+(vis.length?` ${[...new Set(vis)].map(id=>VSTOP[id].n).join(', ')}에 들렀어요.`:'');
   $('wgain').innerHTML=line('기분',G.mood)+line('친밀도',G.bond)+line('배부름',G.hunger)+line('청결',G.clean)+line('코인',G.coins,'개')+line('상추',G.lettuce,'장');
@@ -32865,7 +33166,7 @@ function frame(n){
   DN.k=dnNow();if(!readingMap&&!TU.intro)qTick(elapsed*1000);
   vTick();
   homeProjection(dt);
-  growTick(elapsed);WaterFX.tick(dt);
+  growTick(elapsed);homeComfort(Math.min(.25,elapsed));WaterFX.tick(dt);
   if(!$('watchExit').hidden&&(TU.open||NUR.hatch>=0||lessonControls()||ovOn()))exitWatch();
   if(residentFocus>0&&!ovOn()&&!extensions.on){
     if(mode!=='pet'||FM.on||WK.on||RC.on||MG.on||!!activity)residentFocus=0;
@@ -33497,9 +33798,8 @@ PUP.friend=(P,s)=>{const d=new THREE.Group();s.add(d);
 function pst(id){if(!S.place||typeof S.place!=='object')S.place={};const o=S.place[id];return o&&typeof o==='object'?o:(S.place[id]={})}
 function pday(st){const d=reqDay();if(st.day!==d||!st.n||typeof st.n!=='object'){st.day=d;st.n={}}return st.n}
 const nowM=()=>Date.now();
-function pearn(n,why){if(n<=0)return;if(WK.on)gainAdd({coins:n});else S.coins+=n;SND.coin();pfxAt('s',1.2,4);if(why)note(why)}
+function pearn(n,why){if(n<=0)return;pgain({coins:n});SND.coin();pfxAt('s',1.2,4);if(why)note(why)}
 function ppay(n){if(!payCoins(n))return false;SND.coin();return true}
-function pgain(g){for(const k in g){if(k==='coins'){pearn(g[k]);continue}if(WK.on)gainAdd({[k]:g[k]});else if(k==='bond')PetFamily.gainBond(S,g[k]);else S[k]=cl(S[k]+g[k])}}
 
 /* --- entering and leaving --- */
 function buildPlace(id){if(PXC[id])return PXC[id];const D=PLD[id],s=new THREE.Scene();
@@ -33988,6 +34288,7 @@ function drawPlace(dt,snap){
     wet:PX.swim>.05,water:P.water,skip:!!b||!!PX.mini
   });
   t.eyes.forEach(e=>{e.scale.y=T.blink<0||(b&&b.an==='nap')?.12:1});
+  Feelings.pose(t,S,tm,PX.v<.04&&!PX.turn&&PX.swim<.05,b||PX.mini||tipsyNow());
   if(CUT.on&&!(b&&b.cs))cutEnd();if(b&&b.cs)cutPose(P,dt||0);
   if(P.fr){
     if(b?.lines&&!b.feathers){
@@ -34543,7 +34844,7 @@ function leaveHowTo(play){
   }
   SND.wake();
   if(kind==='omok'){
-    pavilionGame??=createOmokBoard({sound:SND,show,rng,visitHud:$('phud')});
+    pavilionGame??=createOmokBoard({sound:SND,show,rng,visitHud:$('phud'),onWin:()=>{pgain({mood:5},'omok');save()}});
     pavilionGame.open(PX.P.elder);
     return
   }
@@ -34724,7 +35025,7 @@ function endFishing(m){
   fishSplash(.46);SND.splash(.54);
   PX.P.fish.lure(0);
   if(m.won){
-    pearn(reward);hudPlace();save();
+    pgain({mood:4},'fishing');pearn(reward);hudPlace();save();
     PX.P.rod.show(id)
   }
   $('fishPlay').hidden=true;$('fishResult').hidden=false;
@@ -34756,9 +35057,9 @@ function startMini(kind){
   if(kind==='sandFree'||kind==='sandQuiz'||kind==='swing'||kind==='stone'){
     // These games own their input, HUD and camera for the duration of a visit.
     const m=PX.mini={kind,hot:PX.hot};
-    const opts={P,px:PX,cam,size:size(),store:pst(P.id),sound:SND,onClose:stopMini,save};
+    const opts={P,px:PX,cam,size:size(),store:pst(P.id),sound:SND,onClose:stopMini,save,gain:pgain};
     if(kind==='swing')m.driver=Swing.start(opts);
-    else if(kind==='stone')m.driver=Skipping.start({...opts,particle:pfx,gain:pgain,giant:S.egg==='giant'});
+    else if(kind==='stone')m.driver=Skipping.start({...opts,particle:pfx,giant:S.egg==='giant'});
     else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',root:stage,renderer:ren});
     return
   }
@@ -34912,10 +35213,10 @@ function finishMini(m){
   const P=PX.P;
   const f=pst('friend');
   if(m.kind==='freeze'){
-    if(m.won)f.f=(+f.f||0)+Outing.freeze.bonus
+    if(m.won){f.f=(+f.f||0)+Outing.freeze.bonus;pgain({mood:5},'friend:freeze')}
   }else{
     P.ball.visible=false;P.fr.t.sqz=0;
-    if(m.score){if(!pday(f).ball){pday(f).ball=1;f.f=(+f.f||0)+1}pgain({mood:m.score})}
+    if(m.score){if(!pday(f).ball){pday(f).ball=1;f.f=(+f.f||0)+1}pgain({mood:m.score},'friend:ball')}
   }
   if(m.won)SND.happy();hudPlace();save()
 }
@@ -35285,13 +35586,13 @@ function bedActs(G,i){const p=G.plots[i],A=[];
       test('바로 익히기',()=>{p.g=1});
       if(!p.weed)test('잡초 추가',()=>{p.weed=1})
     }
-    if(p.weed)A.push({t:'잡초 뽑기',an:'eat',cs:'weed',d:1.3,say:'끙차!',go:()=>{farmTick(G);p.weed=0;pgain({mood:2,bond:.5});pfxAt('#3e7a2e',.3,5,{g:1.6});SND.squeak()}})}
+    if(p.weed)A.push({t:'잡초 뽑기',an:'eat',cs:'weed',d:1.3,say:'끙차!',go:()=>{farmTick(G);p.weed=0;pgain({mood:2},'weed');pfxAt('#3e7a2e',.3,5,{g:1.6});SND.squeak()}})}
   return A}
 function harvest(G,p){
   const k=p.c,C=CROP[k],n=Cultivation.harvest(G,p,S.food);if(!n)return;
   let msg=C.food?`${C.n} ${n}${jo(FOODS[C.food].unit,'을','를')} 집 먹이 칸에 넣었어요.`:`${C.n} ${n}개를 수확했어요! 씨앗 가게에서 팔 수 있어요.`;
   if(k==='sun')msg+=' 씨앗 2봉지도 얻었어요.';
-  pgain({mood:5,bond:1});SND.happy();pfxAt('s',1.2,6);reqHit('harvest');ui();note(msg)}
+  pgain({mood:5},'harvest');SND.happy();pfxAt('s',1.2,6);reqHit('harvest');ui();note(msg)}
 function atSeedShop(){
   return PX.on&&PX.id==='garden'&&!PX.leaving&&PX.hot?.seedShop&&inAura(PX.hot,PX)
 }
@@ -35323,7 +35624,7 @@ function stallActs(G){const A=[];
   }})}
   return A}
 function barrelActs(G){return[{t:'물뿌리개 채우기',dis:!developer&&G.can>=3?'벌써 가득 찼어요.':'',an:'nod',cs:'fill',d:1.2,go:()=>{G.can=3;hush('물뿌리개를 가득 채웠어요. 세 번 줄 수 있어요.')}},
-  {t:'물 마시기',an:'eat',cs:'drink',d:1.4,say:'시원해!',go:()=>pgain({mood:1})}]}
+  {t:'물 마시기',an:'eat',cs:'drink',d:1.4,say:'시원해!',go:()=>pgain({mood:1},'water')}]}
 function compostActs(G){const n=pday(G);return[{t:'퇴비 퍼 오기',dis:!developer&&n.comp?'오늘은 벌써 가져왔어요. 내일 또 와요.':'',an:'dig',cs:'compost',d:1.6,go:()=>{if(!developer)n.comp=1;G.fert++;hush('퇴비를 한 봉지 가져왔어요. 비료로 쓸 수 있어요.')}}]}
 
 /* ======================= the other places: shared bits ======================= */
@@ -35340,7 +35641,7 @@ PLD.gym={
 };
 const hospital=TurtleClinic.create({
   pbx,pcy,psm,pmk,prb,ptex,pmt,ptube,pao,pmerge,phot,fontThen,shopArt,pplanter,
-  patient:()=>S,testing:()=>developer,day:reqDay,apply:pgain,fx:pfxAt,sounds:SND,actor:PX,size,cam
+  patient:()=>S,testing:()=>developer,day:reqDay,apply:g=>pgain(g,'clinic'),fx:pfxAt,sounds:SND,actor:PX,size,cam
 });
 PLD.hospital=hospital.place;
 const petShopArt=buildPetShopArt({pbx,pcy,psp,psm,pmk,prb,ptex,pao,pmerge,phot,fontThen,eggMesh,shopArt,pmt,plampHang});
@@ -35595,10 +35896,18 @@ PLD.pond={n:'연못',fence:[5.4,3.92],bounds:[-5.18,5.18,-3.74,3.74],start:[0,2.
       const leaf=pmk(s,new THREE.CircleGeometry(r,48,.3,5.9),leafMat,x,.012,z,{rx:-Math.PI/2,rz:x*3,ns:true});
       if(pad===lily)P.pad=leaf
     }
-    P.tick=dt=>{pwaterTick(P,dt);P.fish.tick(dt,PX);if(PX.swim>.5&&!PX.mini){if(!P.cleanT&&S.clean<99){P.cleanT=1;hush('헤엄치니까 몸이 깨끗해져요!')}pgain({clean:dt*.9,mood:dt*.15});statFeedback.batch(S,'move',bathStats)}};
+    P.tick=dt=>{
+      pwaterTick(P,dt);P.fish.tick(dt,PX);
+      if(PX.swim<=.5||PX.mini)return;
+      const clean=S.clean;
+      S.clean=cl(clean+dt*.9);
+      recordWalkGain('clean',S.clean-clean);
+      recordWalkGain('mood',Mood.continuous(S,'swim',dt,now()));
+      statFeedback.batch(S,'move',bathStats)
+    };
     P.draw=()=>{P.pad.rotation.z=Math.sin(tm*.7)*.15};pondFriend(P)
   },
-  enter(P){P.cleanT=0;P.fish.reset();meetWildFriend(P)},
+  enter(P){P.fish.reset();meetWildFriend(P)},
   leave:leaveWildFriend,
   inv(){const n=pst('pond').bestSkip;return n?['물수제비 최고 '+n+'번']:[]},
   hello:()=>PX.P.wildH.on?jo(PX.P.wildH.n,'이','가')+' 왼쪽 물가에 있어요!':'연못에 왔어요. 비단잉어가 헤엄쳐요!'};
@@ -35673,7 +35982,7 @@ PLD.play={n:'놀이터',bounds:[-1.95,1.95,-1.45,1.35],start:[0,1.2,Math.PI/2],s
         if(t<2.45)gaitLegs(C.r.legs,t*3.2,.5,.4,Math.max(cl,t<.35?1:0),.1,.55);if(ch>.02){C.reach(C.hand,.2,1,.6,ch);C.head(.3,C.side*.6,ch)}
         if(dn>.02){C.reach(0,.45,1,.5,dn);C.reach(1,.45,1,.5,dn);C.head(.4,0,dn)}}},
       mv:b=>{const q=slideAt(b.t);PX.x=q[0];PX.z=Z;PX.a=Math.PI},y:b=>slideAt(b.t)[1],
-      tick:(dt,b)=>{if(b.t>=3.1&&!b.sliding){b.sliding=true;SND.whoosh()}},go:()=>{pgain({mood:6});hush('슝~ 미끄럼틀 재밌어요!');closePanel();PX.hot=null}}]},[sl]);
+      tick:(dt,b)=>{if(b.t>=3.1&&!b.sliding){b.sliding=true;SND.whoosh()}},go:()=>{pgain({mood:6},'slide');hush('슝~ 미끄럼틀 재밌어요!');closePanel();PX.hot=null}}]},[sl]);
     P.obs.push({x:X0,z:Z,r:.28},{x:X0+.36,z:Z,r:.22},{x:X0-.42,z:Z,r:.25},{x:X0-.82,z:Z,r:.25});
     // Two A-frames support the axle. The handles and seat
     // rotate between the two frames, clear of their feet and braces.
@@ -35763,8 +36072,8 @@ PLD.tree={n:'정자나무',bounds:[-2.95,2.95,-2.2,2.08],start:[0,1.8,Math.PI/2]
     if(PLANTS.P){T_.traverse(m=>{if(m.isMesh&&m.position.y>.3){m.visible=false;m.userData.cutOnly=1}});(s.userData.plants||(s.userData.plants=[])).push({k:'big',x:tree.x,z:tree.z,s:.44*scale,ry:.6,tint:[.96,1,.94]})}
     else [[0,.6,0,.88,0,.82],[.6,.4,.22,.62,1,.95],[-.55,.45,-.1,.66,2,.9],[.1,1.0,-.2,.6,1,1.1],[-.2,.32,.52,.56,0,1.0],[.32,.42,-.56,.56,2,.88],[-.3,.9,.25,.42,0,1.18],[.45,.85,.25,.4,1,1.15]].forEach(([x,y,z,r,i,k])=>pblob(cr_,r,pshade('#4d8f3f',k),x,y,z,.85,i));
     phot(P,{n:'정자나무',x:tree.x,z:tree.z,st:[tree.x,tree.z+.92],fa:Math.PI/2,ty:1.58,desc:()=>'수백 살 된 큰 나무예요.',acts:()=>[
-      {t:'나무에 등 긁기',an:'scratch',d:2.6,say:'아~ 시원해',go:()=>{pgain({mood:4});hush('등이 시원해졌어요!')}},
-      {t:'바람 쐬기',an:'lookup',d:3,go:()=>{pgain({mood:4});hush('살랑살랑 바람이 불어요.')}}]},[T_]);
+      {t:'나무에 등 긁기',an:'scratch',d:2.6,say:'아~ 시원해',go:()=>{pgain({mood:4},'scratchTree');hush('등이 시원해졌어요!')}},
+      {t:'바람 쐬기',an:'lookup',d:3,go:()=>{pgain({mood:4},'breeze');hush('살랑살랑 바람이 불어요.')}}]},[T_]);
     // the pavilion
     const pv=new THREE.Group();s.add(pv);const cx=(PAV.x0+PAV.x1)/2,cz=(PAV.z0+PAV.z1)/2,w=PAV.x1-PAV.x0,d=PAV.z1-PAV.z0;
     pbx(pv,w+.24,.06,d+.24,pmt('cobble',2,2,{bump:.02}),cx,0,cz);pbx(pv,w,.06,d,pmt('plank',1,3,{c:'#c08a55'}),cx,.06,cz);
@@ -35924,17 +36233,17 @@ function friendActs(P,F){
     {t:'인사하기',talk:'hi',cs:'hello',d:3.7,go:()=>{
       if(!n.hi){n.hi=1;F.f=(+F.f||0)+1}
       reqHit('greet');
-      pgain({bond:.5,mood:2});pfx('h',P.fr.x,.29,P.fr.z,3)
+      pgain({mood:2},'friend:greet');pfx('h',P.fr.x,.29,P.fr.z,3)
     }},
     {t:'간식 나눠 먹기',talk:'snack',sub:snack?(snack==='lettuce'?'상추 1':'딸기 1'):'',
       dis:snack?'':'집에 상추나 딸기가 없어요.',an:'eat',csArg:{k:snack},d:3.9,
       go:()=>{if(!snack||S.food[snack]<=0)return;S.food[snack]--;
-        if(!n.snack){n.snack=1;F.f=(+F.f||0)+3}pgain({mood:5,hunger:5})
+        if(!n.snack){n.snack=1;F.f=(+F.f||0)+3}pgain({mood:5,hunger:5},'friend:snack')
       }}
   ];
   // A bouquet bought before the florist closed can still be given away.
   if(F.bq>0)acts.push({t:'꽃다발 선물',talk:'gift',sub:F.bq+'개',cs:'give',d:3.8,go:()=>{
-    if(!F.bq)return;F.bq--;F.f=(+F.f||0)+10;pgain({mood:8,bond:1});
+    if(!F.bq)return;F.bq--;F.f=(+F.f||0)+10;pgain({mood:8},'friend:gift');
     pearn(4,'페더스가 답례로 코인 4개를 줬어요.');pfx('h',P.fr.x,.25,P.fr.z,6)
   }});
   return acts.concat([
@@ -35991,8 +36300,9 @@ function advanceHouse(sec,away=false){
   const young=others.filter(p=>p.stage<2);
   if(nurOn()&&S.egg)young.push(S);
   const rate=growthRate();
+  const window=young.length?Growth.tank(S.nur,sec):null;
   if(young.length){
-    const start=now()-sec*1000,window=Growth.tank(S.nur,sec);
+    const start=now()-sec*1000;
     for(const p of young){
       if(p===S&&!away&&(NUR.hatch>=0||NUR.evo||!NUR.ok||!p.stage&&NUR.anim))continue;
       if(!p.stage&&p.grow>=HATCH)continue;
@@ -36005,7 +36315,7 @@ function advanceHouse(sec,away=false){
   others.push(S);
   for(const p of others){
     if(p.stage===2&&(p!==S||away||!RC.on))Growth.advance(p,sec,null,rate);
-    Growth.decay(p,sec,away)
+    Growth.decay(p,sec,away,window)
   }
 }
 function nurFix(){const N=S.nur&&typeof S.nur==='object'?S.nur:(S.nur={}),num=(v,d,a,b)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
@@ -36323,7 +36633,7 @@ function greetVisitor(B,dt){
   if(v.t<5||Math.abs(angD(toward,B.a))>.23)return;
   if(v.hello<0){
     v.hello=0;B.joy=1;SND.happy();
-    meetFriends(v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],6);
+    meetFriends(v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],6,'visit');
     EarlyLife.finish(B.id===S.petId?S:S.family[B.id],'visit',now());save();
     memories.capture('visit',v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],
       {x:(NL.tx+B.x+v.p.x)/2,y:NL.fy+.09,z:(NL.sz+B.z+v.p.z)/2,d:1.25,pitch:.55});
@@ -36609,11 +36919,6 @@ function nurStep(dt){const N=S.nur;
   stepTankBabies(dt);
   if(NUR.hatch>=0)hatchStep(dt);else if(S.stage===1)babyStep(dt);
   if(S.stage===0&&NUR.egg&&NUR.hatch<0)eggStep(dt);
-  if(S.stage===1&&NUR.hatch<0&&(N.t<TLO-1||N.h<HLO-8)){
-    const before=S.mood;
-    S.mood=cl(S.mood-dt*.03);
-    statFeedback.ignore(S,'mood',S.mood-before)
-  }
 }
 
 /* --- the baby in the tank --- */
@@ -36745,7 +37050,13 @@ function babyStep(dt){const B=NUR.B,N=S.nur,z=babySize(),cold=N.t<TLO-1,dry=N.h<
     else if(B.sleep>0){B.sleep-=dt;if(B.sleep<=0)bWander()}
     else if(bSteer(B.tx,B.tz,.015,sp,dt)){B.idle-=dt;if(B.nap){B.nap=0;B.napSpan=B.sleep=(Routines.night(RL.weather?.hour)?7:4)+Math.random()*5;}else if(B.idle<=0)bWander()}
     else if(B.v>.03&&Math.random()<dt*.15){B.busy=.6+Math.random();B.look=(Math.random()-.5)*1.2}}
-  if(B.cool<=0&&T.sayT<=0&&!tgt){B.cool=10+Math.random()*7;const w=cold?'추워요…':dry?'건조해요…':S.hunger<30?'배고파요…':S.mood>80&&Math.random()<.4?['헤헤','좋아요~','쿨쿨…'][B.sleep>0?2:Math.random()*2|0]:null;if(w)say(w)}
+  if(B.cool<=0&&T.sayT<=0&&!tgt){
+    B.cool=10+Math.random()*7;
+    const w=cold?'추워요…':dry?'건조해요…':S.hunger<30?'배고파요…':
+      B.sleep>0||Math.random()>.35?null:Mood.level(S)==='low'?'심심해요…':
+      Mood.level(S)==='happy'?(Math.random()<.5?'헤헤':'좋아요~'):null;
+    if(w)say(w)
+  }
   Hatchlings.move(NUR.babies,B,babyNav(),dt,!!(tgt||greeting(B)||NUR.called));
   B.cyc+=dt*(B.v>.008?gaitHz(B.v,z):B.turn?2.4:0);B.gk+=((B.v>.008||B.turn?1:0)-B.gk)*Math.min(1,dt*8);
   B.look+=((B.busy>0?B.look:0)-B.look)*Math.min(1,dt*2)}
@@ -36762,8 +37073,8 @@ function babyBite(f,b){
   const pet=b===NUR.B?S:S.family[b.id],d=FOODS[f.k];
   if(++f.bite===1&&!f.extra)Instincts.taste(pet,f.k);
   tutEvent('eat');
+  Mood.bite(pet,f.k,f.k==='pellet'?3:f.bites,false,now());
   pet.hunger=cl(pet.hunger+d.fill*(f.k==='pellet'?.6:.8));
-  pet.mood=cl(pet.mood+d.mood*.6);PetFamily.gainBond(pet,.35);
   f.lastPet=pet.petId;
   recordBite(pet,f);
   b.chomp=.45;b.lunge=.3;b.busy=.6;
@@ -36776,7 +37087,7 @@ function babyBite(f,b){
   save()
 }
 function palmPet(){
-  S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));statFeedback.batch(S,'pet',petStats);
+  petting();
   reqHit('pet');petSound()
 }
 function nurDrop(x,z){const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 산책 중 거북상점에서 사 주세요.`);return}
@@ -36908,6 +37219,7 @@ function drawSibling(item,p){
   for(const eye of r.eyes)eye.scale.y=Math.sin(tm*1.4+b.phase)>.996?.12:1;
   r.mouth.scale.y=b.chomp>0&&Math.sin(b.chomp*22)>0?2.2:1;
   r.head.position.y=W.headY;
+  Feelings.pose(r,p,tm,!walking,b.sleep>0||b.bow||b.graze||b.chomp>0);
   Instincts.drowse(r,b);idleMouth(r);poseGrazing(b,r,GST[1]);
   Details.dust(r,p.clean,tm);
   item.shadow.position.x=x;item.shadow.position.z=depth;item.shadow.rotation.z=b.a
@@ -36964,6 +37276,7 @@ function babyDraw(dt){floorUndo();const B=NUR.B,z=babySize()*(S.stage===0?GST[1]
   W.head.rotation.z-=(B.bow||0)*.34;
   W.head.rotation.y=(B.tilt||0)+(B.v>.01?0:B.look+Math.sin(tm*.6+B.phase)*.25);if(W.tail)W.tail.scale.setScalar(1);
   W.eyes.forEach(e=>{if(e)e.scale.y=T.blink<0?.12:1});if(W.mouth)W.mouth.scale.y=B.chomp>0&&Math.sin(B.chomp*22)>0?2.2:1;
+  Feelings.pose(W,S,tm,B.v<=.01,B.sleep>0||B.bow||B.graze||B.chomp>0||NUR.hatch>=0);
   Instincts.drowse(W,B);idleMouth(W);poseGrazing(B);
   Details.dust(W,S.clean,tm);
   const food=NUR.meal;
@@ -37688,6 +38001,8 @@ const extensions=HomeWings.create({
     if(p.src===T)floorUndo();
     r.head.position.y=W.headY;r.head.rotation.x=0;
     animTurtle(r,p.cyc,p.v,p.turn,dt,'',time,0);
+    for(const e of r.eyes)e.scale.y=1;
+    Feelings.pose(r,p.profile,time,p.v<.04&&!swimming&&!p.toy,p.bedtime||p.act||p.meal||p.toy?.bite>0||k);
     if(k){
       r.head.rotation.z+=.08*k;
       r.head.position.y-=.018*k;
