@@ -18438,6 +18438,8 @@ const HomeWings=(()=>{
   ];
   // Keep the aisle around the low end wide enough for a full-grown tortoise.
   const beds=[-.64,.32,1.28].map(z=>({x:-2.10,z,hx:.9,hz:.39}));
+  // Place the grower on the wall to the right of the veranda doorway.
+  const growerSpot={x:2.14,z:-1.95,hx:.94,hz:.335};
   // Hermite knots [distance, height, slope]. The wicker mesh, paws and
   // shadow follow the same continuous profile even at the two bends.
   const contour=[[-.9,.058,.77],[-.34,.30,0],[.20,.246,0],[.9,.86,1.55]];
@@ -19328,7 +19330,7 @@ const HomeWings=(()=>{
       actor:()=>observer()||session.actors.find(a=>a.key===state().petId),get on(){return !!session.id&&!session.background}}
   }
 
-  return {create,rooms,basin,inBasin,rides,nextRide,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,beds,bedHeight,bedFoot,cropTime,cropProgress,harvest,layout,plan,zone,roomAt,world,local,floorPlan,footRadius}
+  return {create,rooms,basin,inBasin,rides,nextRide,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,beds,bedHeight,bedFoot,growerSpot,cropTime,cropProgress,harvest,layout,plan,zone,roomAt,world,local,floorPlan,footRadius}
 })();
 if(typeof module!=='undefined')module.exports=HomeWings;
 
@@ -19554,9 +19556,9 @@ function HomeWingArt(id,tools){
 
     // Countertop hydroponics. The recessed light panel stays bright at night,
     // with a separate, nearly clear door in front of the individual rosettes.
-    const x=-2.53,z=-1.95,grower=group(scene,x,0,z);
+    const {x,z}=HomeWings.growerSpot,grower=group(scene,x,0,z);
     room.furniture={sunbed:first,grower};grower.visible=false;
-    obs.push({item:'grower',x,z,hx:.94,hz:.335});
+    obs.push({item:'grower',...HomeWings.growerSpot});
     const shell=pm('#f3f4f1',.34),gasket=pm('#afb9b9',.45);
     const backLight=new T.MeshStandardMaterial({color:lc('#f4f6f5'),roughness:.6,emissive:lc('#fafff2'),emissiveIntensity:.46});
     const lamp=new T.MeshBasicMaterial({color:0xf9ffde});
