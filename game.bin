@@ -18939,6 +18939,16 @@ const HomeWings=(()=>{
         }catch(err){leave();throw err}
       })
     }
+    // At startup, the shared floor has to exist before validating positions
+    // in other rooms, even when a baby has the camera in the nursery.
+    function resume(place,background){
+      Object.assign(session,{time:0,id:'house',label:'',background,until:8});
+      buildFloor();
+      place();
+      rebind();
+      const room=background?'home':zone(session.actors.find(p=>p.key===state().petId));
+      setView(room==='hall'?null:{room})
+    }
     // Selecting a different turtle may rebuild the visible meshes. Keep the
     // positions, current activities and paths indexed by pet ID, not by rank.
     function rebind(){
@@ -19446,7 +19456,7 @@ const HomeWings=(()=>{
       }
       render(session,dt)
     }
-    return {session,menu,recall,cancelRecall,background,discard,
+    return {session,menu,recall,cancelRecall,background,discard,resume,
       wake(key){const p=session.actors.find(a=>a.key===key);if(p)wake(p)},
       furnish,refreshCrop,rearrange,draw,needed,startTrip,watch,rebind,resetCamera,
       get browsing(){return (!session.id||session.background)&&session.view?.room!=='home'},
@@ -24275,7 +24285,7 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=()=>S.tipsyUntil>0&&VillageMarkets.tipsy(S,marketDate().getTime());
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -25177,11 +25187,34 @@ const backups=DeviceCare.history(()=>localStorage,KEY,decodeSnapshot);
 function checkpoint(reason){
   if(!playtest&&S?.egg)backups.capture(now(),snapshotText,reason)
 }
+// Keep only a resting position on each profile. Paths, meals and animations
+// belong to the live scene. Walks and competitions use separate coordinates.
+let positionedHouse;
+function rememberPositions(){
+  if(positionedHouse!==S)return;
+  for(const pet of PetFamily.members(S)){
+    const {petId,stage,order}=pet;
+    if(!stage){pet.homePose={};continue}
+    const actor=extensions.session.actors.find(p=>p.key===petId);
+    const src=stage===1?NUR.babies.get(petId):actor||(pet===S?T:homePets.others.find(p=>p.key===petId));
+    if(!src)continue;
+    const spot=visitor?.p===src&&visitor.t>=0?visitor.door:src.landing||src;
+    const {x,z}=spot,a=spot.a??src.a;
+    if([x,z,a].every(Number.isFinite))pet.homePose={x,z,a,stage,order}
+  }
+}
+function savedPose(p){
+  const q=p.homePose;
+  if(q?.order!==p.order||q.stage!==p.stage||![q.x,q.z,q.a].every(Number.isFinite))return;
+  if(p.stage>=2&&!HomeWings.roomAt(S,q))return;
+  return {x:q.x,z:q.z,a:q.a}
+}
 let writeFailed=false,clockTimer,saveTimer;
 function save(){
   if(!S||webExit.finished)return;
   S.last=now();
   if(playtest)return;
+  rememberPositions();
   try{localStorage.setItem(KEY,JSON.stringify(S));writeFailed=false;checkpoint()}
   catch{
     if(!writeFailed)note('기기에 저장할 공간이 부족하거나 저장이 차단됐어요. 설정에서 파일로 백업해 주세요.');
@@ -26822,8 +26855,49 @@ function wander(){
 // a pot, the pouf or a sideboard leg standing in the way: head for a point beside it instead of pushing into it
 const roomNavs=new Map();let roomKey;
 
+// Restore on the same walkable surface the turtle used before closing.
+// Supplied live locations (a change of focus) never need a fresh placement.
+function restingSpot(p,nav,clear){
+  const free=q=>nav.free(q)&&clear(q);
+  const q=savedPose(p);
+  if(q){
+    if(free(q))return q;
+    // Furniture, a growing body or another turtle can occupy the old spot.
+    for(let i=1;i<=16;i++)for(let j=0;j<16;j++){
+      const a=j*Math.PI/8;
+      const near={x:q.x+.1*i*Math.cos(a),z:q.z+.1*i*Math.sin(a),a:q.a};
+      if(HomeWings.zone(near)===HomeWings.zone(q)&&free(near))return near
+    }
+  }
+  // Legacy saves have no coordinates. Spread residents across the lounge
+  // once, then their next save will contain their own positions.
+  for(let i=0;i<32;i++){
+    const spot={x:Math.random()*4.8-2.4,z:Math.random()*1.9-1.35,a:Math.random()*Math.PI*2};
+    if(free(spot))return spot
+  }
+}
+function needsHouseFloor(){
+  return HomeWings.rooms.some(r=>hasWing(r.id))&&PetFamily.members(S).some(p=>{
+    const q=p.stage>=2&&savedPose(p);
+    return q&&(HomeWings.zone(q)!=='home'||q.z>.95)
+  })
+}
+function restoreHome(){
+  function place(){
+    if(S.stage>=2){
+      const nav=extensions.session.floor?.nav(size())||roomPath();
+      const spot=restingSpot(S,nav,()=>true);
+      if(spot)Object.assign(T,spot,{tx:spot.x,tz:spot.z,idle:.6+Math.random()*1.8});
+      T.y=hAt(T.x,T.z)
+    }
+    syncCompanions()
+  }
+  if(needsHouseFloor())extensions.resume(place,nurOn());
+  else place()
+}
 // Older turtles share the floor, eggs and hatchlings share the nursery.
-function syncCompanions(positions=new Map()){
+function syncCompanions(positions){
+  positionedHouse=S;
   for(const p of homePets.others){scene.remove(p.r.o,p.shadow);p.shadow.material.dispose()}
   homePets.reunion=null;homePets.others=[];homePets.pair=null;homePets.wait=5+Math.random()*5;
   const spots=[[-.93,-.48],[.24,-.36],[-.42,-1.13],[.04,-1.27],[.88,.36],[-1.14,.23],[1.54,.57]];
@@ -26835,10 +26909,12 @@ function syncCompanions(positions=new Map()){
   for(const [key,profile] of adults){
     const r=cloneTurtle(null,profile.egg,profile.personality);
     if(profile.stage===3)Wardrobe.apply(r.o,profile.wear);
-    const z=bodySize(profile),nav=roomPath(z);
+    const z=bodySize(profile),nav=extensions.session.floor?.nav(z)||roomPath(z);
     r.o.scale.setScalar(z);r.head.scale.setScalar(GST[profile.stage].head);
     const clearance=q=>homePets.others.reduce((d,p)=>Math.min(d,PetRoom.gap(q,p)-.225*(z+p.size)),nurOn()?Infinity:PetRoom.gap(q,T)-.225*(size()+z));
-    let start=[positions.get(key),...spots.map(([x,z])=>({x,z}))].find(q=>q&&nav.free(q)&&clearance(q)>0);
+    let start=positions?positions.get(key):restingSpot(profile,nav,q=>clearance(q)>0);
+    if(!start||!nav.free(start)||clearance(start)<=0)
+      start=spots.map(([x,z])=>({x,z})).find(q=>nav.free(q)&&clearance(q)>0);
     if(!start){
       const floor=[];
       for(let x=-2;x<=2;x+=.12)for(let z=-1.9;z<.83;z+=.12){
@@ -28492,7 +28568,7 @@ function changeTurtle(id){
     endFace(false);save();PetFamily.select(S,id);boot(S,true);
     reqEnsure(true);stageUI.k='';TU.cand=TU.key='';T.sayT=0;
     closeAll();setMode('pet',true);NUR.evo=false;NUR.evoN=0;
-    syncResidents();nurStart();save();ui();SND.happy();return
+    syncResidents();nurStart();positionedHouse=S;save();ui();SND.happy();return
   }
   const locations=new Map(homePets.others.map(p=>[p.key,{x:p.x,z:p.z,a:p.a}]));
   if(S.stage>=2){
@@ -30176,11 +30252,13 @@ function resetScene(next,locations){
   if(next&&S.stage>=2)Object.assign(T,next);
   if(S.stage>=2&&S.personality==='social'){T.tx=POOL.x;T.tz=POOL.z}
   T.y=hAt(T.x,T.z);resetPeek();individualView=false;ZM=1;NUR.pickT=0;
-  syncCompanions(locations);rebindVisitor(locations);
-  if(extensions.session.id){
-    extensions.rebind();
-    extensions.background(nurOn())
-  }
+  if(locations){
+    syncCompanions(locations);rebindVisitor(locations);
+    if(extensions.session.id){
+      extensions.rebind();
+      extensions.background(nurOn())
+    }
+  }else restoreHome();
   nurSync(!!locations);SND.volume();save()
 }
 $('newGame').onclick=()=>{closeAll();show('restart')};
@@ -30192,7 +30270,7 @@ $('rst').onclick=()=>{
 
 /* ---------- save code: the same turtle in another browser ---------- */
 const hash5=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36).padStart(5,'0').slice(-5)};
-function snapshotText(){S.last=now();const by=new TextEncoder().encode(JSON.stringify(S));let bin='';for(const c of by)bin+=String.fromCharCode(c);
+function snapshotText(){rememberPositions();S.last=now();const by=new TextEncoder().encode(JSON.stringify(S));let bin='';for(const c of by)bin+=String.fromCharCode(c);
   const b=btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return 'TURTLE1.'+b+'.'+hash5(b)}
 function decodeSnapshot(t){const m=/^TURTLE1\.([A-Za-z0-9_-]+)\.([0-9a-z]{5})$/.exec(String(t||'').replace(/\s+/g,''));if(!m||hash5(m[1])!==m[2])return null;
   try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(new TextDecoder().decode(b64buf(b)));
@@ -36290,7 +36368,9 @@ function syncResidents(){
     for(const [i,p] of young.entries()){
       if(!p.stage)continue;
       const [x,z]=slots[i],id=p.petId;
-      const b=NUR.babies.get(id)||Hatchlings.born(id,x,z,p.order);
+      const live=NUR.babies.get(id),q=!live?savedPose(p):null;
+      const b=live||Hatchlings.born(id,q?.x??x,q?.z??z,p.order);
+      if(q)b.a=q.a;
       b.r=babyRadius(p)*scale;
       if(!nav.free(b)||Hatchlings.obstacle(placed,b,b)){
         const q=freeBed(placed,b,nav,{x,z});
@@ -37515,13 +37595,15 @@ function start(data){
     if(TY.k===k){hush(toyNear()?`${jo(t.n,'이','가')} 바로 앞에 있어요. 눌러서 집어 보세요.`:`${jo(t.n,'은','는')} 멀리 있어요. 바닥을 누르면 가져와요.`);return}
     if(TY.st==='held')handAt(0,0,false);spawnToy(k);SND.boop();hush(`${jo(t.n,'을','를')} 꺼냈어요. ${t.d}${bat(t.d)?'이에요':'예요'}.`)});
   setMode('pet',true);setFood('lettuce');clock();clockTimer=setInterval(clock,10000);
-  if(S.stage>=2&&(!tutOn()||S.tut.st==='wait')){const m=W.food.lettuce.clone();scene.add(m);const f={t:'lettuce',x:.15,z:-.45,y:hAt(.15,-.45),vy:0,land:true,wet:false,m,bite:0,ph:0,dx:0,dz:0};m.position.set(f.x,f.y,f.z);F.push(f)}
-  if(S.stage>=2&&S.personality==='social'){T.tx=POOL.x;T.tz=POOL.z}
-  T.y=hAt(T.x,T.z);camLook.set(-.135,.25,-.55);
-  bowlBuild();syncTank();tintSet();matchOutfit();syncCompanions();
+  if(needsHouseFloor())pready(startHome);
+  else startHome()
+}
+function startHome(){
+  camLook.set(-.135,.25,-.55);
+  bowlBuild();syncTank();tintSet();matchOutfit();restoreHome();
   overview(1);cam.position.copy(camPos);cam.lookAt(camLook);
   if(nurOn())nurStart();else syncHomeNursery();stageUI();ui();save();saveTimer=setInterval(()=>{if(document.hidden||webExit.paused)return;reqEnsure();if(localApp||(!RC.on&&!WK.on))save()},3000);ready=true;$('load').remove();S.tip.intro=1;if(TU.arm)TU.arm();trst();vbar();
-  window.claude?.hot?.snapshot?.(()=>S);
+  window.claude?.hot?.snapshot?.(()=>{rememberPositions();return S});
   requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame)});
 }
 }
