@@ -833,6 +833,7 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 #whud #homeSpeed[aria-pressed=true]{background:#145848;color:white}
 #whud .wtop{max-width:calc(100% - 196px);flex-direction:row;align-items:center;flex-wrap:wrap}
 #walkPet{position:static;max-width:100%}
+body:not(.cutting) #walkPet{pointer-events:auto}
 #phud:has(#pBag:not([hidden])) .ptop{right:calc(106px + var(--safeX,12px))}
 #phud:has(#drillPrompt:not([hidden])) #walkPet{display:none}
 #walkPet .hinfo{min-width:0}
@@ -2217,9 +2218,9 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   </div>
   <div class="whud" id="whud" hidden>
     <div class="wtop">
-      <div id="walkPet" class="hcard" role="img" aria-label="산책 중인 거북이">
+      <button id="walkPet" type="button" class="hcard" title="상태 보기" aria-haspopup="dialog" aria-controls="ov-stat" aria-label="산책 중인 거북이 상태 보기">
         <span class="hinfo"><span class="hrow"><svg class="hloc" aria-hidden="true"><use href="#i-walk"/></svg><span class="hname" id="walkName"></span></span></span>
-      </div>
+      </button>
       <button data-memory-open aria-label="추억 앨범" title="추억 앨범"><svg aria-hidden="true"><use href="#i-cam"/></svg></button></div>
     <button class="mini" id="miniMap" aria-label="마을 지도 크게 보기"><svg id="minisvg" aria-hidden="true" viewBox="0 0 28 28"></svg><span>지도 보기</span></button>
     <p id="streetHint" class="phint" hidden></p>
@@ -31378,7 +31379,7 @@ function updateWalkPet(){
   const name=petLabel(S);
   uiText($('walkName'),name);
   uiAttr(walkPet,'data-species',S.egg);
-  uiAttr(walkPet,'aria-label',[name,...ST.map(([k,label])=>label+' '+Math.round(S[k]))].join(' · '));
+  uiAttr(walkPet,'aria-label',[name+' 상태 보기',...ST.map(([k,label])=>label+' '+Math.round(S[k]))].join(' · '));
   updateMeters(walkPet,S)
 }
 function hudWalk(){
@@ -32564,6 +32565,15 @@ document.addEventListener('click',e=>{
   }
   if(!ovOn()&&extensions.browsing&&e.target.closest('#fan button:not(#wingb):not(#reqb):not(#bookb),#tchip'))extensions.resetCamera()
 },true);
+function openPetStatus(){
+  trophyList(S);drawStatus();show('stat')
+}
+walkPet.addEventListener('click',()=>{
+  if(!WK.on||ovOn()||RC.on||PX.leaving||PX.mini||CUT.on)return;
+  const actor=PX.on?PX:WK;
+  resetSteer();actor.drag=null;actor.turn=false;actor.v=actor.want=0;
+  openPetStatus()
+});
 $('roster').addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b||!ready||MG.on||WK.on||RC.on||NUR.anim||NUR.hatch>=0||POUR.on)return;
@@ -32582,7 +32592,7 @@ $('roster').addEventListener('click',e=>{
   if(b.dataset.member){
     closeAll();watchResident(b.dataset.member);return
   }
-  trophyList(S);drawStatus();show('stat');lessonDone('trophies')
+  openPetStatus();lessonDone('trophies')
 });
 $('nm2').addEventListener('click',openName);
 document.addEventListener('click',e=>{const ov=e.target.closest('.ov');if(!ov)return;if(e.target.closest('[data-close]')||e.target===ov){if(ov.id==='ov-farewell')return;if(ov.id==='ov-bag'||ov.id==='ov-stat'&&$('ov-snail').classList.contains('on'))ov.classList.remove('on');else if(ov.id==='ov-res')quitRace();else if(ov.id==='ov-wres')endWalk();else if(ov.id==='ov-evo')evoDone();else if(ov.id==='ov-mgres')mgClose();else closeAll()}});
