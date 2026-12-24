@@ -28485,26 +28485,23 @@ function roomLight(dt){
   const ssh=QLV[QS.lv].spot>0;if(spot.castShadow!==ssh)spot.castShadow=ssh;
   sunK+=(Math.PI*sampleSun()/SUN_COS-sunK)*Math.min(1,dt*4);sun.intensity=sunK*DN.k;
 }
+const followPitch=14*Math.PI/180;
+const followRise=Math.sin(followPitch),followRun=Math.cos(followPitch);
 // Project each occupied patch of floor onto the camera axes. Pets nearer
 // the viewer have less usable width than pets by the far wall.
-function roomDistance(x,y,b,d,shelf){
+function roomDistance(x,y,b,d,rise=.384,run=.923){
   const tv=Math.tan(cam.fov*Math.PI/360),th=tv*cam.aspect;
   const sideRoom=Math.max(.56,Math.min(.82,1-230/stage.clientWidth));
   const fit=(pet,scale)=>{
     // The room view shouldn't zoom out to include pets in other rooms or the hall.
     if(extensions.session.id&&(HomeWings.zone(pet)!=='home'||pet.z>1.05))return;
     const r=.215*scale,dz=pet.z-b+r,dx=Math.abs(pet.x-x)+r;
-    // Camera elevation is atan(1.24 / 2.98). Leave space for the controls.
-    const near=.923*dz;
-    const bottom=.384*dz+.923*y,top=.384*(2*r-dz)+.923*(.235*scale-y);
+    const near=run*dz;
+    const bottom=rise*dz+run*y,top=rise*(2*r-dz)+run*(.235*scale-y);
     d=Math.max(d,near+dx/(th*sideRoom),near+bottom/(tv*.77),near+top/(tv*.8))
   };
   if(!nurOn())fit(T,size());
   for(const p of homePets.others)if(p.r.o.visible)fit(p,p.size);
-  if(shelf){
-    const near=.923*(shelf.z+shelf.hz-b)+.384*(shelf.top-y);
-    d=Math.max(d,near+(shelf.x+shelf.hx-x)/(th*sideRoom))
-  }
   return d
 }
 // A slightly steeper angle on tablets fits the side furniture and the slide.
@@ -28528,9 +28525,11 @@ function overview(k){
 function followRoomPet(dt,z){
   const a=Math.min(1,dt*4.5);
   if(individualView||!homePets.others.length){
-    const k=Math.max(1,Math.pow(.8/cam.aspect,.35))*(.75+.25*z);
-    camLook.lerp(tmp.set(T.x,T.y+.06*z,T.z),a);
-    camPos.set(Math.min(3.93,camLook.x+.28),camLook.y+k*.26,Math.min(2.08,camLook.z+k*.95));
+    // Leave headroom for a Galápagos tortoise facing the camera.
+    const tall=S.egg==='giant';
+    const k=Math.max(1,Math.pow(.8/cam.aspect,.35))*Math.max(.75+.25*z,tall?.8*z:0);
+    camLook.lerp(tmp.set(T.x,T.y+(tall?.105:.06)*z,T.z),a);
+    camPos.set(Math.min(3.93,camLook.x+.28),camLook.y+k*.19,camLook.z+k*.95);
     return
   }
   let left=T.x,right=T.x,back=T.z,front=T.z;
@@ -28542,9 +28541,9 @@ function followRoomPet(dt,z){
   const x=T.x*.24+(left+right)*.38,y=.08*z+T.y;
   // Bias the target toward the front row to prevent foreshortening.
   const b=T.z*.18+.33*back+.49*front;
-  const d=roomDistance(x,y,b,1.02);
+  const d=roomDistance(x,y,b,1.02,followRise,followRun);
   camLook.lerp(tmp.set(x,y,b),a);
-  camPos.set(camLook.x,camLook.y+.384*d,camLook.z+.923*d)
+  camPos.set(camLook.x,camLook.y+followRise*d,camLook.z+followRun*d)
 }
 function houseWater(x,z){return inPool(x,z)||wingWater(x,z)}
 function wingWater(x,z){
@@ -38346,8 +38345,8 @@ function houseDraw(session,dt){
   }else if(follow){
     x=follow.x;z=follow.z;
     y=follow.r.o.position.y+.105*follow.size;
-    // Raise the camera near the garden fence and slide to keep the shell in view.
-    elevation=.62+.23*Math.max(sm01(Math.max(0,Math.min(1,z-7.5))),here==='pool'?.65:0);
+    // Keep the same low sight line across the pool, patio and doorways.
+    elevation=followRise;
     distance=(1.12+.69*follow.size)*Math.max(1,.49/halfWidth)
   }
   const blend=session.id?k*sm01(Math.min(1,session.time/.6)):k;
