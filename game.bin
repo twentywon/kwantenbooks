@@ -7773,21 +7773,21 @@ const Mood=(()=>{
   }
   // Bond credit is earned through care, even if enjoyment is already full.
   // Budget each kind of care independently, per real hour, before trait scaling.
-  function care(p,key,amount,at=Date.now()){
+  function care(p,key,amount,at=Date.now(),activity=key){
     if(p.stage===0||!(amount>0))return 0;
     const e=entry(p,'care:'+key,at,6*interval);
     const credit=Math.min((key==='pet'?.5:1)-e.used,amount);
     if(!(credit>0))return 0;
     e.used+=credit;
     const family=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
-    return family.gainBond(p,credit)
+    return family.gainBond(p,credit,activity)
   }
   const food={pellet:2,lettuce:3,shrimp:4,berry:6};
   function bite(p,kind,count,hand,at=Date.now()){
     const base=food[kind];
     const amount=p.stage===1?base*.6:base+(hand?1:0);
     const gain=reward(p,'food:'+kind,amount,at,1/count);
-    if(p.hunger<65||hand)care(p,'meal',1/count,at);
+    if(p.hunger<65||hand)care(p,'meal',1/count,at,hand?'hand':'meal');
     return gain
   }
   return {level,display,favorite,normalize,wantsChange,reward,continuous,care,bite,interval}
@@ -8613,7 +8613,7 @@ const Skipping=(()=>{
     }
   }
 
-  function start({P,px,cam,size,store,sound,onClose,save,particle,gain,giant}){
+  function start({P,px,cam,size,store,sound,onClose,save,particle,gain,giant,finishPlay}){
     const T=THREE,t=P.t,origin={x:px.x,z:px.z,a:px.a};
     const $=id=>document.getElementById(id);
     const panel=$('skipGame'),go=$('skipGo'),meters=$('skipMeters'),needle=$('skipArrow'),fill=$('skipFill');
@@ -8695,6 +8695,7 @@ const Skipping=(()=>{
         record=m.score>(store.bestSkip||0);
         if(record){store.bestSkip=m.score;sound.happy()}
         if(m.score)gain({mood:Math.min(6,m.score)},'stone');
+        finishPlay('stone');
         save()
       }else sound.plop()
     }
@@ -8830,7 +8831,7 @@ const Swing=(()=>{
       m.peak=Math.max(m.peak,Math.abs(m.angle-m.lastBottom*turn))
     }
   }
-  function start({P,cam,size,store,sound,onClose,save,gain}){
+  function start({P,cam,size,store,sound,onClose,save,gain,finishPlay}){
     const m=game(),{arm}=P.swing;
     const {o,head,legs}=P.t;
     const $=id=>document.getElementById(id);
@@ -8839,13 +8840,20 @@ const Swing=(()=>{
     root.hidden=false;
     const radius=Swing.radius;
     const rider=Math.min(size,1.24);
-    let zoom=0;
+    let zoom=0,swings=0,played=false,credited=false;
     function press(){
-      if(push(m)!=null)sound.whoosh()
+      const effort=push(m);
+      if(effort!=null)sound.whoosh();
+      if(effort>0&&!credited)played=true
     }
     function step(dt){
-      const prior=m.loops;
+      const prior=m.loops,speed=m.speed;
       advance(m,dt);
+      // A complete back-and-forth after pumping is enough for this open-ended ride.
+      if(played&&speed*m.speed<0)swings++;
+      if(played&&(swings>=2||m.loops>prior)){
+        played=false;credited=true;finishPlay('swing');save()
+      }
       if(m.loops>prior){
         const record=m.streak>(store.swingBest||0);
         if(record)store.swingBest=m.streak;
@@ -9240,7 +9248,7 @@ const Sandcastle=(()=>{
       '<rect x="-.4" y="-.4" width="10.8" height="10.8" rx=".6" fill="#fbe9c4" stroke="#ad7543" stroke-width=".55"/>'+tops.join('')+'</g>'
   }
 
-  function start({P,root,renderer,quiz,store,sound,onClose,gain,save}){
+  function start({P,root,renderer,quiz,store,sound,onClose,gain,save,finishPlay}){
     const T=THREE,$=id=>root.querySelector('#sand'+id);
     const ui=$('Game'),world=$('World'),dialog=$('Dialog'),card=$('Card');
     const state=SandModel.model(store,quiz),{blocks}=state;
@@ -9307,10 +9315,16 @@ const Sandcastle=(()=>{
     }
     function change(){
       refresh();
-      if(state.won){gain({mood:5},'sandQuiz');save();sound.fanfare()}
+      if(state.won){finishPlay('sand');gain({mood:5},'sandQuiz');save();sound.fanfare()}
     }
     function action(id,doIt){$(id).onclick=()=>{sound.tick();doIt()}}
-    action('Exit',onClose);action('No',onClose);
+    const original=quiz?null:new Set(blocks);
+    action('Exit',()=>{
+      // Exiting is also the save action in free mode. An untouched castle,
+      // clearing it or undoing all new placements doesn't count as building.
+      if(!quiz&&[...blocks].some(n=>!original.has(n)))finishPlay('sand');
+      onClose()
+    });action('No',onClose);
     action('Undo',()=>{state.undo();change()});
     action('Clear',()=>{state.clear();erase=false;change()});
     action('Build',()=>{erase=false;controls()});
@@ -10185,11 +10199,41 @@ const PetFamily=(()=>{
     }
   }
   const pace=p=>p?.personality==='teto'?1.15:1;
-  function gainBond(p,amount){
+  function bondFactor(p,activity){
+    switch(p.personality){
+      case 'shy':return activity==='pet'||activity==='hand'?1.2:.8;
+      case 'sweet':return activity==='pet'||activity==='palm'?1.3:1;
+      case 'social':return activity==='walk'||activity==='toy'?1.3:1;
+      case 'teto':return activity==='trick'||activity==='practice'||activity==='race'?1.3:1;
+      default:return 1
+    }
+  }
+  function gainBond(p,amount,activity,limit=100){
     const before=+p.bond||0;
-    const delta=amount>0&&p.personality==='shy'?amount*.6:amount;
+    const delta=amount>0?Math.min(limit,amount*bondFactor(p,activity)):amount;
     p.bond=Math.max(0,Math.min(100,before+delta));
     return p.bond-before
+  }
+  // Match the requests' local 05:00 reset. Record completions separately
+  // for each resident. The combined daily budget includes trait bonuses.
+  function gameDay(at){
+    const d=new Date(at-5*36e5);
+    return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()
+  }
+  const playRewards={palm:[.3,2],toy:[.2,5],trick:[.1,5],practice:[.3,3],
+    swing:[.3,1],stone:[.3,1],sand:[.3,1],fishing:[.3,1],omok:[.3,1],friend:[.3,1]};
+  function playBond(p,activity,at=Date.now()){
+    if(!p.stage||!Object.hasOwn(playRewards,activity))return 0;
+    const day=gameDay(at),[value,max]=playRewards[activity];
+    let record=p.playBond;
+    if(record?.day!==day||!Number.isFinite(record.used)||record.used<0)
+      record=p.playBond={day,used:0};
+    const count=Math.max(0,record[activity]|0);
+    if(count>=max||record.used>=3-1e-9)return 0;
+    record[activity]=count+1;
+    const gain=gainBond(p,value,activity,3-record.used);
+    record.used+=gain;
+    return gain
   }
   function schedule(s,time){
     if(Object.keys(s.family).length<2||!s.egg){s.release={};return}
@@ -10295,7 +10339,14 @@ const PetFamily=(()=>{
   // Start small enough to fit the nursery, then grow well past a pond turtle.
   const giantScale=[1.06,1.15,1.48,1.85];
   const buildScale=(id,stage)=>id==='giant'?giantScale[stage]:1;
-  return {personalities,assignPersonalities,pace,gainBond,keys,names,prices,turtles,owns,firstTurtle,normalize,adopt,select,satiety,feed,buildScale,members,oldest,releaseStatus,releaseOldest}
+  // Model scale 1 represents 30 cm. A hatchling and a juvenile meet at
+  // the same length; adult size stays fixed even when care lapses.
+  function bodySize(p,progress){
+    const t=Math.min(1,Math.max(0,progress||0));
+    const cm=p.stage===3?33:p.stage===2?14+14*t:p.stage===1?9+5*t:9;
+    return cm/30*buildScale(p.egg,p.stage)
+  }
+  return {personalities,assignPersonalities,pace,gainBond,gameDay,playBond,bodySize,keys,names,prices,turtles,owns,firstTurtle,normalize,adopt,select,satiety,feed,buildScale,members,oldest,releaseStatus,releaseOldest}
 })();
 
 
@@ -11136,6 +11187,158 @@ if(typeof module!=='undefined')module.exports=Feelings;
 
 </script>
 <script>
+// Short-lived reactions, local to the petting view, the palm or a walk.
+// Each pose is layered over this frame's rig. It never changes a save or a goal.
+const Trust=(()=>{
+  const clamp=x=>Math.max(-1,Math.min(1,x));
+  function ease(a,b,t){
+    const k=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return k*k*(3-2*k)
+  }
+  function closeEyes(r,k){
+    for(const eye of r.eyes)eye.scale.y=Math.min(eye.scale.y,1-.9*k)
+  }
+
+  function hand(random=Math.random){
+    let contact,afterMeal;
+    function clear(){contact=afterMeal=null}
+    function press(side=0,stroking=false){
+      afterMeal=null;
+      contact={time:0,side:clamp(side),up:0,stroking}
+    }
+    function stroke(dx,dy){
+      if(!contact||contact.out!=null)return;
+      contact.stroking=true;
+      const length=Math.max(2,Math.hypot(dx,dy));
+      contact.side=contact.side*.4+.6*dx/length;
+      contact.up=contact.up*.4-.6*dy/length
+    }
+    function release(bond,wantsMore=true){
+      if(!contact)return;
+      if(!contact.stroking){clear();return}
+      contact.out=0;
+      contact.tilt=bond>=70&&wantsMore&&random()<.42
+    }
+    function finishMeal(bond,point,size,rise=.057){
+      clear();
+      if(bond>=70)afterMeal={point:point.clone(),base:point.y,size,rise,time:0}
+    }
+    function pose(r,bond,dt){
+      const h=r.head;
+      if(afterMeal){
+        // Keep the hand visible while the chin rises from the final bite.
+        const m=afterMeal,t=m.time+=dt,k=ease(.27,.59,t)*(1-ease(1.1,1.44,t));
+        m.point.y=m.base+m.size*(m.rise*ease(.18,.64,t)-(m.rise+.07)*ease(1.08,1.44,t));
+        h.position.x+=.014*k;
+        h.rotation.y+=.29*Math.sin(7*(t-.4))*k;
+        h.rotation.x+=.14*k;
+        closeEyes(r,k);
+        if(t>=1.44)clear()
+      }
+      const c=contact;if(!c)return;
+      c.time+=dt;
+      if(c.out!=null)c.out+=dt;
+      const t=c.time,out=c.out||0;
+      const cautious=bond<20,open=bond>=40,close=bond>=70;
+      const settle=cautious?ease(.33,1.12,t):open?ease(0,.13,t):ease(.23,.77,t);
+      const released=Math.min(out,t-(cautious?1.12:open?.13:.77));
+      const touch=ease(0,.13,t)*(1-ease(.05,.55,released));
+      const follow=ease(.01,.21,out)*(1-ease(.26,.84,out));
+      const tilt=c.tilt?ease(.32,.68,out)*(1-ease(1.05,1.54,out)):0;
+      // Wary pets tuck in first. A curious turtle watches the hand before
+      // trusting it, and a familiar one offers a cheek and stretches out.
+      if(cautious){
+        const tuck=touch*(1-settle);
+        h.position.x-=.032*tuck;
+        h.rotation.z-=.2*tuck
+      }
+      const side=c.side||.5;
+      const nuzzle=close?touch*Math.sin(t*6):0;
+      h.rotation.y+=touch*(cautious?.045:.18)*side+.16*nuzzle+.28*side*follow;
+      h.rotation.x+=.1*nuzzle+.27*Math.sign(side)*tilt;
+      h.rotation.z+=touch*((open?.14:.06)*settle+.06*c.up)+.1*follow*c.up+.12*tilt;
+      h.position.x+=(close?.021:open?.015:.006)*touch*settle+.01*tilt;
+      closeEyes(r,settle*touch);
+      if(out>=1.68)clear()
+    }
+    return {press,stroke,release,pose,finishMeal,clear,
+      get point(){return afterMeal?.point},
+      get cheek(){return afterMeal?ease(.08,.55,afterMeal.time):0}
+    }
+  }
+  const hesitation=(bond,favorite)=>bond>=70?0:(favorite?.1:.35)+(bond<20?.94:bond<40?.42:0);
+  function sniff(r,bond,t){
+    if(t>=0||bond>=40)return;
+    const k=Math.sin(t*19);
+    r.head.rotation.z+=(-.14+.08*k)*ease(0,.18,-t);
+    r.head.position.x+=.005*k
+  }
+
+  // A little face-to-face interlude when the controls are idle. Animate
+  // around the real stance, leaving heading, coins and distance unchanged.
+  function stroll(random=Math.random){
+    let wait,action;
+    function reset(){action=wait=null}
+    function step(w,bond,dt,enabled,size,clear){
+      if(!enabled||w.steer||w.drag||w.phase!=='go'||w.v>.01||w.turn||w.micro){
+        reset();return
+      }
+      const trust=bond/100;
+      if(!action){
+        wait??=12-6*trust+random()*5;
+        wait-=dt;if(wait>0)return;
+        const choice=random();
+        let kind='look';
+        if(bond>=70&&choice<.37)kind='approach';
+        else if(bond>=40&&choice<.68)kind='wave';
+        else if(bond>=20&&choice<.9)kind='tilt';
+        const heading=w.view.a+Math.PI,d=heading-w.a;
+        const arc=Math.atan2(Math.sin(d),Math.cos(d)),side=Math.sign(arc)||1;
+        const distance=.21*size;
+        const x=distance*Math.cos(heading),z=-distance*Math.sin(heading);
+        if(kind==='approach'&&!clear(w,{x:w.x+x,z:w.z+z}))kind='tilt';
+        action={kind,side,arc,x,z,t:0}
+      }
+      const a=action,t=a.t+=dt,approach=a.kind==='approach';
+      const back=approach?3.15:2.51;
+      if(t>=back+1){
+        action=null;wait=23-8*trust+random()*9;return
+      }
+      const turn=ease(0,1,t)-ease(back,back+1,t);
+      const forward=approach?ease(.96,1.8,t)-ease(2.3,3.14,t):0;
+      const gait=ease(0,1,t)+ease(back,back+1,t)+forward;
+      const pivot=4*turn*(1-turn);
+      const reach=4*forward*(1-forward);
+      const hold=ease(.9,1.34,t)-ease(back-.44,back,t);
+      const glance=a.kind==='look'?.57:.23;
+      const arc=a.arc-glance*a.side;
+      return {
+        kind:a.kind,x:w.x+a.x*forward,z:w.z+a.z*forward,a:w.a+arc*turn,
+        yaw:a.side*glance*turn,chin:turn*(.28+.05*Math.sin(5*t)),tilt:a.kind==='tilt'?a.side*.33*hold:0,
+        wave:a.kind==='wave'?hold:0,phase:t*11,side:a.side,
+        cycle:2*gait,pace:Math.max(.24*pivot,.38*reach)
+      }
+    }
+    return {step,reset}
+  }
+  function lookBack(r,act){
+    r.head.rotation.x=act?.tilt||0;
+    if(!act)return;
+    r.head.rotation.y+=act.yaw;
+    r.head.rotation.z+=act.chin;
+    if(act.wave){
+      const arm=r.legs[act.side>0?0:1],k=act.wave;
+      arm.rotation.x+=act.side*(1.08+.21*Math.sin(act.phase))*k;
+      arm.rotation.y+=.22*Math.cos(act.phase)*k;
+      arm.position.y+=.018*k
+    }
+  }
+  return {hand,hesitation,sniff,stroll,lookBack}
+})();
+if(typeof module!=='undefined')module.exports=Trust;
+
+</script>
+<script>
 // A visibility graph in the ground plane. Inflate the obstacles by the
 // actor's radius, so every edge is safe for the whole body, not just its centre.
 const GroundPath=(()=>{
@@ -11248,7 +11451,7 @@ const Activities=(()=>{
   function walk(s,from,to){
     const a=distanceCost(from),b=distanceCost(to);
     s.clean=clamp(s.clean-(b.clean-a.clean));
-    gainBond(s,b.bond-a.bond);
+    gainBond(s,b.bond-a.bond,'walk');
   }
   const entryCost=40;
   function enterRace(s){s.hunger=clamp(s.hunger-entryCost)}
@@ -14622,12 +14825,76 @@ const Growth=(()=>{
   ];
   const threshold=tiers[tiers.length-1].food;
   const limits={hunger:threshold,clean:25,mood:20};
-  const hourlyLoss={hunger:1,clean:1};
+  const grace=2,day=24,cost=.25,budget=4/cost,epsilon=1e-9;
   const moodLoss={base:3,hungry:3,dirty:2,uncomfortable:2};
+  const checked=new WeakSet();
+  function neglect(p){
+    let n=p.neglect;
+    if(checked.has(n))return n;
+    if(!n||typeof n!=='object'||Array.isArray(n))n=p.neglect={};
+    for(const key of ['hunger','clean'])if(!(n[key]>=0&&n[key]<=grace&&Number.isFinite(n[key])))n[key]=0;
+    if(!Number.isFinite(n.time)||n.time<0||n.time>1e8)n.time=0;
+    // Two adjacent intervals can differ at their shared endpoint by a few
+    // floating-point digits after a partial-hour step. Preserve that budget.
+    if(!Array.isArray(n.spans)||!n.spans.every((s,i)=>s&&Number.isFinite(s.start)&&Number.isFinite(s.end)&&
+      s.start>=(i?n.spans[i-1].end:0)-epsilon&&s.end>s.start&&s.end<=n.time+epsilon&&(s.rate===1||s.rate===2)))n.spans=[];
+    checked.add(n);
+    return n
+  }
+  // Count hours of unmet needs over a rolling day. One need consumes one
+  // unit per hour, both consume two. A shy turtle pays half per unit.
+  const price=p=>p.personality==='shy'?cost/2:cost;
+  function quota(spans,time){
+    const edge=time-day;
+    while(spans.length&&spans[0].end<=edge+epsilon)spans.shift();
+    let left=budget;
+    for(const s of spans)left-=(s.end-Math.max(s.start,edge))*s.rate;
+    const first=spans[0],expiring=first&&first.start<=edge+epsilon;
+    return {left,refund:expiring?first.rate:0,next:first?(expiring?first.end:first.start)+day:time+day}
+  }
+  // Split when a past charge starts or stops leaving the window, or when
+  // today's allowance runs out. Merge adjacent spans across frame boundaries.
+  function charge(p,spans,from,end,needs){
+    while(from<end-epsilon&&p.bond>0){
+      const {left,refund,next}=quota(spans,from);
+      const rate=left>epsilon?needs:Math.min(needs,refund);
+      let to=Math.min(next,end);
+      if(rate>refund)to=Math.min(to,from+left/(rate-refund));
+      if(rate){
+        const perHour=rate*price(p),loss=Math.min(p.bond,(to-from)*perHour);
+        p.bond-=loss;
+        const last=spans.at(-1),stop=Math.min(to,from+loss/perHour);
+        if(last?.rate===rate&&from-last.end<epsilon)last.end=stop;
+        else if(stop>from)spans.push({start:from,end:stop,rate})
+      }
+      from=to
+    }
+  }
   function bondRate(p){
     if(!p.stage||p.bond<=0)return 0;
-    return (p.hunger<limits.hunger?hourlyLoss.hunger:0)+
-      (p.stage>1&&p.clean<limits.clean?hourlyLoss.clean:0)
+    const n=neglect(p);
+    const rate=Number(p.hunger<limits.hunger&&n.hunger>=grace)+
+      Number(p.stage>1&&p.clean<limits.clean&&n.clean>=grace);
+    const {left,refund}=quota(n.spans,n.time);
+    return (left>epsilon?rate:Math.min(rate,refund))*price(p)
+  }
+  function late(n,key,value,below){
+    const age=(value<limits[key]?n[key]:0)+below;
+    n[key]=Math.min(grace,age);
+    return Math.max(0,age-grace)
+  }
+  function neglectTick(p,hours,elapsed,dirty){
+    const n=neglect(p),end=n.time+hours;
+    const food=late(n,'hunger',p.hunger,hoursBelow(p.hunger,limits.hunger,hungerPerHour,hours));
+    const bath=late(n,'clean',p.stage===1?100:p.clean,dirty);
+    // Within a single tick each meter can only fall. The longer overdue
+    // need is charged first, followed by the overlap of the two needs.
+    const both=end-Math.min(food,bath);
+    charge(p,n.spans,Math.max(n.time,end-Math.max(food,bath)),both,1);
+    charge(p,n.spans,Math.max(n.time,both),end,2);
+    // Offline time over 12 hours ages past deductions without adding any.
+    n.time+=elapsed;
+    while(n.spans.length&&n.spans[0].end<=n.time-day)n.spans.shift()
   }
   // Mood always has a passive floor. Hunger and cleanliness only have
   // one while away. Existing lower values must never increase by waiting.
@@ -14643,14 +14910,12 @@ const Growth=(()=>{
     const dirty=baby?0:hoursBelow(p.clean,limits.clean,cleanPerHour,hours);
     const comfort=baby&&window?.comfort;
     const uncomfortable=comfort?hours-Math.max(0,Math.min(hours,comfort.end/hour)-comfort.start/hour):0;
-    const loss=hourlyLoss.hunger*hoursBelow(p.hunger,limits.hunger,hungerPerHour,hours)+
-      hourlyLoss.clean*dirty;
+    neglectTick(p,hours,sec/hour,dirty);
     const mood=hours*moodLoss.base+hungry*moodLoss.hungry+dirty*moodLoss.dirty+
       uncomfortable*moodLoss.uncomfortable;
     p.hunger=lower(p.hunger,hours*hungerPerHour,away?20:0);
     p.clean=baby?Math.max(p.clean,70):lower(p.clean,hours*cleanPerHour,away?20:0);
-    p.mood=lower(p.mood,mood,limits.mood);
-    p.bond=Math.max(0,p.bond-loss)
+    p.mood=lower(p.mood,mood,limits.mood)
   }
   function migrate(s){
     if(s.growthVersion>=version)return;
@@ -14761,9 +15026,13 @@ const Hatchlings=(()=>{
       busy:0,chomp:0,nod:0,sleep:0,cool:6,joy:0,lunge:0,turn:false,look:0,
       speed:.047+((order*7)%11)*.002,phase:order*1.74,wait:0,blocked:0,tilt:0}
   }
-  function obstacle(group,actor,point,margin=0){
+  function obstacle(group,actor,point,margin=0,leaving=false){
     for(const other of group.values()){
-      if(other!==actor&&gap(point,other)<actor.r+other.r+margin)return other
+      if(other===actor)continue;
+      const d=gap(point,other);
+      // Growth can bring two resting shells into contact. Allow a step
+      // that separates them, without ever displacing the other hatchling.
+      if(d<actor.r+other.r+margin&&(!leaving||d<=gap(actor,other)))return other
     }
     return null
   }
@@ -14801,7 +15070,7 @@ const Hatchlings=(()=>{
     if(!b.next||b.v<.002){if(b.v<.002)b.v=0;return}
     const d=gap(b,b.next),k=Math.min(1,b.v*dt/(d||1));
     const q={x:b.x+(b.next.x-b.x)*k,z:b.z+(b.next.z-b.z)*k};
-    const other=obstacle(group,b,q);
+    const other=obstacle(group,b,q,0,true);
     if(!other&&nav.free(q)){
       b.x=q.x;b.z=q.z;b.blocked=0;return
     }
@@ -15378,7 +15647,7 @@ if(typeof module!=='undefined')module.exports=Omok;
 </script>
 <script>
 // The large playing surface and the little board in the pavilion share one position.
-function createOmokBoard({sound,show,rng,visitHud,onWin}){
+function createOmokBoard({sound,show,rng,visitHud,onFinish}){
   const panel=document.getElementById('ov-omok'),canvas=document.getElementById('omokBoard');
   const turn=document.getElementById('omokTurn'),text=document.getElementById('omokLine');
   const undo=document.getElementById('omokUndo'),exit=document.getElementById('omokExit');
@@ -15467,7 +15736,8 @@ function createOmokBoard({sound,show,rng,visitHud,onWin}){
     run=Omok.line(cells,i);
     if(run.length||moves.length===cells.length){
       finished=true;
-      if(stone===1&&run.length){onWin();sound.happy()}
+      const won=stone===1&&run.length>0;
+      onFinish(won);if(won)sound.happy()
       refresh(!run.length?'막상막하구먼. 한 판 더 둘까?':stone===1?'다섯 개를 이었구나! 제법인데?':'허허, 이번엔 내가 먼저 이었네.',true,stone===2?i:undefined);
       return
     }
@@ -16678,7 +16948,7 @@ if(typeof module!=='undefined')module.exports=CareAlerts;
 // Only the cooldowns and limits needed for care bonuses are per turtle.
 const EarlyLife=(()=>{
   const mood=typeof module==='undefined'?Mood:require('./mood.js');
-  const {gainBond}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
+  const {gainBond,playBond}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
   const integer=(n,limit)=>Math.min(limit,Math.max(0,Math.trunc(+n||0)));
   const activities=['steps','swim','palm','visit'];
   const fresh=()=>({last:{},talks:0,trials:0,affection:0,attention:0});
@@ -16710,7 +16980,8 @@ const EarlyLife=(()=>{
     if(key==='visit')mood.reward(s,'social',2,now);
     else mood.reward(s,key,key==='palm'?3:6,now);
     if(key==='steps'||key==='swim')s.endurance=Math.min(100,s.endurance+1);
-    if(key==='swim'&&m.trials<5)m.trials++
+    if(key==='palm')playBond(s,'palm',now);
+    if(key==='swim'&&m.trials<5){gainBond(s,1);m.trials++}
     if(key==='steps'&&m.affection<5){gainBond(s,1);m.affection++}
   }
   return {fresh,normalize,talk,onHatch,finish}
@@ -18419,7 +18690,7 @@ const PalmTime=(()=>{
       map:shadowMap,color:color('#673722'),transparent:true,depthWrite:false,opacity:.54
     })));
     contact.castShadow=false;contact.rotation.x=-Math.PI/2;
-    const turtle=api.model();
+    const turtle=api.model(),comfort=Trust.hand();
     api.anchor?.(turtle,camera);
     const scale=.465*PetFamily.buildScale(api.S.egg,1);
     const {o,head,body,eyes,legs}=turtle;
@@ -18458,6 +18729,10 @@ const PalmTime=(()=>{
       const r=api.ren.domElement.getBoundingClientRect();
       ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);
       if(!ray.intersectObject(o,true).length)return;
+      if(!drag.touched){
+        comfort.press(((e.clientX-r.left)/r.width-.5)*5,true);
+        drag.touched=true
+      }
       pet=time;particle('♥');api.stroke()
     }
     layer.onpointerdown=e=>{
@@ -18469,10 +18744,15 @@ const PalmTime=(()=>{
       if(!drag||drag.id!==e.pointerId||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<18)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       drag.x=e.clientX;drag.y=e.clientY;stroke(e);
-      if(pet===time)Details.stroke(turtle,dx,dy)
+      if(pet===time){Details.stroke(turtle,dx,dy);comfort.stroke(dx,dy)}
     };
     layer.onlostpointercapture=layer.onpointercancel=layer.onpointerup=e=>{
-      if(drag?.id===e.pointerId)drag=null
+      if(drag?.id!==e.pointerId)return;
+      if(drag.touched){
+        if(e.type==='pointerup')comfort.release(api.S.bond,!Mood.wantsChange(api.S,'pet'));
+        else comfort.clear()
+      }
+      drag=null
     };
     function animate(dt){
       time+=dt;
@@ -18510,12 +18790,14 @@ const PalmTime=(()=>{
         legs[i].scale.setScalar(1-.21*asleep)
       }
       head.position.x=headX-.022*asleep;head.position.y=headY+.013*lift;
+      head.rotation.x=0;
       head.rotation.y=lift*.30+(1-asleep)*.085*Math.sin(time*1.53);
       head.rotation.z=.032*Math.sin(step*2)*moving+.043*Math.sin(time*2)+.28*lift+.14*joy-.15*asleep;
       Details.lean(turtle,dt,arrived&&asleep<.5);
       Details.gaze(turtle,arrived&&!drag?camera.position:null,dt);
-      const blink=Math.max(asleep,Math.sin(time*2)>.986?1:0,joy);
+      const blink=Math.max(asleep,Math.sin(time*2)>.986?1:0);
       eyes.forEach(m=>m.scale.y=1-.91*blink);
+      comfort.pose(turtle,api.S.bond,dt);
       const cv=api.ren.domElement;
       const aspect=cv.clientWidth/Math.max(1,cv.clientHeight);
       if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix()}
@@ -19183,6 +19465,22 @@ const HomeWings=(()=>{
       const room=background?'home':zone(session.actors.find(p=>p.key===state().petId));
       setView(room==='hall'?null:{room})
     }
+    // Only a change in actual floor clearance requires checking the route.
+    function refit(p,nav){
+      const resized=p.nav!==nav;
+      p.nav=nav;
+      if(p.act==='sunbed')p.landing.x=bedFoot(p.seat,p.size).x;
+      if(!resized||p.act)return;
+      if(!nav.free(p))Object.assign(p,nav.nearest(p));
+      if(p.meal)api.food?.cancel(p);
+      if(p.path.some((q,i)=>!nav.free(q)||!nav.clear(p.path[i-1]||p,q))){
+        const goal=p.goal||p.path.at(-1);
+        if(!assign(p,goal,p.then)){
+          wake(p);
+          Object.assign(p,{path:[],goal:null,then:null,destination:'',depart:session.time})
+        }
+      }
+    }
     // Selecting a different turtle may rebuild the visible meshes. Keep the
     // positions, current activities and paths indexed by pet ID, not by rank.
     function rebind(){
@@ -19191,21 +19489,8 @@ const HomeWings=(()=>{
         const p=session.actors.find(a=>a.key===pet.petId);
         const obj=profileRig(pet),src=obj.src,nav=session.floor.nav(obj.size);
         if(p){
-          // Bond gains also change the mesh scale. Switching camera targets
-          // must not erase a resident's route halfway through the hallway.
-          const resized=p.nav!==nav;
-          Object.assign(p,obj,{nav});
-          if(p.act==='sunbed')p.landing.x=bedFoot(p.seat,p.size).x;
-          if(!resized||p.act)continue;
-          if(!nav.free(p))Object.assign(p,nav.nearest(p));
-          if(p.meal)api.food?.cancel(p);
-          if(p.path.some((q,i)=>!nav.free(q)||!nav.clear(p.path[i-1]||p,q))){
-            const goal=p.goal||p.path.at(-1);
-            if(!assign(p,goal,p.then)){
-              wake(p);
-              Object.assign(p,{path:[],goal:null,then:null,destination:'',depart:session.time})
-            }
-          }
+          Object.assign(p,obj);
+          refit(p,nav)
         }else{
           const slot=session.actors.length,q=nav.nearest({x:src.x,z:src.z});
           session.actors.push({...obj,...q,key:pet.petId,slot,nav,cyc:src.cyc||0,a:src.a,v:0,turn:0,rest:0,path:[],time:0,
@@ -19499,6 +19784,9 @@ const HomeWings=(()=>{
         const a=i*Math.PI/8;
         for(const d of steps){
           const q={x:other.x+d*Math.cos(a),z:other.z+d*Math.sin(a)};
+          // A sidestep through an open doorway would disqualify this
+          // playmate halfway through the catch.
+          if(other.toy&&zone(q)!==zone(other))continue;
           if(!other.nav.free(q)||!other.nav.clear(other,q))continue;
           const dist=Math.hypot(q.x-leader.x,q.z-leader.z);
           if(dist<gap+.08||session.actors.some(t=>t!==other&&Math.hypot(t.x-q.x,t.z-q.z)<gap))continue;
@@ -19593,6 +19881,7 @@ const HomeWings=(()=>{
                   const a=Math.atan2(first.z-p.z,first.x-p.x);
                   for(const sign of [1,-1]){
                     const q={x:p.x-sign*.56*Math.sin(a),z:p.z+sign*.56*Math.cos(a)};
+                    if(p.toy&&zone(q)!==zone(p))continue;
                     if(!p.nav.free(q)||!p.nav.clear(p,q)||session.actors.some(t=>t!==p&&GroundPath.blocked(p,q,{x:t.x,z:t.z,r:.2*(p.size+t.size)})))continue;
                     const detour=p.nav.route(q,goal),last=detour.at(-1);
                     if(last&&Math.hypot(last.x-goal.x,last.z-goal.z)<.01){path.splice(0,path.length,q,...detour);break}
@@ -19651,6 +19940,13 @@ const HomeWings=(()=>{
       if(session.view?.key&&session.time>=session.until)setView(session.preferred??null);
       if(!$('wingTip').hidden&&session.time>session.tipTime)instruction('');
       refreshCrop(false);
+      if(api.profileSize)for(const p of session.actors){
+        const z=api.profileSize(p.profile);
+        if(p.size===z)continue;
+        if(p.src?.key===p.key)p.src.size=z;
+        p.size=z;p.r.o.scale.setScalar(z);p.shadow.scale.setScalar(z);
+        refit(p,session.floor.nav(z))
+      }
       if(dt){
         if(!session.background)api.tick?.(dt);
         if(session.recall)advanceRecall(session.recall);
@@ -24556,7 +24852,7 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=()=>S.tipsyUntil>0&&VillageMarkets.tipsy(S,marketDate().getTime());
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},enjoyment:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -24587,18 +24883,19 @@ function gaitLegs(legs,cyc,amp,lift,k,jit,D){D=D||.58;for(let j=0;j<4;j++){const
     if(u<D)sw=1-2*u/D;else{const w=(u-D)/(1-D),e=w*w*(3-2*w);sw=2*e-1;lf=Math.sin(Math.PI*w)}
     const sd=LSIDE[j],a=amp*(1+(jit||0)*Math.sin(cyc*2.3+j*1.7));l.rotation.set(-sd*lf*lift*k,sd*sw*a*k,0)}}
 const F=[],P=[],RP=[];
+const caringHand=Trust.hand();
 const FM={on:false,arr:false,wide:false,tx:0,tz:0,dx:0,dz:1,idle:0,react:0,lx:0,ly:0,tlx:0,tly:0,q:null};
 
 const FIMG=MenuIcons.food;
 // stages of growing up: an egg, a baby with its yolk sac that lives in the tank, a young turtle in the room (slow on its feet), the grown turtle
-const GST=[{n:'알',sz:.3,head:1},{n:'아기 거북이',sz:.34,need:Growth.needs[1],head:1.24},{n:'어린 거북이',sz:.6,need:Growth.needs[2],head:1.1},{n:'어른 거북이',sz:1,head:1}];
+const GST=[{n:'알',head:1},{n:'아기 거북이',need:Growth.needs[1],head:1.24},{n:'어린 거북이',need:Growth.needs[2],head:1.1},{n:'어른 거북이',head:1}];
 const {threshold:GROW_HUNGER}=Growth;
 const gst=()=>GST[S&&S.stage>=0&&S.stage<=3?S.stage:3];let GRK=1;
-const bodySize=p=>GST[p.stage].sz*PetFamily.buildScale(p.egg,p.stage)*(.8+cl(p.bond)*.003);
+const bodySize=p=>PetFamily.bodySize(p,p.stage===1||p.stage===2?progressFor(p):0);
 const size=()=>bodySize(S)*GRK;
-// Shared housemate routes must also fit a fully bonded Galápagos tortoise.
+// Shared housemate routes must also fit a fully grown Galápagos tortoise.
 const roomRadius=scale=>Math.ceil(.16*scale*100)/100;
-const giantRadius=roomRadius(bodySize({egg:'giant',stage:3,bond:100}));
+const giantRadius=roomRadius(bodySize({egg:'giant',stage:3}));
 const gSpd=()=>S&&S.stage===2?.5:1;
 
 /* ---------- sound: recorded samples and generated foley ---------- */
@@ -25869,7 +26166,7 @@ function relaxNeck(r){
 }
 function poseGrazing(a,r=W,stage=gst()){
   relaxNeck(r);
-  const g=a.graze;if(!g||!g.t||r===W&&S.egg!=='giant'&&!g.food?.bowl)return;
+  const g=a.graze;if(!g||!g.t||r===W&&S.egg!=='giant'&&!g.food?.bowl&&!g.food?.inHand)return;
   const k=sm01(g.t/.39),head=r.head,m=r.mouth.position,s=stage.head;
   // Solve in the body frame so the mouth follows the actual morsel on
   // sloping ground, in the tank, in a hand, and on the moving water.
@@ -25888,7 +26185,7 @@ function poseGrazing(a,r=W,stage=gst()){
   // Stretch the short neck back to the chest as the head reaches over
   // the rim. Its mesh spans .07 and follows the head's pitch.
   const shift=(head.position.x-W.headX)/s;
-  if(g.food?.bowl&&shift>0&&(a.profile||residentProfile(a)).egg!=='giant'){
+  if((g.food?.bowl||g.food?.inHand)&&shift>0&&(a.profile||residentProfile(a)).egg!=='giant'){
     const neck=r.extendedNeck=head.getObjectByName('t_neck');
     neck.position.x=-shift/2;neck.scale.x=1+shift/.07;
     neck.rotation.z=-head.rotation.z*.65
@@ -26042,20 +26339,22 @@ const wingFood=WingFood.create({
 });
 function handFeed(){if(T.handFood||T.hideT>0)return;const d=FOODS[sel];
   if(S.food[sel]<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 산책 중 거북상점에서 사 주세요.`);return}
-  S.food[sel]--;const m=W.food[sel].clone();scene.add(m);T.handFood={k:sel,m,left:d.bites*d.count,t:sel===Instincts.favorite(S)?-.1:-.35};FM.idle=0;ui();save();say('냠?')}
+  caringHand.clear();
+  S.food[sel]--;const m=W.food[sel].clone();scene.add(m);
+  T.handFood={k:sel,m,inHand:true,left:d.bites*d.count,t:-Trust.hesitation(S.bond,sel===Instincts.favorite(S))};
+  FM.idle=0;ui();save();say('냠?')}
 function handFeedStep(dt){const h=T.handFood,z=size(),d=FOODS[h.k];h.t+=dt;
-  const ca=Math.cos(T.a),sa=-Math.sin(T.a),reach=S.egg==='giant'?grazeReach():.3;
+  const ca=Math.cos(T.a),sa=-Math.sin(T.a),reach=grazeReach()+(S.bond>=70?.023:S.bond>=40?.012:0);
   h.m.position.set(T.x+ca*reach*z,T.y+.062*z+Math.sin(tm*3)*.002,T.z+sa*reach*z);h.m.rotation.set(0,T.a+.4,h.k==='lettuce'?.5:0);
-  if(S.egg==='giant'){
-    if(T.graze?.food!==h)T.graze={food:h,t:0};
-    if(!lowerToFood(T,h,dt))return
-  }
+  if(h.t<0)return;
+  if(T.graze?.food!==h)T.graze={food:h,t:0};
+  if(!lowerToFood(T,h,dt))return;
   if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;Instincts.taste(S,h.k);reqHit('hand');reqHit('eat_'+h.k);tutEvent('eat')}T.chomp=.45;T.lunge=.3;Mood.bite(S,h.k,d.count*d.bites,true,now());
     S.hunger=cl(S.hunger+d.fill);
     recordBite(S,h);
     puff('c',h.m.position,4,ctex(d.crumb));SND.chomp();
     WaterFX.bite(h.m,h.left,d.bites*d.count);
-    if(h.left<=0){T.handFood=null;say(d.say);puff('h',headPos(),3);SND.happy();save()}
+    if(h.left<=0){caringHand.finishMeal(S.bond,h.m.position,z,S.egg==='giant'?.14:.057);T.handFood=null;say(d.say);puff('h',headPos(),3);SND.happy();save()}
   }}
 
 /* ---------- petting ---------- */
@@ -26106,6 +26405,81 @@ function tapHead(){if(!canPet())return;lessonDone('youngPet');reqHit('hello');FM
 
 /* ---------- call: the turtle walks up to the screen ---------- */
 
+// A visit only starts in the room the player is watching. Reuse the call's
+// navigation and close-up controls, but keep autonomous tricks out of training.
+function seekCompany(dt,actor){
+  if(!dt||FM.on||T.instinct||T.welcome||T.face>0||T.busy>0||T.hideT>0||look||drag||pinch||
+     S.hunger<15||cameraLevel()!=='room'||extensions.browsing||activity||MG.on||RC.on||WK.on||
+     TU.intro||TU.open||lessonControls()||POUR.on||TR.on||VC.typed||VC.st!=='idle'||mode!=='pet'||
+     T.trick||T.pose||T.handFood||visitor||T.returnTo||F.length&&S.hunger<96||ovOn())return;
+  if(actor&&(actor.act||actor.bedtime||actor.bedGoal||actor.meal||actor.toy||actor.swim||actor.recalling||
+    actor.care||HomeWings.zone(actor)!==viewedRoom()))return;
+  const close=Routines.close(S);
+  const speed=S.personality==='sweet'?.92+.46*close:.16+.30*close;
+  if(Instincts.wantsCompany(T,dt*speed))callTurtle(true)
+}
+function clearCompany(){
+  FM.visit?.art?.removeFromParent();FM.visit=null
+}
+function bringToy(){
+  const choices=ownedToys().filter(k=>k!=='wand');
+  if(!choices.length||!readyToPlay())return;
+  const toy=choices.includes('ball')?'ball':choices[Math.floor(Math.random()*choices.length)];
+  const model=playToys[toy]??=makeToy(toy);
+  const art=model.g.clone();
+  art.visible=true;art.scale.setScalar(.001);scene.add(art);
+  return {art,toy,time:0,turn:0}
+}
+function arriveForCompany(){
+  const visit=FM.visit;
+  if(!visit)return;
+  if(visit.toy)say('같이 놀아요!');
+  else if(S.personality==='shy'){
+    visit.nap=Instincts.begin('nap',{duration:9});say('여기서 잠깐 쉴게요…')
+  }else if(S.personality==='teto'){
+    const learned=Object.keys(TRK).filter(k=>S.stage===3&&S.voice.tr[k]?.n>=vNeed(k));
+    if(learned.length){
+      visit.demo=learned[Math.floor(Math.random()*learned.length)];
+      say('이거 한번 봐.');return
+    }
+    say('같이 좀 걷자.')
+  }else say(S.personality==='sweet'?'쓰다듬어 주세요!':'우리 뭐 하고 놀까?');
+  puff('h',headPos(),2)
+}
+function companyStep(dt){
+  const v=FM.visit;
+  if(!v)return;
+  if(mode!=='pet'||T.handFood||TR.on||VC.typed||VC.st!=='idle'||drag){clearCompany();return}
+  if(ovOn())return;
+  v.time+=dt;
+  if(!FM.arr)return;
+  v.here=(v.here||0)+dt;
+  if(v.nap){v.nap.t=Math.min(v.nap.duration,v.here);restingSounds(S,v.nap,dt)}
+  if(v.demo&&v.here>=1.2&&!T.trick){
+    const k=v.demo,pre=TRK[k].pre;
+    if(pre&&T.pose!==pre)doTrick(pre,{demo:true,pre:true});
+    else{v.demo=null;doTrick(k,{demo:true})}
+  }
+}
+function companyPose(dt,z){
+  const v=FM.visit;
+  if(!v)return;
+  if(v.nap)Instincts.pose(W,v.nap);
+  if(S.personality==='sweet'&&v.here){
+    const ask=sm01(Math.min(1,v.here*1.6))*(.85+.15*Math.sin(v.here*4));
+    W.head.position.x+=.022*ask;W.head.rotation.z+=.13*ask
+  }
+  if(!v.art)return;
+  // Roll the invitation along the floor just ahead of the nose.
+  const d=TOYS[v.toy],a=T.a,reach=(S.egg==='giant'?.33:.25)*z+d.r;
+  const slide=sm01(Math.min(1,(v.here||0)/.68));
+  const x=T.x+Math.cos(a)*(reach+.064*slide),depth=T.z-Math.sin(a)*(reach+.064*slide);
+  const floor=houseWater(x,depth)?(inPool(x,depth)?WATER:-.024):hAt(x,depth);
+  if(d.roll)v.turn+=dt*(T.v||0)/d.r;
+  v.art.position.set(x,floor+d.h,depth);
+  v.art.rotation.set(0,a,d.roll?-v.turn-slide*.064/d.r:0,'YXZ');
+  v.art.scale.setScalar(sm01(Math.min(1,v.time*3)))
+}
 function callTurtle(spontaneous=false){
   stopRare();
   if(!ready||RC.on||FM.on)return;
@@ -26120,11 +26494,19 @@ function callTurtle(spontaneous=false){
   const best=callSpot();
   FM.waitForAct=extensions.on&&!!extensions.actor().act;
   Object.assign(FM,{on:true,arr:false,wide:!!best.wide,tx:best.tx,tz:best.tz,dx:best.ux,dz:best.uz,idle:0,spontaneous,react:spontaneous?0:S.bond<20?1.1:.53-.36*Routines.close(S),tlx:0,tly:0,q:null});
+  FM.visit=spontaneous?(S.personality==='social'&&bringToy()||{time:0}):null;
   T.busy=0;T.hideT=Math.min(T.hideT,.3);T.face=0;trst()}
 const FMWAIT=12;   // familiar turtles linger a little longer
 // off to play by itself: it plods away to another part of the room
 function goPlay(){if(T.pose)poseSet(null);T.tx=T.x<0?.5+Math.random()*1:-.6-Math.random()*.9;T.tz=-1.2+Math.random()*1.2;T.idle=.3;FREE.halt=0;FREE.micro='';if(T.sayT<=0)say(['놀러 갈래요!','심심해요~','엉금엉금~'][Math.random()*3|0])}
-function endFace(auto){if(!FM.on)return;FM.on=false;FM.q=null;T.idle=2+Math.random()*2;GT.tapT=0;T.chain=null;T.poseT=Math.min(T.poseT,1.2);
+function endFace(auto){if(!FM.on)return;
+  clearCompany();
+  if(FM.spontaneous&&extensions.on&&extensions.session.view?.key===S.petId){
+    const room=viewedRoom();
+    extensions.watch(room==='hall'?null:{room})
+  }
+  FM.spontaneous=false;FM.on=FM.arr=false;FM.q=null;T.idle=2+Math.random()*2;GT.tapT=0;T.chain=null;T.poseT=Math.min(T.poseT,1.2);
+  caringHand.clear();if(T.graze?.food?.inHand)T.graze=null;
   if(T.handFood){const h=T.handFood;if(h.left===FOODS[h.k].bites*FOODS[h.k].count)S.food[h.k]++;kill(h.m);T.handFood=null}
   TR.on=false;TR.offer=null;trst();
   if(auto)hush(`${jo(NM(),'이','가')} 다시 방을 돌아다녀요.`)}
@@ -26258,12 +26640,13 @@ const sm01=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function poseSet(p,hold){T.pose=p||null;T.poseT=p?(hold||(FM.on?14:4.5)):0}
 function poseOff(){if(!T.pose||T.trick)return;poseSet(null);T.chain=null;T.busy=Math.max(T.busy,.7);FM.idle=0;say('영차');SND.boop()}
 function doTrick(k,o){if(S.stage<3)return false;o=o||{};const D=TRK[k];if(!D||T.trick||T.handFood||(T.hideT>0&&T.pose!=='hide'))return false;if(D.pre&&T.pose!==D.pre)return false;
-  const q=T.trick={k,t:0,dur:D.dur,dir:o.dir||1,side:o.side?1:0,voice:!!o.voice};
+  const q=T.trick={k,t:0,dur:D.dur,demo:!!o.demo,learned:!o.demo&&!o.pre&&S.voice.tr[k]?.n>=vNeed(k),dir:o.dir||1,side:o.side?1:0,voice:!!o.voice};
   if(D.hold){if(k==='flip'&&T.pose!=='flip')T.fdir=o.dir||1;poseSet(D.hold)}
   else if(D.pre||((k==='paw'||k==='shake')&&(T.pose==='down'||T.pose==='stand'||(k==='shake'&&T.pose==='flip')))){if(T.pose)T.poseT=Math.max(T.poseT,D.dur+12)}
   else poseSet(null);
   if(k==='roll')rollStart(q,o);
   T.busy=Math.max(T.busy,D.dur+.15);FM.idle=0;FREE.halt=0;FREE.micro='';
+  if(o.demo){if(D.hold&&!o.pre)T.poseT=D.dur+1.2;return true}
   Mood.reward(S,'trick',o.voice?2:1,now());say(D.sayit);
   statFeedback.batch(S,'trick',petStats);
   if(k==='flip'||k==='hstand'||k==='roll'||k==='wmill')SND.whoosh();else if(k==='hide')SND.hide();else if(k==='paw'||k==='down')SND.boop();else SND.happy();
@@ -26272,7 +26655,9 @@ function doTrick(k,o){if(S.stage<3)return false;o=o||{};const D=TRK[k];if(!D||T.
 function tryFail(k){const D=TRK[k];T.trick={k:'fail',of:k,t:0,dur:1.15,dir:1,side:0,voice:false};T.busy=Math.max(T.busy,1.3);T.poseT=Math.max(T.poseT,14);FM.idle=0;
   say(['으읏…','어려워요','아이쿠!','다시 할래요'][Math.random()*4|0]);SND.hide();
   hush(`${wq(D.n)}${bat(D.n)?'은':'는'} 어려운 동작이라 아직 서툴러요. 다시 ${D.pl} 보세요. 할수록 잘해요.`)}
-function trickDone(q){if(q.k==='fail')return;puff('h',headPos(),q.voice?3:1);if(q.voice)SND.happy();
+function trickDone(q){if(q.k==='fail')return;
+  if(q.learned)PetFamily.playBond(S,'trick',now());
+  puff('h',headPos(),q.voice?3:1);if(q.voice)SND.happy();
   if(q.k==='wmill')poseSet('flip');else if(q.k==='dance')poseSet('stand');else if(q.k==='roll')poseSet('hide',FM.on?6:1.6)}
 const ROLQ=new THREE.Quaternion(),ROLA=new THREE.Vector3(),QID=new THREE.Quaternion();
 function rollStart(q,o){let dx=o.vx,dz=o.vz;if(dx===undefined||!(Math.hypot(dx,dz)>1e-6)){const a=T.a+(Math.random()-.5)*1.4;dx=Math.cos(a);dz=-Math.sin(a)}
@@ -26347,7 +26732,7 @@ function trainHear(txt,h){const k=TR.k,r=S.voice.tr[k];let bad='';
 function trainRep(txt,h){const k=TR.k,D=TRK[k];let r=S.voice.tr[k];if(!r)r=S.voice.tr[k]={n:0,w:[]};
   if(!r.w.some(w=>vkey(w)===h)&&r.w.length<4)r.w.push(txt);const first=r.n<vNeed(k);
   r.n=Math.min(vNeed(k),r.n+1);
-  if(first){Mood.reward(S,'learn',1.5,now());PetFamily.gainBond(S,.25)}
+  if(first){Mood.reward(S,'learn',1.5,now());PetFamily.gainBond(S,.25,'trick')}
   puff('h',headPos(),3);T.nod=.5;if(T.pose&&D.hold===T.pose&&!T.trick)T.poseT=Math.min(T.poseT,1.4);   // it gets up again, ready for the next go
   TR.on=false;TR.offer=null;TR.offT=0;tutEvent('word');const w=r.w[0],nd=vNeed(k);   // one lesson for one go: the next needs the trick to be led again
   if(r.n>=nd){SND.fanfare();puff('s',headPos(),6);reqHit('teach');bubble(w+'!');learned(`${wq(w)}${bat(w)?'을':'를'} 배웠어요!`,`이제 ${rago(w)} 말하면 ${D.act}.`)}
@@ -26621,6 +27006,7 @@ function mouthPos(actor=TY.actor){
 }
 function heldTarget(){const r=cv.getBoundingClientRect();ndc.set((HT.x-r.left)/r.width*2-1,-(HT.y-r.top)/r.height*2+1);W.ray.setFromCamera(ndc,cam);return W.ray.ray.origin.clone().addScaledVector(W.ray.ray.direction,.55*Math.sqrt(38/cam.fov))}
 function putAwayToy(){
+  TY.launch=null;
   if(TY.party)for(const p of TY.party)wingToys.release(p);
   TY.party=TY.actor=TY.origin=TY.room=TY.nav=TY.tug=null;
   nearRing.material.opacity=0;W.bblob.visible=false;
@@ -26700,26 +27086,49 @@ function spawnToy(k){
   t.g.position.copy(TY.p);
   document.querySelectorAll('[data-toy]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.toy===k))}
 function grabToy(e){TY.tug=null;if(TY.st==='mouth'){FT.st='wait';FT.wait=0;if(!TY.actor||TY.actor.src===T){T.nod=.4;say('놓을게요')}}
+  TY.launch=null;TY.p.copy(TY.g.position);
   TY.st='held';HT.x=HT.gx=e.clientX;HT.y=HT.gy=e.clientY;
   HT.hist=[{x:e.clientX,y:e.clientY,t:e.timeStamp||performance.now()}];TY.w.set(0,0,0);SND.boop();handAt(e.clientX,e.clientY,true);
   // A new grab also cancels a pending pickup. Otherwise the previous
   // pickup timer can pull the toy back out of the player's hand.
   FT.st='wait';FT.wait=0
 }
+// The hand can be on the camera side of a wall. Begin the visible flight
+// exactly there, while the fetch path and collisions stay inside the room.
+function beginToss(velocity){
+  const from=TY.g.position.clone().applyMatrix4(cam.matrixWorldInverse);
+  const {x,z}=dropPt(),p=TY.p.set(x,Math.max(0,gB(x,z))+.26,z);
+  // Align the start of the room trajectory with the hand's screen column,
+  // even if the camera is framing several widely scattered turtles.
+  const local=p.clone().applyMatrix4(cam.matrixWorldInverse);
+  const side=V().setFromMatrixColumn(cam.matrixWorld,0);
+  const shift=from.x*local.z/Math.min(-.02,from.z)-local.x;
+  const q=p.clone().addScaledVector(side,Math.max(-.75,Math.min(.75,shift)));
+  if(TY.room?toyFloor(q):roomPath().free(q))p.copy(q);
+  TY.launch={from,time:0,duration:velocity?Math.min(.38,.15+.1*velocity.y):.18,lift:velocity?.24:0};
+  TY.wet=TY.stuck=false;TY.force=0
+}
+function drawToss(){
+  // Use this frame's camera, including any motion to follow a playmate.
+  // Interpolating inverse depth keeps the apparent size continuous when
+  // the camera pulls back to include the whole room.
+  cam.updateMatrixWorld();
+  const a=TY.launch,pos=TY.g.position.copy(TY.p).applyMatrix4(cam.matrixWorldInverse);
+  const t=a.time/a.duration,left=1-sm01(t);
+  const hand=left*Math.max(.02,-pos.z),room=(1-left)*Math.max(.02,-a.from.z);
+  pos.lerp(a.from,hand/(hand+room));
+  pos.y-=pos.z*a.lift*t*(1-t)**2;
+  pos.applyMatrix4(cam.matrixWorld)
+}
 function releaseToy(e){const t1=e.timeStamp||performance.now();HT.hist.push({x:e.clientX,y:e.clientY,t:t1});HT.x=e.clientX;HT.y=e.clientY;
   // speed over the last ~110 ms, but always across at least two moves: on a slow frame rate the moves arrive coalesced
   const H=HT.hist;let j=Math.max(0,H.length-3);while(j>0&&t1-H[j-1].t<=110)j--;const s=H[j];
   const dtm=Math.max(16,t1-s.t),vx=(e.clientX-s.x)/dtm,vy=(e.clientY-s.y)/dtm,spd=Math.hypot(vx,vy);
   TY.st='free';TY.rest=0;TY.passed=false;TY.tugged=false;TY.tug=null;handAt(0,0,false);
-  // A held toy is drawn relative to the camera, sometimes beyond a wall.
-  // Launch it from the reachable patch where the player picked it up.
-  if(TY.origin){
-    const {x,z}=TY.origin;
-    TY.p.set(x,Math.max(0,gB(x,z))+.26,z)
-  }
   const tap=Math.hypot(HT.x-HT.gx,HT.y-HT.gy)<14;
   const hs=Math.min(6.3,Math.max(1.2,spd*2.3));
   const v0=tap?throwVel(0,1,3.35,1.65):spd>.18&&(vy<=.05||Math.abs(vx)>vy)?throwVel(vx,Math.max(0,-vy),hs,.9+.3*hs):null;
+  beginToss(v0);
   if(v0){TY.v.copy(v0);const hs=Math.hypot(v0.x,v0.z);
     if(TOYS[TY.k].roll)TY.w.set(-v0.z,0,v0.x).normalize().multiplyScalar(hs*6);else TY.w.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(6+hs*2.5);
     SND.whoosh();endFace(false);
@@ -26736,7 +27145,7 @@ function fetched(catcher){
   const reward=s=>{
     if(s===S)tutEvent('play');
     reqHit('fetch',1,s);if(TY.k==='ball')reqHit('fetch_ball',1,s);
-    s.plays++;Mood.reward(s,'toy:'+TY.k,7,now())
+    s.plays++;Mood.reward(s,'toy:'+TY.k,7,now());PetFamily.playBond(s,'toy',now())
   };
   if(TY.room){
     const winner=catcher||TY.actor;
@@ -26795,6 +27204,7 @@ function stepToy(dt){nearRing.material.opacity=0;W.bblob.visible=false;if(!TY.g)
     // on the floor: a fast slide still tumbles a little, then the toy settles flat
     const wl=TY.w.length();if(wl>.5&&hs>.35){va.copy(TY.w).divideScalar(wl);qa.setFromAxisAngle(va,wl*dt*Math.min(1,hs));g.quaternion.premultiply(qa)}
     TY.w.multiplyScalar(Math.max(0,1-dt*(hs>.35?3:10)));eT.setFromQuaternion(g.quaternion,'YXZ');qT.setFromEuler(eT.set(0,eT.y+hs*dt*3,0));g.quaternion.slerp(qT,Math.min(1,dt*(TY.wet?4:hs>.35?4:10)))}
+  if(TY.launch&&(ground||TY.wet||(TY.launch.time+=dt)>=TY.launch.duration))TY.launch=null;
   g.position.copy(p);TY.rest=hs<.04&&Math.abs(v.y)<.06?TY.rest+dt:0;
   const gg=topAt(p.x,p.z,p.y-h);W.bblob.visible=!TY.wet;W.bblob.scale.setScalar(r/.04);W.bblob.position.set(p.x,gg+.004,p.z);W.bblob.material.opacity=Math.max(0,.85-(p.y-h-gg)*3);
   if(mode==='play'&&toyNear()&&TY.rest>.2){nearRing.position.set(p.x,(TY.wet?(wingWater(p.x,p.z)?-.024:WATER):gg)+.005,p.z);nearRing.scale.setScalar(r*2.6+.05);nearRing.material.opacity=.4+.25*Math.sin(tm*4)}}
@@ -27262,6 +27672,14 @@ function idleMouth(r){
 }
 function drawCompanion(p,dt){
   const r=p.r,play=p.play;
+  // A juvenile can spend its entire growth period out of focus.
+  const profile=S.family[p.key];
+  if(profile?.stage===2){
+    const z=bodySize(profile);
+    if(z!==p.size){
+      p.size=z;r.o.scale.setScalar(z);p.shadow.scale.setScalar(z)
+    }
+  }
   p.busy=Math.max(0,(p.busy||0)-dt);
   if(p.graze){r.head.position.y=W.headY;grazeStep(p,dt)}
   if(r.relaxed){
@@ -27304,7 +27722,7 @@ function companionNav(){
     // The water and basking stone are walkable, including after changing focus.
     // The flat-ground check for paired gestures still excludes both.
     // A coordinated walk or greeting must fit the largest participant.
-    const feet=HomeWings.footRadius(giant?bodySize({egg:'giant',stage:3,bond:100}):1.1);
+    const feet=HomeWings.footRadius(giant?bodySize({egg:'giant',stage:3}):1.1);
     homePets.nav=GroundPath.build(shapes,giant?giantRadius:.207,p=>Math.abs(p.x)<3.75&&p.z> -2.08&&p.z<(giant?.95:.84),feet);
     homePets.navKey=key
   }
@@ -27884,12 +28302,13 @@ function stepTimers(dt){
   T.hide+=((T.hideT>0?1:0)-T.hide)*Math.min(1,dt*10);
 }
 function step(dt,actor=null){
+  if(actor&&T.graze?.food?.inHand)grazeStep(T,dt);
   if(!actor){
     tm+=dt;tickVisit(dt);stepTankBabies(dt);grazeStep(T,dt);
     stepFood(dt);stepToy(dt);stepParticles(dt);stepTimers(dt)
   }
   const z=size();
-  if(TR.on||T.trick){S.hunger=cl(S.hunger-dt*.14);statFeedback.batch(S,'trick',['hunger'])}
+  if(TR.on||T.trick&&!T.trick.demo){S.hunger=cl(S.hunger-dt*.14);statFeedback.batch(S,'trick',['hunger'])}
   if(!actor&&mode==='play'&&TY.g&&(TY.wand?.active||TY.st==='held'||TY.st==='mouth'||FT.st==='go'||Math.hypot(TY.v.x,TY.v.z)>.08))S.hunger=cl(S.hunger-dt*.1);
   const wet=actor?houseWater(T.x,T.z):inPool(T.x,T.z);
   if(wet!==T.wasWet){if(wet&&!actor)ring(T.x,T.z,1.3);T.wasWet=wet}
@@ -27905,8 +28324,8 @@ function step(dt,actor=null){
   if(!waitingInMenu&&(!idle||T.face>0||F.length&&S.hunger<96&&T.instinct?.kind!=='welcome'))cancelInstinct(T);
   // A voluntary approach uses the same petting and send-back controls as
   // a call. Never interrupt food, a visit, the floor plan or a close-up.
-  if(idle&&S.personality==='sweet'&&!T.instinct&&!T.welcome&&T.face<=0&&(!F.length||S.hunger>=96)&&!look&&
-     cameraLevel()==='room'&&!extensions.browsing&&Instincts.wantsCompany(T,dt*(.92+.46*Routines.close(S))))callTurtle(true);
+  if(idle)seekCompany(dt);
+  if(FM.visit)companyStep(dt);
   if(waitingInMenu){} // A status panel shouldn't rouse a sleeping turtle.
   else if(visitor?.p===T){T.want=T.v;T.turn=visitor.turn}
   else if(social){} // The pair has its own movement until interrupted.
@@ -27914,7 +28333,7 @@ function step(dt,actor=null){
     if(T.handFood){if(FM.arr)handFeedStep(dt)}
     else if(FM.react>0){FM.react-=dt;if(FM.react<=0){say('!');T.nod=.4}}
     else if(can){if(!FM.arr){const r=steer(FM.tx,FM.tz,.02,dt,sp*1.1,false);if(r.arr&&Math.hypot(T.x-FM.tx,T.z-FM.tz)<.05){FM.arr=true;FM.idle=0;FM.tx=T.x;FM.tz=T.z;trst();
-        if(FM.spontaneous){say('쓰다듬어 주세요!');puff('h',headPos(),2)}
+        if(FM.spontaneous)arriveForCompany()
         else if(!FM.q){
           say('불렀어? 나 왔어.');
           if(S.bond>=32){
@@ -27983,9 +28402,13 @@ function step(dt,actor=null){
     if(!T.instinct&&(T.bask+=dt)>7){T.bask=0;say('따뜻해요~');puff('s',headPos(),3)}
   }
   if(wet){
+    const finished=mode==='brush'&&bathFinished;
     S.clean=cl(S.clean+dt*.06);
+    // After the bath, soaking only replaces passive decay. A slow frame
+    // can make that top-up large enough to look like a second result.
+    if(finished)statFeedback.ignore(S,'clean');
+    else statFeedback.batch(S,mode==='brush'?'bath':'move',['clean']);
     if(mode==='brush'&&S.clean>=100)bathFinished=true;
-    statFeedback.batch(S,mode==='brush'?'bath':'move',['clean'])
   }
   T.needT-=dt;
   if(T.needT<=0){
@@ -28224,7 +28647,7 @@ function draw(dt,actor=null){
   W.head.rotation.z=FREE.hz+(T.mv?Math.sin(C2*2)*.035:Math.sin(tm*1.7)*.06*(look?.3:1))+(T.nod>0?Math.sin(T.nod*16)*.22:0)+(T.chomp>0?-Math.abs(Math.sin(T.chomp*20))*.12:0)+FM.ly*.35+T.scr*.2+(look?.2:0)-T.dip*.42+waitUp+(!actor&&TY.st==='mouth'?.06:0);
   W.head.rotation.y=(T.mv||look||FM.on||FREE.micro||FT.st==='line'||FT.st==='pick'?0:Math.sin(tm*.6)*.25)+FM.lx*.6+FREE.hy;
   if(W.tail)W.tail.scale.setScalar(1-h*.7);
-  W.eyes.forEach(e=>{if(e)e.scale.y=T.blink<0?.12:1-.62*T.scr});
+  W.eyes.forEach(e=>{if(e)e.scale.y=T.blink<0?.12:1});
   if(W.mouth)W.mouth.scale.y=!actor&&TY.st==='mouth'?1.9:T.chomp>0&&Math.sin(T.chomp*22)>0?2.2:1;
   Feelings.pose(W,S,tm,!T.mv&&!wet&&!FREE.micro&&T.dip<.1,
     T.instinct||T.trick||T.pose||T.chomp>0||T.graze||T.hide>.02||T.handFood||TY.st==='mouth'||
@@ -28239,13 +28662,17 @@ function draw(dt,actor=null){
   trickPose(z);Instincts.pose(W,T.instinct);idleMouth(W);floorFit(z);
   if(wet)W.turtle.position.y-=homeSink(W.turtle,T.x,T.z);
   poseGrazing(T);
+  if(T.handFood)Trust.sniff(W,S.bond,T.handFood.t);
+  else if(FM.arr&&FM.on&&!T.trick&&!T.pose&&T.hide<.04&&T.hideT<=0)caringHand.pose(W,S.bond,dt);
+  else caringHand.clear();
   // Watch what the animal is doing, in the final head frame after posing.
-  const interest=T.handFood?.m?.position||homePets.surprise?.look||homePets.pair?.other||
+  const interest=T.handFood?.m?.position||caringHand.point||homePets.surprise?.look||homePets.pair?.other||
     (FM.on?cam.position:!actor&&mode==='play'&&TY.g?TY.p:T.instinct?.focus||
     (F.length&&S.hunger<96?Instincts.choose(S,T,F):null));
   Details.gaze(W,T.instinct?.kind==='nap'||T.hide>.3?null:interest,dt);
   if(T.lift>0){W.turtle.position.y+=T.lift;W.turtle.rotation.z+=T.pitch}
   rare.pose(homePets.surprise,W);
+  if(FM.visit)companyPose(dt,z);
   W.blob.visible=!(T.lift>.02);
   W.blob.position.set(T.x,hAt(T.x,T.z)+.003,T.z);W.blob.rotation.z=T.a;W.blob.scale.setScalar(z);W.blob.material.opacity=wet?.25:1;
   if(visitor?.p===T&&visitor.y!=null)poseVisitor(W.turtle,W.head,W.blob);
@@ -28343,7 +28770,15 @@ function homeBubble(z){
     b.style.left=bx.toFixed(0)+'px';b.style.top=Math.max(64,by).toFixed(0)+'px';
     b.classList.toggle('on',true)
   }else b.classList.toggle('on',false);
-  const hd=$('hand');if(T.handFood){const p=T.handFood.m.position.clone().project(cam);hd.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';hd.style.top=((1-p.y)/2*stage.clientHeight+6).toFixed(0)+'px';hd.toggleAttribute('hidden',false)}else if(!drag)hd.toggleAttribute('hidden',true);
+  const hd=$('hand'),held=T.handFood?.m.position||caringHand.point;
+  if(held){
+    const p=tmp.copy(held).project(cam);
+    // Put the fingertip against the cheek, leaving both eyes visible.
+    const cheek=caringHand.cheek*Math.min(42,stage.clientHeight*.068);
+    hd.style.left=((p.x+1)/2*stage.clientWidth+cheek).toFixed(0)+'px';
+    hd.style.top=((1-p.y)/2*stage.clientHeight+6).toFixed(0)+'px';
+    hd.toggleAttribute('hidden',false)
+  }else if(!drag)hd.toggleAttribute('hidden',true);
 }
 
 /* ---------- temporary stat changes over each visible resident ---------- */
@@ -30128,7 +30563,7 @@ function drawPractice(dt){
 function practiceResult(){
   RC.phase='res';
   const g=RC.game,gain=Activities.finishPractice(S,RC.id);
-  pgain({mood:6},'practice');
+  pgain({mood:6},'practice');finishPlay('practice');
   reqHit('practice');
   $('rhud').hidden=$('judges').hidden=true;
   $('resl').replaceChildren();
@@ -30757,7 +31192,7 @@ $('codel').addEventListener('click',async()=>{
 
 /* ---------- today's requests: five per turtle, reset at 5 a.m. ---------- */
 const REQD=Favors.catalog(VILLAGE.stops);
-const reqDay=()=>{const d=new Date(now()-5*36e5);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+const reqDay=()=>PetFamily.gameDay(now());
 function rng(a){a>>>=0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 // Lock the targets for the day so earning a reward cannot move the other goals.
 function requestDetails(q,pet=S){
@@ -30882,7 +31317,7 @@ cv.addEventListener('wheel',e=>{
   homeCrop.target=Math.min(ZMAX,Math.max(1,(homeCrop.hold?homeCrop.target:homeCrop.zoom)*factor));
   homeCrop.hold=.26
 },{passive:false});
-function cancelGesture(){look=null;if(TY.wand)TY.wand.pointer=null;if(TY.st==='held'){TY.st='free';TY.v.set(0,0,0);TY.rest=0}drag=null;if(!T.handFood)handAt(0,0,false)}
+function cancelGesture(){caringHand.clear();look=null;if(TY.wand)TY.wand.pointer=null;if(TY.st==='held'){TY.st='free';TY.v.set(0,0,0);TY.rest=0}drag=null;if(!T.handFood)handAt(0,0,false)}
 cv.addEventListener('pointerdown',e=>{PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(PT.size===2){
     const [a,b]=[...PT.values()],home=canMagnify();
@@ -31703,8 +32138,10 @@ function startWalk(){
   $('wload').hidden=false;$('wload').textContent='마을로 가는 중이에요...';
   ensureVillage(beginWalk)
 }
+const stroll=Trust.stroll();
 function beginWalk(){
   if(S.stage<3||WK.on)return;
+  stroll.reset();
   // The walk has its own live meters and a single summary on return.
   statFeedback.reset();
   resetSteer();
@@ -31792,12 +32229,15 @@ function payVisit(door){
 function recordWalkGain(k,amount){
   if(WK.on&&amount)WK.gain[k]=(WK.gain[k]||0)+amount
 }
+function finishPlay(action){
+  recordWalkGain('bond',PetFamily.playBond(S,action,now()))
+}
 function pgain(g,action){
   for(const k in g){
     let v=g[k];
     if(k==='lettuce')S.food.lettuce+=v;
     else if(k==='coins')S.coins+=v;
-    else if(k==='bond')v=PetFamily.gainBond(S,v);
+    else if(k==='bond')v=PetFamily.gainBond(S,v,action);
     else if(k==='mood'&&action!=='clinic')v=Mood.reward(S,action,v,now());
     else{const before=S[k];S[k]=cl(before+v);v=S[k]-before}
     recordWalkGain(k,v)
@@ -31986,6 +32426,7 @@ function streetActions(){
   }
 }
 function streetInteract(){
+  stroll.reset();
   const target=streetTarget();
   if(!target){
     if(!canTalkOnStreet()||!VW.neighbors.talk(WK))return;
@@ -32169,17 +32610,22 @@ function animTurtle(r,cyc,v,turn,dt,an,t,gl){const mv=v>.04||turn,z=r.o.scale.x;
   if(an==='dig'){const a=Math.sin((t||0)*24)*.6;if(r.legs[0])r.legs[0].rotation.set(.25,a,0);if(r.legs[1])r.legs[1].rotation.set(-.25,-a,0)}
   if(an==='scratch'&&r.legs[2]){r.legs[2].rotation.set(.35,-.5+Math.sin(tm*26)*.45,0)}
   return P.y}
+function idleStepClear(p,q){return roads.contains(q.x,q.z)&&streetClear(p,q)}
 function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData.focus=V())).set(WK.x,WK.y+.14,WK.z);const t=VW.t,z=size();
-  t.o.scale.setScalar(z);const yo=animTurtle(t,WK.cyc,WK.v,WK.turn,dt,WK.micro,tm,WK.turnRate*.095);
-  const slope=Footing.attitude(WK.x,WK.z,WK.a,z,groundY);
-  t.o.position.set(WK.x,slope.y+yo,WK.z);t.o.rotation.set(slope.roll,WK.a,slope.pitch,'YXZ');
+  const free=!tipsyNow()&&!ovOn()&&!pinchLock&&!VW.neighbors.offer;
+  const act=stroll.step(WK,S.bond,dt,free,z,idleStepClear);
+  const {x,a,z:depth}=act||WK,pace=act?.pace??WK.v,cycle=WK.cyc+(act?.cycle||0);
+  t.o.scale.setScalar(z);const yo=animTurtle(t,cycle,pace,WK.turn,dt,WK.micro,tm,WK.turnRate*.095);
+  const slope=Footing.attitude(x,depth,a,z,groundY);
+  t.o.position.set(x,slope.y+yo,depth);t.o.rotation.set(slope.roll,a,slope.pitch,'YXZ');
   Footing.tick(VW.scene,tm);
-  Footing.track(t.o,t.legs,groundY,WK.cyc,WK.v,gaitDuty(WK.v),{
+  Footing.track(t.o,t.legs,groundY,cycle,pace,gaitDuty(pace),{
     scene:VW.scene,now:tm,weather:VW.climate.state?.weather,skip:!!WK.micro
   });
   t.eyes.forEach(e=>{e.scale.y=T.blink<0?.12:1});
-  Feelings.pose(t,S,tm,WK.v<.04&&!WK.turn,WK.micro||tipsyNow());
-  VW.blob.position.set(WK.x,WK.y+.004,WK.z);VW.blob.rotation.z=WK.a;VW.blob.scale.setScalar(z*(1-yo*3));
+  Feelings.pose(t,S,tm,!act&&WK.v<.04&&!WK.turn,WK.micro||tipsyNow());
+  Trust.lookBack(t,act);
+  VW.blob.position.set(x,groundY(x,depth)+.004,depth);VW.blob.rotation.z=a;VW.blob.scale.setScalar(z*(1-yo*3));
   VW.neighbors.draw(dt,WK);
   VW.climate.update(dt,QS.lv,ren.domElement.height,DN.force,shadeAt(WK.x,WK.z));
   VW.blob.material.opacity=.8-.23*VW.climate.state.cloud;
@@ -32293,6 +32739,11 @@ cv.addEventListener('pointerdown',e=>{if(!ready)return;e.preventDefault();SND.wa
   if(RC.on){if(RC.id==='swim')stroke();return}
   if(extensions.browsing||extensions.on&&mode==='pet'&&!FM.on){lookStart(e,tapHouse);return}
   if(mode==='pet'&&!FM.on){lookStart(e,tapRoom);return}
+  if(FM.visit){
+    const invited=FM.visit.toy&&visibleHit(e,[FM.visit.art])&&FM.visit.toy;
+    clearCompany();
+    if(invited){spawnToy(invited);setMode('play',true);closeTrays();return}
+  }
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   FM.idle=0;
   if(mode==='play'){if(!TY.g)return;
@@ -32325,6 +32776,10 @@ cv.addEventListener('pointerdown',e=>{if(!ready)return;e.preventDefault();SND.wa
     mk=head=>({x:e.clientX,y:e.clientY,a:0,m:0,head,t:performance.now(),t0:e.timeStamp||performance.now(),x0:e.clientX,y0:e.clientY,paw:pj,pts:[[e.clientX,e.clientY]],done:false});
   if(ht&&mode==='pet'&&!canPet()){
     note('거북이가 가까이 올 때까지 기다려 주세요.');return}
+  if(ht&&canPet()&&!T.trick&&!T.pose&&!T.handFood){
+    const r=cv.getBoundingClientRect();
+    caringHand.press(((e.clientX-r.left)/r.width-.5)*5)
+  }
   if(!ht&&pj>=0){drag=mk(false);T.busy=Math.max(T.busy,.8);handAt(e.clientX,e.clientY,true);return}   // a front paw taken in the hand
   if(ht&&mode==='pet'&&onHead&&T.hide<.5){drag=mk(true);handAt(e.clientX,e.clientY,true);return}
   if(ht){drag=mk(false);T.busy=Math.max(T.busy,.8);handAt(e.clientX,e.clientY,mode!=='brush');if(mode==='brush'){const hb=cast(e,W.hitBody);brushTo(hb,0);if(!hb)brushTo(ht,0);rub(ht.point)}return}
@@ -32386,6 +32841,7 @@ function frameHome(dt,k,indoors=false){
     }
   }
   cam.position.lerp(eye,k);cam.lookAt(camLook);
+  if(TY.launch)drawToss();
   if(gallery&&floorGroup.visible){
     const whole=(extensions.on||extensions.browsing)&&!extensions.session.view;
     gallery.cutaway(camLook.z,whole);
@@ -32434,13 +32890,22 @@ cv.addEventListener('pointermove',e=>{
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y,d=Math.hypot(dx,dy);
   drag.x=e.clientX;drag.y=e.clientY;drag.m+=d;handAt(e.clientX,e.clientY,mode!=='brush');gMove(drag,e);
   const ht=cast(e,drag.head?[...W.hitHead,...W.hitBody]:W.hitBody);if(mode==='brush')brushTo(ht,d);if(!ht||(gestOK()&&(e.timeStamp||performance.now())-drag.t0<230))return;drag.a+=d;T.busy=Math.max(T.busy,.6);
-  if(canPet()&&!drag.done)Details.stroke(W,dx,dy);
+  if(canPet()&&!drag.done){Details.stroke(W,dx,dy);caringHand.stroke(dx,dy)}
   const step_=drag.head?30:36;while(drag.a>step_){drag.a-=step_;if(drag.head&&W.hitHead.includes(ht.object))scratch(ht.point);else rub(ht.point)}});
 cv.addEventListener('pointerup',e=>{
   if(lookEnd(e))return;
   if(TY.wand?.pointer===e.pointerId){TY.wand.pointer=null;return}
   if(TY.st==='held'){releaseToy(e);return}
-if(drag){if(!gesture(drag,e)&&drag.head&&drag.m<10&&(e.timeStamp||performance.now())-drag.t0<450)tapHead();save()}drag=null;if(!T.handFood)handAt(0,0,false)});
+  if(drag){
+    if(!gesture(drag,e)&&drag.head&&drag.m<10&&(e.timeStamp||performance.now())-drag.t0<450)tapHead();
+    if(canPet()){
+      caringHand.release(S.bond,!Mood.wantsChange(S,'pet',now()));
+      FM.tlx=FM.tly=0
+    }
+    save()
+  }
+  drag=null;if(!T.handFood)handAt(0,0,false)
+});
 cv.addEventListener('pointercancel',cancelGesture);
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
   const m=b.dataset.mode;
@@ -34844,7 +35309,7 @@ function leaveHowTo(play){
   }
   SND.wake();
   if(kind==='omok'){
-    pavilionGame??=createOmokBoard({sound:SND,show,rng,visitHud:$('phud'),onWin:()=>{pgain({mood:5},'omok');save()}});
+    pavilionGame??=createOmokBoard({sound:SND,show,rng,visitHud:$('phud'),onFinish:won=>{if(won)pgain({mood:5},'omok');finishPlay('omok');save()}});
     pavilionGame.open(PX.P.elder);
     return
   }
@@ -35025,7 +35490,7 @@ function endFishing(m){
   fishSplash(.46);SND.splash(.54);
   PX.P.fish.lure(0);
   if(m.won){
-    pgain({mood:4},'fishing');pearn(reward);hudPlace();save();
+    pgain({mood:4},'fishing');finishPlay('fishing');pearn(reward);hudPlace();save();
     PX.P.rod.show(id)
   }
   $('fishPlay').hidden=true;$('fishResult').hidden=false;
@@ -35057,7 +35522,7 @@ function startMini(kind){
   if(kind==='sandFree'||kind==='sandQuiz'||kind==='swing'||kind==='stone'){
     // These games own their input, HUD and camera for the duration of a visit.
     const m=PX.mini={kind,hot:PX.hot};
-    const opts={P,px:PX,cam,size:size(),store:pst(P.id),sound:SND,onClose:stopMini,save,gain:pgain};
+    const opts={P,px:PX,cam,size:size(),store:pst(P.id),sound:SND,onClose:stopMini,save,gain:pgain,finishPlay};
     if(kind==='swing')m.driver=Swing.start(opts);
     else if(kind==='stone')m.driver=Skipping.start({...opts,particle:pfx,giant:S.egg==='giant'});
     else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',root:stage,renderer:ren});
@@ -35212,6 +35677,7 @@ function finishMini(m){
   m.settled=true;resetSteer();
   const P=PX.P;
   const f=pst('friend');
+  finishPlay('friend');
   if(m.kind==='freeze'){
     if(m.won){f.f=(+f.f||0)+Outing.freeze.bonus;pgain({mood:5},'friend:freeze')}
   }else{
@@ -36282,7 +36748,7 @@ const nests=[
 ];
 const NEST={x:.02,z:.01};
 const BABY_RADIUS=.059,BABY_CLEARANCE=.056*.6;
-const babyRadius=p=>BABY_RADIUS*PetFamily.buildScale(p.egg,1);
+const babyRadius=p=>BABY_RADIUS*(p.stage===1?bodySize(p)/.3:PetFamily.buildScale(p.egg,1));
 const babySize=()=>size()*(NUR.babyScale||1);
 const eggHeight=.029;
 const NUR={ok:false,busy:false,g:null,cam:'tank',egg:null,eggs:[],sel:'',pickT:0,hatch:-1,cup:null,cap:null,crackN:-1,
@@ -36823,7 +37289,7 @@ function syncResidents(){
     if(!item){
       const rig=p.stage?babyRig(p.egg,p.personality):null,root=rig?rig.o:eggMesh(p.egg);
       const hit=[];root.traverse(o=>{if(o.isMesh)hit.push(o)});
-      const r=rig ? .06*scale : .036;
+      const r=rig ? .06 : .036;
       const shadow=pao(NUR.g,NL.tx+x,NL.sz+z,r*2.7,r*2.25,NL.fy-.002);
       NUR.g.add(root);
       item={id,root,rig,hit,shadow,phase:p.order*1.74};
@@ -36987,6 +37453,7 @@ function stepTankBabies(dt){
     ()=>true,.05):null;
   NUR.meal=meals?.get(NUR.B);
   for(const b of group.values()){
+    b.r=babyRadius(b.id===S.petId?S:S.family[b.id])*NUR.babyScale;
     b.face=b.target=null;b.tilt=b.bow=0;b.wait=Math.max(0,b.wait-dt);
     b.yielding=Math.max(0,(b.yielding||0)-dt)
   }
@@ -37222,6 +37689,7 @@ function drawSibling(item,p){
   Feelings.pose(r,p,tm,!walking,b.sleep>0||b.bow||b.graze||b.chomp>0);
   Instincts.drowse(r,b);idleMouth(r);poseGrazing(b,r,GST[1]);
   Details.dust(r,p.clean,tm);
+  item.shadow.scale.setScalar(z/.3);
   item.shadow.position.x=x;item.shadow.position.z=depth;item.shadow.rotation.z=b.a
 }
 function drawNurseryProps(dt,N){
@@ -37267,7 +37735,7 @@ function nurDraw(dt,snap){
   tankTick(dt);
   homeWater(dt);greenDraw();roomLiveDraw();roomLight(dt);nurCam(dt,snap);ren.render(scene,cam);supplyGuide();
   const bb=$('bub');if(T.sayT>0&&W.turtle.visible){const p=headPos();p.y+=.06;p.project(cam);const bx=(p.x+1)/2*stage.clientWidth,by=(1-p.y)/2*stage.clientHeight;bb.style.left=bx.toFixed(0)+'px';bb.style.top=Math.max(64,by).toFixed(0)+'px';bb.classList.toggle('on',true)}else bb.classList.toggle('on',false)}
-function babyDraw(dt){floorUndo();const B=NUR.B,z=babySize()*(S.stage===0?GST[1].sz/GST[0].sz:1)*(NUR.babyK||1),C2=B.cyc*Math.PI*2,stp=B.gk*Math.min(1,B.v/.06+(B.turn?.5:0));W.body.rotation.z=0;
+function babyDraw(dt){floorUndo();const B=NUR.B,z=(S.stage===0?PetFamily.bodySize({egg:S.egg,stage:1},0)*NUR.babyScale:babySize())*(NUR.babyK||1),C2=B.cyc*Math.PI*2,stp=B.gk*Math.min(1,B.v/.06+(B.turn?.5:0));W.body.rotation.z=0;
   W.turtle.position.set(NL.tx+B.x,NL.fy,NL.sz+B.z);W.turtle.rotation.set(0,B.a,0);W.turtle.scale.setScalar(z);
   W.body.position.y=W.bodyY+Math.abs(Math.sin(C2))*.003*stp;W.body.rotation.set(0,0,0);W.body.rotation.x=Math.sin(C2)*.04*stp;
   gaitLegs(W.legs,B.cyc,B.v>.008?gaitAmp(B.v*5):.2,.4,B.gk,.14,gaitDuty(B.v*5));W.legs.forEach((l,i)=>{l.scale.setScalar(1);l.position.y=W.legY[i]});
@@ -37370,7 +37838,7 @@ function evoDone(){const n=NUR.evoN;if(!n)return;NUR.evoN=0;closeAll();
       Object.assign(T,{x:NL.tx,z:NL.sz+.55,a:-Math.PI/2,tx:NL.tx+.3,tz:NL.sz+.8,idle:3,busy:1,hideT:0,v:0});T.y=hAt(T.x,T.z);camMode='wide';camLook.set(T.x,T.y+.06,T.z);cam.position.set(T.x+.4,T.y+.45,T.z+1.2);ZM=1;
       if(extensions.session.background){extensions.rebind();extensions.background(false)}
       if(/^(nfeed|grow)$/.test(S.tut.st))tutSet('call');NUR.evo=false;save();ui();setTimeout(()=>{fd.classList.remove('on');say('나왔다!');puff('h',headPos(),4);SND.happy()},80)},340)}
-  else{S.stage=3;S.grow=0;GRK=.6;tutSet('wait');
+  else{GRK=bodySize(S)/bodySize({egg:S.egg,stage:3});S.stage=3;S.grow=0;tutSet('wait');
     if(extensions.on)extensions.rebind();
     memories.capture('adult',S,null,{x:T.x,y:T.y+.1*size(),z:T.z,d:1.24*size(),yaw:T.a+.89,pitch:.37});
     reqEnsure(true);NUR.evo=false;save();ui();puff('h',headPos(),5);say('다 컸어요!')}}
@@ -37932,7 +38400,11 @@ const extensions=HomeWings.create({
   hour:()=>RL.weather?.hour??new Date().getHours(),
   active:()=>POUR.on||mode!=='pet'||FM.on||TR.on||VC.typed||VC.st!=='idle'||camMode==='display'||
     document.body.classList.contains('walking'),
-  tick(dt){stepParticles(dt);stepTimers(dt)},
+  tick(dt){
+    stepParticles(dt);stepTimers(dt);
+    const actor=extensions.actor();
+    if(actor&&!extensions.session.recall)seekCompany(dt,actor)
+  },
   caring:p=>p.src===T&&(FM.on||mode==='brush'||T.trick||T.pose||T.face>0),
   stepCare(p,dt){
     if(dt){
@@ -37985,16 +38457,17 @@ const extensions=HomeWings.create({
   show:()=>show('wings'),close:closeAll,
   cue:k=>k==='happy'?SND.happy():k==='water'?SND.splash(.2):k==='bounce'?SND.bounce(.73):SND.boop(),
   coin:()=>{SND.coin();ui()},
+  profileSize:p=>p===S?size():bodySize(p),
   profileRig(p){
     const main=p===S,src=main?T:homePets.others.find(a=>a.key===p.petId);
     const r=main?{o:W.turtle,body:W.body,head:W.head,eyes:W.eyes,legs:W.legs,mouth:W.mouth}:src.r;
-    const shadow=main?W.blob:src.shadow;
-    r.o.scale.setScalar(bodySize(p));r.head.scale.setScalar(GST[p.stage].head);
+    const shadow=main?W.blob:src.shadow,z=main?size():bodySize(p);
+    r.o.scale.setScalar(z);shadow.scale.setScalar(z);r.head.scale.setScalar(GST[p.stage].head);
     r.legs.forEach((l,i)=>{l.position.y=W.legY[i];l.scale.setScalar(1)});
     r.head.position.y=W.headY;
     if(main&&W.openMouth)W.openMouth.visible=false;
     if(r.openMouth)r.openMouth.visible=false;
-    return {r,shadow,profile:p,size:bodySize(p),personality:p.personality,stride:PetFamily.pace(p),src}
+    return {r,shadow,profile:p,size:z,personality:p.personality,stride:PetFamily.pace(p),src}
   },
   animate(p,dt,time){
     const r=p.r,k=p.relax||0,swimming=p.swim;
