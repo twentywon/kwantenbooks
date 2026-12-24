@@ -723,8 +723,8 @@ body:is(.racing,.walking,.placing,.pouring) #byeb{display:none}
 .intro .intitle span:nth-child(n+4){color:#ffe78a}
 .intro .insub{color:#fffdf0;margin-top:.5em;text-shadow:0 2px 5px #302614,0 0 12px #281a08}
 .intro .instart{padding:.58em 1.3em;box-shadow:0 4px 0 #236657}
-#fan button:disabled{opacity:.52;cursor:default}
-#fan button:disabled::after{content:"어른";position:absolute;right:0;top:0;background:#f4dc9d;color:#403822;border-radius:7px;font-size:10px;padding:2px 4px}
+#fan button:disabled,#callb:disabled{opacity:.52;cursor:default}
+#fan button:where(#walkb,#bookb,#dressb):disabled::after{content:"어른";position:absolute;right:0;top:0;background:#f4dc9d;color:#403822;border-radius:7px;font-size:10px;padding:2px 4px}
 @media(max-height:570px){#fan button:disabled::after{display:none}}
 #ov-stat .rec{grid-template-columns:1fr 1fr}
 #trait{display:flex;align-items:center;gap:10px;word-break:keep-all;margin:6px 0 10px;font:15px/1.3 Jua,sans-serif}
@@ -942,11 +942,12 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 #skipGame header>div{display:flex;align-items:center;gap:.52em}
 #skipGame header svg{width:1.55em;height:1.38em}
 #skipBest{color:#ffe197;margin-left:.24em;border-left:1px solid #fff5;padding-left:.7em}
-#skipGame #skipGo{min-width:7.1em;min-height:2.8em;font-size:1.15em;color:#432c08;background:#ffda70;border:3px solid #fff7dc;box-shadow:0 4px 0 #a65f2c}
+#skipGame #skipGo{position:relative;min-width:7.1em;min-height:2.8em;font-size:1.15em;color:#432c08;background:#ffda70;border:3px solid #fff7dc;box-shadow:0 4px 0 #a65f2c}
+#skipGame #skipGo::after{content:"";position:absolute;inset:-9px}
 #skipHint,#skipCount{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
 #skipHint{bottom:var(--base);padding:.61em .93em}
 #skipCount{top:max(10px,env(safe-area-inset-top));font-size:1.4em;border:2px solid #fff3ba;padding:.3em 1em;color:#ffe083}
-#skipMeters{position:absolute;left:42%;bottom:calc(var(--base) + 3em);display:flex;align-items:center;gap:1vmin;filter:drop-shadow(0 2px 3px #08292170)}
+#skipMeters{cursor:pointer;position:absolute;left:42%;bottom:calc(var(--base) + 3em);display:flex;align-items:center;gap:1vmin;filter:drop-shadow(0 2px 3px #08292170)}
 #skipDial{width:clamp(110px,39vmin,290px);overflow:visible}
 #skipAngle{font-size:16px;fill:#fffced;text-anchor:middle}
 #skipPower{display:flex;flex-direction:column;gap:.35em;align-items:center;width:clamp(124px,24vw,345px);background:#133932ed;border-radius:18px;padding:.65em .82em .77em}
@@ -8343,7 +8344,7 @@ const Skipping=(()=>{
   function start({P,px,cam,size,store,sound,onClose,save,particle,gain,giant}){
     const T=THREE,t=P.t,origin={x:px.x,z:px.z,a:px.a};
     const $=id=>document.getElementById(id);
-    const panel=$('skipGame'),go=$('skipGo'),needle=$('skipArrow'),fill=$('skipFill');
+    const panel=$('skipGame'),go=$('skipGo'),meters=$('skipMeters'),needle=$('skipArrow'),fill=$('skipFill');
     const label=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
     const home={x:Pond.rock.x,z:Pond.rock.z,a:1.25};
     Object.assign(px,home);
@@ -8384,18 +8385,36 @@ const Skipping=(()=>{
         fill.style.transform='scaleX('+m.power.toFixed(4)+')'
       }
     }
-    function press(){
+    // WebGL can hold up a tap while several simulation steps run. Only
+    // remember values actually drawn, and lock the one visible at touchdown.
+    const frames=[];
+    function afterDraw(){
+      hud();
+      if(m.phase!=='angle'&&m.phase!=='power')return;
+      frames.push({at:performance.now(),value:m[m.phase]});
+      if(frames.length>24)frames.shift()
+    }
+    function press(stamp){
       if(m.phase==='throw')return;
-      sound.wake();
       if(m.phase==='over'){
         Object.assign(m,begin());m.path=null;record=false
-      }else lock(m);
-      sound.boop();hud()
+      }else{
+        const at=stamp>1e12?stamp-performance.timeOrigin:stamp||performance.now();
+        let i=frames.length-1;
+        while(i>=0&&frames[i].at>at)i--;
+        if(i<0)return;
+        m[m.phase]=frames[i].value;
+        lock(m)
+      }
+      frames.length=0;
+      afterDraw();
+      sound.wake();sound.boop()
     }
-    function tap(e){if(e.isPrimary&&e.button===0){e.preventDefault();press()}}
-    go.onpointerdown=tap;go.onclick=e=>{if(e.detail===0)press()};
+    function tap(e){if(e.isPrimary&&e.button===0){e.preventDefault();press(e.timeStamp)}}
+    go.onpointerdown=meters.onpointerdown=tap;
+    go.onclick=e=>{if(e.detail===0&&!e.pointerType)press(e.timeStamp)};
     $('skipClose').onclick=onClose;
-    hud();
+    afterDraw();
     function splash(q,sink){
       P.fish.ripple(q.x,q.z,sink?.32:.23);
       particle('w',q.x,water,q.z,sink?12:7,{v0:sink?.36:.24,g:1.3,s:.03});
@@ -8410,7 +8429,6 @@ const Skipping=(()=>{
     function step(dt){
       if(m.phase==='throw'&&m.time<windup&&m.time+dt>=windup)sound.whoosh();
       advance(m,dt,splash);
-      hud()
     }
     function draw(){
       const flying=m.phase==='throw',done=m.phase==='over';
@@ -8468,12 +8486,12 @@ const Skipping=(()=>{
     }
     function close(){
       panel.hidden=true;delete panel.dataset.phase;
-      go.onpointerdown=go.onclick=$('skipClose').onclick=null;
+      meters.onpointerdown=go.onpointerdown=go.onclick=$('skipClose').onclick=null;
       Object.assign(px,origin);
       P.scene.remove(root);dotGeo.dispose();
       root.traverse(o=>{if(o.isMesh){if(o.geometry!==dotGeo)o.geometry.dispose();o.material.dispose()}});
     }
-    return {step,draw,press,close,state:m}
+    return {step,draw,afterDraw,press,close,state:m}
   }
   return {begin,trajectory,sample,advance,lock,start}
 })();
@@ -9635,7 +9653,7 @@ const PetFamily=(()=>{
   const prices={green:1000,pink:1000,sky:1000,slider:1500,giant:2000,snail:300};
   const day=86400000;
   // Shared fields stay at the root even when the selected profile changes.
-  const shared=new Set(['growthVersion','albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
+  const shared=new Set(['bowls','growthVersion','albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
   const profile=s=>Object.fromEntries(Object.entries(s).filter(([k])=>!shared.has(k)));
   const members=s=>[s,...Object.values(s.family)].filter(p=>turtles.includes(p.egg));
   // Adoption order survives switching, duplicate colours and the first pet's release.
@@ -18250,7 +18268,7 @@ const HomeWings=(()=>{
       const id=el.dataset.wing;
       if(el.hasAttribute('data-reconsider')){session.menu='';paintPlan();return}
       if(!byId(id))return;
-      if(owned(state(),id)){close();watch({room:id});return}
+      if(owned(state(),id)){close();api.beforeVisit?.();watch({room:id});return}
       if(session.menu!==id){session.menu=id;paintPlan();return}
       if(!buy(state(),id,pay))return;
       if(session.id)buildFloor();else session.cool=1;
@@ -18281,10 +18299,6 @@ const HomeWings=(()=>{
       if(session.id&&!session.background)return;
       session.preferred=undefined;
       if(session.view!==lounge)setView(lounge)
-    }
-    function roomBack(){
-      const p=observer();
-      watch(p?{room:zone(p)}:null)
     }
     function updateHUD(){
       const viewed=observer(),id=viewed?zone(viewed):session.view?.room;
@@ -18643,7 +18657,7 @@ const HomeWings=(()=>{
     }
     function priority(a,b){
       if(!!a.recalling!==!!b.recalling)return !!a.recalling;
-      if(a.toy&&b.toy&&(a.key===state().petId||b.key===state().petId))return a.key===state().petId;
+      if(a.toy&&b.toy&&a.toy.lead!==b.toy.lead)return a.toy.lead;
       return !b.then||a.then&&a.slot<b.slot
     }
     // Keep the approach, landing and exit clear throughout a ride. The dive
@@ -18890,7 +18904,7 @@ const HomeWings=(()=>{
     }
     return {session,menu,recall,cancelRecall,background,discard,
       wake(key){const p=session.actors.find(a=>a.key===key);if(p)wake(p)},
-      furnish,rearrange,draw,needed,startTrip,watch,rebind,roomBack,resetCamera,
+      furnish,rearrange,draw,needed,startTrip,watch,rebind,resetCamera,
       get browsing(){return (!session.id||session.background)&&session.view?.room!=='home'},
       actor:()=>observer()||session.actors.find(a=>a.key===state().petId),get on(){return !!session.id&&!session.background}}
   }
@@ -22447,7 +22461,8 @@ const Surprises=(()=>{
       }
     }
     if(kind==='toy'&&a.toys.length){
-      for(const x of [Math.max(-1.26,Math.min(1.26,t.x)),.35,-.53,.95,-1.2,0]){
+      // Offer the toy between the saucers or at the open ends of their row.
+      for(const x of [Math.max(-1.26,Math.min(1.26,t.x)),-.13,-.87,.95,1.54,-1.87]){
         const q={x,z:.5};
         const path=flat(q)&&route(floor,t,q);
         if(!path||!floor.free({x,z:.5+.28*scale}))continue;
@@ -22804,8 +22819,43 @@ if(typeof module!=='undefined')module.exports=DeviceCare;
 const WingFood=(()=>{
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const busy=p=>p.act||p.care||p.recalling||p.toy;
+  // Old saves stored a separate dish in each turtle profile. Carry all paid
+  // leftovers once, including a tutorial serving saved during its animation.
+  function dishes(src){
+    const amount=n=>Math.min(16,Math.max(0,Math.floor(Number(n)||0)));
+    if(Array.isArray(src?.bowls))return [0,1,2].map(i=>amount(src.bowls[i]));
+    const piles=[0,0,0];
+    let i=0;
+    for(const p of [src,...Object.values(src?.family||{})]){
+      const left=Math.min(8,amount(p?.bowl))||(p?.tut?.st==='feed'&&p.tut.served?4:0);
+      if(left)piles[i++%3]+=left
+    }
+    return piles
+  }
+  // Rank every possible diner/serving pair together. The selected profile
+  // has no priority. One mouth per pile, one destination per animal.
+  function distribute(actors,servings,profile,accept,spacing=.17,zone){
+    const pairs=[];
+    for(const p of actors){
+      const pet=profile(p);
+      if(!pet||pet.hunger>=96)continue;
+      for(const f of servings){
+        const remote=zone&&zone(p)!==zone(f);
+        pairs.push({p,f,remote:!!remote,d:distance(p,f),pet})
+      }
+    }
+    pairs.sort((a,b)=>a.remote-b.remote||a.d-b.d||a.pet.hunger-b.pet.hunger||a.pet.order-b.pet.order);
+    const used=new Map();
+    for(const {p,f} of pairs){
+      if(used.has(p))continue;
+      let taken=false;
+      for(const q of used.values())if(q===f||distance(q,f)<spacing){taken=true;break}
+      if(!taken&&accept(p,f))used.set(p,f)
+    }
+    return used
+  }
   function create(api){
-    const {items,state}=api;
+    const {items}=api;
     const parked=[];
     function drop(e,s){
       if(!s.floor)return false;
@@ -22856,8 +22906,7 @@ const WingFood=(()=>{
         const meal=p.meal;
         if(!meal)continue;
         const f=meal.food;
-        if(busy(p)||p.then!=='meal'||!p.goal||s.time>=meal.until||s.floor!==meal.floor||
-           f.bowl&&p.profile!==state()){
+        if(busy(p)||p.then!=='meal'||!p.goal||s.time>=meal.until||s.floor!==meal.floor){
           cancel(p);continue
         }
         if(p.busy>0)continue;
@@ -22872,22 +22921,15 @@ const WingFood=(()=>{
         if(Math.abs(angle)<.07&&f.land)api.nibble(p,f,dt)
       }
       if(!items.length)return;
-      // Give the selected pet first choice. Hungry siblings can take other
-      // servings without converging on a single handful of pellets.
-      const main=state();
-      const actors=s.actors.slice().sort((a,b)=>(b.profile===main)-(a.profile===main));
-      for(const p of actors){
-        if(busy(p)||p.meal||p.profile.hunger>=96||p.nextMeal>s.time||
-           p.then&&p.then!=='arrive'&&p.then!=='sleep')continue;
-        const available=items.filter(f=>(!f.bowl||p.profile===main)&&
-          !actors.some(other=>other.meal&&distance(other.meal.food,f)<.17));
-        while(available.length){
-          const f=api.choose(p.profile,p,available);
-          if(reserve(s,p,f,assign,wake))break;
-          available.splice(available.indexOf(f),1);
-          if(!available.length)p.nextMeal=s.time+.38
-        }
-      }
+      const diners=s.actors.filter(p=>!busy(p)&&!p.meal&&p.profile.hunger<96&&!(p.nextMeal>s.time)&&
+        (!p.then||p.then==='arrive'||p.then==='sleep'));
+      if(!diners.length)return;
+      const available=items.filter(f=>!s.actors.some(p=>p.meal&&distance(p.meal.food,f)<.17));
+      if(!available.length)return;
+      distribute(diners,available,p=>p.profile,(p,f)=>{
+        if(reserve(s,p,f,assign,wake))return true;
+        p.nextMeal=s.time+.38;return false
+      },.17,api.zone)
     }
     function finish(actors){
       for(const p of actors)cancel(p);
@@ -22901,7 +22943,7 @@ const WingFood=(()=>{
     }
     return {drop,step,pose:api.pose,cancel,finish,reset(){parked.length=0}}
   }
-  return {create}
+  return {create,dishes,distribute}
 })();
 if(typeof module!=='undefined')module.exports=WingFood;
 
@@ -23216,7 +23258,7 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=()=>S.tipsyUntil>0&&VillageMarkets.tipsy(S,marketDate().getTime());
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowl:0,food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},wings:{},early:EarlyLife.fresh(),petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -24134,6 +24176,7 @@ function boot(hot,switching=false){
   S.stage=Math.max(0,Math.min(3,Math.floor(+S.stage||0)));if(!EGG[S.egg])S.egg=S.stage>0?'green':'';S.grow=Math.max(0,+S.grow||0);nurFix();
   const imported=src&&src===hot,previous=S.petId;
   if(src)S.growthVersion=Number(src.growthVersion)||0;
+  S.bowls=WingFood.dishes(src);
   if(PetFamily.normalize(S,fresh,now())){
     // One recovery copy per local save slot, outside the playable household.
     try{
@@ -24152,7 +24195,7 @@ function boot(hot,switching=false){
   S.deco=Object.fromEntries(Object.keys(DECO).map(id=>[id,!!S.deco[id]]));
   if(Array.isArray(S.tip.curiosity))S.tip.curiosity=S.tip.curiosity.filter(item=>item?.type!=='deco'||Object.hasOwn(DECO,item.id));
   S.coins=Math.max(0,Math.floor(+S.coins||0));S.wins=+S.wins||0;S.races=+S.races||0;S.plays=+S.plays||0;S.walks=+S.walks||0;S.walkM=+S.walkM||0;
-  S.bowl=Math.max(0,Math.min(8,Math.floor(+S.bowl||0)));S.name=String(S.name||'').slice(0,8);if(!S.tut||typeof S.tut!=='object')S.tut={st:'name',ack:0};if(typeof S.tut.st!=='string')S.tut.st='name';S.tut.ack=S.tut.ack?1:0;
+  S.name=String(S.name||'').slice(0,8);if(!S.tut||typeof S.tut!=='object')S.tut={st:'name',ack:0};if(typeof S.tut.st!=='string')S.tut.st='name';S.tut.ack=S.tut.ack?1:0;
   if(PetFamily.firstTurtle(S)&&src&&typeof src==='object'&&(!src.tut||typeof src.tut!=='object')&&S.name)S.tut={st:S.voice&&S.voice.tr&&Object.keys(S.voice.tr).length?'done':'wait',ack:1};   // a turtle from before the guide: only training is still to be shown
   if(PetFamily.firstTurtle(S)){
     if(!S.name&&S.stage>=1)S.tut.st='name';
@@ -24168,7 +24211,7 @@ function boot(hot,switching=false){
   S.toys=Object.fromEntries(Object.keys(TOYS).filter(k=>S.toys[k]===true).map(k=>[k,true]));
   S.favors=Math.max(0,Math.floor(+S.favors||0));
   // Restore a paid serving before retiring an adopted turtle’s old tutorial.
-  if(S.tut.st==='feed'&&S.tut.served&&!S.bowl)S.bowl=BOWLN;
+  if(S.tut.st==='feed'&&S.tut.served&&!hasPellets())S.bowls[0]=BOWLN;
   if(S.tut.st==='play'&&!ownedToys().length)S.tut={st:'wait',ack:1};
   S.endurance=cl(src?.endurance??10);
   nurFix();EarlyLife.normalize(S);
@@ -24322,9 +24365,14 @@ function decoUp(root){
 }
 function greenDraw(){for(const s of GREEN.sway){const o=s.o,a=Math.sin(tm*.9+s.ph)*s.amp,b=Math.cos(tm*.63+s.ph*1.3)*s.amp*.6;if(s.leaf){o.rotation.z=s.rz+a;o.rotation.x=s.rx+b}else{o.rotation.z=a;o.rotation.x=b}}}
 
-/* ---------- the feeding dish: pellets are poured into it, and the turtle plods over to eat ---------- */
-const BOWL={x:-.5,z:.42},bowlY=rugH(BOWL.x,BOWL.z),BOWLN=4,BOWLV=new THREE.Vector3(BOWL.x,bowlY+.04,BOWL.z),POUR={on:false,t:0,g:null,bag:null,mound:null,bits:null,n:28,fill:0};
-function bowlBuild(){const g=new THREE.Group();g.position.set(BOWL.x,bowlY,BOWL.z);scene.add(g);POUR.g=g;const V2=(x,y)=>new THREE.Vector2(x,y);
+/* ---------- Three shared dishes. Food belongs to the house, not a profile. ---------- */
+const BOWLN=FOODS.pellet.count;
+const dishes=[-.5,-1.24,.24].map((x,i)=>({i,x,z:.42,y:rugH(x,.42),chew:0}));
+const POUR={on:false,t:0,dish:null,bag:null,bits:null,n:28};
+const hasPellets=()=>S.bowls.some(Boolean);
+const nearDish=(p,r)=>dishes.some(d=>Math.hypot(p.x-d.x,p.z-d.z)<r);
+function bowlBuild(){
+  const g=new THREE.Group(),V2=(x,y)=>new THREE.Vector2(x,y);
   // a low terracotta saucer, glazed inside
   const clay=new THREE.MeshStandardMaterial({color:lc('#c9774a'),roughness:.82}),glaze=new THREE.MeshStandardMaterial({color:lc('#f2e6cf'),roughness:.35,envMapIntensity:.7});
   const out=new THREE.Mesh(new THREE.LatheGeometry([V2(0,0),V2(.07,0),V2(.086,.012),V2(.094,.03),V2(.09,.034),V2(.084,.03)],36),clay);out.castShadow=true;out.receiveShadow=true;g.add(out);
@@ -24332,38 +24380,66 @@ function bowlBuild(){const g=new THREE.Group();g.position.set(BOWL.x,bowlY,BOWL.
   // the pellets in it: a low heap with loose pieces on top
   const mound=new THREE.Group(),km=new THREE.MeshStandardMaterial({color:lc('#8f5a2a'),roughness:.85}),heap=new THREE.Mesh(new THREE.SphereGeometry(.05,20,10,0,6.2832,0,1.25),km);heap.scale.y=.36;heap.position.y=-.004;mound.add(heap);
   const pg=new THREE.IcosahedronGeometry(.0068,0);for(let i=0;i<22;i++){const a=i*2.4,r=.007+.04*Math.sqrt((i+.5)/22),q=new THREE.Mesh(pg,km);q.position.set(Math.cos(a)*r,.017*(1-r*r/.0024)+.003,Math.sin(a)*r);q.rotation.set(i,i*1.7,i*.6);q.scale.set(1,.7,1.15);q.castShadow=true;mound.add(q)}
-  mound.position.y=.014;g.add(mound);POUR.mound=mound;
+  mound.position.y=.014;g.add(mound);
+  for(const d of dishes){
+    d.g=g.clone();d.mound=d.g.children[2];
+    d.g.position.set(d.x,d.y,d.z);scene.add(d.g);
+    d.crumbs=V().set(d.x,d.y+.04,d.z)
+  }
   // the pouch it comes from (only seen while pouring)
   const lab=canvasTex(256,384,(c,w,h)=>{c.fillStyle='#5d9c78';c.fillRect(0,0,w,h);c.fillStyle='#f7ecd2';c.fillRect(22,96,w-44,170);c.fillStyle='#2f6d58';c.font='84px Jua,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('사료',w/2,160);
     c.fillStyle='#8f5a2a';for(const [x,y,r] of [[92,222,9],[116,228,9],[140,222,9],[164,228,9]]){c.beginPath();c.arc(x,y,r,0,6.3);c.fill()}c.fillStyle='rgba(20,60,45,.25)';c.fillRect(0,0,w,26);c.fillRect(0,h-20,w,20)});lab.encoding=THREE.sRGBEncoding;
   const bag=new THREE.Group(),bm=new THREE.MeshStandardMaterial({map:lab,roughness:.8}),bx=new THREE.Mesh(new THREE.BoxGeometry(.115,.165,.06),bm);bx.position.y=-.095;bx.castShadow=true;bag.add(bx);
   const lip=new THREE.Mesh(new THREE.BoxGeometry(.115,.014,.045),new THREE.MeshStandardMaterial({color:lc('#3f7d62'),roughness:.85}));lip.position.y=-.007;bag.add(lip);bag.visible=false;scene.add(bag);POUR.bag=bag;
   const bits=new THREE.InstancedMesh(pg,km,POUR.n);bits.count=0;bits.frustumCulled=false;bits.castShadow=true;scene.add(bits);POUR.bits=bits;
-  restoreBowl()}
-function restoreBowl(bite=1){
-  POUR.chew=0;
-  if(S.bowl>0)F.push({t:'pellet',bowl:true,x:BOWL.x,z:BOWL.z,y:bowlY,vy:0,land:true,wet:false,m:POUR.mound,bite,ph:0,dx:0,dz:0});
-  bowlShow()
+  restoreBowls()
 }
-// how full the dish looks: f while pouring, otherwise what is left
-function bowlShow(f){const m=POUR.mound;if(!m)return;const k=f!==undefined?f:Math.min(1,(S.bowl||0)/BOWLN);m.visible=k>.02;const e=Math.sqrt(k);m.scale.set(e,.18+.82*e,e);m.position.y=.012+.003*k}
-function pourStart(){if(POUR.on||!ready||RC.on||WK.on||pxOn())return;const d=FOODS.pellet;SND.wake();
-  if(S.bowl>0){note('먹이 접시에 사료가 아직 남아 있어요. 다 먹고 나면 또 부어 주세요.');return}
-  if(S.food.pellet<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 산책 중 거북상점에서 사 주세요.`);return}
-  S.food.pellet--;
+function serveDish(d,bite=1){
+  d.chew=0;
+  if(S.bowls[d.i])F.push({t:'pellet',bowl:d,x:d.x,z:d.z,y:d.y,land:true,m:d.mound,bite});
+  bowlShow(d)
+}
+function restoreBowls(){
+  for(let i=F.length-1;i>=0;i--)if(F[i].bowl)F.splice(i,1);
+  for(const d of dishes)serveDish(d)
+}
+function bowlShow(d,fill=S.bowls[d.i]/BOWLN){
+  const m=d.mound,k=Math.min(1,fill),e=Math.sqrt(k);
+  m.visible=k>.02;m.scale.set(e,.18+.82*e,e);m.position.y=.012+.003*k
+}
+function pourStart(dish=dishes.find(d=>!S.bowls[d.i])){
+  if(POUR.on||!ready||RC.on||WK.on||pxOn())return;
+  SND.wake();
+  if(!dish||S.bowls[dish.i]){
+    note(dish?'이미 사료가 있어요. 빈 그릇을 눌러 주세요.':'세 그릇에 모두 사료가 있어요.');return
+  }
+  if(S.food.pellet<=0){note('사료가 다 떨어졌어요. 산책 중 거북상점에서 사 주세요.');return}
+  // Commit both ends of the transfer before the animation. Closing the app
+  // mid-pour will restore a filled dish without billing another handful.
+  S.food.pellet--;S.bowls[dish.i]=BOWLN;
   if(S.tut.st==='feed')S.tut.served=1;
-  endFace(false);closeTrays();Object.assign(POUR,{on:true,t:0,fill:0});document.body.classList.add('pouring');T.busy=Math.max(T.busy,.3);if(!mealReaction('pellet')&&T.sayT<=0)say('!');ui();save()}
+  endFace(false);closeTrays();noteOff();Object.assign(POUR,{on:true,t:0,dish});
+  document.body.classList.add('pouring');ui();save()
+}
+function pourCamera(blend){
+  const d=POUR.dish;
+  camLook.lerp(tmp.set(d.x-.035,d.y+.115,d.z),blend);
+  camPos.set(d.x-.17,d.y+.68,d.z+(cam.aspect<1?.83:.57))
+}
 const _pm=new THREE.Matrix4(),_pq=new THREE.Quaternion(),_ps=new THREE.Vector3(1,.7,1.15),_pv=new THREE.Vector3(),_pe=new THREE.Euler();
-// about three seconds: the pouch comes down and tips, pellets fall into the dish, the pouch goes away, and the turtle sets off to eat
-function pourStep(dt){const P=POUR,t=(P.t+=dt),bag=P.bag,e=x=>x*x*(3-2*x),c=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
-  const inK=e(c(0,.45)),tip=e(c(.3,.75))*(1-e(c(2.05,2.4))),out=e(c(2.3,2.75)),mx=BOWL.x-.075,my=bowlY+.2+(1-inK)*.3+out*.35,mz=BOWL.z;
+// about three seconds: the pouch comes down and tips, pellets fall into the dish, the pouch goes away, and the serving becomes available to everyone
+function pourStep(dt){const P=POUR,d=P.dish,t=(P.t+=dt),bag=P.bag,e=x=>x*x*(3-2*x),c=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
+  const inK=e(c(0,.45)),tip=e(c(.3,.75))*(1-e(c(2.05,2.4))),out=e(c(2.3,2.75)),mx=d.x-.075,my=d.y+.2+(1-inK)*.3+out*.35,mz=d.z;
   bag.visible=true;bag.position.set(mx-.05*(1-tip),my,mz);bag.rotation.set(0,0,-2.15*tip);
   const n=P.n,T0=.72,GAP=1.25/n,FL=.3;let live=0,landed=0;
   for(let i=0;i<n;i++){const u=(t-T0-i*GAP)/FL;if(u>=1){landed++;continue}if(u<0)continue;const a=i*2.4,r=.04*Math.sqrt(((i*7)%n+.5)/n);
-    _pv.set(mx+.02+(BOWL.x+Math.cos(a)*r-mx-.02)*u,my-.02-(my-.02-.025-bowlY)*u*u,mz+Math.sin(a)*r*u);_pe.set(i+t*9,i*1.7+t*7,i);_pq.setFromEuler(_pe);_pm.compose(_pv,_pq,_ps);P.bits.setMatrixAt(live++,_pm)}
-  P.bits.count=live;P.bits.instanceMatrix.needsUpdate=true;bowlShow(landed/n);
-  if(t>=2.85){P.on=false;document.body.classList.remove('pouring');bag.visible=false;P.bits.count=0;S.bowl=BOWLN;restoreBowl(0);
-    T.joy=1;say(S.hunger<96?'밥이다!':'배불러요');save()}}
+    _pv.set(mx+.02+(d.x+Math.cos(a)*r-mx-.02)*u,my-.02-(my-.02-.025-d.y)*u*u,mz+Math.sin(a)*r*u);_pe.set(i+t*9,i*1.7+t*7,i);_pq.setFromEuler(_pe);_pm.compose(_pv,_pq,_ps);P.bits.setMatrixAt(live++,_pm)}
+  P.bits.count=live;P.bits.instanceMatrix.needsUpdate=true;bowlShow(d,landed/n);
+  if(t>=2.85){
+    P.on=false;document.body.classList.remove('pouring');bag.visible=false;P.bits.count=0;
+    serveDish(d,0);ui()
+  }
+}
 
 /* ---------- food ---------- */
 // The Galápagos tortoise's mouth is high above its shoulder. Leave room
@@ -24384,14 +24460,14 @@ function grazeStep(a,dt){
 function lowerToFood(a,f,dt){
   const g=a.graze,p=f.m.position;
   g.x=f.bowl?f.x:p.x;g.z=f.bowl?f.z:p.z;
-  g.y=p.y+(f.bowl?bowlY+.021*f.m.scale.y:foodHeight[f.k||f.t]*f.m.scale.y);
+  g.y=p.y+(f.bowl?f.y+.021*f.m.scale.y:foodHeight[f.k||f.t]*f.m.scale.y);
   g.t=Math.min(.46,g.t+dt);g.active=true;
   return g.t>=.46
 }
 function mouthClear(nav,a,b){
   // A long neck can reach past the space reserved for the shell and
   // feet of a future hatchling. Keep the actual egg and rocks clear.
-  if(S.stage!==1)return nav.clear(a,b);
+  if(S.stage!==1||nav!==NUR.nav)return nav.clear(a,b);
   return !NUR.obs.some(o=>GroundPath.blocked(a,b,{x:o.x,z:o.z,r:o.egg ? .04 : o.r+.006}))
 }
 function grazeStance(a,f,nav,reach){
@@ -24430,7 +24506,9 @@ function mealPoint(a,nav,x,z){
   }
 }
 function grazeMeal(a,f,z,dt,sp){
-  const baby=a!==T,nav=baby?babyNav():roomPath(),reach=grazeReach()*z;
+  const baby=a!==T,nav=baby?babyNav():roomPath();
+  const rig=baby&&a!==NUR.B?NUR.models.get(a.id).rig:W;
+  const reach=grazeReach(rig,baby?GST[1]:gst())*z;
   // Keep one target through the approach so a cluster of pellets cannot
   // make the turtle alternate between two different stopping points.
   if(a.graze&&a.graze.food!==f&&a.graze.t>0)return;
@@ -24443,7 +24521,7 @@ function grazeMeal(a,f,z,dt,sp){
   g.active=true;
   const p=g.goal;
   if(Math.hypot(a.x-p.x,a.z-p.z)>.012*z){
-    if(baby)bSteer(p.x,p.z,.003*z,sp,dt);
+    if(baby)bSteer(p.x,p.z,.003*z,sp,dt,a);
     else steer(p.x,p.z,.002*z,dt,sp,false);
     return
   }
@@ -24451,7 +24529,7 @@ function grazeMeal(a,f,z,dt,sp){
   a.a+=Math.sign(df)*Math.min(Math.abs(df),(baby?3:6)*dt);
   if(Math.abs(df)>.06){a.turn=true;return}
   if(f.land&&lowerToFood(a,f,dt)){
-    if(baby)babyBite(f);else bite(f)
+    if(baby)babyBite(f,a);else bite(f)
   }
 }
 function poseGrazing(a,r=W,stage=gst()){
@@ -24474,20 +24552,32 @@ function poseGrazing(a,r=W,stage=gst()){
   if(!a.chomp)r.mouth.scale.y+=1.2*sm01((g.t-.22)/.16)
 }
 function bite(f,actor=T){
-  const pet=actor.profile||S,d=FOODS[f.t];
+  const pet=actor===T?S:actor.profile||S.family[actor.key],d=FOODS[f.t];
   f.bite++;
   if(f.bite===1&&!f.serving?.tasted){
     if(f.serving)f.serving.tasted=true;
     Instincts.taste(pet,f.t);
-    if(pet===S)reqHit('eat_'+f.t)
+    reqHit('eat_'+f.t,1,pet)
   }
-  if(f.bowl&&S.bowl<=1&&S.tut.served)tutEvent('dish');
+
   pet.hunger=cl(pet.hunger+d.fill);pet.mood=cl(pet.mood+d.mood);PetFamily.gainBond(pet,.3);
+  // If a second hungry friend finishes the leftovers, credit both diners.
+  if(f.lastPet&&f.lastPet!==pet.petId){
+    const previous=f.lastPet===S.petId?S:S.family[f.lastPet];
+    if(previous&&Friendships.share(previous,pet))Friendships.meet(previous,pet,5)
+  }
+  f.lastPet=pet.petId;
   actor.chomp=.45;actor.lunge=.3;actor.busy=f.bowl?.85:.6;
-  puff('c',f.bowl?BOWLV:f.m.position,f.bowl?2:4,ctex(d.crumb));SND.chomp();
+  if(actor!==T)actor.sharing=.42;
+  puff('c',f.bowl?f.bowl.crumbs:f.m.position,f.bowl?2:4,ctex(d.crumb));SND.chomp();
   if(f.bowl){
-    S.bowl=Math.max(0,S.bowl-1);POUR.chew=.22;
-    if(S.bowl<=0){F.splice(F.indexOf(f),1);puff('h',headPos(),1);say('잘 먹었어요!');SND.happy()}
+    const dish=f.bowl;
+    dish.chew=.22;
+    if(--S.bowls[dish.i]===0){
+      F.splice(F.indexOf(f),1);
+      if(S.tut.served&&!hasPellets())tutEvent('dish');
+      puff('h',actor.r?actor.r.head.getWorldPosition(V()):headPos(),1);SND.happy()
+    }
     save();return
   }
   WaterFX.bite(f.m,d.bites-f.bite,d.bites);
@@ -24500,16 +24590,9 @@ function bite(f,actor=T){
   }else f.m.rotation.y+=.6;
   save()
 }
-function mealReaction(key){
-  if(key!==Instincts.favorite(S)||S.hunger>=96||lessonControls())return false;
-  const p=nurOn()?NUR.B:T;
-  p.nod=.42;
-  say(FOODS[key].n+' 좋아요!');puff('h',headPos(),1);
-  return true
-}
 function drop(x,z,surface){
   // After the nursery, tapping a free floor spot serves pellets in the dish.
-  // The house navigator brings the selected turtle there from any room.
+  // A direct tap can also fill a specific empty dish.
   if(sel==='pellet'){pourStart();return}
   if(F.length+FOODS[sel].count>12){note('먹이가 충분해요. 먼저 먹을 때까지 기다려 주세요.');return}
   const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이','가')} 다 떨어졌어요. 산책 중 거북상점에서 사 주세요.`);return}
@@ -24518,7 +24601,7 @@ function drop(x,z,surface){
     if(!p){note('먹이를 조금 더 넓은 곳에 놓아 주세요.');return}
     x=p.x;z=p.z
   }
-  S.food[sel]--;mealReaction(sel);
+  S.food[sel]--;
   const serving=d.count>1?{tasted:false}:null;
   for(let i=0;i<d.count;i++){
     const m=W.food[sel].clone();
@@ -24531,11 +24614,12 @@ function drop(x,z,surface){
   ui();save();return true
 }
 function stepFood(dt,house=false){
-  if(POUR.chew>0&&!POUR.on){
-    POUR.chew=Math.max(0,POUR.chew-dt);
-    bowlShow((S.bowl+sm01(POUR.chew/.22))/BOWLN)
+  for(const d of dishes)if(d.chew>0&&(!POUR.on||POUR.dish!==d)){
+    d.chew=Math.max(0,d.chew-dt);
+    bowlShow(d,(S.bowls[d.i]+sm01(d.chew/.22))/BOWLN)
   }
   for(const f of F){
+    if(f.bowl)continue;
     const pool=inPool(f.x,f.z);
     const water=f.surface?.water??(pool?WATER:null);
     if(water!=null&&(f.wet||f.y<=water)){
@@ -24564,7 +24648,7 @@ function stepFood(dt,house=false){
   }
 }
 const wingFood=WingFood.create({
-  items:F,state:()=>S,choose:Instincts.choose,
+  items:F,zone:HomeWings.zone,
   fall(dt,session){
     stepFood(dt,true);
     // A pet receiving direct care already runs the regular pouring clock.
@@ -24572,12 +24656,12 @@ const wingFood=WingFood.create({
   },
   hide:f=>kill(f.m),restore:f=>scene.add(f.m),
   hit(e){
-    const roots=[...W.pick,floorGroup,POUR.g,W.trophies?.root,NUR.g,homePets.tank?.root];
+    const roots=[...W.pick,floorGroup,...dishes.map(d=>d.g),W.trophies?.root,NUR.g,homePets.tank?.root];
     roots.push(...Object.values(W.deco));
     const h=visibleHit(e,roots);
     if(!h)return;
     const {x,y,z}=h.point;
-    if(Math.hypot(x-BOWL.x,z-BOWL.z)<.12)return;
+    if(nearDish(h.point,.12))return;
     const room=HomeWings.roomAt(S,h.point);
     if(!room)return;
     if(room==='home'){
@@ -24659,6 +24743,7 @@ function callTurtle(spontaneous=false){
   if(!ready||RC.on||FM.on)return;
   if(!spontaneous){SND.wake();SND.call();reqHit('call')}
   resetPeek();ZM=1;drag=null;
+  if(camMode==='display'){camMode='wide';NUR.cam='room'}
   if(mode!=='pet')setMode('pet',true);
   cancelInstinct(T);T.welcome=null;
   if(extensions.on){
@@ -24894,13 +24979,13 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
 
 /* --- the microphone (dictation) and the typed way --- */
 function vAsk(){if(S.stage===0)return '알에게 해 줄 말';if(TR.on){const r=S.voice.tr[TR.k];return r&&r.w.length?`${rago(r.w[0])} 말해요`:'붙일 말을 짧게'}return !S.name?'지어 줄 이름':vName()?'':`이름 부르기 ${S.voice.name.n}/${VN}`}
-function vbar(){const b=$('vbar'),lis=VC.st!=='idle',on=(lis||VC.typed)&&!RC.on&&!WK.on&&!pxOn();b.hidden=!on;$('callb').setAttribute('aria-pressed',on);$('callt').textContent=lis?'듣는 중':'말하기';if(!on)return;
+function vbar(){const b=$('vbar'),lis=VC.st!=='idle',on=(lis||VC.typed)&&!$('callb').disabled&&!RC.on&&!WK.on&&!pxOn();b.hidden=!on;$('callb').setAttribute('aria-pressed',on);$('callt').textContent=lis?'듣는 중':'말하기';if(!on)return;
   $('vin').hidden=$('vsend').hidden=lis;$('vkb').hidden=!lis;$('vtxt').hidden=!lis;b.classList.toggle('lis',VC.st==='listening');
   if(lis){const t=VC.part||VC.buf.trim();$('vtxt').textContent=VC.st==='starting'?'마이크를 여는 중…':t?`“${t}”`:`듣는 중… ${vAsk()}`.trimEnd()}else $('vin').placeholder=vAsk()}
 function vFlush(){const t=VC.buf;VC.buf='';VC.ft=0;VC.wait=0;if(t.trim()&&!VC.done)vHeard(t);vbar()}
 // one name or one word, and listening is over: the turtle stays called, only the microphone (or the typed bar) closes
 function vHeard(t){
-  if(activity||NUR.hatch>=0)return;
+  if(activity||NUR.hatch>=0||$('callb').disabled)return;
   const allowed=lessonControls();
   if(allowed&&!$('vin').matches(allowed))return;
   if(!vkey(t)||!ready||RC.on||WK.on||pxOn())return;VC.done=true;
@@ -24945,6 +25030,7 @@ function vInit(){try{const c=window.claude,use=d=>{if(!d)return;VC.d=d;
     d.onState(e=>{VC.st=e&&e.state||'idle';if(RC.mic){if(VC.st==='idle')finishVoice(e.reason);return}if(VC.st==='idle'){VC.part='';vFlush();const r=e.reason;if(r&&r!=='stopped'&&r!=='viewer_stopped'&&r!=='hidden'&&r!=='time_limit')micFail(r,VC.lang)}vbar()})};
   if(!c||typeof c.use!=='function'){use(vNative()||browserSpeech());return}c.use('dictation').then(d=>use(d||browserSpeech())).catch(()=>use(browserSpeech()))}catch(e){}}
 function micFail(code,hadLang){VC.st=VC.d&&VC.d.active&&VC.d.active()?VC.st:'idle';
+  if($('callb').disabled)return;
   if(code==='stopped'){}
   else if(code==='unavailable'&&hadLang&&!VC.koFail){VC.koFail=true;note('한국어 듣기를 쓸 수 없어 기본 언어로 다시 해 볼게요. 말하기 버튼을 한 번 더 눌러 주세요.')}
   else if(code==='unavailable'){VC.d=null;VC.typed=true;note('이 화면에서는 목소리 듣기를 쓸 수 없어요. 글로 적어서 말해요.')}
@@ -24955,7 +25041,7 @@ function micFail(code,hadLang){VC.st=VC.d&&VC.d.active&&VC.d.active()?VC.st:'idl
   vbar();if(VC.typed)vFocus()}
 function vFocus(){setTimeout(()=>{try{if(!$('vin').hidden)$('vin').focus({preventScroll:true})}catch(e){}},60)}
 // must run straight from a click: the first use asks the viewer for leave to listen
-function micOpen(keep){SND.wake();closeTrays();if(!ready||RC.on||WK.on||pxOn())return;const d=VC.d;
+function micOpen(keep){SND.wake();closeTrays();if(!ready||RC.on||WK.on||pxOn()||$('callb').disabled)return;const d=VC.d;
   if(d&&!VC.denied&&!VC.typed){if(VC.st!=='idle'){if(!keep)try{d.stop().catch(()=>{})}catch(e){}return}
     VC.buf='';VC.part='';VC.idle=0;VC.done=false;VC.lang=!VC.koFail;let p;try{p=d.start(VC.lang?{language:'ko'}:undefined)}catch(e){p=Promise.reject(e)}
     VC.st='starting';vbar();const L=VC.lang;Promise.resolve(p).then(()=>{if(S.stage&&!S.voice.name.n&&!TR.on)hush(`${wq(NM())} 하고 이름을 불러 주세요. 여러 번 불러야 알아들어요.`)}).catch(e=>micFail(e&&e.code,L));return}
@@ -25064,26 +25150,31 @@ function aimWand(e){
   ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);W.ray.setFromCamera(ndc,cam);
   const ray=W.ray.ray;if(ray.direction.y>-.03)return;
   const hit=ray.at((.12-ray.origin.y)/ray.direction.y,V());
-  const target=TY.actor?TY.actor.nav.nearest({x:hit.x,z:hit.z}):roomPath().nearest({x:Math.max(-3.75,Math.min(3.75,hit.x)),z:Math.max(-2.1,Math.min(.95,hit.z))});
-  if(!target||TY.actor&&!TY.actor.nav.clear(TY.p,target))return;
+  const target=TY.room?toyPoint(hit):roomPath().nearest({x:Math.max(-3.75,Math.min(3.75,hit.x)),z:Math.max(-2.1,Math.min(.95,hit.z))});
+  if(!target||TY.room&&!TY.nav.clear(TY.p,target))return;
   w.target=target;
-  if(T.tired>0||hungryToPlay()){if(T.sayT<=0)say(T.tired>0?'조금 쉴래요':'배가 고파요');return}
+  if(!TY.room&&(T.tired>0||hungryToPlay())){if(T.sayT<=0)say(T.tired>0?'조금 쉴래요':'배가 고파요');return}
   if(w.bounce<=0&&(!w.caught||Math.hypot(target.x-w.caught.x,target.z-w.caught.z)>.12)){
     w.active=true;FT.st='chase'
   }
 }
 function stepWand(dt){
   const {p,v,wand:w}=TY;
-  if(T.tired>0||hungryToPlay()){w.active=false;FT.st=''}
+  if(!TY.room&&(T.tired>0||hungryToPlay())){w.active=false;FT.st=''}
   w.bounce=Math.max(0,w.bounce-dt);
   // Damped following keeps the lure moving smoothly between input events.
   for(const key of ['x','z'])v[key]+=dt*((w.target[key]-p[key])*66-13*v[key]);
   v.clampLength(0,2.8);p.addScaledVector(v,dt);
-  const ground=gB(p.x,p.z);
+  const ground=wingWater(p.x,p.z)?-.024:gB(p.x,p.z);
   const bob=.013*Math.sin(tm*6)+.11*Math.sin(w.bounce*Math.PI*2);
   const lift=(o,z)=>Math.max(0,Math.min(1,(.22*z-PetRoom.gap(o,p))/.09))*.29*z;
-  p.y=Math.max(ground+.125+bob+.036*v.length(),T.y+lift(T,size()));
-  for(const q of homePets.others)p.y=Math.max(p.y,hAt(q.x,q.z)+lift(q,q.size));
+  p.y=ground+.125+bob+.036*v.length();
+  if(TY.room){
+    for(const q of TY.party)if(q.toy)p.y=Math.max(p.y,q.r.o.position.y+lift(q,q.size))
+  }else{
+    p.y=Math.max(p.y,T.y+lift(T,size()));
+    for(const q of homePets.others)p.y=Math.max(p.y,hAt(q.x,q.z)+lift(q,q.size))
+  }
   TY.g.position.copy(p);w.pose(v.x,v.z,.12*Math.sin(tm*4));
   W.bblob.visible=true;W.bblob.scale.setScalar(.85);W.bblob.position.set(p.x,ground+.004,p.z);
   W.bblob.material.opacity=Math.max(0,.67-(p.y-ground)*1.8)
@@ -25091,7 +25182,7 @@ function stepWand(dt){
 function catchWand(other){
   const {wand:w,p}=TY;
   w.active=false;w.caught={x:p.x,z:p.z};w.bounce=.5;FT.st='';
-  if(other)other.play.bite=.36;else T.chomp=.35;
+  if(other?.toy)other.toy.bite=.36;else if(other)other.play.bite=.36;else T.chomp=.35;
   fetched(other)
 }
 function chaseWand(dt,z,sp){
@@ -25123,42 +25214,81 @@ const nearRing=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMa
 function gB(x,z){if(wingWater(x,z))return -.09;let g=Math.max(rugH(x,z),stoneH(x,z),Math.hypot(x-POOL.x,z-POOL.z)<POOL.r ? .008 : 0);if(Math.hypot(x-LAMP_BASE.x,z-LAMP_BASE.z)<.15)g=Math.max(g,.024);return g}
 function hit(s){if(s<.3||TY.snd>0)return;TY.snd=.08;const k=TOYS[TY.k].snd;if(k==='bounce')SND.bounce(s);else if(k==='squeak'){if(s>.7)SND.squeak()}else SND.bounce(s*.4)}
 const toyNear=()=>PetRoom.gap(TY.p,TY.origin||PL)<=REACH;
-const canGrab=()=>TY.g&&((TY.st==='free'&&toyNear())||(TY.st==='mouth'&&Math.hypot(T.x-PL.x,T.z-PL.z)<=REACH+.15));
+const canGrab=()=>TY.g&&((TY.st==='free'&&(toyNear()||TY.room&&!TY.actor))||
+  (TY.st==='mouth'&&PetRoom.gap(TY.actor||T,TY.origin||PL)<=REACH+.15));
 function dropPt(){return TY.origin||{x:Math.max(-1.7,Math.min(1.8,PL.x)),z:Math.min(.8,PL.z-.62)}}
-function mouthPos(actor){
-  const z=size(),a=actor?.a??T.a;
-  // The ordinary simulation can step ahead of the previous draw. A wing
-  // actor already has the new transform when its carrying pose is rendered.
-  if(!actor){W.turtle.position.set(T.x,T.y,T.z);W.turtle.rotation.y=a;W.turtle.scale.setScalar(z)}
+function mouthPos(actor=TY.actor){
+  const z=actor?.size??size(),a=actor?.a??T.a;
+  if(actor){
+    // A sibling can carry the toy while the selected pet is in a different
+    // room. Anchor it to the actual mouth, including the swimmer's draft.
+    const p=actor.r.mouth.getWorldPosition(V()),d=TOYS[TY.k];
+    p.x+=Math.cos(a)*d.co;p.z-=Math.sin(a)*d.co;
+    if(actor.swim)p.y=Math.max(p.y,(wingWater(actor.x,actor.z)?-.024:WATER)+d.h*.35);
+    return p
+  }
+  // The ordinary simulation can step ahead of the previous draw.
+  W.turtle.position.set(T.x,T.y,T.z);W.turtle.rotation.y=a;W.turtle.scale.setScalar(z);
   const p=headPos(),d=TOYS[TY.k],f=.062*z+d.co*z;p.x+=Math.cos(a)*f;p.z-=Math.sin(a)*f;p.y-=.012*z;return p
 }
 function heldTarget(){const r=cv.getBoundingClientRect();ndc.set((HT.x-r.left)/r.width*2-1,-(HT.y-r.top)/r.height*2+1);W.ray.setFromCamera(ndc,cam);return W.ray.ray.origin.clone().addScaledVector(W.ray.ray.direction,.55*Math.sqrt(38/cam.fov))}
 function putAwayToy(){
   if(TY.party)for(const p of TY.party)wingToys.release(p);
-  TY.party=TY.actor=TY.origin=null;
+  TY.party=TY.actor=TY.origin=TY.room=TY.nav=TY.tug=null;
   nearRing.material.opacity=0;W.bblob.visible=false;
   if(TY.g)scene.remove(TY.g);
   for(const p of homePets.others)p.play=null;
   Object.assign(TY,{g:null,k:null,pick:null,st:'free',wand:null});FT.st=''
+}
+// A toy can bounce off the doorway, but belongs to this room even if
+// another turtle later walks past. Clamp the wand and loose throws alike.
+function toyFloor(q){return HomeWings.zone(q)===TY.room&&TY.nav.free(q)}
+function toyPoint(point){
+  const id=TY.room,half=HomeWings.layout.half,hall=id==='hall';
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const q=HomeWings.local(id,point.x,point.z);
+  const v=hall?{x:clamp(q.x,-half+.4,3*half-.4),z:clamp(q.z,2.8,4.2)}:
+    HomeWings.world(id,clamp(q.x,-3.7,3.7),clamp(q.z,-2.1,2.1));
+  const near=TY.nav.nearest(v);
+  return near&&toyFloor(near)?near:null
+}
+function availablePlayer(p){
+  return HomeWings.zone(p)===TY.room&&!p.act&&!p.care&&!p.recalling&&!p.meal&&
+    p.profile.hunger>=15&&!(p.src.tired>0)&&!(p.toyRest>extensions.session.time)
+}
+function nearestPlayer(target){
+  let best=null,dist=Infinity;
+  for(const p of TY.party)if(availablePlayer(p)){
+    const d=PetRoom.gap(p,target);
+    if(d<dist){dist=d;best=p}
+  }
+  return best
 }
 const playToys={};
 function spawnToy(k){
   if(!S.toys[k])return;
   putAwayToy();
   const t=playToys[k]||(playToys[k]=makeToy(k));
-  Object.assign(TY,{k,g:t.g,pick:t.pick,wet:false,rest:0,stuck:false,force:0,passed:false});scene.add(t.g);
+  Object.assign(TY,{k,g:t.g,pick:t.pick,wet:false,rest:0,stuck:false,force:0,passed:false,choose:false});scene.add(t.g);
   TY.v.set(0,0,0);
-  // Place a new toy on reachable floor beside the turtle. The same spot
-  // is where it returns a fetched ball and where the player can pick it up.
+  // Start at the room's play area even if its residents are busy or
+  // swimming. The first available turtle can join without a roster switch.
   if(extensions.on){
+    TY.room=viewedRoom();
+    if(!TY.room){putAwayToy();return}
     TY.party=extensions.session.actors;
-    TY.actor=TY.party.find(p=>p.key===S.petId);
-    const a=TY.actor;
-    if(!a){putAwayToy();return}
-    const off=[.34,-.34].map(dx=>a.nav.nearest({x:a.x+dx,z:a.z+.18})).filter(q=>q&&a.nav.clear(a,q));
-    TY.origin=off.sort((q,r)=>PetRoom.gap(a,r)-PetRoom.gap(a,q))[0]||a.nav.nearest({x:a.x,z:a.z});
+    const center=TY.room==='pool'?HomeWings.world('pool',HomeWings.basin.x,HomeWings.basin.z):
+      HomeWings.world(TY.room,0,TY.room==='hall'?HomeWings.layout.mid:0);
+    TY.actor=nearestPlayer(center);
+    if(TY.room==='hall'&&TY.actor)center.x=TY.actor.x;
+    TY.nav=extensions.session.floor.nav(Math.max(1,...TY.party.map(p=>p.size)));
+    // Offset the initial drop only to keep it clear of nearby shells.
+    TY.origin=[0,.42,-.42,.74,-.74].map(dx=>toyPoint({x:center.x+dx,z:center.z}))
+      .find(q=>q&&!TY.party.some(p=>PetRoom.gap(q,p)<.2*p.size+.09))||toyPoint(center);
     if(!TY.origin){putAwayToy();return}
-    PL.x=TY.origin.x;PL.z=TY.origin.z+.62
+    PL.x=TY.origin.x;PL.z=TY.origin.z+.62;
+    FT.n=0;
+    if(!TY.actor)note('이곳에 놀 수 있는 거북이가 오면 함께 놀아요.')
   }else{
     const side=T.x>0?-1:1;
     const spot=roomPath().nearest({x:T.x+side*.32,z:Math.min(.66,T.z+.19)})||T;
@@ -25174,10 +25304,13 @@ function spawnToy(k){
   }
   t.g.position.copy(TY.p);
   document.querySelectorAll('[data-toy]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.toy===k))}
-function grabToy(e){TY.tug=null;if(TY.st==='mouth'){FT.st='wait';FT.wait=0;T.nod=.4;say('놓을게요')}
+function grabToy(e){TY.tug=null;if(TY.st==='mouth'){FT.st='wait';FT.wait=0;if(!TY.actor||TY.actor.src===T){T.nod=.4;say('놓을게요')}}
   TY.st='held';HT.x=HT.gx=e.clientX;HT.y=HT.gy=e.clientY;
   HT.hist=[{x:e.clientX,y:e.clientY,t:e.timeStamp||performance.now()}];TY.w.set(0,0,0);SND.boop();handAt(e.clientX,e.clientY,true);
-  if(FT.st==='go'||FT.st==='')FT.st='wait',FT.wait=0}
+  // A new grab also cancels a pending pickup. Otherwise the previous
+  // pickup timer can pull the toy back out of the player's hand.
+  FT.st='wait';FT.wait=0
+}
 function releaseToy(e){const t1=e.timeStamp||performance.now();HT.hist.push({x:e.clientX,y:e.clientY,t:t1});HT.x=e.clientX;HT.y=e.clientY;
   // speed over the last ~110 ms, but always across at least two moves: on a slow frame rate the moves arrive coalesced
   const H=HT.hist;let j=Math.max(0,H.length-3);while(j>0&&t1-H[j-1].t<=110)j--;const s=H[j];
@@ -25195,15 +25328,30 @@ function releaseToy(e){const t1=e.timeStamp||performance.now();HT.hist.push({x:e
   if(v0){TY.v.copy(v0);const hs=Math.hypot(v0.x,v0.z);
     if(TOYS[TY.k].roll)TY.w.set(-v0.z,0,v0.x).normalize().multiplyScalar(hs*6);else TY.w.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(6+hs*2.5);
     SND.whoosh();endFace(false);
-    if(T.tired>0){if(T.sayT<=0)say('좀 쉴래요')}
+    if(TY.room){FT.st='go';FT.t=0;FT.delay=.3;TY.choose=true}
+    else if(T.tired>0){if(T.sayT<=0)say('좀 쉴래요')}
     else if(hungryToPlay()){if(T.sayT<=0)say('배고파요…')}
     else{FT.st='go';FT.t=0;FT.delay=.3;FT.ap=null;if(Math.random()<.5)say(['잡으러 갈게요!','저기다!','기다려!'][Math.random()*3|0])}}
   else{TY.v.set(0,0,0)}}
 function fetched(catcher){
-  // A group catch counts once for the active request, even when a sibling
-  // caught the feather. Each turtle that joined earns its own play credit.
-  tutEvent('play');reqHit('fetch');if(TY.k==='ball')reqHit('fetch_ball');FT.n++;
-  const reward=s=>{s.plays++;s.mood=cl(s.mood+3);PetFamily.gainBond(s,.22*(1-s.bond/115))};
+  // Only participants get credit for the catch, including their own requests.
+  FT.n++;
+  const reward=s=>{
+    if(s===S)tutEvent('play');
+    reqHit('fetch',1,s);if(TY.k==='ball')reqHit('fetch_ball',1,s);
+    s.plays++;s.mood=cl(s.mood+3);PetFamily.gainBond(s,.22*(1-s.bond/115))
+  };
+  if(TY.room){
+    const winner=catcher||TY.actor;
+    for(const p of TY.party)if(p.toy?.joined){
+      reward(p.profile);p.toy.joined=false;p.toy.cheer=.55;
+      if(p!==winner)Friendships.meet(winner.profile,p.profile,2)
+    }
+    puff('h',V().set(winner.x,.16*winner.size,winner.z),2);SND.happy();
+    if(winner.src===T){say(TY.wand?'잡았다!':'또 던져 주세요!');T.nod=.5}
+    if(FT.n>=8){FT.n=0;winner.toyRest=extensions.session.time+18}
+    save();return
+  }
   reward(S);
   for(const p of homePets.others)if(p.play?.joined){
     reward(S.family[p.key]);Friendships.meet(S,S.family[p.key],2);p.play.joined=false;p.play.cheer=.55
@@ -25228,10 +25376,10 @@ function stepToy(dt){nearRing.material.opacity=0;W.bblob.visible=false;if(!TY.g)
     if(t>=1.4){TY.tug=null;other.play.cheer=.45;puff('h',headPos(),2)}
     return
   }
-  if(TY.st==='mouth'){const m=mouthPos();if(TY.bl<1){TY.bl=Math.min(1,TY.bl+dt*7);p.lerp(m,TY.bl)}else p.copy(m);g.position.copy(p);qT.setFromEuler(eT.set(0,T.a+d.cy,0));g.quaternion.slerp(qT,Math.min(1,dt*14));v.set(0,0,0);TY.wet=false;return}
+  if(TY.st==='mouth'){const m=mouthPos();if(TY.bl<1){TY.bl=Math.min(1,TY.bl+dt*7);p.lerp(m,TY.bl)}else p.copy(m);g.position.copy(p);qT.setFromEuler(eT.set(0,(TY.actor?.a??T.a)+d.cy,0));g.quaternion.slerp(qT,Math.min(1,dt*14));v.set(0,0,0);TY.wet=false;return}
   // a toy that settles where the turtle cannot stand level beside it (the corner behind the pot, behind the pouf, on the log)
   // rolls slowly back out towards open floor, so it can always be fetched
-  if(TY.actor||TY.st!=='free'||TY.wet){TY.stuck=false;TY.force=0}
+  if(TY.room||TY.st!=='free'||TY.wet){TY.stuck=false;TY.force=0}
   else if(TY.rest>.35||TY.stuck){TY.rc=(TY.rc||0)-dt;if(TY.rc<=0){TY.rc=.25;TY.stuck=!approachPt(mouthL()).ok}}
   if(TY.force>0)TY.force-=dt;
   if(TY.stuck||TY.force>0){if(!TY.sd||(TY.sdT=(TY.sdT||0)-dt)<=0){TY.sdT=.6;TY.sd=freeDir(p.x,p.z)}const k=Math.min(1,dt*4);v.x+=(TY.sd[0]*.4-v.x)*k;v.z+=(TY.sd[1]*.4-v.z)*k}
@@ -25306,16 +25454,25 @@ function topAt(x,z,y){let g=gB(x,z);TOPO=null;
 function toyPhys(p,v,d,dt,sim){const r=d.r,h=d.h;let ev=0,wet=false;
   const dp=Math.hypot(p.x-POOL.x,p.z-POOL.z),deep=wingWater(p.x,p.z),inP=dp<POOL.r+.005||deep;
   const surface=deep?-.024:WATER;
-  v.y-=9.8*dt;
-  {const s=v.length();if(s>0)v.multiplyScalar(Math.max(0,1-d.drag*s*dt))}            // air drag: the beach ball is light
-  if(inP&&p.y<surface+h*.3){const k=(surface+h*.3-p.y)/Math.max(.02,h);v.y+=k*70*dt;const dr=Math.min(1,2.2*dt);v.x*=1-dr;v.z*=1-dr;v.y*=1-Math.min(1,5*dt);wet=true}
+  if(inP&&p.y<surface+h*.36){
+    // Damp the splash towards a stable waterline. A stiff spring scaled by
+    // the toy's thickness used to launch thin rubber props back into the air.
+    wet=true;
+    const drag=Math.exp(-2.2*dt),float=surface+h*.23,omega=18;
+    v.x*=drag;v.z*=drag;
+    v.y=((1-omega*dt)*v.y+omega*omega*(float-p.y)*dt)*Math.exp(-omega*dt);
+    if(dt>0&&p.y+v.y*dt<surface-h*.9)v.y=(surface-h*.9-p.y)/dt
+  }else{
+    v.y-=9.8*dt;
+    const s=v.length();if(s>0)v.multiplyScalar(Math.max(0,1-d.drag*s*dt))
+  }
   let nx=p.x+v.x*dt,nz=p.z+v.z*dt;
   // In the connected house, use its floor plan instead of the lounge box.
   // Resolve the axes independently so a toss glances along a wall.
-  const nav=TY.actor?.nav;
+  const nav=TY.nav;
   if(nav){
-    if(!nav.free({x:nx,z:p.z})){nx=p.x;ev=Math.abs(v.x);v.x*=-d.ew;v.z*=.85}
-    if(!nav.free({x:nx,z:nz})){nz=p.z;ev=Math.max(ev,Math.abs(v.z));v.z*=-d.ew;v.x*=.85}
+    if(!toyFloor({x:nx,z:p.z})){nx=p.x;ev=Math.abs(v.x);v.x*=-d.ew;v.z*=.85}
+    if(!toyFloor({x:nx,z:nz})){nz=p.z;ev=Math.max(ev,Math.abs(v.z));v.z*=-d.ew;v.x*=.85}
   }
   const nd=Math.hypot(nx-POOL.x,nz-POOL.z);
   // Low throws hit the near face of the ring, from water or from dry land.
@@ -25353,13 +25510,17 @@ function toyPhys(p,v,d,dt,sim){const r=d.r,h=d.h;let ev=0,wet=false;
         else if(o.play)o.play.cheer=.34
       }else if(dot<.2){v.x+=ux*(.2-dot);v.z+=uz*(.2-dot)}
     };
-    shell(T,size(),T.y);
-    for(const o of homePets.others)shell(o,o.size,o.r.o.position.y)
+    if(TY.room){
+      for(const o of TY.party)if(!o.act&&HomeWings.zone(o)===TY.room)shell(o,o.size,o.r.o.position.y)
+    }else{
+      shell(T,size(),T.y);
+      for(const o of homePets.others)shell(o,o.size,o.r.o.position.y)
+    }
   }
   // A shell can deflect a rolling toy against a doorway. Keep its centre
   // reachable instead of letting the reaction push it into the adjoining wall.
-  if(nav&&!nav.free(p)){
-    const q=nav.nearest(p)||TY.origin;p.x=q.x;p.z=q.z
+  if(nav&&!toyFloor(p)){
+    const q=toyPoint(p)||TY.origin;p.x=q.x;p.z=q.z
   }
   p.y+=v.y*dt;let ground=false;
   if(!wet){const gg=topAt(p.x,p.z,p.y-h),top=TOPO;
@@ -25433,38 +25594,49 @@ const wingToys={
       p.depart=extensions.session.time+4
     }
   },
-  finish(){if(TY.actor)putAwayToy()},
+  finish(){if(TY.room)putAwayToy()},
   step(session,dt,assign,wake){
     if(!TY.g)return;
-    if(mode!=='play'||session.background||session.recall){putAwayToy();return}
-    if(TY.actor?.key!==S.petId)spawnToy(TY.k);
-    const lead=TY.actor,wand=TY.wand;
-    if(!lead)return;
+    if(mode!=='play'||session.background||session.recall||session.view?.room!==TY.room){putAwayToy();return}
+    const wand=TY.wand;
+    if(TY.actor&&!availablePlayer(TY.actor)){
+      if(TY.st==='mouth')dropFromMouth();
+      if(FT.st==='pick')FT.st='go';
+      this.release(TY.actor);TY.actor=null
+    }
     stepToy(dt);
-    if(lead.act||lead.care){this.release(lead);return}
-    if(lead.meal)wingFood.cancel(lead);
+    // Once a throw slows, let the nearest participant retrieve it. Keep
+    // the same carrier from the first bite to the drop at the player's feet.
+    if(!TY.actor||TY.choose&&FT.st==='go'&&TY.v.length()<.6){
+      TY.actor=nearestPlayer(TY.st==='held'?TY.origin:TY.p);
+      TY.choose=false
+    }
+    const lead=TY.actor;
+    if(!lead){
+      for(const p of TY.party)this.release(p);
+      return
+    }
     const held=TY.st==='held',carrying=TY.st==='mouth',waiting=FT.st==='wait';
     if(!wand&&!held&&!carrying&&!toyNear()&&TY.rest>.4&&(!FT.st||waiting)){
       FT.st='go';FT.delay=.12;FT.t=0
     }
-    const able=T.tired<=0&&!hungryToPlay();
-    const chasing=able&&(wand?wand.active:FT.st==='go');
+    const chasing=wand?wand.active:FT.st==='go';
     const busy=chasing||held||carrying||FT.st==='pick';
     const target=held||carrying?TY.origin:TY.p;
     FT.delay-=dt;
     for(const p of session.actors){
       const main=p===lead;
-      if(!main&&(!busy||p.act||p.care||p.recalling||p.meal||p.bedtime||p.bedGoal||p.profile.hunger<15||
-          !p.toy&&HomeWings.zone(p)!==HomeWings.zone(lead))){
+      if(!main&&(!busy||!availablePlayer(p)||p.bedtime||p.bedGoal)){
         this.release(p);continue
       }
       if(!p.toy){
         wake(p);p.returned=false;p.destination='';
         p.path=[];p.goal={x:p.x,z:p.z};p.then='playtoy';
         p.toy={next:0,bite:0,cheer:0};
-        if(!main)p.src.play=p.toy
+        if(p.src!==T)p.src.play=p.toy
       }
       const play=p.toy;
+      if(main!==play.lead){play.lead=main;play.phase=null;play.spot=null}
       play.bite=Math.max(0,play.bite-dt);
       if(busy){play.joined=true;p.profile.hunger=cl(p.profile.hunger-dt*.1)}
       const longNeck=p.profile.egg==='giant'||p.profile.egg==='slider';
@@ -25481,28 +25653,31 @@ const wingToys={
           let q=target;
           for(let j=0;j<16;j++){
             const spot=PetRoom.shift(target,a+Math.ceil(j/2)*(j%2?1:-1)*Math.PI/8,reach);
-            if(p.nav.free(spot)&&p.nav.clear(spot,target)){q=spot;break}
+            if(HomeWings.zone(spot)===TY.room&&p.nav.free(spot)&&p.nav.clear(spot,target)){q=spot;break}
           }
           if(!p.goal||PetRoom.gap(p.goal,q)>.018)assign(p,q,'playtoy')
         }else{
           const assist=chasing&&!TY.passed&&PetRoom.gap(lead,target)>.62;
-          play.spot=playSpot(p.src,target,assist?reach:reach+.34,p.nav);
+          play.spot=playSpot(p,target,assist?reach:reach+.34,p.nav,lead);
           if(!p.goal||PetRoom.gap(p.goal,play.spot)>.018)assign(p,play.spot,'playtoy')
         }
       }
       const dist=PetRoom.gap(p,target);
-      if(p.path.length&&dist>reach+.04)continue;
-      // A return that's already in reach only needs to turn toward the hand.
-      // Otherwise the remaining path turns the carrier away again each frame.
-      if(main&&carrying&&FT.st==='back'&&p.path.length){
+      // A carrier can drop the toy anywhere within the player's reach.
+      // Let companions finish moving aside even when the toy is nearby.
+      const reachLimit=reach+(carrying?.19:.04);
+      if(p.path.length){
+        if(!main||dist>reachLimit||!p.nav.clear(p,target))continue;
+        // Don't let a final waypoint behind the swimmer undo its turn
+        // toward the toy as it tries to pick it up.
         p.path=[];p.goal={x:p.x,z:p.z}
       }
       const delta=angD(PetRoom.towards(p,target),p.a);
       p.a+=Math.max(-6*dt,Math.min(6*dt,delta));
-      if(Math.abs(delta)>.26||dist>reach+.065)continue;
+      if(Math.abs(delta)>.26||dist>reachLimit+.025)continue;
       if(main&&carrying&&FT.st==='back'){FT.st='drop';FT.t=.28}
       if(!chasing||TY.v.length()>.32||FT.st==='pick')continue;
-      if(wand){catchWand(main?null:p.src);break}
+      if(wand){catchWand(p);break}
       if(main){FT.st='pick';FT.t=.28}
       else if(!TY.passed&&!TY.wet&&PetRoom.gap(lead,target)>.62){
         const a=PetRoom.towards(target,lead),push=TY.k==='ball'?.63:.96;
@@ -25570,12 +25745,12 @@ function wander(){
 }
 // walking-dog pace: speed eases in and out (T.v follows T.want), turns are quick; free>0 lets the line wobble and the pace drift
 // a pot, the pouf or a sideboard leg standing in the way: head for a point beside it instead of pushing into it
-let roomNav,roomKey;
+const roomNavs=new Map();let roomKey;
 
 // Older turtles share the floor, eggs and hatchlings share the nursery.
 function syncCompanions(positions=new Map()){
   for(const p of homePets.others){scene.remove(p.r.o,p.shadow);p.shadow.material.dispose()}
-  homePets.reunion=null;homePets.share=null;homePets.others=[];homePets.pair=null;homePets.wait=5+Math.random()*5;
+  homePets.reunion=null;homePets.others=[];homePets.pair=null;homePets.wait=5+Math.random()*5;
   const spots=[[-.93,-.48],[.24,-.36],[-.42,-1.13],[.04,-1.27],[.88,.36],[-1.14,.23],[1.54,.57]];
   // Use the actual walkable floor once the usual landing spots fill up.
   // A fixed fallback would pile identical siblings on top of one another.
@@ -25635,6 +25810,8 @@ function idleMouth(r){
 }
 function drawCompanion(p,dt){
   const r=p.r,play=p.play;
+  p.busy=Math.max(0,(p.busy||0)-dt);
+  if(p.graze){r.head.position.y=W.headY;grazeStep(p,dt)}
   if(r.relaxed){
     r.legs.forEach((leg,i)=>{leg.position.y=W.legY[i];leg.scale.setScalar(1)});
     r.head.position.y=W.headY;r.head.rotation.x=0;
@@ -25659,6 +25836,7 @@ function drawCompanion(p,dt){
   const sink=swimming?homeSink(r.o,p.x,p.z):0;
   r.o.position.set(p.x,(slope?slope.y:y)+p.lift+.002-sink,p.z);r.o.rotation.set(slope?slope.roll:0,p.a,p.pitch+(slope?slope.pitch:0),'YXZ');
   Details.gaze(r,p.instinct?.kind==='nap'?null:play?TY.p:homePets.pair?.other===p?T:p.instinct?.focus||p.goal,dt);
+  if(p.graze)poseGrazing(p,r,GST[S.family[p.key].stage]);
   if(Details.shake(r,p.key,swimming,dt,!climbing&&!p.lift&&!p.nuzzle&&!p.instinct))WaterFX.soak(p.key,true);
   if(!climbing)Footing.track(r.o,r.legs,hAt,p.cyc,p.v,gaitDuty(p.v),{scene,now:tm,owner:p.key,inside:true,wet:swimming,water:inPool,skip:!free});
   p.shadow.position.set(p.x,y+.003,p.z);p.shadow.rotation.z=p.a;p.shadow.visible=p.lift<.02;
@@ -25670,8 +25848,8 @@ function companionNav(giant=homePets.others.some(p=>p.kind==='giant')){
     const shapes=roomObstacles();
     // The water and basking stone are walkable, including after changing focus.
     // The flat-ground check for paired gestures still excludes both.
-    shapes.push({x:BOWL.x,z:BOWL.z,r:.16});
-    // A giant needs the front aisle to pass between the bowl and the ramp.
+    // Use the same walkable ground near low saucers as the dining path.
+    // Inflating them into walls here would teleport diners after a bite.
     homePets.nav=GroundPath.build(shapes,giant?giantRadius:.207,p=>Math.abs(p.x)<3.75&&p.z> -2.08&&p.z<(giant?.95:.84));
     homePets.navKey=key
   }
@@ -25747,6 +25925,7 @@ function wanderCompanion(p,dt,nav){
   if((p.pause-=dt)>0)return;
   if(!p.goal){
     p.goal=nav.nearest(Instincts.destination(profile.personality,p,STONE,POOL));
+    if(p.goal&&nearDish(p.goal,.19*p.size+.09)){p.goal=null;return}
     p.patience=17
   }
   const speed=PetFamily.pace(profile)*(.17+.08*p.size);
@@ -25758,16 +25937,20 @@ function wanderCompanion(p,dt,nav){
 // Pick separate places around the lure, leaving a lane for the lead
 // turtle to fetch and return it. Spread the group out if the first
 // row is already taken or the toy has landed against furniture.
-function playSpot(p,target,reach,nav){
-  const a=PetRoom.towards(target,p),lead=size();
-  const lane=PetRoom.shift(T,PetRoom.towards(T,target),Math.max(0,PetRoom.gap(T,target)-.29*lead));
+function playSpot(p,target,reach,nav,carrier=T){
+  const a=PetRoom.towards(target,p),lead=carrier===T?size():carrier.size;
+  const lane=PetRoom.shift(carrier,PetRoom.towards(carrier,target),Math.max(0,PetRoom.gap(carrier,target)-.29*lead));
   for(let ring=0;ring<3;ring++){
     const radius=reach+ring*.33;
     for(let j=0;j<12;j++){
       const angle=a+Math.ceil(j/2)*(j%2?1:-1)*Math.PI/6;
       const q=PetRoom.shift(target,angle,radius);
-      if(!nav.free(q)||GroundPath.blocked(T,lane,{...q,r:.235*(p.size+lead)}))continue;
-      if(homePets.others.some(o=>o!==p&&o.play?.spot&&PetRoom.gap(o.play.spot,q)<.24*(p.size+o.size)))continue;
+      if(TY.room&&HomeWings.zone(q)!==TY.room)continue;
+      if(!nav.free(q)||GroundPath.blocked(carrier,lane,{...q,r:.235*(p.size+lead)}))continue;
+      if((TY.party||homePets.others).some(o=>{
+        const spot=(TY.room?o.toy:o.play)?.spot;
+        return o!==p&&spot&&PetRoom.gap(spot,q)<.24*(p.size+o.size)
+      }))continue;
       return q
     }
   }
@@ -25864,7 +26047,7 @@ function rareStep(dt,requested){
     const toys=hungryToPlay()||T.tired>0?[]:ownedToys();
     const tank=S.snail.adopted&&homePets.tank;
     const can={mirror:true,feathers:true,toy:toys.length,stack:others.length>=2,snail:tank};
-    const ctx={actor:T,scale:size(),key:S.egg,others,obstacles:[...roomObstacles(),{...BOWL,r:.16}],
+    const ctx={actor:T,scale:size(),key:S.egg,others,obstacles:[...roomObstacles(),...dishes.map(({x,z})=>({x,z,r:.12}))],
       tank,habitat,toys,pool:POOL,floor:roomPath(),flat:p=>!inPool(p.x,p.z)&&hAt(p.x,p.z)<=.011};
     const candidates=requested?[requested]:Surprises.order(can,lastRare);
     for(const kind of candidates){
@@ -25885,54 +26068,42 @@ function rareStep(dt,requested){
 }
 // Offer a real bite from the last piece on the floor. A reservation
 // expires if the path is blocked. It doesn't spend inventory twice.
-function offeredBite(dt,nav){
-  const s=homePets.share;
-  if(homePets.reunion||T.returnTo||visitor||FM.on||POUR.on||T.handFood||T.trick||!['feed','pet'].includes(mode)||
-     homePets.pair||lessonControls()||ovOn()||TU.intro||TU.open||!F.length)return null;
-  if(s){
-    if((s.remaining-=dt)>0&&F.includes(s.f))return s;
-    return null
-  }
-  const f=F.find(f=>f.land&&!f.bowl&&!f.wet&&!f.offered&&(S.hunger>=96||f.bite&&f.bite===FOODS[f.t].bites-1));
-  if(!f)return null;
-  const candidates=homePets.others.filter(p=>!p.returnTo&&!p.instinct&&Friendships.share(S,S.family[p.key]));
-  candidates.sort((a,b)=>S.family[a.key].hunger-S.family[b.key].hunger);
-  for(const p of candidates){
-    const angle=PetRoom.towards(T,f),goal=PetRoom.shift(f,angle,.26*p.size+.032);
-    if(PetRoom.gap(p,goal)>1.6||!nav.free(goal)||!nav.clear(f,goal))continue;
-    f.offered=true;
-    say(S.personality==='teto'?'넌 이거 먹어.':'한 입 나눠 먹자!');
-    return {f,p,goal,remaining:6}
-  }
-  return null
+// The lounge has its own movement loop until a resident enters the hallway.
+// Use the same distance rules here and in the connected house.
+function roomMeals(){
+  if(!F.length)return;
+  const diners=homePets.others.filter(p=>p!==visitor?.p&&!p.returnTo&&!(mode==='play'&&TY.g));
+  if(!nurOn()&&!FM.on&&!T.returnTo&&!T.trick&&!T.handFood&&T.hideT<=0&&mode!=='brush'&&visitor?.p!==T)diners.push(T);
+  return WingFood.distribute(diners,F,residentProfile,()=>true)
 }
-function acceptBite(s,dt,nav){
-  const {p,f,goal}=s;
-  p.goal=null;
-  turnTo(PetRoom.towards(T,p),dt);
-  const via=Details.avoid(p,goal,nav,homePets.others,T,size());
-  if(!PetRoom.approach(p,via,dt,nav,.56)||via!==goal)return;
+function companionMeal(p,f,dt){
+  const pet=S.family[p.key],nav=roomPath(p.size);
+  cancelInstinct(p);p.play=null;p.goal=null;p.v=0;
+  if(p.busy>0)return;
+  const reach=grazeReach(p.r,GST[pet.stage])*p.size;
+  if(p.graze?.food!==f)p.graze={food:f,t:0};
+  const g=p.graze;
+  if(!g.goal||Math.hypot(f.x-g.fx,f.z-g.fz)>.014){
+    g.fx=f.x;g.fz=f.z;
+    g.goal=grazeStance(p,f,nav,reach);
+    if(!g.goal)return
+  }
+  const goal=g.goal,via=Details.avoid(p,goal,nav,homePets.others,nurOn()?null:T,size());
+  if(!PetRoom.approach(p,via,dt,nav,.56*PetFamily.pace(pet)*Instincts.enthusiasm(pet,f.t))||via!==goal)return;
   const delta=angD(PetRoom.towards(p,f),p.a);
   p.a+=delta*Math.min(1,dt*8);
-  if(Math.abs(delta)>.12)return;
-  const q=S.family[p.key],food=FOODS[f.t];
-  q.hunger=cl(q.hunger+food.fill);q.mood=cl(q.mood+food.mood);
-  Friendships.meet(S,q,5);Instincts.taste(q,f.t);
-  f.bite++;WaterFX.bite(f.m,food.bites-f.bite,food.bites);
-  if(f.bite>=food.bites)F.splice(F.indexOf(f),1);
-  p.pause=1;p.sharing=.42;SND.chomp();puff('h',V().set(p.x,.18*p.size,p.z),2);
-  homePets.share=null;save()
+  if(Math.abs(delta)<.08&&f.land&&lowerToFood(p,f,dt))bite(f,p)
 }
-function socialStep(dt){
+function socialStep(dt,meals){
   if(!homePets.others.length)return false;
   const nav=companionNav();
   const free=!visitor&&!T.instinct&&!homePets.others.some(p=>p.instinct?.bedtime)&&!T.welcome&&mode==='pet'&&!POUR.on&&!FM.on&&!T.trick&&!T.pose&&!T.handFood&&!TR.on&&!T.busy&&
     T.hideT<=0&&!drag&&VC.st==='idle'&&!VC.typed&&(!F.length||S.hunger>=96)&&!ovOn()&&!TU.open&&!TU.intro&&!lessonControls();
   if(!free&&homePets.pair)stopSocial();
-  const share=homePets.share=offeredBite(dt,nav);
+
   if(homePets.reunion&&(!free||(homePets.reunion.time-=dt)<=0))homePets.reunion=null;
   if(T.returnTo){dismount(T,dt);return true}
-  if(free&&!share&&!homePets.pair&&(homePets.wait-=dt)<=0)startSocial(nav);
+  if(free&&!meals?.size&&!homePets.pair&&(homePets.wait-=dt)<=0)startSocial(nav);
   const pair=homePets.pair;
   if(pair&&!PetRoom.play(pair,T,dt,nav,turnTo,(q,d)=>steer(q.x,q.z,.01,d,.29,false).arr,
       ()=>puff('h',V().set((pair.other.x+T.x)/2,T.y+.17,(pair.other.z+T.z)/2),4))){
@@ -25959,8 +26130,8 @@ function socialStep(dt){
       const profile=S.family[p.key];
       if(mode==='play'&&TY.g&&!FM.on&&!p.returnTo&&profile?.hunger>=15&&T.tired<=0&&!hungryToPlay()){
         cancelInstinct(p);playCompanion(p,dt,nav,profile)
-      }else if(share?.p===p){
-        acceptBite(share,dt,nav)
+      }else if(meals?.has(p)){
+        companionMeal(p,meals.get(p),dt)
       }else if(homePets.reunion?.p===p){
         const away=PetRoom.towards(T,p),to=PetRoom.shift(T,away,.29*(p.size+size()));
         const goal=nav.nearest(to);
@@ -25994,7 +26165,7 @@ function socialStep(dt){
     }
     drawCompanion(p,dt)
   }
-  return !!share||!!homePets.pair||!!homePets.reunion
+  return !!homePets.pair||!!homePets.reunion
 }
 
 function roomObstacles(){
@@ -26004,14 +26175,12 @@ function roomObstacles(){
   shapes.push(BENCH,SIDEBOARD,...nurserySpace);
   return shapes
 }
-function roomPath(){
-  const radius=roomRadius(size()),key=[radius,multiHome(),S.deco.log,caseOn(),S.snail.adopted].join('/');
-  if(roomKey!==key){
-    const shapes=roomObstacles();
-    roomNav=GroundPath.build(shapes,radius,p=>Math.abs(p.x)<=3.75&&p.z>=-2.3&&p.z<=1.05);
-    roomKey=key;
-  }
-  return roomNav
+function roomPath(scale=size()){
+  const radius=roomRadius(scale),key=[multiHome(),S.deco.log,caseOn(),S.snail.adopted].join('/');
+  if(roomKey!==key){roomNavs.clear();roomKey=key}
+  if(!roomNavs.has(radius))roomNavs.set(radius,GroundPath.build(roomObstacles(),radius,
+    p=>Math.abs(p.x)<=3.75&&p.z>=-2.3&&p.z<=1.05));
+  return roomNavs.get(radius)
 }
 function steer(tx,tz,stop,dt,sp,face,free){
   const nav=extensions.on?extensions.actor().nav:roomPath();
@@ -26087,7 +26256,7 @@ function sunValue(h){
 let sunnyFloor;
 // A destination may not already be somebody else's resting patch.
 function routineClear(actor,q,nav){
-  if(!nav.free(q)||PetRoom.gap(q,BOWL)<.34||poolH(q.x,q.z)>=0)return false;
+  if(!nav.free(q)||nearDish(q,.34)||poolH(q.x,q.z)>=0)return false;
   const scale=actor===T?size():actor.size;
   function roomFor(p){
     if(p===actor)return true;
@@ -26159,7 +26328,7 @@ function inspectPurchase(){
     for(let i=0;i<16;i++){
       const q=PetRoom.shift(T,T.a+i*Math.PI/8,.62*size()+.2);
       if(!nav.free(q)||!nav.clear(T,q)||q.z>.83||poolH(q.x,q.z)>=0||stoneH(q.x,q.z)>0||
-        PetRoom.gap(q,BOWL)<.18||homePets.others.some(p=>PetRoom.gap(p,q)<.35*p.size))continue;
+        nearDish(q,.18)||homePets.others.some(p=>PetRoom.gap(p,q)<.35*p.size))continue;
       if(id==='wand'){
         const end=PetRoom.shift(q,PetRoom.towards(T,q),.51);
         if(!nav.free(end)||!nav.clear(q,end)||poolH(end.x,end.z)>=0||stoneH(end.x,end.z)>0)continue
@@ -26190,7 +26359,7 @@ function inspectPurchase(){
   let goal=null,best=Infinity;
   for(let i=0;i<20;i++){
     const q=PetRoom.shift(focus,i*Math.PI/10,reach);
-    if(!nav.free(q)||poolH(q.x,q.z)>=0||PetRoom.gap(q,BOWL)<.26)continue;
+    if(!nav.free(q)||poolH(q.x,q.z)>=0||nearDish(q,.26))continue;
     const d=PetRoom.gap(T,q);
     if(d<best){goal=q;best=d}
   }
@@ -26265,12 +26434,13 @@ function step(dt,actor=null){
   }
   const z=size();
   if(TR.on||T.trick)S.hunger=cl(S.hunger-dt*.14);
-  if(mode==='play'&&TY.g&&(TY.wand?.active||TY.st==='held'||TY.st==='mouth'||FT.st==='go'||Math.hypot(TY.v.x,TY.v.z)>.08))S.hunger=cl(S.hunger-dt*.1);
+  if(!actor&&mode==='play'&&TY.g&&(TY.wand?.active||TY.st==='held'||TY.st==='mouth'||FT.st==='go'||Math.hypot(TY.v.x,TY.v.z)>.08))S.hunger=cl(S.hunger-dt*.1);
   const wet=actor?houseWater(T.x,T.z):inPool(T.x,T.z);
   if(wet!==T.wasWet){if(wet&&!actor)ring(T.x,T.z,1.3);T.wasWet=wet}
   trickStep(dt);if(POUR.on)pourStep(dt);
   T.want=0;T.turn=false;T.bk=0;const sp=(.55+S.mood/450)*(S.hunger<15?.6:1)*gSpd(),can=T.busy<=0&&T.hideT<=0;
-  const social=!actor&&(rareStep(dt)||socialStep(dt));
+  const meals=!actor?roomMeals():null;
+  const social=!actor&&(rareStep(dt)||socialStep(dt,meals));
   const idle=!actor&&can&&!social&&!visitor&&!FM.on&&mode==='pet'&&!T.trick&&!T.pose&&!T.handFood&&!T.returnTo&&
     !TR.on&&!POUR.on&&!TU.intro&&!TU.open&&!drag&&VC.st==='idle'&&!VC.typed&&!ovOn()&&!lessonControls();
   T.observeDelay=Math.max(0,(T.observeDelay||0)-dt);
@@ -26283,7 +26453,6 @@ function step(dt,actor=null){
   if(waitingInMenu){} // A status panel shouldn't rouse a sleeping turtle.
   else if(visitor?.p===T){T.want=T.v;T.turn=visitor.turn}
   else if(social){} // The pair has its own movement until interrupted.
-  else if(POUR.on){turnTo(Math.atan2(-(BOWL.z-T.z),BOWL.x-T.x),dt)}   // watching the pellets go into the dish
   else if(FM.on){FM.idle+=dt;
     if(T.handFood){if(FM.arr)handFeedStep(dt)}
     else if(FM.react>0){FM.react-=dt;if(FM.react<=0){say('!');T.nod=.4}}
@@ -26306,18 +26475,15 @@ function step(dt,actor=null){
   else if(actor){
     if(T.face>0){T.face-=dt;turnTo(Math.atan2(-(cam.position.z-T.z),cam.position.x-T.x),dt)}
   }
-  else{let tgt=null;
-    if(S.tut.st==='feed'&&S.bowl)tgt=F.find(f=>f.bowl);
-    else if(F.length&&S.hunger<96)tgt=Instincts.choose(S,T,F);
-    else if(F.length&&T.cool<=0){if(!T.instinct&&!T.welcome)say('배불러요');T.cool=6}
+  else{
+    const tgt=meals?.get(T);
     const fetch=mode==='play'&&TY.g&&T.tired<=0&&!hungryToPlay()&&!(tgt&&S.hunger<70);
     if(can){
       if(idle&&(T.welcome||T.instinct?.kind==='welcome'))homeInstinct(dt,sp);
       else if(tgt&&!(fetch&&FT.st)){
-        const snack=S.egg==='giant'&&T.graze?.t>0&&F.includes(T.graze.food)?T.graze.food:tgt;
-        const hurry=sp*Instincts.enthusiasm(S,snack.t);
-        if(S.egg==='giant')grazeMeal(T,snack,z,dt,hurry);
-        else{const r=steer(tgt.x,tgt.z,.2*z,dt,hurry,true);if(r.arr&&tgt.land&&Math.abs(r.df)<.35)bite(tgt)}
+        const hurry=sp*Instincts.enthusiasm(S,tgt.t);
+        if(S.egg==='giant')grazeMeal(T,tgt,z,dt,hurry);
+        else{const r=steer(tgt.x,tgt.z,.2*z,dt,hurry,true);if(r.arr&&tgt.land&&Math.abs(r.df)<.35&&PetRoom.gap(T,tgt)<.2*z+.012)bite(tgt)}
       }
       else if(fetch&&fetchStep(dt,z,sp)){}
       else if(T.face>0){T.face-=dt;turnTo(Math.atan2(-(cam.position.z-T.z),cam.position.x-T.x),dt)}
@@ -26338,7 +26504,7 @@ function step(dt,actor=null){
   FREE.wt+=dt;freePace(FREE,dt);
   FREE.glT-=dt;if(FREE.glT<=0){FREE.glT=1.2+Math.random()*3;FREE.gl=Math.random()<.45?(Math.random()-.5)*1.1:0}
   // a toy in the mouth is dropped as soon as the turtle stops fetching (called, fed, tired, other mode)
-  if(TY.st==='mouth'&&(FM.on||mode!=='play'||T.tired>0||!(FT.st==='back'||FT.st==='drop'||FT.st==='pick')))dropFromMouth();
+  if(!actor&&TY.st==='mouth'&&(FM.on||mode!=='play'||T.tired>0||!(FT.st==='back'||FT.st==='drop'||FT.st==='pick')))dropFromMouth();
   T.v+=(T.want-T.v)*Math.min(1,dt*(T.want>T.v?5:10));if(T.v<.003)T.v=0;
   const mv=T.v>.04||T.turn||T.bk>0;
   if(!actor){
@@ -26574,13 +26740,13 @@ function draw(dt,actor=null){
    FREE.hy+=((m==='look'?Math.sin(tm*2.2)*.55:!T.mv&&!FM.on&&FT.st!=='line'&&FT.st!=='pick'?FREE.gl:0)-FREE.hy)*Math.min(1,dt*4)}
   const lg=T.lunge>0?Math.sin((1-T.lunge/.3)*Math.PI)*.028:0;
   W.head.position.x=W.headX-h*.1+lg+T.scr*.014;W.head.position.y=W.headY;W.head.scale.setScalar((1-h*.3)*gst().head);
-  T.dip+=((FT.st==='pick'||(FT.st==='drop'&&FT.t<.35)?1:FT.st==='line'?.4:0)-T.dip)*Math.min(1,dt*12);const waitUp=mode==='play'&&FT.st==='wait'&&!FM.on?.18:0;
+  T.dip+=((actor?0:FT.st==='pick'||(FT.st==='drop'&&FT.t<.35)?1:FT.st==='line'?.4:0)-T.dip)*Math.min(1,dt*12);const waitUp=!actor&&mode==='play'&&FT.st==='wait'&&!FM.on?.18:0;
   const look=FM.on&&FM.arr&&!T.handFood;FM.lx+=((look?FM.tlx:0)-FM.lx)*Math.min(1,dt*5);FM.ly+=((look?FM.tly:0)-FM.ly)*Math.min(1,dt*5);
-  W.head.rotation.z=FREE.hz+(T.mv?Math.sin(C2*2)*.035:Math.sin(tm*1.7)*.06*(look?.3:1))+(T.nod>0?Math.sin(T.nod*16)*.22:0)+(T.chomp>0?-Math.abs(Math.sin(T.chomp*20))*.12:0)+FM.ly*.35+T.scr*.2+(look?.2:0)-T.dip*.42+waitUp+(TY.st==='mouth'?.06:0);
+  W.head.rotation.z=FREE.hz+(T.mv?Math.sin(C2*2)*.035:Math.sin(tm*1.7)*.06*(look?.3:1))+(T.nod>0?Math.sin(T.nod*16)*.22:0)+(T.chomp>0?-Math.abs(Math.sin(T.chomp*20))*.12:0)+FM.ly*.35+T.scr*.2+(look?.2:0)-T.dip*.42+waitUp+(!actor&&TY.st==='mouth'?.06:0);
   W.head.rotation.y=(T.mv||look||FM.on||FREE.micro||FT.st==='line'||FT.st==='pick'?0:Math.sin(tm*.6)*.25)+FM.lx*.6+FREE.hy;
   if(W.tail)W.tail.scale.setScalar(1-h*.7);
   W.eyes.forEach(e=>{if(e)e.scale.y=T.blink<0?.12:1-.62*T.scr});
-  if(W.mouth)W.mouth.scale.y=TY.st==='mouth'?1.9:T.chomp>0&&Math.sin(T.chomp*22)>0?2.2:1;
+  if(W.mouth)W.mouth.scale.y=!actor&&TY.st==='mouth'?1.9:T.chomp>0&&Math.sin(T.chomp*22)>0?2.2:1;
   if(homePets.pair?.nuzzle){
     const a=homePets.pair.other.nuzzle;
     W.head.rotation.y*=1-a;
@@ -26593,7 +26759,7 @@ function draw(dt,actor=null){
   poseGrazing(T);
   // Watch what the animal is doing, in the final head frame after posing.
   const interest=T.handFood?.m?.position||homePets.surprise?.look||homePets.pair?.other||
-    (FM.on?cam.position:mode==='play'&&TY.g?TY.p:T.instinct?.focus||
+    (FM.on?cam.position:!actor&&mode==='play'&&TY.g?TY.p:T.instinct?.focus||
     (F.length&&S.hunger<96?Instincts.choose(S,T,F):null));
   Details.gaze(W,T.instinct?.kind==='nap'||T.hide>.3?null:interest,dt);
   if(T.lift>0){W.turtle.position.y+=T.lift;W.turtle.rotation.z+=T.pitch}
@@ -26616,7 +26782,7 @@ function draw(dt,actor=null){
   if(camMode==='display'&&!POUR.on&&!FM.on&&NUR.ok){
     nurCam(dt);ren.render(scene,cam);return
   }
-  if(POUR.on){const por=cam.aspect<1;camLook.lerp(tmp.set(BOWL.x-.04,.09,BOWL.z),Math.min(1,dt*5));camPos.set(BOWL.x-(por?.2:.42),por?.52:.38,BOWL.z+(por?1:.72))}
+  if(POUR.on)pourCamera(Math.min(1,dt*5));
   else if(FM.on&&!FM.wide||mode==='brush')careCamera(dt,z);
   else if(mode==='play'&&TY.g&&homePets.others.some(p=>p.play)){
     // Include both the players and the toy. A held toy is relative to
@@ -26905,8 +27071,15 @@ function setMode(m,quiet){
   mode=m;
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
   $('tray').hidden=m!=='feed';$('ttray').hidden=m!=='play';if(m==='brush')endFace(false);
-  if(m!=='play'){if(TY.wand){TY.wand.pointer=null;TY.wand.active=false}if(TY.st==='held'){TY.st='free';TY.v.set(0,0,0);handAt(0,0,false)}dropFromMouth();FT.st=''}
-  if(m==='play'&&ready){endFace(false);FT.st='';FT.cool=0;if(!TY.g)spawnToy(ownedToys()[0])}if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m])}}}
+  if(m!=='play'&&TY.g){
+    if(TY.st==='held')handAt(0,0,false);
+    putAwayToy()
+  }
+  if(m==='play'&&ready){
+    endFace(false);
+    if(!TY.g){FT.st='';FT.cool=0;spawnToy(ownedToys()[0])}
+  }
+  if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m])}}}
 function clock(){const d=new Date(),h=d.getHours();$('ampm').textContent=h<12?'오전':'오후';$('time').textContent=`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;$('tod').setAttribute('href',dnNow()>.5?'#i-sun':'#i-moon');$('date').textContent=$('date2').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`}
 function setFood(k){sel=k;document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.food===k))}
 function show(id){exitWatch();closeTrays();$('ov-'+id).classList.add('on');syncLessonControls()}
@@ -27134,14 +27307,28 @@ function resetView(){
   NUR.called=0;NUR.reply=0;NUR.near=false;
   resetPeek();individualView=false;ZM=1;trst()
 }
-function wholeRoom(){
-  residentFocus=0;
-  if(extensions.on){
-    extensions.cancelRecall();endFace(false);setMode('pet',true);camMode='wide';
-    extensions.roomBack();return
+// The viewed room can differ from the selected pet's location. In particular,
+// both tanks and the stove always belong to the lounge, even during a trip.
+function viewedRoom(){
+  if($('ov-snail').classList.contains('on')||camMode==='display'||POUR.on)return 'home';
+  if(!extensions.on&&!extensions.browsing)return 'home';
+  const {view}=extensions.session;
+  if(!view)return null;
+  if(view.key){
+    const actor=extensions.actor();
+    return actor?HomeWings.zone(actor):'home'
   }
+  return view.room
+}
+function resetRoomInteraction(){
+  extensions.cancelRecall();resetView();
+  camMode='wide';NUR.cam='room';setMode('pet',true)
+}
+function wholeRoom(){
   if(NUR.anim||NUR.hatch>=0||!S.egg||MG.on||WK.on||RC.on)return;
-  resetView();camMode='wide';NUR.cam='room';setMode('pet',true);
+  const room=viewedRoom();
+  resetRoomInteraction();
+  if(extensions.on)extensions.watch({room:room||'home'});
   updateViewButton()
 }
 // A focused view backs out to its own room. A room backs out to the
@@ -27149,16 +27336,26 @@ function wholeRoom(){
 function cameraLevel(){
   if($('ov-snail').classList.contains('on'))return 'focus';
   if(extensions.on||extensions.browsing){
-    if(POUR.on||camMode==='display'||FM.on||mode==='brush'||mode==='play'&&TY.g)return 'focus';
     const view=extensions.session.view;
-    return view?.key?'focus':view?.room?'room':'house'
+    if(!view)return 'house';
+    return view.key||POUR.on||camMode==='display'||FM.on||mode==='brush'||mode==='play'&&TY.g?'focus':'room'
   }
   const focused=nurOn()?NUR.cam!=='room'||NUR.called:
     camMode!=='wide'||FM.on||POUR.on||mode==='brush'||mode==='play'&&TY.g;
   return focused?'focus':'room'
 }
+const roomOnlyControls=document.querySelectorAll('#callb,[data-mode="pet"],[data-mode="feed"],[data-mode="play"]');
 function viewButton(){
   const level=cameraLevel(),b=$('roomBack');
+  const house=level==='house';
+  if($('callb').disabled!==house){
+    for(const button of roomOnlyControls)button.disabled=house;
+    // Also run on an automatic return from a temporary roster focus.
+    if(house){
+      closeTrays();nurseryQuiet();endFace(false);cancelGesture();
+      if(mode!=='pet')setMode('pet',true)
+    }
+  }
   const text=level==='focus'?'방 전체':'집 전체';
   uiText($('roomBackText'),text);
   uiAttr(b,'aria-label',text+' 보기');uiAttr(b,'title',text+' 보기');
@@ -27508,9 +27705,9 @@ function foodFloor(e,tank){
   const p=h.point,{x,z}=p;
   if(!roomPath().free(p)||stoneH(x,z)>0||poolH(x,z)>=0&&!inPool(x,z))return;
   if(roomObstacles().some(o=>GroundPath.blocked(p,p,o)))return;
-  if(Math.hypot(x-BOWL.x,z-BOWL.z)<.11||F.some(f=>Math.hypot(f.x-x,f.z-z)<.06))return;
+  if(nearDish(p,.11)||F.some(f=>Math.hypot(f.x-x,f.z-z)<.06))return;
   if(Math.hypot(x-T.x,z-T.z)<.16*size()||homePets.others.some(t=>Math.hypot(x-t.x,z-t.z)<.16*t.size))return;
-  const props=[POUR.g,W.trophies?.root,NUR.ramp,...F.map(f=>f.m)];
+  const props=[...dishes.map(d=>d.g),W.trophies?.root,NUR.ramp,...F.map(f=>f.m)];
   props.push(...Object.values(W.deco));
   const item=visibleHit(e,props);
   if(!item||item.distance>=h.distance)return p
@@ -28669,11 +28866,10 @@ function resetScene(next,locations){
   T.trick=T.pose=T.chain=null;T.pw.down=T.pw.flip=T.pw.stand=0;
   if(!locations){
     F.splice(0).forEach(f=>{if(!f.bowl)kill(f.m)})
-  }else{
-    // The dish follows its owner, floor servings belong to the whole house.
-    for(let i=F.length-1;i>=0;i--)if(F[i].bowl)F.splice(i,1)
+    restoreBowls()
+  }else if(POUR.dish&&S.bowls[POUR.dish.i]&&!F.some(f=>f.bowl===POUR.dish)){
+    serveDish(POUR.dish,0)
   }
-  restoreBowl();
   putAwayToy();setMode('pet',true);
   Object.assign(T,{x:-.35,z:-.25,tx:STONE.x,tz:STONE.z,hideT:0,busy:0,tired:0,v:0,sayT:0});
   if(next&&S.stage>=2)Object.assign(T,next);
@@ -28832,12 +29028,12 @@ const REQD=Favors.catalog(VILLAGE.stops);
 const reqDay=()=>{const d=new Date(now()-5*36e5);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function rng(a){a>>>=0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 // Lock the targets for the day so earning a reward cannot move the other goals.
-function requestDetails(q){
-  const d=REQD[q.k],lv=S.req.level;
+function requestDetails(q,pet=S){
+  const d=REQD[q.k],lv=pet.req.level;
   const goal=Favors.goal(q.k,d.goal,lv);
   const title=q.k==='distance'?`오늘 ${goal}m 걸어 볼래요`:q.k==='stops'?`마을 ${goal}곳에 들러 볼래요`:
     q.k==='race'?`수영 경주 ${goal}번 완주할래요`:d.t;
-  return {...d,goal,coins:d.coins+lv*4,t:Instincts.request(S,q.k,goal,d.place,title)}
+  return {...d,goal,coins:d.coins+lv*4,t:Instincts.request(pet,q.k,goal,d.place,title)}
 }
 function reqEnsure(quiet){
   if(!S)return;
@@ -28852,18 +29048,21 @@ function reqEnsure(quiet){
   if(!quiet&&old&&old!==day){hush('오늘의 부탁이 새로 왔어요!');SND.boop()}
   reqUI()
 }
-function reqHit(k,n=1){
-  if(!S||S.stage<2)return;
-  if(S.req?.day!==reqDay()||S.req.stage!==S.stage||S.req.list?.length!==Favors.count)reqEnsure(true);
+function reqHit(k,n=1,pet=S){
+  if(!pet||pet.stage<2)return;
+  if(pet.req?.day!==reqDay()||pet.req.stage!==pet.stage||pet.req.list?.length!==Favors.count){
+    if(pet!==S)return;
+    reqEnsure(true)
+  }
   let hit=false;
-  for(const q of S.req.list){if(q.k!==k||q.done)continue;const d=requestDetails(q);q.prog=Math.min(d.goal,q.prog+n);hit=true;
+  for(const q of pet.req.list){if(q.k!==k||q.done)continue;const d=requestDetails(q,pet);q.prog=Math.min(d.goal,q.prog+n);hit=true;
     if(q.prog>=d.goal){
-      q.done=true;S.favors++;S.coins+=d.coins;
-      S.rewards.pending.push({title:d.t,coins:d.coins,all:S.req.list.every(x=>x.done)});
+      q.done=true;pet.favors=(pet.favors||0)+1;S.coins+=d.coins;
+      S.rewards.pending.push({title:d.t,coins:d.coins,all:pet.req.list.every(x=>x.done)});
       save()
     }
   }
-  if(hit)reqUI()}
+  if(hit&&pet===S)reqUI()}
 // Keep the reward until the action, result window or lesson has finished.
 function flushReward(){
   if(!S.rewards.pending.length||activity||T.trick||T.handFood||ovOn()||TU.intro||TU.open||lessonControls()||RC.on||MG.on||POUR.on||
@@ -30280,7 +30479,11 @@ function tapHouse(e){
     else if(homePets.tank?.root.visible&&cast(e,homePets.tank.all))openSnail();
     else{
       const roomHit=NUR.g?.visible&&nurseryHit(e);
-      if(!roomHit){extensions.roomBack();return}
+      if(!roomHit){
+        if(cameraLevel()==='focus')wholeRoom();
+        else extensions.watch(null);
+        return
+      }
       const target=roomHit.object.userData.stove?'stove':'tank';
       const resident=target==='tank'&&residentAt(e);
       if(resident)focusResident(resident.id,true);else focusHabitat(target)
@@ -30308,13 +30511,16 @@ cv.addEventListener('pointerdown',e=>{if(!ready)return;e.preventDefault();SND.wa
   if(mode==='play'){if(!TY.g)return;
     if(TY.wand){TY.wand.pointer=e.pointerId;aimWand(e);return}
     if(cast(e,[TY.pick])){if(canGrab())grabToy(e);else note('손이 닿지 않아요. 바닥을 누르면 가져와요.');return}
-    lookStart(e,()=>{if(TY.st==='free'&&!toyNear()){if(T.tired>0){if(T.sayT<=0)say('좀 쉴래요')}else{FT.st='go';FT.t=0;FT.delay=.2;hush('“가져와!”');if(T.sayT<=0)say('네!')}}
+    lookStart(e,()=>{if(TY.st==='free'&&!toyNear()){if(!TY.room&&T.tired>0){if(T.sayT<=0)say('좀 쉴래요')}else{FT.st='go';FT.t=0;FT.delay=.2;hush('“가져와!”');if((!TY.room||TY.actor?.src===T)&&T.sayT<=0)say('네!')}}
       else if(TY.st==='free')hush('장난감이 가까이 있어요. 앞으로 가볍게 튕겨요.')});
     return}
   if(mode==='feed'){
     lookStart(e,u=>{
       if(feedingPet(u)||POUR.on||T.handFood)return;
-      if(sel==='pellet'&&visibleHit(u,[POUR.g])){pourStart();return}
+      if(sel==='pellet'){
+        const dish=dishes.find(d=>visibleHit(u,[d.g]));
+        if(dish){pourStart(dish);return}
+      }
       if(extensions.on){
         if(!wingFood.drop(u,extensions.session))note('먹이를 놓을 빈 바닥을 눌러 주세요.');
         else endFace(false);
@@ -30453,11 +30659,13 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
     finishHomePlay();
     extensions.recall(S.petId,()=>{setMode('brush',!!lessonControls());tutShow()});return
   }
-  if(extensions.on&&m==='play'&&ownedToys().length){
-    const p=extensions.session.actors.find(a=>a.key===S.petId);
-    if(p)wingFood.cancel(p);
-    T.face=0;
-    extensions.wake(S.petId);extensions.watch({key:S.petId},true)
+  if(m==='play'&&ownedToys().length&&mode!=='play'){
+    const room=viewedRoom();
+    if(!room)return;
+    if(!extensions.on&&homePets.others.length&&!lessonControls()){
+      extensions.startTrip({room})
+    }
+    if(extensions.on)extensions.watch({room},true)
   }
   setMode(m,!!lessonControls());tutShow();
   if(m==='pet'&&S.stage>0&&!canPet()&&!NUR.called&&!lessonControls())note('말하기로 이름을 부르고 가까이 오면 쓰다듬어 주세요.')
@@ -30637,7 +30845,7 @@ function lessonControls(){
       else allowed=$('tray').hidden?'[data-mode="feed"]':'[data-food]';
       break;
     case 'feed':
-      if(!S.bowl)allowed=TU.foodChosen?surface:mode==='feed'&&!$('tray').hidden?'[data-food="pellet"]':'[data-mode="feed"]';
+      if(!hasPellets())allowed=TU.foodChosen?surface:mode==='feed'&&!$('tray').hidden?'[data-food="pellet"]':'[data-mode="feed"]';
       break;
     case 'bath':allowed=mode==='brush'?surface:'[data-mode="brush"]';break;
     case 'play':allowed=mode==='play'?'[data-mode="play"],[data-toy],'+surface:'[data-mode="play"]';break;
@@ -30709,7 +30917,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,v
     case 'name':if(TU.cand)return{id:'name?'+TU.cand,t:'이름 짓기',x:`${rago(TU.cand)} 들렸어요. 이 이름으로 할까요?`,c:'이름 짓기',b:[['이 이름으로 할게요','ok',1],[mic?'다시 말하기':'다시 적기','again'],['직접 적기','type']]};
       return{id:'name',t:'이름을 지어 주세요',x:(S.stage===1?'알에서 막 깨어난 아기 거북이예요. 아직 이름이 없어요. ':'새 가족이 된 거북이예요. 아직 이름이 없어요. ')+(mic?'‘말하기’ 버튼을 누르고, 지어 줄 이름을 또렷하게 말해 주세요.':'‘말하기’ 버튼을 누르고, 지어 줄 이름을 적어 주세요.'),c:'이름 짓기 · ‘말하기’를 눌러요',tg:'#callb',b:[[mic?'목소리로 짓기':'이름 적기','voice',1],['직접 적기','type']]};
     case 'call':return{id:'call',t:'이름을 가르쳐 주세요',x:`‘말하기’를 누르고 ${wq(nm)} 하고 ${mic?'불러':'적어'} 주세요. ${VN}번 불러 주면 자기 이름을 알아듣고 다가와요.`,n:`${S.voice.name.n}/${VN}`,c:`이름 부르기 ${S.voice.name.n}/${VN}`,tg:'#callb',b:[go]};
-    case 'feed':if(S.bowl||POUR.on)return{id:'eating',c:'밥 주기 · 다 먹을 때까지 기다려요'};
+    case 'feed':if(hasPellets()||POUR.on)return{id:'eating',c:'밥 주기 · 다 먹을 때까지 기다려요'};
       if(TU.foodChosen)return{id:'feed',t:'밥 주기',x:'빈 바닥을 누르면 접시에 사료를 부어 줘요.',c:'밥 주기 · 빈 바닥을 눌러요',b:[go]};
       return{id:'feed',t:'밥 주기',x:`${jo(nm,'이','가')} 배가 고파 보여요. 오른쪽 ‘먹이’에서 ‘사료’를 고르고 빈 바닥을 눌러 주세요. 접시에 사료를 부어 주면 엉금엉금 다가와서 먹어요.`,c:$('tray').hidden?'밥 주기 · 오른쪽에서 ‘먹이’':'밥 주기 · ‘사료’를 눌러요',tg:$('tray').hidden?via('[data-mode="feed"]'):'[data-food="pellet"]',b:[go]};
     case 'bath':return{id:'bath',t:'목욕시키기',x:`등껍질에 물때가 끼었어요. 오른쪽에서 ‘목욕’을 고르면 ${jo(nm,'이','가')} 풀장으로 들어가요. 물에 들어가면 청결이 90이 될 때까지 등껍질을 문질러 주세요.`,c:mode!=='brush'?'목욕 · 오른쪽에서 ‘목욕’':'등껍질을 문질러요 · 청결 '+Math.floor(S.clean)+'/90',tg:mode!=='brush'?via('[data-mode="brush"]'):null,b:[go]};
@@ -30741,7 +30949,7 @@ function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hid
 function tutTick(){if(!S||!S.tut||!ready)return;const st=S.tut.st;
   if(!PetFamily.firstTurtle(S))return tutShow();
   // A restored lesson may have spent its last ration before the app closed.
-  if(st==='feed'&&!S.bowl&&!POUR.on&&!S.food.pellet)S.food.pellet=1;
+  if(st==='feed'&&!hasPellets()&&!POUR.on&&!S.food.pellet)S.food.pellet=1;
   if(st==='nfeed'&&!NUR.F.length&&!Object.values(S.food).some(n=>n>0))S.food.pellet=1;
   if(st==='bath'){
     if(!S.tut.washing&&!bathPaid&&!S.shampoo)S.shampoo=1;
@@ -30923,6 +31131,9 @@ document.addEventListener('keydown',e=>{
 });
 // A preview with no roaming residents has no active floor simulation.
 document.addEventListener('click',e=>{
+  if($('callb').disabled&&e.target.closest('#callb,#vbar,#tray,#ttray,[data-mode="pet"],[data-mode="feed"],[data-mode="play"]')){
+    e.preventDefault();e.stopImmediatePropagation();return
+  }
   if(!ovOn()&&extensions.browsing&&e.target.closest('#fan button:not(#wingb):not(#reqb):not(#bookb),#tchip'))extensions.resetCamera()
 },true);
 $('roster').addEventListener('click',e=>{
@@ -30976,7 +31187,10 @@ function followSound(dt,actor,water=false){
 }
 function movementAudio(dt){
   if(!ready||!S.snd||TU.intro||MG.on||camMode==='display')return followSound(0);
-  if(extensions.on&&!WK.on&&!RC.on&&!activity&&!ovOn())return followSound(dt,extensions.actor(),extensions.actor()?.swim);
+  if(extensions.on&&!WK.on&&!RC.on&&!activity&&!ovOn()){
+    const actor=TY.room?TY.actor:extensions.actor();
+    return followSound(dt,actor,actor?.swim)
+  }
   if(activity)return followSound(dt,activity.actor,activity.water);
   if(ovOn()||TU.open)return followSound(0);
   if(RC.on){
@@ -31756,7 +31970,7 @@ window.addEventListener('keydown',e=>{
   if(PX.on&&PX.mini){
     if(PX.mini.kind==='fishing'&&PX.mini.state==='over'&&e.code==='Space')return;
     if(freezeKeys.has(e.code)&&freezeHold(e.code,true,e.timeStamp)){e.preventDefault();return}
-    if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();miniInput()}
+    if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();miniInput(e.timeStamp)}
     else if(e.code==='Escape')stopMini();
     return
   }
@@ -32923,10 +33137,10 @@ function miniHUD(m){
   go.classList.toggle('on',!meter.hidden&&m.progress>=1-m.window&&!go.disabled);
   miniText('outGo',over?'한 번 더':ready?'공 받기 시작':m.turn?'페더스 차례':'받아치기')
 }
-function miniInput(){
+function miniInput(stamp){
   const m=PX.mini;if(!m||!PX.on||PX.leaving||ovOn())return;
   SND.wake();
-  if(m.driver){m.driver.press?.();return}
+  if(m.driver){m.driver.press?.(stamp);return}
   if(m.kind==='fishing'){reelFish(m);return}
   if(m.state==='over'){
     const kind=m.kind,hot=m.hot;
@@ -34688,7 +34902,7 @@ function nurClear(){
   endVisit();$('supplyHint').hidden=true;
   for(const p of homePets.others){p.r.o.visible=true;drawCompanion(p,0)}
   NUR.called=0;trst();if(NUR.g){scene.remove(NUR.g);for(const f of NUR.F)f.m.parent&&f.m.parent.remove(f.m);try{gpuFree(NUR.g)}catch(e){console.error(e)}}
-  NUR.models.clear();NUR.layoutKey=null;NUR.residents=[];NUR.selection=null;NUR.roomHit=[];NUR.dirt=null;NUR.g=null;NUR.ok=false;NUR.egg=null;NUR.cup=null;NUR.cap=null;NUR.eggs=[];NUR.F=[];NUR.anim=null;NUR.hatch=-1;if(W.yolk)W.yolk.visible=false;W.turtle.visible=true;W.blob.visible=true;stageUI()}
+  NUR.models.clear();NUR.layoutKey=null;NUR.residents=[];NUR.selection=null;NUR.roomHit=[];NUR.dirt=null;NUR.g=null;NUR.ok=false;NUR.egg=null;NUR.cup=null;NUR.cap=null;NUR.eggs=[];NUR.F=[];NUR.meal=null;NUR.anim=null;NUR.hatch=-1;if(W.yolk)W.yolk.visible=false;W.turtle.visible=true;W.blob.visible=true;stageUI()}
 function nurStep(dt){const N=S.nur;
   for(const p of P){p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.l-=dt;if(p.k==='c')p.vy-=2*dt;p.s.material.opacity=Math.min(1,p.l*1.5)}
   for(let i=P.length-1;i>=0;i--)if(P[i].l<=0){P[i].s.parent.remove(P[i].s);P[i].s.material.dispose();P.splice(i,1)}
@@ -34699,9 +34913,12 @@ function nurStep(dt){const N=S.nur;
     if(!extensions.browsing)extensions.draw(dt)
   }
   else if(homePets.others.length){
-    const nav=companionNav();
+    stepFood(dt);
+    const nav=companionNav(),meals=roomMeals();
     for(const p of homePets.others)if(p!==visitor?.p){
-      wanderCompanion(p,dt,nav);drawCompanion(p,dt)
+      if(meals?.has(p))companionMeal(p,meals.get(p),dt);
+      else wanderCompanion(p,dt,nav);
+      drawCompanion(p,dt)
     }
   }
   if(NUR.anim)nurAnimStep(dt);
@@ -34758,6 +34975,13 @@ function infantSocial(b,dt){
 function stepTankBabies(dt){
   if(!NUR.ok||!NUR.babies.size)return;
   const group=NUR.babies,nav=babyNav();
+  const landed=NUR.F.filter(f=>f.land);
+  const teaching=S.tut.st==='nfeed';
+  const meals=landed.length?WingFood.distribute(
+    [...group.values()].filter(b=>b!==NUR.B||!NUR.called),
+    landed,b=>b.id===S.petId?(teaching?{hunger:0}:S):S.family[b.id],
+    ()=>true,.05):null;
+  NUR.meal=meals?.get(NUR.B);
   for(const b of group.values()){
     b.face=b.target=null;b.tilt=b.bow=0;b.wait=Math.max(0,b.wait-dt);
     b.yielding=Math.max(0,(b.yielding||0)-dt)
@@ -34775,7 +34999,12 @@ function stepTankBabies(dt){
     b.busy=Math.max(0,b.busy-dt);b.nod=Math.max(0,b.nod-dt);
     b.chomp=Math.max(0,b.chomp-dt);b.lunge=Math.max(0,b.lunge-dt);
     b.joy=Math.max(0,b.joy-dt);b.look*=Math.max(0,1-3*dt);
-    if(greeting(b))greetVisitor(b,dt);
+    const meal=meals?.get(b);
+    grazeStep(b,dt);
+    if(meal){
+      b.sleep=0;
+      if(!b.busy)approachBabyFood(b,meal,dt,b.speed)
+    }else if(greeting(b))greetVisitor(b,dt);
     else if(!b.busy&&!infantSocial(b,dt)){
       if(b.sleep>0){b.sleep-=dt;if(b.sleep<=0)bWander(b)}
       else if(bSteer(b.tx,b.tz,.012,b.speed*(S.family[id].hunger<15?.6:1),dt,b)){
@@ -34784,7 +35013,7 @@ function stepTankBabies(dt){
         else if(b.idle<=0)bWander(b)
       }
     }
-    Hatchlings.move(group,b,nav,dt,greeting(b));
+    Hatchlings.move(group,b,nav,dt,!!(meal||greeting(b)));
     const scale=bodySize(S.family[id])*NUR.babyScale;
     b.cyc+=dt*(b.v>.008?gaitHz(b.v,scale):b.turn?2.4:0);
     b.gk+=((b.v>.008||b.turn?1:0)-b.gk)*Math.min(1,dt*8)
@@ -34793,10 +35022,8 @@ function stepTankBabies(dt){
 function babyStep(dt){const B=NUR.B,N=S.nur,z=babySize(),cold=N.t<TLO-1,dry=N.h<HLO-6;
   B.busy=Math.max(0,B.busy-dt);B.chomp=Math.max(0,B.chomp-dt);B.nod=Math.max(0,B.nod-dt);B.lunge=Math.max(0,B.lunge-dt);B.joy=Math.max(0,B.joy-dt);B.cool-=dt;
   B.want=0;B.next=null;B.turn=false;const sp=.075*(cold?.45:1)*(S.hunger<15?.6:1);
-  let tgt=null;if(NUR.F.length&&(S.hunger<96||S.tut.st==='nfeed'))tgt=Instincts.choose(S,B,NUR.F,true);
-  else if(NUR.F.length&&B.cool<=0&&T.sayT<=0){say('배불러요');B.cool=7}
+  const tgt=NUR.meal;
   grazeStep(B,dt);
-  const hurry=tgt?sp*Instincts.enthusiasm(S,tgt.k):sp;
   if(tgt)B.sleep=0;
   if(T.welcome&&!TU.intro&&!visitor&&!activity&&!ovOn()&&!lessonControls()){
     const w=T.welcome;T.welcome=null;
@@ -34813,8 +35040,7 @@ function babyStep(dt){const B=NUR.B,N=S.nur,z=babySize(),cold=N.t<TLO-1,dry=N.h<
       NUR.called=Math.max(0,NUR.called-dt);if(!NUR.called)trst();
       NUR.near=bSteer(0,NL.iz-.16*z,.017,.095,dt);
       if(NUR.near){B.a+=angD(-Math.PI/2,B.a)*Math.min(1,dt*6);B.v=0}
-    }else if(tgt&&S.egg==='giant')grazeMeal(B,B.graze?.t>0&&NUR.F.includes(B.graze.food)?B.graze.food:tgt,z,dt,hurry);
-    else if(tgt){const reach=.17*z;if(bSteer(tgt.x,tgt.z,reach,hurry,dt)){let df=Math.atan2(-(tgt.z-B.z),tgt.x-B.x)-B.a;df=Math.atan2(Math.sin(df),Math.cos(df));if(Math.abs(df)<.4)babyBite(tgt);else{B.a+=Math.sign(df)*Math.min(Math.abs(df),3*dt);B.turn=true}}}
+    }else if(tgt)approachBabyFood(B,tgt,dt,sp);
     else if(greeting(B))greetVisitor(B,dt);
     else if(infantSocial(B,dt)){/* following or greeting */}
     else if(B.sleep>0){B.sleep-=dt;if(B.sleep<=0)bWander()}
@@ -34824,10 +35050,30 @@ function babyStep(dt){const B=NUR.B,N=S.nur,z=babySize(),cold=N.t<TLO-1,dry=N.h<
   Hatchlings.move(NUR.babies,B,babyNav(),dt,!!(tgt||greeting(B)||NUR.called));
   B.cyc+=dt*(B.v>.008?gaitHz(B.v,z):B.turn?2.4:0);B.gk+=((B.v>.008||B.turn?1:0)-B.gk)*Math.min(1,dt*8);
   B.look+=((B.busy>0?B.look:0)-B.look)*Math.min(1,dt*2)}
-function babyBite(f){const d=FOODS[f.k],B=NUR.B;f.bite++;if(f.bite===1){if(!f.extra)Instincts.taste(S,f.k);reqHit('eat_'+f.k)}tutEvent('eat');S.hunger=cl(S.hunger+d.fill*(f.k==='pellet'?.6:.8));S.mood=cl(S.mood+d.mood*.6);PetFamily.gainBond(S,.35);
-  B.chomp=.45;B.lunge=.3;B.busy=.6;puff('c',f.m.position,3,ctex(d.crumb));SND.chomp();
+function approachBabyFood(b,f,dt,speed){
+  const pet=b===NUR.B?S:S.family[b.id],z=bodySize(pet)*NUR.babyScale;
+  const hurry=speed*Instincts.enthusiasm(pet,f.k);
+  if(pet.egg==='giant'){grazeMeal(b,f,z,dt,hurry);return}
+  if(!bSteer(f.x,f.z,.17*z,hurry,dt,b))return;
+  const diff=angD(Math.atan2(b.z-f.z,f.x-b.x),b.a);
+  if(Math.abs(diff)<.4&&Hatchlings.gap(b,f)<.2*z+.01)babyBite(f,b);
+  else{b.a+=Math.sign(diff)*Math.min(Math.abs(diff),3*dt);b.turn=true}
+}
+function babyBite(f,b){
+  const pet=b===NUR.B?S:S.family[b.id],d=FOODS[f.k];
+  if(++f.bite===1&&!f.extra)Instincts.taste(pet,f.k);
+  tutEvent('eat');
+  pet.hunger=cl(pet.hunger+d.fill*(f.k==='pellet'?.6:.8));
+  pet.mood=cl(pet.mood+d.mood*.6);PetFamily.gainBond(pet,.35);
+  b.chomp=.45;b.lunge=.3;b.busy=.6;
+  puff('c',f.m.position,3,ctex(d.crumb));SND.chomp();
   WaterFX.bite(f.m,f.bites-f.bite,f.bites);
-  if(f.bite>=f.bites){NUR.F.splice(NUR.F.indexOf(f),1);if(Math.random()<.5){puff('h',headPos(),1);say(d.say)}}else f.m.rotation.y+=.6;save()}
+  if(f.bite>=f.bites){
+    NUR.F.splice(NUR.F.indexOf(f),1);
+    if(pet===S&&Math.random()<.5){puff('h',headPos(),1);say(d.say)}
+  }else f.m.rotation.y+=.6;
+  save()
+}
 function palmPet(){
   S.mood=cl(S.mood+1.4);PetFamily.gainBond(S,.012*(1-S.bond/115));
   reqHit('pet');petSound()
@@ -34837,7 +35083,7 @@ function nurDrop(x,z){const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이'
   // Leave room for the hatchling to reach every morsel, even near the burrow.
   const nav=babyNav(),safe=mealPoint(NUR.B,nav,x,z);
   if(!safe){note('먹이를 조금 더 넓은 곳에 놓아 주세요.');return}
-  S.food[sel]--;mealReaction(sel);const n=sel==='pellet'?3:1,bt=sel==='pellet'?1:Math.max(1,d.bites-1);
+  S.food[sel]--;const n=sel==='pellet'?3:1,bt=sel==='pellet'?1:Math.max(1,d.bites-1);
   for(let i=0;i<n;i++){
     const m=W.food[sel].clone();m.scale.multiplyScalar(sel==='pellet'?.75:.42);m.rotation.y=Math.random()*6.28;NUR.g.add(m);
     const pt=i?mealPoint(NUR.B,nav,safe.x+(Math.random()-.5)*.035,safe.z+(Math.random()-.5)*.035)||safe:safe;
@@ -34958,7 +35204,9 @@ function drawSibling(item,p){
   r.head.rotation.y=(b.tilt||0)+(walking?0:Math.sin(tm*.6+b.phase)*.25);
   r.head.rotation.z=(walking?Math.sin(cycle)*.035:Math.sin(tm*1.7+b.phase)*.06)-(b.bow||0)*.34;
   for(const eye of r.eyes)eye.scale.y=Math.sin(tm*1.4+b.phase)>.996?.12:1;
-  r.mouth.scale.y=1;Instincts.drowse(r,b);idleMouth(r);
+  r.mouth.scale.y=b.chomp>0&&Math.sin(b.chomp*22)>0?2.2:1;
+  r.head.position.y=W.headY;
+  Instincts.drowse(r,b);idleMouth(r);poseGrazing(b,r,GST[1]);
   Details.dust(r,p.clean);
   item.shadow.position.x=x;item.shadow.position.z=depth;item.shadow.rotation.z=b.a
 }
@@ -35016,7 +35264,7 @@ function babyDraw(dt){floorUndo();const B=NUR.B,z=babySize()*(S.stage===0?GST[1]
   W.eyes.forEach(e=>{if(e)e.scale.y=T.blink<0?.12:1});if(W.mouth)W.mouth.scale.y=B.chomp>0&&Math.sin(B.chomp*22)>0?2.2:1;
   Instincts.drowse(W,B);idleMouth(W);poseGrazing(B);
   Details.dust(W,S.clean);
-  const food=NUR.F.length?Instincts.choose(S,B,NUR.F):null;
+  const food=NUR.meal;
   Details.gaze(W,food?NV.a.set(NL.tx+food.x,food.y,NL.sz+food.z):NUR.called?cam.position:null,dt);
   W.blob.position.set(NL.tx+B.x,NL.fy+.002,NL.sz+B.z);W.blob.rotation.z=B.a;W.blob.scale.setScalar(z);W.blob.material.opacity=.8}
 function nurCam(dt,snap){
@@ -35575,23 +35823,23 @@ function houseDraw(session,dt){
   const blend=session.id?k*sm01(Math.min(1,session.time/.6)):k;
   // Use the same lounge framing when a resident wanders into another room.
   if(POUR.on){
-    camLook.lerp(tmp.set(BOWL.x-.04,.09,BOWL.z),blend);
-    camPos.set(BOWL.x-.42,.38,BOWL.z+.72)
+    pourCamera(blend)
   }else if(camMode==='display'&&NUR.ok){
     nurCam(dt)
   }else if((FM.on||mode==='brush')&&follow?.care){
     careCamera(dt,follow.size)
-  }else if(mode==='play'&&TY.g&&follow){
+  }else if(mode==='play'&&TY.g&&TY.room){
     if(TY.wand?.pointer==null){
       const toy=TY.st==='held'?dropPt():TY.p;
-      let left=Math.min(x,toy.x),right=Math.max(x,toy.x),back=Math.min(z,toy.z),front=Math.max(z,toy.z);
+      let left=toy.x,right=toy.x,back=toy.z,front=toy.z;
       for(const p of session.actors)if(p.toy){
         left=Math.min(left,p.x);right=Math.max(right,p.x);front=Math.max(front,p.z);back=Math.min(back,p.z)
       }
       const center=(left+right)/2,depth=(back+front)/2;
-      const arm=Math.max(1.72,.76+(right-left)*.74/halfWidth,.96+(front-back)*1.36);
+      const arm=Math.max(1.72,.9+(right-left)*.74/halfWidth,1.16+(front-back)*1.49);
       camLook.lerp(tmp.set(center,.11,depth),blend);
-      camPos.set(center,.11+arm*.64,depth+arm*.77)
+      const rise=TY.room==='pool'?.76:.64;
+      camPos.set(center,.11+arm*rise,depth+arm*Math.sqrt(1-rise*rise))
     }
   }else if(room==='home')overview(blend);
   else if(expanded&&!follow&&site)roomOverview(site.x,site.z,blend);
@@ -35651,6 +35899,7 @@ const extensions=HomeWings.create({
     })
   },
   connect:furnishHouse,paused:()=>ovOn()||document.body.classList.contains('walking'),focus:id=>focusResident(id,true),
+  beforeVisit:resetRoomInteraction,
   viewChanged(){
     resetPeek();
     if(extensions.browsing&&!gallery)furnishHouse(new Map());
@@ -35718,7 +35967,7 @@ function start(data){
     if(!S.food[k]){note('남아 있는 먹이를 골라 주세요.');return}
     setFood(k);closeTrays();
     if(S.tut.st==='nfeed'||S.tut.st==='feed'){TU.foodChosen=true;tutShow()}
-    else if(k==='pellet'&&!nurOn())note('빈 바닥이나 밥그릇을 누르면 밥그릇에 사료를 부어 줘요.')
+    else if(k==='pellet'&&!nurOn())note('빈 그릇을 고르거나 바닥을 누르면 사료를 한 줌 부어요.')
   });
   toyTray();
   $('ttray').addEventListener('click',e=>{const b=e.target.closest('[data-toy]');if(!b)return;const k=b.dataset.toy,t=TOYS[k];closeTrays();
