@@ -1027,12 +1027,10 @@ body.playingOut .walkBar,body.playingOut .phint{display:none}
 #tagGap{position:relative;margin-top:-5px;padding:.3em .65em;border-radius:16px;background:#133d36ed;display:flex;align-items:center;gap:5px;font-size:.9em}
 #tagGap::before{content:"";width:.65em;height:.65em;background:#ff7059;border:1.5px solid #fff;border-radius:50%}
 #tagGame[data-closeby] #tagGap{background:#ab3e2f}
-.tagTimer,#tagResult{position:absolute;text-align:center;top:var(--top);left:50%;transform:translateX(-50%);text-shadow:0 2px 3px #153b31,0 0 7px #153b31;-webkit-text-stroke:3px #153b31;paint-order:stroke fill}
-.tagTimer{font-size:1.9em;min-width:5.4em;white-space:nowrap}
-#tagTrack{height:8px;margin-top:3px;border:2px solid #fffdf3;background:#143e37bf;border-radius:6px;box-shadow:0 1px 3px #173e37;overflow:hidden}
-#tagTrack i{display:block;height:100%;background:#ffd75d;transform-origin:left}
+#tagRole,#tagResult{position:absolute;text-align:center;top:var(--top);left:50%;transform:translateX(-50%);text-shadow:0 2px 3px #153b31,0 0 7px #153b31;-webkit-text-stroke:3px #153b31;paint-order:stroke fill}
+#tagRole{font-size:1.55em;white-space:nowrap}
 #tagResult{display:grid;justify-items:center;gap:3px;white-space:nowrap;font-size:1.12em}
-#tagResult:not([hidden])~.tagTimer,#tagResult[hidden]~#tagAgain{display:none}
+#tagResult:not([hidden])~#tagRole,#tagResult[hidden]~#tagAgain{display:none}
 #tagPointer{position:absolute;left:50%;transform:translate(-50%,-100%);width:clamp(16px,4.5vh,26px);filter:drop-shadow(0 2px 2px #18382880)}
 #tagResult strong{font:1.48em Jua,sans-serif}
 #tagGame #tagAgain{position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:140px;min-height:46px;background:#ffdf78;color:#483715;box-shadow:0 4px 0 #ae6a25;text-shadow:none;-webkit-text-stroke:0}
@@ -1907,6 +1905,12 @@ body:has(#ov-howto.on) #phud{visibility:hidden}
 .howCard footer{gap:12px}
 .howCard button{font:inherit;cursor:pointer;min-height:50px;padding:0 22px;border-radius:16px;gap:9px;touch-action:manipulation;border:2px solid #a2c6b3;color:#235545;background:#fffdf6;box-shadow:0 3px 0 #b9d0be}
 #howStart{width:35%;min-width:146px;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e;color:white}
+#ov-howto:not([data-kind=tag]) [data-tag-it],#ov-howto[data-kind=tag] #howStart{display:none}
+#ov-howto[data-kind=tag] footer{gap:clamp(6px,1.4vw,12px)}
+#ov-howto[data-kind=tag] footer button{white-space:nowrap;padding:0 clamp(8px,2vw,20px)}
+.howCard [data-tag-it]{width:32%;gap:6px;color:#fff;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e}
+.howCard [data-tag-it=feathers]{background:#30657d;border-color:#30657d;box-shadow:0 4px 0 #1b4153}
+.howCard [data-tag-it] svg{width:1.55em;height:1.55em;flex-shrink:0}
 #ov-howto[data-kind=freeze] footer{display:grid;grid-template-columns:1fr minmax(146px,35%) 1fr}
 #ov-howto[data-kind=freeze] #howCancel{justify-self:end}
 #ov-howto[data-kind=freeze] #howStart{width:100%}
@@ -2371,7 +2375,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <div class="tagLocator"><canvas id="tagRadar" width="280" height="280" aria-label="페더스의 위치"></canvas><span id="tagGap"></span></div>
     <svg id="tagPointer" hidden aria-hidden="true" viewBox="0 0 24 17"><path d="M2 3 Q2 1 5 1 H19 Q22 1 22 3 L14 14 Q12 17 10 14 Z" fill="#ffda61" stroke="#24463d" stroke-width="2"/></svg>
     <div id="tagResult" hidden><strong id="tagOutcome" role="status"></strong><span id="tagScore"></span></div>
-    <div class="tagTimer"><span id="tagTime"></span><div id="tagTrack"><i></i></div></div>
+    <div id="tagRole"></div>
     <button id="tagClose">그만하기</button>
     <button id="tagAgain" aria-keyshortcuts="E Space">한 번 더</button>
   </section>
@@ -2630,6 +2634,23 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <ol id="howSteps"></ol>
     <footer>
       <button id="howCancel">돌아가기</button>
+      <button id="tagPlayer" data-tag-it="player">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M3 19a10 11 0 0 1 20 0" fill="#b8df80" stroke="#eff8bd" stroke-width="2"/>
+          <path d="m8 9 5 4 5-4m-5 4v5" fill="none" stroke="#77b467" stroke-width="1.6"/>
+          <path d="M6 22l-1 3m12-3 1 3M3 19q12 4 21 0" fill="none" stroke="#eff8bd" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="25" cy="16" r="6.5" fill="#f3ffce"/><circle cx="27" cy="15" r="1.45" fill="#234839"/>
+        </svg>내가 술래
+      </button>
+      <button id="tagFeathers" data-tag-it="feathers">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 9 12 4m4 5V2m0 7 4-5" stroke="#ff655a" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="16" cy="19" rx="12" ry="12.5" fill="#152536"/>
+          <path d="M7 20C7 11 13 11 16 16C19 11 25 11 25 20C25 33 7 33 7 20" fill="#fffdf3"/>
+          <g fill="#152536"><circle cx="12" cy="18" r="1.65"/><circle cx="20" cy="18" r="1.65"/></g>
+          <path d="M12 22 Q16 19 20 22L16 25Z" fill="#ffad36"/>
+        </svg>페더스가 술래
+      </button>
       <button id="howStart">시작하기<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true"><path d="M2 3Q2 0 5 2L13 7Q15 8 13 9L5 14Q2 16 2 13Z" fill="currentColor"/></svg></button>
     </footer>
   </section>
@@ -8233,7 +8254,7 @@ const Outing=(()=>{
     snack:['맛있는 냄새가 나는데?','반씩 나눠 먹자.','같이 먹으니까 더 달다!'],
     gift:['그 꽃은 누구 줄 거야?','널 위해 가져왔어.','고마워. 창가에 놓을게!'],
     freeze:['내가 벽을 보고 외칠게. 무궁화 꽃이 피었습니다!','그동안 살금살금 다가가면 되지?','응! 내가 돌아보면 그 자리에서 멈춰야 해.'],
-    tag:['온 마을을 누비며 술래잡기 할까? 내가 술래야!','풀밭으로 가로질러도 돼?','그럼! 20초 동안 안 잡히면 네가 이겨.']
+    tag:['온 마을을 누비며 술래잡기 할까?','풀밭으로 가로질러도 돼?','그럼! 누가 술래를 할지 네가 골라 봐.']
   };
   function dialogue(kind,friend,random=Math.random){
     if(kind!=='hi')return conversations[kind];
@@ -11565,24 +11586,37 @@ if(typeof module!=='undefined')module.exports={Activities,GroundPath,trickWord,F
 
 </script>
 <script>
-// A timed chase on the village ground. Both runners use the same building
+// An open-ended chase on the village ground. Both runners use the same building
 // footprints. No road masks, entrances, errands or walk counters apply here.
 const VillageTag=(()=>{
   const paths=typeof module==='undefined'?GroundPath:require('./adventure.js').GroundPath;
   const controls=typeof module==='undefined'?Streets:require('./streets.js');
-  const duration=20,leadIn=2,bonus=10;
+  const leadIn=2,bonus=10;
   const gap=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z);
   const heading=(p,q)=>Math.atan2(p.z-q.z,q.x-p.x);
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  function create(buildings,bounds,start,size,pace){
+  function chooseSpawn(arena,start,spawns,previous,random){
+    // Start on a clear village path, away from the turtle and the previous
+    // starting area. Omit the blind spot directly behind the initial heading.
+    const legal=spawns.filter(p=>arena.free(p)&&gap(start,p)>=14&&
+      p.x-start.x>-.86*gap(start,p)&&arena.route(p,start).at(-1)===start);
+    const fresh=previous?legal.filter(p=>gap(previous,p)>=8):legal;
+    const pool=fresh.length?fresh:legal;
+    if(!pool.length)throw Error('No reachable village starting place');
+    return pool[Math.floor(random()*pool.length)]
+  }
+  function create(buildings,bounds,start,size,pace,{it,spawns,previous,random=Math.random}){
     // Keep a narrow margin at the seam where the town meets the distant hills.
     const inside=p=>p.x>=bounds.x0+2&&p.x<=bounds.x1-2&&p.z>=bounds.z0+2&&p.z<=bounds.z1-2;
     const shell=.185*size,feet=.17;
     const arena=paths.build(buildings,Math.max(shell,feet),inside);
     const runner=(x,z,speed)=>({x,z,a:0,view:{a:0},speed,v:0,turnRate:0,cyc:0});
-    const player=runner(start.x,start.z,pace*4),hunter=runner(start.x-5,start.z,pace*4*1.15);
-    const game={kind:'tag',state:'count',count:leadIn,time:0,won:false,player,hunter,arena,
-      gap:gap(player,hunter),touch:shell+feet+.045,step};
+    const spawn=chooseSpawn(arena,start,spawns,previous,random);
+    const player=runner(start.x,start.z,pace*4),feathers=runner(spawn.x,spawn.z,pace*4*1.15);
+    if(it==='player')player.a=player.view.a=heading(player,feathers);
+    feathers.a=heading(feathers,player);
+    const game={kind:'tag',it,state:'count',count:leadIn,time:0,won:false,player,feathers,arena,
+      gap:gap(player,feathers),touch:shell+feet+.045,step};
     let target=null,refresh=0,commit=0,ready=1.25;
     function move(a,dx,dz,dt){
       const p={x:a.x+dx,z:a.z+dz};
@@ -11600,7 +11634,7 @@ const VillageTag=(()=>{
       a.x=p.x;a.z=p.z
     }
     function pursue(dt){
-      const a=hunter;
+      const a=feathers;
       // Follow a clear line, using the shortest route around blocked corners.
       // In the last metres Feathers commits to a lunge. A sharp turn can
       // make him overshoot, but he still cannot charge through a building.
@@ -11633,6 +11667,51 @@ const VillageTag=(()=>{
       }
       move(a,a.speed*dt*Math.cos(a.a),-a.speed*dt*Math.sin(a.a),dt)
     }
+    // Pick an open lane through the grass. Commit to the turn instead of
+    // automatically mirroring every change of direction the player makes.
+    let lane=null,rest=0;
+    function escapeLane(){
+      const a=feathers,away=heading(player,a),sprint=game.gap<10;
+      const length=sprint?8+random()*4:2+random()*2;
+      const side=random()<.5?-1:1;
+      const bend=sprint?.3+random()*.45:1.3+random()*.6;
+      let best=null,score=-Infinity;
+      for(const offset of [bend,-bend,0,1.25,-1.25,1.8,-1.8,2.4,-2.4,Math.PI]){
+        const angle=away+offset*side;
+        for(const scale of [1,.65,.33,.14]){
+          const d=length*scale;
+          const p={x:a.x+d*Math.cos(angle),z:a.z-d*Math.sin(angle)};
+          if(!arena.free(p)||!arena.clear(a,p))continue;
+          // Prefer a long run with room for the next turn. Avoid drawing
+          // the game out into the surrounding hills on every sprint.
+          const edge=Math.min(p.x-bounds.x0,bounds.x1-p.x,p.z-bounds.z0,bounds.z1-p.z);
+          const value=d+Math.min(0,edge-12)*.6+(sprint?gap(player,p)*.45:0);
+          if(value>score){best={...p,sprint};score=value}
+          break
+        }
+      }
+      return best
+    }
+    function flee(dt){
+      const a=feathers;
+      if(rest>0){
+        rest-=dt;a.v=0;
+        a.a+=Math.max(-dt*4,Math.min(dt*4,wrap(heading(a,player)-a.a)));
+        return
+      }
+      if(!lane||!lane.sprint&&game.gap<10)lane=escapeLane();
+      if(!lane){a.v=0;rest=.2;return}
+      const turn=wrap(heading(a,lane)-a.a);
+      a.a+=Math.max(-dt*5,Math.min(dt*5,turn));
+      if(Math.abs(turn)>dt*5){a.v=0;return}
+      const d=Math.min(gap(a,lane),a.speed*dt*(lane.sprint?1:.32));
+      move(a,d*Math.cos(a.a),-d*Math.sin(a.a),dt);
+      if(gap(a,lane)<.01||a.v<.01){
+        // Feathers is faster, but pausing to look back gives a pursuing
+        // turtle a chance to close in or cut across the next bend.
+        rest=lane.sprint?.45+random()*.35:1+random();lane=null
+      }
+    }
     function step(elapsed,input){
       if(game.state==='over')return;
       if(game.count>0){
@@ -11644,25 +11723,24 @@ const VillageTag=(()=>{
       // Short steps keep close passes and fast turns consistent on slow phones.
       player.steer=input;
       while(elapsed>1e-9){
-        const dt=Math.min(1/90,elapsed,duration-game.time);
+        const dt=Math.min(1/90,elapsed);
         elapsed-=dt;game.time+=dt;
         const dir=input&&controls.drive(player,dt);
         if(!input){player.turnRate=0;player.turn=false}
         move(player,dir?dir.x*dir.speed*player.speed*dt:0,dir?dir.z*dir.speed*player.speed*dt:0,dt);
-        pursue(dt);
-        game.gap=gap(player,hunter);
-        const caught=game.gap<=game.touch&&arena.clear(player,hunter);
-        if(caught||game.time>=duration-1e-9){
-          game.won=!caught;game.state='over';
-          player.v=hunter.v=0;
+        if(it==='player')flee(dt);else pursue(dt);
+        game.gap=gap(player,feathers);
+        if(game.gap<=game.touch&&arena.clear(player,feathers)){
+          game.won=it==='player';game.state='over';
+          player.v=feathers.v=0;
           return
         }
       }
     }
     return game
   }
-  // Facing up matches the stick. Keep the pursuer on the rim if he falls behind.
-  function radar(c,v,{player:p,hunter:h,gap:d},yaw){
+  // Facing up matches the stick. Distant Feathers stays on the rim.
+  function radar(c,v,{player:p,feathers:h,gap:d},yaw){
     const r=c.canvas.width/2;
     c.save();
     c.translate(r,r);c.scale(r/14,r/14);
@@ -11692,7 +11770,7 @@ const VillageTag=(()=>{
     c.closePath();c.fill();c.stroke();
     c.restore()
   }
-  return {create,duration,bonus,radar}
+  return {create,bonus,radar}
 })();
 if(typeof module!=='undefined')module.exports=VillageTag;
 
@@ -22450,7 +22528,7 @@ const Neighbors=(()=>{
   const invitations=[
     ['tag','온 마을을 누비며 술래잡기 할래?'],
     ['freeze','우리 집에서 무궁화 꽃이 피었습니다 할래?'],
-    ['tag','내가 술래야! 같이 술래잡기 할래?'],
+    ['tag','술래잡기 한 판 어때? 술래는 네가 골라!'],
     ['freeze','내가 술래 할게. 내 뒤까지 올 수 있겠어?']
   ];
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -24546,24 +24624,28 @@ const PlayGuide=(()=>{
       shape('M7-52Q29-47 24-43Q14-40 6-44Z',orange)+dot(4,-55,2.9,white)+dot(5,-55,1.9,coat)+
       line('M-6-61H10','#ba213c',6)+rect(-5,-72,14,11,4,'#ee363f')+
       line('M-4-68L-8-73M0-69L-2-79M4-70V-81M8-68L10-77','#ee363f',4),14);
-    const watch=rect(-5,-28,10,8,3,ink)+dot(0,0,23,ink)+dot(0,0,19,white)+
-      shape('M0 0V-16A16 16 0 0 1 14 8Z',sun)+line('M0-13V0L10 6',ink)+dot(0,0,3.5,red);
+    const swap='M-24-7Q-2-26 23-7L20-20M23-7L9-6';
+    const arrow=c=>line(swap,white,9)+line(swap,c,4.5);
     const knob=dot(0,0,29,ink)+dot(0,0,25,'#368976')+dot(0,-8,17,white)+dot(0,-8,14,sun)+
       line('M-8-32L0-41 8-32M-33-7L-40 0-33 7M33-7L40 0 33 7',ink,4)+finger(0,-5,.73,-21);
     const lawn=grad('grass','#d6ec97','#91d29d')+rect(0,0,220,120,0,paint('grass'))+
       line('M15 56l-2-5m6 5 3-6M63 24l-2-5m6 5 3-6M128 22l-3-6m7 6 2-5M191 86l-2-5m6 5 3-6','#75ba79')+
-      dot(57,40,4,white)+dot(57,40,2,sun)+dot(186,102,4,white)+dot(186,102,2,sun);
+      dot(74,107,4,white)+dot(74,107,2,sun)+dot(202,18,4,white)+dot(202,18,2,sun);
     const cottage=shadow(0,2,36)+rect(-25,-35,50,36,3,'#fff1ba')+
       rect(5,-20,13,21,2,'#905133')+rect(-17,-20,15,13,2,'#56abc4')+line('M-10-20v13m-7-7h14',white,2)+
       shape('M-32-27L-20-46H20L32-27Z',red)+line('M-31-27H31','#a74e30',5)+line('M-18-44H18','#ffb185',3);
     return [
-      [background()+g(115,34,.92,watch)+g(59,75,.74,speed)+penguin(44,92,.91)+runner(167,78,.86),
-        '나보다 빠른 페더스를','<strong>20초</strong> 동안 피해요!'],
+      [background()+g(109,40,1,arrow(red)+g(0,0,1,arrow(ink),180))+penguin(43,94,.96)+
+        shadow(165,97,41)+'<g transform="translate(165 77) scale(-1 1)">'+turtle(0,0,.96)+'</g>',
+        '누가 <strong>술래</strong>를 할지 골라요.','서로 다른 곳에서 출발해요.'],
       [background()+g(60,67,1,knob)+runner(164,78,.88),
         '레버를 <strong>위로</strong> 밀어 달리고','<strong>좌우로</strong> 방향을 틀어요.'],
-      [lawn+g(104,80,1,cottage)+line('M56 98H133Q154 98 154 78V57',ink,3,'5 6')+
-        line('M146 61L154 52 162 61',ink,3.5)+penguin(31,98,.73)+shadow(172,42,27)+turtle(173,30,.64,-10)+twinkle(206,46,.72),
-        '풀밭을 가로지르고','<strong>건물 옆에서</strong> 확 꺾어요.']
+      [lawn+line('M-4 53H72Q102 53 102 19V-4M143-4V54Q143 94 174 125','#f9ead0',14)+
+        g(100,75,.86,cottage)+line('M54 94H124Q147 94 151 71L155 55',ink,3,'4 6')+
+        penguin(38,101,.68)+dot(48,26,13,white)+dot(48,26,10,'#f7583e')+
+        shadow(179,55,27)+turtle(178,44,.63,-10)+
+        g(183,84,1,line('M0-15L12 12L0 6L-12 12Z',white,6)+shape('M0-15L12 12L0 6L-12 12Z',ink),75),
+        '지도에서 <strong>화살표</strong>는 나,','<strong>빨간 점</strong>은 페더스예요.']
     ]
   }
   // Reuse the same isometric footprint at different offsets for the quiz.
@@ -28667,14 +28749,20 @@ function roomOverview(x,center,k){
 function overview(k){
   roomOverview(0,0,k)
 }
+// Use the same lens angle when switching from a turtle close-up to fetch.
+// The sideways offset is fixed while the height and depth scale with size.
+function soloEye(z){
+  const k=Math.max(1,Math.pow(.8/cam.aspect,.35))*Math.max(.75+.25*z,S.egg==='giant'?.8*z:0);
+  return {side:.28,up:k*.19,back:k*.95}
+}
 function followRoomPet(dt,z){
   const a=Math.min(1,dt*4.5);
   if(individualView||!homePets.others.length){
     // Leave headroom for a Galápagos tortoise facing the camera.
     const tall=S.egg==='giant';
-    const k=Math.max(1,Math.pow(.8/cam.aspect,.35))*Math.max(.75+.25*z,tall?.8*z:0);
+    const eye=soloEye(z);
     camLook.lerp(tmp.set(T.x,T.y+(tall?.105:.06)*z,T.z),a);
-    camPos.set(Math.min(3.93,camLook.x+.28),camLook.y+k*.19,camLook.z+k*.95);
+    camPos.set(Math.min(3.93,camLook.x+eye.side),camLook.y+eye.up,camLook.z+eye.back);
     return
   }
   let left=T.x,right=T.x,back=T.z,front=T.z;
@@ -28692,13 +28780,12 @@ function followRoomPet(dt,z){
 }
 // Keep the camera at the turtle's eye level and pull back along
 // its sight line for distant players.
-const soloPlayPitch=Math.atan2(.19,Math.hypot(.28,.95));
 function playCamera(blend){
   if(TY.wand?.pointer!=null)return;
   // A held toy already moves with the camera. Track its return spot instead.
   const toy=TY.st==='held'?dropPt():TY.p;
   // Lead a fast sideways flick by the camera's settling time so the
-  // ball stays visible at the edge of the screen during the throw.
+  // thrown toy stays visible at the edge of the screen.
   const lead=TY.st==='free'&&!TY.wand?TY.v.x*.16:0;
   let left=toy.x-.1+Math.min(0,lead),right=toy.x+.1+Math.max(0,lead);
   let back=toy.z-.1,front=toy.z+.1,scale=0;
@@ -28715,8 +28802,12 @@ function playCamera(blend){
     back=Math.min(back,p.z-r);front=Math.max(front,p.z+r);
     scale=Math.max(scale,p.size)
   }
+  // A second turtle joining the chase changes the framing distance only.
+  // Keep the pitch through pickup, flight and the trip back to the hand.
   const solo=!TY.room&&!players.length;
-  const rise=solo?Math.sin(soloPlayPitch):followRise,run=solo?Math.cos(soloPlayPitch):followRun;
+  const eye=solo||(!TY.room&&!TY.wand&&camMode==='close'&&individualView)?soloEye(size()):null;
+  const distance=eye?Math.hypot(eye.side,eye.up,eye.back):0;
+  const rise=eye?eye.up/distance:followRise,run=eye?Math.hypot(eye.side,eye.back)/distance:followRun;
   const x=(left+right)/2,z=back+.62*(front-back),ty=toy.y??.03;
   const y=TY.wand?.19:Math.max(.11,.08*scale)+.35*Math.max(0,ty-.3);
   const tv=Math.tan(cam.fov*Math.PI/360),near=(front-z)*run;
@@ -35392,9 +35483,9 @@ function showHowTo(kind){
   noteOff();T.sayT=0;
   $('ov-howto').dataset.kind=kind;
   PlayGuide.render(kind);
-  show('howto');$('howStart').focus({preventScroll:true})
+  show('howto');$(kind==='tag'?'tagFeathers':'howStart').focus({preventScroll:true})
 }
-function leaveHowTo(play){
+function leaveHowTo(play,it){
   const guide=$('ov-howto'),kind=guide.dataset.kind;
   if(!guide.classList.contains('on'))return;
   guide.classList.remove('on');syncLessonControls();
@@ -35421,10 +35512,12 @@ function leaveHowTo(play){
     return
   }
   if(kind==='fishing'){startFishing();return}
-  startMini(kind);
+  startMini(kind,it);
   if(kind==='freeze')miniInput()
 }
 $('howStart').onclick=()=>leaveHowTo(true);
+for(const button of document.querySelectorAll('[data-tag-it]'))
+  button.onclick=()=>leaveHowTo(true,button.dataset.tagIt);
 $('howCancel').onclick=()=>leaveHowTo(false);
 $('ov-howto').addEventListener('click',e=>{
   if(e.target===e.currentTarget){e.stopPropagation();leaveHowTo(false)}
@@ -35432,13 +35525,15 @@ $('ov-howto').addEventListener('click',e=>{
 function howKeys(e){
   e.stopPropagation();
   if(e.altKey||e.ctrlKey||e.metaKey)return;
-  const back=document.activeElement===$('howCancel');
+  const focus=document.activeElement,back=focus===$('howCancel');
   if(e.key==='Tab'||e.key==='ArrowLeft'||e.key==='ArrowRight'){
-    e.preventDefault();$(back?'howStart':'howCancel').focus();return
+    const buttons=[...$('ov-howto').querySelectorAll('footer button')].filter(el=>el.offsetWidth);
+    const step=e.key==='ArrowLeft'||(e.key==='Tab'&&e.shiftKey)?-1:1;
+    e.preventDefault();buttons[(buttons.indexOf(focus)+step+buttons.length)%buttons.length].focus();return
   }
   if(['Escape','Enter',' '].includes(e.key)||e.code==='KeyE'){
     e.preventDefault();
-    if(!e.repeat)leaveHowTo(e.key!=='Escape'&&!back)
+    if(!e.repeat)leaveHowTo(e.key!=='Escape'&&!back,focus?.dataset.tagIt)
   }
 }
 function openPanel(h){
@@ -35623,13 +35718,15 @@ $('fishResult').addEventListener('keydown',e=>{
 
 // Borrow the actual village while leaving both the street and the yard
 // coordinates intact. The chase never visits shops or collects road coins.
-let tagView=null;
-function startTag(){
+let tagView=null,lastTagSpawn=null;
+const tagSpawns=Object.values(VNODE).map(([x,z])=>({x,z}));
+const tagEscapeBonusAt=20;
+function startTag(it='feathers'){
   const pending=PX.mini={kind:'tag',hot:PX.hot,state:'loading'};
   uiHidden(stick,true);uiHidden($('pinteract'),true);
   $('tagGame').hidden=false;$('tagResult').hidden=true;
   $('tagPointer').setAttribute('hidden','');
-  miniText('tagTime','준비 중');miniText('tagClose','그만하기');
+  miniText('tagRole','준비 중');miniText('tagClose','그만하기');
   ensureVillage(()=>{
     if(!PX.on||PX.leaving||PX.mini!==pending)return;
     const restore=[];
@@ -35651,20 +35748,21 @@ function startTag(){
       walls:villageBuildings(),radar:$('tagRadar').getContext('2d')};
     VW.fr.o.visible=true;VW.t.o.scale.setScalar(size());
     cam.far=500;cam.updateProjectionMatrix();
-    restartTag()
+    const [x,z]=VNODE[VSTOP.friend.node];
+    const m=PX.mini=VillageTag.create(tagView.walls,VG.ground,{x,z},size(),Activities.walkSpeed*PetFamily.pace(S),
+      {it,spawns:tagSpawns,previous:lastTagSpawn});
+    lastTagSpawn={x:m.feathers.x,z:m.feathers.z};
+    m.hot=pending.hot;
+    tagView.range=0;tagView.yaw=m.player.a;
+    $('tagPointer').removeAttribute('hidden');
+    uiHidden(stick,false);
+    tagHUD(m)
   })
 }
-function restartTag(){
-  if(PX.mini?.kind!=='tag'||!tagView||PX.leaving)return;
-  resetSteer();
-  const [x,z]=VNODE[VSTOP.friend.node],hot=PX.mini.hot;
-  const m=PX.mini=VillageTag.create(tagView.walls,VG.ground,{x,z},size(),Activities.walkSpeed*PetFamily.pace(S));
-  m.hot=hot;
-  tagView.range=0;tagView.yaw=0;
-  $('tagPointer').removeAttribute('hidden');
-  $('tagResult').hidden=true;uiHidden(stick,false);
-  miniText('tagClose','그만하기');
-  tagHUD(m)
+function replayTag(){
+  const m=PX.mini;
+  if(m?.kind!=='tag'||m.state!=='over'||PX.leaving)return;
+  stopMini();PX.hot=m.hot;showHowTo('tag')
 }
 function leaveTag(){
   $('tagGame').hidden=true;
@@ -35675,17 +35773,18 @@ function leaveTag(){
   tagView=null
 }
 function tagHUD(m){
-  const left=Math.max(0,VillageTag.duration-m.time);
-  miniText('tagTime',m.state==='count'?'준비 '+Math.ceil(m.count):left.toFixed(1)+'초');
+  const role=m.it==='player'?'내가 술래':'페더스가 술래';
+  const earned=m.rewarded&&m.time<tagEscapeBonusAt+2;
+  miniText('tagRole',m.state==='count'?'준비 '+Math.ceil(m.count):earned?'페더스와 친밀도 +'+VillageTag.bonus:role);
   miniText('tagGap','페더스 '+m.gap.toFixed(1)+' m');
   $('tagGame').toggleAttribute('data-closeby',m.gap<2);
-  $('tagTrack').firstElementChild.style.transform='scaleX('+left/VillageTag.duration+')';
   if(m.state==='over'){
     uiHidden(stick,true);
     $('tagResult').hidden=false;
     miniText('tagClose','닫기');
-    miniText('tagOutcome',m.won?'따돌렸어요!':'잡혔어요!');
-    miniText('tagScore',m.won?'페더스와 친밀도 +'+VillageTag.bonus:m.time.toFixed(1)+'초 동안 도망쳤어요')
+    miniText('tagOutcome',m.won?'페더스를 잡았어요!':'잡혔어요!');
+    const record=m.time>=60?Math.floor(m.time/60)+'분 '+Math.floor(m.time%60)+'초':m.time.toFixed(1)+'초';
+    miniText('tagScore',record+(m.won?' 만에 성공':' 동안 도망쳤어요')+(m.rewarded?' · 페더스와 친밀도 +'+VillageTag.bonus:''))
   }
 }
 function stepTag(m,dt){
@@ -35693,6 +35792,11 @@ function stepTag(m,dt){
   const before=m.time;
   m.step(dt,PX.steer);
   S.hunger=cl(S.hunger-(m.time-before)*.1);
+  // The old escape bonus is earned in motion, without ending the chase.
+  if(m.it==='feathers'&&!m.rewarded&&m.time>=tagEscapeBonusAt){
+    rewardFriendGame(m);
+    hudPlace();save()
+  }
   if(m.state==='over')finishMini(m);
   tagHUD(m)
 }
@@ -35713,13 +35817,13 @@ function tagClearance(obstacles,p,x,z,arm){
   return reach
 }
 function tagCamera(m,dt){
-  const p=m.player,h=m.hunter,view=tagView;
+  const p=m.player,h=m.feathers,view=tagView;
   const smooth=1-Math.exp(-10*dt);
   view.yaw+=angD(p.a,view.yaw)*smooth;
   const x=Math.cos(view.yaw),z=-Math.sin(view.yaw);
   // Leave space behind the shell for the pursuer. Ease the camera back
   // in as the gap closes, clipping foreground scenery up to the last wall.
-  const behind=Math.min(6,Math.max(0,(p.x-h.x)*x+(p.z-h.z)*z));
+  const behind=m.it==='player'?0:Math.min(6,Math.max(0,(p.x-h.x)*x+(p.z-h.z)*z));
   const depth=3.05+.35*size()+behind*.91;
   // Shorten the arm before it enters a house. Otherwise the side of a
   // window or sign can appear inside out as we round the building.
@@ -35743,7 +35847,7 @@ function tagCamera(m,dt){
 }
 function drawTag(m,dt){
   if(!tagView)return;
-  const {player:p,hunter:h}=m,{scene:s,t,fr,blob}=VW,k=size();
+  const {player:p,feathers:h}=m,{scene:s,t,fr,blob}=VW,k=size();
   tagCamera(m,dt);
   const moving=m.state==='live';
   const slope=Footing.attitude(p.x,p.z,p.a,k,tagFloor);
@@ -35765,9 +35869,9 @@ function drawTag(m,dt){
   VillageTag.radar(tagView.radar,VG,m,tagView.yaw)
 }
 $('tagClose').onclick=stopMini;
-$('tagAgain').onclick=restartTag;
+$('tagAgain').onclick=replayTag;
 
-function startMini(kind){
+function startMini(kind,it){
   const P=PX.P;
   closePanel();noteOff();resetSteer();PX.v=PX.want=0;T.sayT=0;
   document.body.classList.add('playingOut');
@@ -35781,7 +35885,7 @@ function startMini(kind){
     else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',root:stage,renderer:ren});
     return
   }
-  if(kind==='tag'){startTag();return}
+  if(kind==='tag'){startTag(it);return}
   const m=PX.mini=Outing.game(kind);
   m.hot=PX.hot;
   setupFreeze(P,m);
@@ -35793,7 +35897,7 @@ function miniInput(stamp){
   SND.wake();
   if(m.driver){m.driver.press?.(stamp);return}
   if(m.kind==='fishing'){reelFish(m);return}
-  if(m.kind==='tag'){if(m.state==='over')restartTag();return}
+  if(m.kind==='tag'){replayTag();return}
   if(m.state==='over'){
     const kind=m.kind,hot=m.hot;
     stopMini();PX.hot=hot;startMini(kind);return
@@ -35905,15 +36009,17 @@ function freezeHold(id,down,now,cancel){
   if(m.moving&&m.phase==='watch')freezeStep(m,0);
   return true
 }
+function rewardFriendGame(m){
+  m.rewarded=true;
+  const f=pst('friend');
+  f.f=(+f.f||0)+(m.kind==='tag'?VillageTag.bonus:Outing.freeze.bonus);
+  pgain({mood:5},'friend:'+m.kind);SND.happy()
+}
 function finishMini(m){
   if(m.settled)return;
   m.settled=true;resetSteer();
   finishPlay('friend');
-  if(m.won){
-    const f=pst('friend');
-    f.f=(+f.f||0)+(m.kind==='tag'?VillageTag.bonus:Outing.freeze.bonus);
-    pgain({mood:5},'friend:'+m.kind);SND.happy()
-  }
+  if(m.won&&!m.rewarded)rewardFriendGame(m);
   hudPlace();save()
 }
 function stopMini(){
