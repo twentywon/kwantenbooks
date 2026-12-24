@@ -316,7 +316,6 @@ h3{font:400 18px/1.2 Jua,sans-serif;margin:14px 0 4px;color:var(--soft)}
 .st{margin:8px 0 10px}
 .sl{display:flex;justify-content:space-between;font:17px Jua,sans-serif}
 .sl b{font-weight:400;font-variant-numeric:tabular-nums}
-#bondLoss{margin:0 auto 0 9px;align-self:center;color:#b23d27;font-size:15px}
 .bar{height:12px;border-radius:99px;background:var(--well);overflow:hidden;margin-top:3px}
 .bar i{display:block;height:100%;border-radius:inherit;transition:width .4s}
 .rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:12px 0 0}
@@ -588,20 +587,6 @@ html.pick #hudb,html.pick .tchip,html.egg .hgs{display:none!important}
 .hgbar i{display:block;height:100%;width:0;background:#ffc23d;border-radius:9px}
 .rec .stgw{grid-column:1/-1}
 .rec .stgw dd{white-space:normal;word-break:keep-all}
-.stgn{margin:8px 0 0;font-size:14px;word-break:keep-all}
-#growthStatus{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:6px 8px 6px 11px;border-radius:13px;background:var(--well);color:#155c48;font:16px/1.2 Jua,sans-serif}
-#growthStatus svg{width:20px;height:20px}
-#growthCondition{margin-right:auto}
-#growthBase{font-size:14px}
-#growthSpeed{padding:5px 9px;border-radius:9px;font-weight:400;background:#147756;color:var(--cream)}
-#growthStatus[data-rate="0.5"]{background:#ffefd1;color:#744708}
-#growthStatus[data-rate="0.5"] #growthSpeed{background:#975512}
-#growthStatus[data-rate="0"]{background:#ffe5db;color:#8d3826}
-#growthStatus[data-rate="0"] #growthSpeed{background:#ac422d}
-@media(max-width:410px){
- #growthStatus{font-size:14px;gap:5px}
- #growthStatus svg{display:none}
-}
 .nhud{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(max(12px,env(safe-area-inset-top,0px)) + 54px);z-index:2;width:min(210px,calc(50% - 18px));display:grid;gap:5px;padding:8px 10px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);color:var(--hi);box-shadow:var(--lift);-webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);font:13px/1.2 Jua,sans-serif;pointer-events:none}
 .nhud[hidden]{display:none}
 .ng{display:grid;grid-template-columns:30px 1fr 46px;align-items:center;gap:6px}
@@ -2495,16 +2480,11 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <button class="x" data-close>닫기</button>
   </div>
   <div id="trait" role="group" aria-label="성격" hidden><b><svg aria-hidden="true"><use href="#i-spark"/></svg><span id="traitName"></span></b></div>
-  <div id="growthStatus" hidden>
-    <svg aria-hidden="true"><use href="#s-leaf"/></svg>
-    <span id="growthCondition"></span><span id="growthBase"></span><strong id="growthSpeed"></strong>
-  </div>
-  <p class="sub" id="needt"></p>
   <div id="meters"></div>
   <dl class="rec"><div class="stgw"><dt>성장 단계</dt><dd id="stg"></dd></div><div><dt>키운 날</dt><dd id="day"></dd></div><div><dt>몸길이</dt><dd id="len"></dd></div>
     <div hidden id="bestFriend" class="stgw"><dt>단짝</dt><dd id="bestFriendName"></dd></div>
     <div hidden id="missingFriend" class="stgw"><dt>그리운 친구</dt><dd id="missingName"></dd></div>
-  </dl><p class="sub stgn" id="stgn"></p>
+  </dl>
   <section class="trophyCollection" hidden>
     <h3><svg aria-hidden="true"><use href="#s-gym"/></svg>보유 트로피 <span id="trophyCount"></span></h3>
     <table id="honors" aria-label="종목별 우승 트로피"></table>
@@ -25091,13 +25071,6 @@ let toastT=0;function note(t){
 function noteOff(){const m=$('msg');m.textContent='';m.classList.remove('on');clearTimeout(toastT)}
 
 function needWord(){if(S.hunger<30)return '배고파요…';if(S.clean<30)return '등이 간지러워요…';if(S.mood<35)return '심심해요…';return ''}
-function need(p=S){const n=jo(p.name||'거북이','이','가');
-  if(p.hunger<30)return `${n} 배고파 보여요. 먹이를 주세요.`;
-  if(p.clean<30)return '등껍질이 지저분해요. 목욕을 시켜 주세요.';
-  if(p.mood<35)return `${n} 심심해 보여요. 놀아 주거나 쓰다듬어 주세요.`;
-
-  if(p.clean<60)return `${n} 잘 지내요. 등껍질에 때가 조금 꼈네요.`;
-  return `${n} 기분 좋은 하루를 보내고 있어요.`}
 function bubble(t){
   $('bub').textContent=t;T.sayT=2.2;
 }
@@ -27882,18 +27855,7 @@ function drawStatus(){
   const missing=p.missing?.until>now();
   uiHidden($('missingFriend'),!missing);
   if(missing)uiText($('missingName'),p.missing.name+' 생각이 나요')
-  const s=p.stage,k=progressFor(p),growing=s<3&&!!p.egg&&k<1;
-  const care=growing?Growth.describe(p,S.nur):null;
-  uiHidden($('growthStatus'),!care);
-  if(care){
-    uiAttr($('growthStatus'),'data-rate',care.rate);
-    uiText($('growthCondition'),'관리 상태 · '+care.label);
-    uiText($('growthBase'),'기본 '+Growth.needs[s]/3600+'시간');
-    uiText($('growthSpeed'),(s?'성장 ':'부화 ')+(care.rate?care.rate+'배':'멈춤'))
-  }
-  const complete=s<3&&k>=1;
-  uiText($('needt'),complete?(s?'다음 단계로 자랄 준비가 됐어요.':'알이 깨어날 준비가 됐어요.'):
-    care?.tip||(s?need(p):p.egg?'따뜻하고 촉촉해요.':'키울 알을 골라 주세요.'));
+  const s=p.stage,k=progressFor(p);
   for(const [k] of ST){
     const measured=(s===1||s===2)&&k==='hunger'||s===2&&k==='clean';
     // A value just below a threshold should not round up to "clean" or "fed".
@@ -27901,15 +27863,9 @@ function drawStatus(){
     const v=measured||low?Math.floor(p[k]):Math.round(p[k]);
     uiText($('v-'+k),v);$('b-'+k).style.width=v+'%'
   }
-  const rate=Growth.bondRate(p);
-  uiText($('bondLoss'),rate?'시간당 −'+rate:'');
   uiText($('day'),(Math.floor((now()-p.born)/864e5)+1)+'일째');
   uiText($('len'),(bodySize(p)*30).toFixed(1)+'cm');
   uiText($('stg'),`${s}단계 · ${GST[s].n}`+(s<3?` (${(Math.floor(Math.min(1,k)*1000)/10).toFixed(1)}%)`:''));
-  const climate=`온도 ${TLO}~${THI}°C · 습도 ${HLO}% 이상`;
-  uiText($('stgn'),s===0?climate+' · 수조 유리와 재받이를 깨끗이 유지해 주세요.':
-    s===1?climate+` · 배부름 ${GROW_HUNGER} 이상`:
-    s===2?`배부름 ${GROW_HUNGER} 이상일 때 자라요. 배부름과 청결이 높을수록 빨리 자라요.`:'다 자란 어른 거북이예요.')
 }
 function ui(){tutTick();stageUI();updateRoster();roomShelf();syncHouseFloor();
   if($('ov-snail').classList.contains('on'))tankInfo();
@@ -37226,7 +37182,7 @@ const extensions=HomeWings.create({
 
 function start(data){
   boot(data);reqEnsure(true);
-  $('meters').innerHTML=ST.map(([k,n,c])=>`<div class="st"><div class="sl"><span>${n}</span>${k==='bond'?'<span id="bondLoss"></span>':''}<b id="v-${k}"></b></div><div class="bar"><i id="b-${k}" style="background:${c}"></i></div></div>`).join('');
+  $('meters').innerHTML=ST.map(([k,n,c])=>`<div class="st"><div class="sl"><span>${n}</span><b id="v-${k}"></b></div><div class="bar"><i id="b-${k}" style="background:${c}"></i></div></div>`).join('');
   $('tray').innerHTML=Object.entries(FOODS).map(([k,f])=>`<button class="fd" data-food="${k}">${fimg(k)}<span>${f.n} <b id="c-${k}"></b></span></button>`).join('');
   $('tray').addEventListener('click',e=>{
     const b=e.target.closest('[data-food]');if(!b)return;
