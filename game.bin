@@ -728,6 +728,13 @@ body:is(.racing,.walking,.placing,.pouring) #byeb{display:none}
 #fan button:disabled,#callb:disabled{opacity:.52;cursor:default}
 #fan button:where(#walkb,#bookb,#dressb):disabled::after{content:"어른";position:absolute;right:0;top:0;background:#f4dc9d;color:#403822;border-radius:7px;font-size:10px;padding:2px 4px}
 @media(max-height:570px){#fan button:disabled::after{display:none}}
+#ov-stat .sh{gap:2px}
+#ov-stat .sh .x{margin-left:auto;flex:none}
+#stt2{overflow-wrap:anywhere}
+#stt2:has(+ #nm2:not([hidden])) .statusSuffix{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#nm2{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:none;background:none;border-radius:50%;color:var(--line);cursor:pointer;touch-action:manipulation}
+#nm2 svg{width:30px;height:30px;padding:6px;border-radius:50%;background:#dcefe2;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#nm2:is(:active,:focus-visible) svg{background:var(--line);color:var(--cream)}
 #ov-stat .rec{grid-template-columns:1fr 1fr}
 #trait{display:flex;margin:6px 0 10px}
 #trait b{display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:18px;background:var(--well);color:var(--line);white-space:nowrap;font:17px Jua,sans-serif}
@@ -1367,7 +1374,7 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
 .prefSwitch::before{content:"";display:block;width:22px;height:22px;background:white;box-shadow:0 1px 3px #17443740;border-radius:50%;transition:transform .16s}
 [aria-checked=true] .prefSwitch{background:#21815d}
 [aria-checked=true] .prefSwitch::before{transform:translateX(18px)}
-#profileActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+#profileActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
 #ov-settings #profileActions button{padding:12px 1px 10px;flex-direction:column;color:#215747;background:#e1f0e5;border-radius:15px;box-shadow:0 3px 0 #bedacb;gap:8px;font-size:clamp(13px,3.8vw,16px);white-space:nowrap}
 #profileActions svg{width:24px;height:24px}
 #ov-settings #profileActions #newGame{color:#a4402f;background:#ffe8db;box-shadow:0 3px 0 #eac5b3}
@@ -2442,7 +2449,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <button id="gfxb"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="14" rx="2.5"/><path d="M8 21h8m-4-3v3M3 14l5-5 4 4 3-3 6 5"/><circle cx="15" cy="7" r=".65"/></svg>그래픽<span class="prefValue" id="gfxValue"></span></button>
   </div>
   <div id="profileActions">
-    <button id="nm2"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 14 11-11a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L10 19l-7 2zM14 5l5 5M14 21h7"/></svg><span id="nameAction">이름 바꾸기</span></button>
     <button id="codeb"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v6h9V3M7 21v-7h10v7"/></svg>저장 코드</button>
     <button id="newGame"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1.6 8"/></svg>새로 시작</button>
   </div>
@@ -2481,7 +2487,13 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <button id="activityExit" aria-label="활동 마치기" title="돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 </div>
 <div class="ov" id="ov-stat" role="dialog" aria-modal="true" aria-labelledby="stt2"><div class="sheet">
-  <div class="sh"><h2 id="stt2"><span id="snm"></span>의 상태</h2><button class="x" data-close>닫기</button></div>
+  <div class="sh">
+    <h2 id="stt2"><span id="snm"></span><span class="statusSuffix">의 상태</span></h2>
+    <button id="nm2" type="button" hidden aria-label="이름 바꾸기" aria-haspopup="dialog" aria-controls="ov-name">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 14 11-11a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L10 19l-7 2zM14 5l5 5M14 21h7"/></svg>
+    </button>
+    <button class="x" data-close>닫기</button>
+  </div>
   <div id="trait" role="group" aria-label="성격" hidden><b><svg aria-hidden="true"><use href="#i-spark"/></svg><span id="traitName"></span></b></div>
   <div id="growthStatus" hidden>
     <svg aria-hidden="true"><use href="#s-leaf"/></svg>
@@ -27857,6 +27869,10 @@ function updateRoster(){
 function drawStatus(){
   const p=S;
   uiText($('snm'),petLabel(p));
+  const edit=$('nm2'),action=p.name?'이름 바꾸기':'이름 짓기';
+  uiHidden(edit,!p.stage);
+  uiAttr(edit,'aria-label',action);
+  uiAttr(edit,'title',action);
   const trait=p.stage?PetFamily.personalities[p.personality]:null;
   uiHidden($('trait'),!trait);
   uiText($('traitName'),trait?.name);
@@ -27991,8 +28007,6 @@ window.addEventListener('keydown',e=>{
 },true);
 function settingsUI(){
   uiDisabled($('watchHome'),!S.egg||!!NUR.anim||TU.intro||!!lessonControls());
-  uiDisabled($('nm2'),S.stage===0);
-  uiText($('nameAction'),S.stage>0&&!S.name?'이름 짓기':'이름 바꾸기');
   uiText($('alertValue'),alertsEnabled()?'켜짐':'설정');
   uiText($('soundValue'),S.snd?'켜짐':'꺼짐');
   uiAttr($('sndb'),'aria-checked',S.snd);
