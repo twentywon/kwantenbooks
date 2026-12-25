@@ -240,7 +240,6 @@ body{color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;-webkit-
 .vbt{flex:none;height:36px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:none;color:var(--ink);font:15px Jua,sans-serif;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .vbt.go{background:var(--leaf);border-color:var(--leaf);color:#fff}
 .vrow{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 70px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 24px);z-index:2;pointer-events:none}
-.vrow .wa{pointer-events:auto}
 .trst{display:grid;justify-items:center}
 .trst b{font-weight:400;color:#ffe27a}
 .vh{margin:14px 0 8px;font:19px Jua,sans-serif;font-weight:400}
@@ -709,10 +708,9 @@ html.nur #careRail{top:165px;bottom:85px}
 @media(max-width:580px){#careRail{right:5px;gap:4px;bottom:79px}#careRail .fb{width:51px;font-size:12px}#careRail .fd{min-width:62px}#careRail .ico{width:32px;height:32px}}
 @media(max-height:570px){#careRail,html.nur #careRail{top:58px;bottom:6px}html.nur #careRail{top:152px;bottom:64px}#careRail #fan{gap:1px}#careRail .fb{min-height:clamp(27px,calc((100dvh - 89px)/11),36px);flex-direction:row;width:79px;font-size:12px}#careRail .ico{width:24px;height:24px}#bathCount{display:none}}
 .hudb .dock{border-radius:50%;padding:4px;gap:0}
-#byeb{min-height:38px;padding:0 16px;border-radius:20px;font-size:15px;background:var(--glass2)}
-#byeb:hover,#byeb:focus-visible{background:#195949}
-body:is(.racing,.walking,.placing) #byeb{display:none}
-@media(max-height:570px){#byeb{min-height:32px;font-size:14px}}
+#trainb{min-height:38px;padding:0 16px;border-radius:20px;font-size:15px;max-width:calc(100vw - 24px)}
+body:is(.racing,.walking,.placing) #trainb{display:none}
+@media(max-height:570px){#trainb{min-height:34px;font-size:14px}}
 .hudb .dock:has(#callb[hidden]){display:none}
 :is(#callb,#roomBack){width:68px;height:68px;border-radius:50%;background:#207957;border:2px solid #d4f0b2;color:#fffced;gap:2px;font-size:14px}
 :is(#callb,#roomBack):hover,#callb[aria-pressed=true]{background:#e66243}
@@ -761,7 +759,6 @@ body:is(.racing,.walking,.placing) #byeb{display:none}
 #epick #epok:disabled{opacity:1;background:#455f57;color:#cbded6}
 #vrow{position:absolute;top:max(76px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));bottom:auto;flex-direction:column;align-items:flex-start;max-width:min(240px,calc(100vw - 110px));z-index:3}
 @media(max-height:570px){#vrow{top:58px}}
-#trainb{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:calc(100vw - 24px)}
 @media(max-width:580px){#vbar{margin-right:64px;max-width:calc(100vw - 80px)}#vbar input{flex:1}}
 @media(max-height:510px){.epick{gap:4px;padding:7px 12px}.epick h3{font-size:16px}.epick .eps button{min-height:54px;padding:3px}#epd{min-height:0;font-size:12px}.eggActions button.tb{min-height:34px}}
 .intro .intitle{color:#fffdee;-webkit-text-stroke:.085em #1e5b49;paint-order:stroke fill;text-shadow:0 .075em 0 #1e5b49,0 .12em .2em #154a4980}
@@ -2254,7 +2251,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <svg class="hand" id="hand" hidden aria-hidden="true"><use href="#i-hand"/></svg>
   <div class="vrow" id="vrow" hidden>
     <div class="trst" id="trst" aria-live="polite" hidden></div>
-    <button class="wa wl" id="trainb" hidden></button>
   </div>
   <div id="careRail">
     <div class="tray" id="tray" hidden></div>
@@ -2287,7 +2283,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <button class="vbt go" id="vsend">말하기</button><button class="vbt" id="vkb">글로 적기</button><button class="vbt" id="vx" aria-label="말하기 닫기">닫기</button>
       </div>
     </div>
-    <button class="wa" id="byeb" hidden>돌려보내기</button>
+    <button class="wa wl" id="trainb" hidden></button>
     <div class="dock">
       <button class="callb" id="callb" aria-pressed="false" title="거북이에게 말해요. 이름을 부르면 다가와요"><svg aria-hidden="true"><use href="#i-mic"/></svg><span id="callt">말하기</span></button>
       <button class="callb" id="roomBack" aria-label="집 전체 보기" title="집 전체 보기"><svg aria-hidden="true"><use href="#s-home"/></svg><span id="roomBackText">집 전체</span></button>
@@ -12549,10 +12545,11 @@ const Swim=(()=>{
     {n:'물결컵',goal:70,pace:.88,prize:[42,22,10,5]},
     {n:'챔피언스컵',goal:90,pace:.89,prize:[110,60,30,12]}
   ];
-  function stats(level,pace=1){
+  const stagePace=stage=>stage===3?1.2:1;
+  function stats(level,pace=1,stage=3){
     const e=Math.min(100,Math.max(0,level));
     // A faster swimmer travels farther on a stroke. Timing stays tied to fitness.
-    return {beat:.69-e*.0029,distance:(.34+e*.00235)*pace}
+    return {beat:.69-e*.0029,distance:(.34+e*.00235)*stagePace(stage)*pace}
   }
   function race(index,level,pace=1){
     const cup=cups[index],ref=stats(cup.goal),speed=ref.distance/ref.beat*cup.pace;
@@ -12568,14 +12565,14 @@ const Swim=(()=>{
     return cup.distance*strength*(.46+.54*stamina/100)*(1+Math.min(6,combo)*.008)
   }
   // One perfect stroke per beat at full stamina and a sustained combo.
-  // Keep novice swimmers ahead of the 1.425 walking pace too.
-  function freeSpeed(level=10){
-    const cup=stats(level);
-    return Math.max(1.5,worldUnits*gain(cup,'p',100,6)/cup.beat)
+  // Apply the same stage bonus to the minimum speed for novice swimmers.
+  function freeSpeed(level=10,stage=3){
+    const cup=stats(level,1,stage);
+    return Math.max(1.5*stagePace(stage),worldUnits*gain(cup,'p',100,6)/cup.beat)
   }
   // Speed falls quadratically to zero after the final stroke. Integrate
   // that tail exactly, so a slower display does not carry a swimmer farther.
-  const glideTime=.33;
+  const glideTime=1;
   function arrivalStep(distance,speed,dt){
     const range=speed*glideTime/3;
     if(range<=0||distance<=0||dt<=0)return 0;
@@ -12716,7 +12713,7 @@ const Swim=(()=>{
     `,true);
     return time
   }
-  return {lap,turn,lane,width,depth,basin,point,track,straight,half,perimeter,cups,stats,race,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz,sink,arrivalStep,glide}
+  return {lap,turn,lane,width,depth,basin,point,track,straight,half,perimeter,cups,stagePace,stats,race,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz,sink,arrivalStep,glide}
 })();
 if(typeof module!=='undefined')module.exports=Swim;
 
@@ -13223,6 +13220,7 @@ if(typeof module!=='undefined')module.exports=WaterFX;
 <script>
 // Rules shared by the three competitions. Keep the existing swim save fields.
 const Tournament=(()=>{
+  const {stagePace,glide}=typeof module==='undefined'?Swim:require('./swim.js');
   const sports={
     swim:{name:'수영 경주',venue:'거북마을 수영장'},
     agility:{name:'어질리티',venue:'햇살 잔디 경기장'},
@@ -13315,11 +13313,11 @@ const Tournament=(()=>{
   const practiceCourse=course(0,'체육관',14,null,'',[
     flag(2,-.7),flag(4,.7),hurdle(6.1),tunnel(8.2),board(10.9)
   ]);
-  function agility(tier,fitness,pace=1){
+  function agility(tier,fitness,pace=1,stage=3){
     const practice=tier===null;
     return {tier:practice?0:tier,course:practice?practiceCourse:courses[tier],fitness,pace,x:0,z:0,a:Math.PI/2,turnRate:0,view:{a:Math.PI/2},
       t:0,v:0,cyc:0,penalty:0,next:0,passed:0,tuck:false,missed:new Set(),
-      jump:null,falls:0,wet:false,boost:0,done:false,steer:null,notice:'',until:0}
+      jump:null,falls:0,wet:false,swimPace:stagePace(stage),boost:0,done:false,steer:null,notice:'',until:0}
   }
   function gate(g,st){
     const drift=(.11+.055*g.tier)*Math.sin(g.t*(1.6+.18*g.tier)+st.number*2.1);
@@ -13416,15 +13414,20 @@ const Tournament=(()=>{
       const j=g.jump,u=Math.min(1,(j.t+=dt)/jumpDuration);
       g.x=j.x+Math.cos(j.a)*jumpLength*u;g.z=j.z-Math.sin(j.a)*jumpLength*u;
       if(u===1)g.jump=null
-    }else if(g.steer){
-      const vec=drive(g,dt);
+    }else{
+      if(!g.steer)g.turnRate=0;
+      const input=g.steer?drive(g,dt):null;
+      const base=g.wet?(g.boost>.25?2.05:.68)*g.swimPace:g.tuck?.98:1.23;
+      const vec=glide(g,input,base*(1+g.fitness*.0012)*g.pace,dt,g.wet);
       if(vec){
-        const base=g.wet?(g.boost>.25?2.05:.68):g.tuck?.98:1.23;
-        g.v=base*(1+g.fitness*.0012)*g.pace*vec.speed;
+        // A swimmer can coast up to the bank. Stepping onto it needs input.
+        const next=s-vec.z*vec.speed*dt;
+        if(!input&&(!st||next<=(st.water??st.s)||next>=st.end)){g.glide=null;return}
+        g.v=vec.speed;
         g.x+=vec.x*g.v*dt;g.z+=vec.z*g.v*dt;
-        g.cyc+=dt*g.v*2.2*Math.sign(g.steer.drive)
+        g.cyc+=dt*g.v*2.2*(vec.reverse?-1:1)
       }
-    }else g.turnRate=0;
+    }
     g.x=Math.max(-1.85,Math.min(1.85,g.x));g.z=Math.min(.52,g.z)
   }
   function stepCourse(g,dt,drive){
@@ -20357,7 +20360,7 @@ const HomeWings=(()=>{
             const delta=Math.atan2(-dz,dx)-p.a,angle=Math.atan2(Math.sin(delta),Math.cos(delta));
             p.a+=Math.max(-6*dt,Math.min(6*dt,angle));p.turn=Math.abs(angle)>.1;
             const pace=p.stride*(p.recalling?Activities.walkSpeed:p.destination?p.pace:p.then?.78:p.yieldUntil>session.time?.72:.34);
-            const speed=Math.max(0,Math.cos(angle))*pace;
+            const speed=Math.max(0,Math.cos(angle))*pace*(p.swim?Swim.stagePace(p.profile.stage):1);
             const step=p.swim&&!p.then&&p.path.length===1?
               Swim.arrivalStep(d,speed,dt):Math.min(d,speed*dt);
             const x=x0+dx/d*step,z=z0+dz/d*step;
@@ -25275,6 +25278,7 @@ const A='assets/',KEY=storagePrefix+'turtle-pet-1',LM_SCALE=4;
 // Fixed furniture shares the same coordinates for rendering, walking and toys.
 const PLANT={x:-3.46,z:-2.04},CUSHION={x:3.10,z:-1.30,scale:1.20},LAMP_BASE={x:-2.66,z:-1.5};
 const SIDEBOARD={x:2.04,z:-2.21,hx:.88,hz:.28,top:.936},BENCH={x:-2.36,z:-2.32,hx:.6032,hz:.174,top:.48};
+const BOOK_SHIFT={x:-.375,z:.22},VASE_SHIFT=.19;
 // Source dimensions are shared by the baked meshes and their lighting atlas.
 const RUG={x:-.67,z:-.51,rx:1.66,rz:1.23};
 const RUG_SCALE={x:RUG.rx/.95,z:RUG.rz/.95},POOL_SCALE=1.30;
@@ -25298,7 +25302,8 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=(pet=S)=>pet?.tipsyUntil>0&&VillageMarkets.tipsy(pet,marketDate().getTime());
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const INITIAL_HUMIDITY=60;
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:INITIAL_HUMIDITY,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -25559,6 +25564,9 @@ qLight(sun,'sun');qLight(spot,'spot');qApply();
 /* room shader: baked albedo x (baked GI + lamp) with real-time shadows cut out of the direct light */
 const VS=`varying vec2 vUv;uniform float swT,swK,wind;
 varying float panelX;
+#ifdef ROOM_PROPS
+varying vec2 boardXZ;
+#endif
 #ifdef ROOM_FLOOR
 varying vec2 floorXZ;
 #endif
@@ -25568,6 +25576,11 @@ void main(){vUv=uv;
   panelX=0.;
 #ifdef ROOM_BACK
   if(position.z< -2.499 && normal.z>.99 && abs(position.x)>4.34)panelX=position.x;
+#endif
+#ifdef ROOM_PROPS
+  // Only the upward-facing sideboard top, not the ornaments in this batch.
+  if(abs(position.y-${SIDEBOARD.top})<.0002 && normal.y>.95 && position.z< -1.95 && position.x>1.)panelX=position.x;
+  boardXZ=vec2(1.30,-2.25)+(position.xz-vec2(${SIDEBOARD.x},${SIDEBOARD.z}))*vec2(.76/${SIDEBOARD.hx},.25/${SIDEBOARD.hz});
 #endif
 #ifdef ROOM_FLOOR
   if(abs(position.x)>4.19)panelX=position.x;
@@ -25589,6 +25602,9 @@ if(swK>.5){vec3 wq=(modelMatrix*vec4(transformed,1.0)).xyz,dv=vec3(0.0);
 #include <shadowmap_vertex>
 }`;
 const FS=`uniform sampler2D albedo,lmBase,lmLamp,lmSun;uniform float lmScale,lampK,dayK;varying vec2 vUv;varying float panelX;
+#ifdef ROOM_PROPS
+varying vec2 boardXZ;
+#endif
 #ifdef ROOM_FLOOR
 varying vec2 floorXZ;
 #endif
@@ -25658,6 +25674,36 @@ vec2 lightUV=vUv;
   }
 #endif
 vec3 base=dec(texture2D(lmBase,lightUV)),lamp=dec(texture2D(lmLamp,lightUV))*lampK,sd=dec(texture2D(lmSun,lightUV));
+#if defined(ROOM_PROPS) || defined(ROOM_BACK)
+// The old books and vase darkened both the wood and the wall behind it.
+// Sample the clear strip between their baked shadows at the same depth
+// (or height), retaining the original albedo and the live shadow mask.
+if(panelX>1.54 && panelX<2.48){
+  float blend=smoothstep(1.54,1.68,panelX)*(1.-smoothstep(2.36,2.48,panelX));
+  float dx=2.10+.09*(panelX-2.)-panelX;
+  #ifdef ROOM_BACK
+    float h=(.84561-vUv.x)/.10702;
+    blend*=smoothstep(.88,.94,h)*(1.-smoothstep(1.26,1.42,h));
+    vec2 clean=lightUV+vec2(0.,uvPerMetre*dx*(.76/.88));
+  #else
+    // The front edge is clear in the original lightmap. Keep its bevel.
+    blend*=1.-smoothstep(-2.18,-2.06,boardXZ.y);
+    vec2 clean=lightUV+vec2(.15188*dx,0.);
+  #endif
+  base=mix(base,dec(texture2D(lmBase,clean)),blend);
+  lamp=mix(lamp,dec(texture2D(lmLamp,clean))*lampK,blend);
+  sd=mix(sd,dec(texture2D(lmSun,clean)),blend);
+}
+#endif
+#ifdef ROOM_PROPS
+if(panelX>0.){
+  // Soft contact at the relocated stack and the foot of the vase.
+  vec2 books=abs(boardXZ-vec2(${1.14+BOOK_SHIFT.x},${-2.335+BOOK_SHIFT.z}))-vec2(.12,.085);
+  float vase=length(boardXZ-vec2(${1.50+VASE_SHIFT},-2.26));
+  a*=mix(.48,1.,smoothstep(0.,.03,length(max(books,vec2(0.)))));
+  a*=mix(.40,1.,smoothstep(.036,.088,vase));
+}
+#endif
 #ifdef ROOM_FLOOR
 // The old cushion shared a baked shadow with the cabinet. Interpolating
 // its UVs across the widened floor stretches that shadow into a black line.
@@ -25857,9 +25903,9 @@ function widenLounge(){
         // Stack the loose books in front of the upright ones and move the
         // vase beside the photograph to leave the middle for the terrarium.
         const book=y>.779&&x>1&&x<1.29;
-        const offset=book?-.375:y>.779&&x>1.41&&x<1.59?.19:0;
+        const offset=book?BOOK_SHIFT.x:y>.779&&x>1.41&&x<1.59?VASE_SHIFT:0;
         p.setXYZ(i,SIDEBOARD.x+(x-1.3+offset)*SIDEBOARD.hx/.76,y*SIDEBOARD.top/.78,
-          SIDEBOARD.z+(z+2.25+(book?.22:0))*SIDEBOARD.hz/.25)
+          SIDEBOARD.z+(z+2.25+(book?BOOK_SHIFT.z:0))*SIDEBOARD.hz/.25)
       }else if(x>1.8&&z< -1.42&&y<.18){
         const k=CUSHION.scale;
         p.setXYZ(i,CUSHION.x+(x-2.1)*k,y*k,CUSHION.z+(z+1.7)*k)
@@ -25875,6 +25921,7 @@ function build(g){
     mesh.material=roomMat(mesh.material.map,LM[n].base,LM[n].lamp,LM[n].sun);mesh.receiveShadow=true;mesh.castShadow=false;W[n]=mesh;
     if(n==='room_floor')mesh.material.defines.ROOM_FLOOR=1;
     if(n==='room_walls')mesh.material.defines.ROOM_BACK=1;
+    if(n==='room_props')mesh.material.defines.ROOM_PROPS=1;
     if(n!=='room_walls')sunPix[n]=lightProbe(readPixels(LM[n].sun.image))}
   moveBaskingSpot(W.room_props);
   widenLounge();
@@ -27219,12 +27266,12 @@ function trainRep(txt,h){const k=TR.k,D=TRK[k];let r=S.voice.tr[k];if(!r)r=S.voi
 // the message in the middle of the screen when a word has been learned
 let learnT=0;function learned(a,b){const m=$('learn');m.innerHTML='<b></b><span></span>';m.firstChild.textContent=a;m.lastChild.textContent=b||'';m.hidden=false;m.classList.remove('on');void m.offsetWidth;m.classList.add('on');
   clearTimeout(learnT);learnT=setTimeout(()=>{m.classList.remove('on');learnT=setTimeout(()=>{m.hidden=true},400)},3600)}
-// Training context sits below the stats. The send-away action sits above the microphone.
+// Training context sits below the stats. The action sits above the microphone.
 function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trainb'),st=$('trst');
-  $('byeb').hidden=(!fm&&!(S.stage===1&&NUR.called>0))||TR.on;st.hidden=!TR.on;
+  st.hidden=!TR.on;
   if(TR.on){const D=TRK[TR.k],r=S.voice.tr[TR.k],w=r&&r.w[0];st.innerHTML=`<b>${wq(D.n)} 훈련</b><span>${w?rago(w)+' 말해요':'이 동작에 붙일 말을 말해요'}</span>`}
   const k=fm&&!TR.on?TR.offer:null;tb.hidden=!k;if(k){const r=S.voice.tr[k],t=`훈련 · ${wq(r&&r.w.length?r.w[0]:TRK[k].n)}`;if(tb.dataset.t!==t){tb.dataset.t=t;tb.innerHTML='<svg aria-hidden="true"><use href="#i-mic"/></svg><span></span>';tb.lastChild.textContent=t}}
-  row.hidden=!fm||tb.hidden&&st.hidden;if(VC.typed&&VC.st==='idle'&&!$('vbar').hidden)$('vin').placeholder=vAsk()}
+  row.hidden=!fm||st.hidden;if(VC.typed&&VC.st==='idle'&&!$('vbar').hidden)$('vin').placeholder=vAsk()}
 
 /* --- the microphone (dictation) and the typed way --- */
 function vAsk(){if(S.stage===0)return '알에게 해 줄 말';if(TR.on){const r=S.voice.tr[TR.k];return r&&r.w.length?`${rago(r.w[0])} 말해요`:'붙일 말을 짧게'}return !S.name?'지어 줄 이름':needsNameLesson()?'이름 부르기':''}
@@ -28298,6 +28345,9 @@ function dismount(p,dt){
     p.lift=q.y*(1-u)+Math.sin(u*Math.PI)*.07;p.pitch*=1-u;
     if(u===1){p.returnTo=null;p.lift=0;p.pitch=0}
 }
+function homePace(p,profile,wet=houseWater(p.x,p.z)){
+  return PetFamily.pace(profile)*(wet?Swim.stagePace(profile.stage):1)
+}
 function wanderCompanion(p,dt,nav){
   const profile=S.family[p.key];
   p.v=0;
@@ -28317,7 +28367,7 @@ function wanderCompanion(p,dt,nav){
         a.travel+=dt;
         if(a.travel>15){cancelInstinct(p);return}
         const route=Details.avoid(p,a.goal,nav,homePets.others,nurOn()?null:T,size());
-        if(!PetRoom.approach(p,route,dt,nav,.43*PetFamily.pace(profile))||route!==a.goal)return;
+        if(!PetRoom.approach(p,route,dt,nav,.43*homePace(p,profile))||route!==a.goal)return;
         if(a.focus){
           const delta=angD(PetRoom.towards(p,a.focus),p.a);
           p.a+=delta*Math.min(1,dt*6);
@@ -28336,9 +28386,9 @@ function wanderCompanion(p,dt,nav){
     if(p.goal&&nearDish(p.goal,.19*p.size+.09)){p.goal=null;return}
     p.patience=17
   }
-  const pace=PetFamily.pace(profile)*(.17+.08*p.size);
+  const wet=inPool(p.x,p.z),pace=homePace(p,profile,wet)*(.17+.08*p.size);
   const via=p.goal&&Details.avoid(p,p.goal,nav,homePets.others,nurOn()?null:T,size());
-  const speed=dt>0&&via===p.goal&&via&&inPool(p.x,p.z)?
+  const speed=dt>0&&via===p.goal&&via&&wet?
     Swim.arrivalStep(PetRoom.gap(p,via),pace,dt)/dt:pace;
   if(!via||PetRoom.approach(p,via,dt,nav,speed)&&via===p.goal||(p.patience-=dt)<0){
     p.goal=null;p.pause=Instincts.pause(profile.personality,p,STONE,1.5+Math.random()*4)
@@ -28397,7 +28447,7 @@ function playCompanion(p,dt,nav,profile){
   }
   const a=p.a,speed=profile.stage===2?.61:.84+.04*p.size;
   if(play.via&&PetRoom.gap(p,play.via)>(play.via===play.spot ? .025 : .009)){
-    PetRoom.approach(p,play.via,dt,nav,PetFamily.pace(profile)*(chase||carrying?speed:.42));
+    PetRoom.approach(p,play.via,dt,nav,homePace(p,profile)*(chase||carrying?speed:.42));
   }else{
     if(play.via&&play.via!==play.spot)play.next=0;
     const angle=PetRoom.towards(p,target)-a;
@@ -28500,7 +28550,7 @@ function companionMeal(p,f,dt){
     if(!g.goal)return
   }
   const goal=g.goal,via=Details.avoid(p,goal,nav,homePets.others,nurOn()?null:T,size());
-  if(!PetRoom.approach(p,via,dt,nav,.56*PetFamily.pace(pet)*Instincts.enthusiasm(pet,f.t))||via!==goal)return;
+  if(!PetRoom.approach(p,via,dt,nav,.56*homePace(p,pet)*Instincts.enthusiasm(pet,f.t))||via!==goal)return;
   const delta=angD(PetRoom.towards(p,f),p.a);
   p.a+=delta*Math.min(1,dt*8);
   if(Math.abs(delta)<.08&&f.land&&lowerToFood(p,f,dt))bite(f,p)
@@ -28613,11 +28663,11 @@ function steer(tx,tz,stop,dt,sp,face,free){
   const wob=free?freeWob(FREE,FREE.wt)*free*Math.min(1,(d-stop)/.35):0;
   let df=Math.atan2(-dz,dx)+wob-T.a;df=Math.atan2(Math.sin(df),Math.cos(df));T.a+=Math.sign(df)*Math.min(Math.abs(df),7*dt);if(Math.abs(df)>.05)T.turn=true;
   if(d<=stop+.004)return{arr:true,df};
-  // At home the shore changes the gait, but preserves momentum and the activity's pace.
-  const pace=PetFamily.pace(S)*sp*(free?1+(FREE.pace-1)*free:1);
+  const wet=houseWater(T.x,T.z);
+  const pace=homePace(T,S,wet)*sp*(free?1+(FREE.pace-1)*free:1);
   T.want=pace*Math.max(0,Math.cos(df))*Math.min(1,(d-stop)/.3+.2);
   const speed=Math.min(T.v,pace);
-  const s=free&&inPool(T.x,T.z)?Swim.arrivalStep(d-stop,speed,dt):Math.min(d-stop,speed*dt);
+  const s=free&&wet?Swim.arrivalStep(d-stop,speed,dt):Math.min(d-stop,speed*dt);
   const next={x:T.x+Math.cos(T.a)*s,z:T.z-Math.sin(T.a)*s};
   if(nav.free(next)&&nav.clear(T,next)&&Math.abs(df)<.6&&d>.04)Object.assign(T,next);
   else if(Math.abs(df)<1.3){T.x+=dx*s/d;T.z+=dz*s/d}
@@ -30674,7 +30724,7 @@ function startRace(ci){
     RC.phase='count'
   }else RC.rs=[makeEntrant(0,0),...Rivals.roster.map((p,i)=>makeEntrant(i+1,RC.cup.rivals[p.ability[sport]]))];
   if(course){
-    RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S));
+    RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S),S.stage);
     moveControls('courseControls');
   }else if(!swim){
     const skills={};
@@ -32790,6 +32840,7 @@ function beginWalk(){
   Object.assign(WK,{on:true,phase:'go',x,z,a,v:0,want:0,t:0,vt:0,pondChecked:false,
     trip:null,gain:{coins:0},seen:{},hudT:-1,yawOff:0,pitch:0,view:{a},turnRate:0,drag:null,walked:0,
     micro:'',cyc:0,turn:false,gl:0,glT:0,stop:null,tipsyTurn:0,tipsyChat:0});
+  syncTipsyScreen();
   WK.y=groundY(WK.x,WK.z);
   WK.zm0=ZM;ZM=1;WK.camSave={p:cam.position.clone(),l:camLook.clone(),near:cam.near,far:cam.far};
   cam.near=.05;cam.far=500;cam.updateProjectionMatrix();
@@ -32995,10 +33046,10 @@ function tipsyEyes(t){
     const eye=new THREE.Mesh(disc,mat);t.head.add(eye);return eye
   })
 }
-// Each face belongs to its resident. Blur follows the selected pet, even
-// during a camera transition or a mini-game with its own scene.
+// At home the player watches from a steady camera. Each resident still
+// shows its own tipsy expression, even when a different turtle is selected.
 function syncTipsyScreen(){
-  const active=tipsyNow();
+  const active=(WK.on||PX.on||RC.on)&&tipsyNow();
   cv.classList.toggle('tipsy',active);
   return active
 }
@@ -33332,6 +33383,14 @@ function tapRoom(e){
   const pet=cast(e,[...W.hitHead,...W.hitBody]);
   if(pet)note('말하기로 이름을 부르면 가까이에서 쓰다듬을 수 있어요.');
 }
+// Only a completed tap off the pet ends a visit. Feet and outfits count too.
+function dismissCall(e){
+  if(e.button!==0||mode!=='pet'||TR.on||lessonControls()||visibleHit(e,[W.turtle]))return;
+  if(NUR.called){NUR.called=0;NUR.near=false;bWander();return}
+  if(!FM.on)return;
+  endFace(false);
+  if(!extensions.on&&!T.trick)goPlay()
+}
 cv.addEventListener('pointerdown',e=>{if(!ready)return;e.preventDefault();SND.wake();closeTrays();
   if(RC.on){if(RC.id==='swim')stroke();return}
   if(extensions.browsing||extensions.on&&mode==='pet'&&!FM.on){lookStart(e,tapHouse);return}
@@ -33380,7 +33439,9 @@ cv.addEventListener('pointerdown',e=>{if(!ready)return;e.preventDefault();SND.wa
   if(!ht&&pj>=0){drag=mk(false);T.busy=Math.max(T.busy,.8);handAt(e.clientX,e.clientY,true);return}   // a front paw taken in the hand
   if(ht&&mode==='pet'&&onHead&&T.hide<.5){drag=mk(true);handAt(e.clientX,e.clientY,true);return}
   if(ht){drag=mk(false);T.busy=Math.max(T.busy,.8);handAt(e.clientX,e.clientY,mode!=='brush');if(mode==='brush'){const hb=cast(e,W.hitBody);brushTo(hb,0);if(!hb)brushTo(ht,0);rub(ht.point)}return}
-  if(mode==='brush')lookStart(e,()=>hush('거북이 등껍질 위를 문질러 주세요.'))});
+  if(mode==='brush')lookStart(e,()=>hush('거북이 등껍질 위를 문질러 주세요.'));
+  else if(FM.on&&!visibleHit(e,[W.turtle]))lookStart(e,dismissCall)
+});
 /* while the turtle is called (and being petted), what the hand does on it leads it into a trick:
    a quick push up, down or sideways, a front paw lifted, two taps on the shell, a circle drawn on it, the head shaken left and right;
    and from a held pose: one more push down, a circle, a flick, a shake up and down */
@@ -33436,7 +33497,6 @@ function frameHome(dt,k,indoors=false){
     }
   }
   cam.position.lerp(eye,k);cam.lookAt(camLook);
-  if(tipsyNow())swayView(tm);
   if(TY.launch)drawToss();
   if(gallery&&floorGroup.visible){
     const whole=(extensions.on||extensions.browsing)&&!extensions.session.view;
@@ -33449,10 +33509,10 @@ function frameHome(dt,k,indoors=false){
   }
 }
 function lookStart(e,tap){
-  if(FM.on){tap(e);return}
+  if(FM.on&&mode==='feed'){tap(e);return}
   if(look){look=null;return}
   try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}
-  const level=cameraLevel(),allowed=S.egg&&!NUR.called&&!NUR.anim&&NUR.hatch<0&&mode!=='brush'&&mode!=='play';
+  const level=cameraLevel(),allowed=S.egg&&!FM.on&&!NUR.called&&!NUR.anim&&NUR.hatch<0&&mode!=='brush'&&mode!=='play';
   const limit=allowed?(level==='house'?10:level==='room'?Math.min(5.6,11/cam.aspect):20)*Math.PI/180:0;
   look={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:homeYaw,limit,moved:false,tap}
 }
@@ -33664,9 +33724,6 @@ $('vkb').addEventListener('click',()=>{VC.typed=true;if(VC.st!=='idle')try{VC.d.
 $('vsend').addEventListener('click',()=>{const v=$('vin').value;$('vin').value='';if(vkey(v)){VC.done=false;vHeard(v)}else vFocus();vbar()});
 $('vin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('vsend').click()}});
 $('trainb').addEventListener('click',()=>{const k=TR.offer;if(!k)return;trainStart(k);micOpen(true)});
-$('byeb').addEventListener('click',()=>{
-  if(NUR.called){NUR.called=0;NUR.near=false;bWander();trst();return}
-  endFace(false);hush(`${jo(NM(),'을','를')} 돌려보냈어요.`)});
 $('vlist').addEventListener('click',e=>{const b=e.target.closest('[data-forget]');if(!b)return;const k=b.dataset.forget,r=S.voice.tr[k];if(!r)return;if(TR.on&&TR.k===k)trainEnd();if(TR.offer===k){TR.offer=null;trst()}delete S.voice.tr[k];vList();save();ui();hush(`${wq(TRK[k].n)}에 붙인 말을 잊었어요. 다시 가르칠 수 있어요.`)});
 vInit();
 /* --- as an app --- installed from the Claude desktop app the game runs in a window of its own, with the turtle's face as its icon;
@@ -33815,7 +33872,7 @@ function syncLessonControls(){
   if(TU.allowed===allowed)return;
   TU.allowed=allowed;
   if(allowed)setRosterOpen(false);
-  for(const b of document.querySelectorAll('#fan button,#journal button,#tray button,#ttray button,#hudb button,#settingsb,[data-memory-open],#roster button,#trainb,#mgquit,#mgagain,#mgback,#ov-shop .sh button')){
+  for(const b of document.querySelectorAll('#fan button,#journal button,#tray button,#ttray button,#hudb button,#settingsb,[data-memory-open],#roster button,#mgquit,#mgagain,#mgback,#ov-shop .sh button')){
     const locked=allowed&&!b.matches(allowed)&&!(developer&&b.id==='settingsb');
     if(locked){b.dataset.locked='';b.setAttribute('aria-disabled','true');b.tabIndex=-1}
     else if(b.hasAttribute('data-locked')){delete b.dataset.locked;b.removeAttribute('aria-disabled');b.removeAttribute('tabindex')}
@@ -33884,7 +33941,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,v
     case 'wait':return S.tut.ack?null:{id:'wait',t:'돌보기를 다 배웠어요!',x:`어린 거북이는 배가 부르고 몸이 깨끗할수록 빨리 자라요. 거북상점까지 산책하며 장난감을 골라 보세요. 어른이 되고 친밀도가 ${TBOND}까지 오르면 훈련하는 법을 알려 드릴게요.`,c:'돌보기 완료',b:[['알겠어요','ack',1]]};
     case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 제법 친해졌어요! ‘쓰다듬기’ 상태에서 ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:mode!=='pet'?'훈련 · 오른쪽에서 ‘쓰다듬기’':'훈련 · 이름을 불러요',tg:mode!=='pet'?via('[data-mode="pet"]'):'#callb',b:[go]};
     case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go]};
-    case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! 화면 가운데 ‘훈련’ 버튼을 누르고 방금 한 동작에 붙일 말을 한 번 말해 주세요. “엎드려”처럼 짧은 말이 좋아요.',c:TR.on?'훈련 · 붙일 말을 말해요':'가운데 ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
+    case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! ‘말하기’ 바로 위의 ‘훈련’ 버튼을 누르고 방금 한 동작에 붙일 말을 한 번 말해 주세요. “엎드려”처럼 짧은 말이 좋아요.',c:TR.on?'훈련 · 붙일 말을 말해요':'‘말하기’ 위의 ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
     case 'tr4':return{id:'tr4',t:'훈련 한 번 완료!',x:`같은 동작을 시키고 같은 말을 붙이기를 ${VNB}번 하면, 그 뒤로는 말만 해도 동작을 해요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 완료',tg:'#bookb',b:[['알겠어요','end',1]]}}
   return null}
 function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||!!ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0||(S.stage===0&&!S.egg),sp=hide?null:tutSpec();
@@ -35258,7 +35315,7 @@ window.addEventListener('keydown',placeKey);window.addEventListener('keyup',plac
 window.addEventListener('blur',resetSteer);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetSteer();SND.stopTalk();SND.fire(false);SND.motion()}});
 function placeSpeed(P,wet=P.water?.(PX.x,PX.z)){
-  const base=wet?Swim.freeSpeed(S.endurance):PX.mini?.67:Activities.walkSpeed;
+  const base=wet?Swim.freeSpeed(S.endurance,S.stage):PX.mini?.67:Activities.walkSpeed;
   return base*PetFamily.pace(S)
 }
 function steerTarget(P,dt){
@@ -37474,9 +37531,9 @@ function advanceHouse(sec,away=false){
     Growth.decay(p,sec,away,window)
   }
 }
-function nurFix(){const N=S.nur&&typeof S.nur==='object'?S.nur:(S.nur={}),num=(v,d,a,b)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
+function nurFix(){const N=S.nur&&typeof S.nur==='object'?S.nur:(S.nur={}),num=(v,d,a,b)=>v!=null&&Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):d;
   NurseryClimate.prepare(N);
-  N.t=num(N.t,AMB,0,THI);N.h=num(N.h,85,20,HHI);N.fuel=num(N.fuel,0,0,FUELMAX);N.wood=Math.floor(num(N.wood,0,0,WOODMAX));N.pot=num(N.pot,0,0,POTMAX);N.potK=num(N.potK,0,0,1);N.water=Math.floor(num(N.water,0,0,WATERMAX))}
+  N.t=num(N.t,AMB,0,THI);N.h=num(N.h,INITIAL_HUMIDITY,20,HHI);N.fuel=num(N.fuel,0,0,FUELMAX);N.wood=Math.floor(num(N.wood,0,0,WOODMAX));N.pot=num(N.pot,0,0,POTMAX);N.potK=num(N.potK,0,0,1);N.water=Math.floor(num(N.water,0,0,WATERMAX))}
 
 /* Keep the shell colour in the material itself. Only the small green
    accents on the skin need a selective hue shift. */
@@ -37721,7 +37778,7 @@ function tickVisit(dt){
   // First walk across the floor, then turn to face up the slope.
   if(v.t<0){
     if((v.approach+=dt)>16){endVisit();return}
-    if(PetRoom.approach(p,v.path[0],dt,v.nav,.49*PetFamily.pace(residentProfile(p)))){
+    if(PetRoom.approach(p,v.path[0],dt,v.nav,.49*homePace(p,residentProfile(p)))){
       Object.assign(p,v.path[0]);
       if(v.path.length>1)v.path.shift();
       else{
@@ -38554,7 +38611,7 @@ cv.addEventListener('pointerdown',e=>{
   if(!ready||!(nurOn()||MG.on)||WK.on||pxOn()||RC.on)return;
   e.stopImmediatePropagation();e.preventDefault();SND.wake();closeTrays();
   if(MG.on){if(e.button===0&&e.isPrimary)mgTap(e);return}
-  if(!pinchLock&&PT.size<2)lookStart(e,nurTap)
+  if(!pinchLock&&PT.size<2)lookStart(e,NUR.called&&!visibleHit(e,[W.turtle])?dismissCall:nurTap)
 },true);
 function supplyPoint(obj,dy=0){
   const p=obj.getWorldPosition(V());p.y+=dy;p.project(cam);
