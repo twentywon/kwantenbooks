@@ -204,7 +204,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d2826}
 body{color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .stage{position:fixed;inset:0;background:#1d2826}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-body.walking:not(.racing) .stage canvas.tipsy{filter:blur(clamp(1px,.32vmin,2.3px))}
+.stage canvas.tipsy{filter:blur(clamp(1px,.32vmin,2.3px))}
 .mode-feed .stage canvas{cursor:copy}
 .mode-brush .stage canvas{cursor:crosshair}
 .mode-play .stage canvas{cursor:pointer}
@@ -467,7 +467,7 @@ body.walking .tag,body.walking .clock,body.walking .date,body.walking .dock,body
 
 /* ---------- HUD v2 ----------
    COLOUR dark pine glass panels with cream type; coral only for the one main button and warnings; leaf for "on"
-   LAYOUT the top holds who (name + four need gauges, left) and when (coins + clock, right); every control sits in one stack at the bottom centre: voice row, tray, dock */
+   LAYOUT name and clock above, journal at bottom left, voice in the middle, care rail on the right */
 :root{--glass:rgba(17,42,37,.66);--glass2:rgba(17,42,37,.86);--edge:rgba(255,251,239,.2);--hi:#fffbef;--dim:#b9cfc6;--lift:0 6px 18px rgba(6,22,19,.3)}
 .hcard,.dock,.tray,.vbar,.fan,.wa,.rrank,.rtime,.wnext,.wcoin,.pinv span,.homeSpeed,.rquit,.pquit,.zoomi{background:var(--glass);-webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);border:1px solid var(--edge);color:var(--hi);box-shadow:var(--lift)}
 .hcard{position:absolute;display:inline-flex;align-items:center;gap:9px;padding:6px 14px 6px 7px;border-radius:22px;font:18px/1.2 Jua,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -561,10 +561,27 @@ button.hcard:hover{background:var(--glass2)}
 .tutb button{min-width:0;min-height:46px;padding:6px 8px;line-height:1.2;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font:17px Jua,sans-serif;cursor:pointer;touch-action:manipulation}
 .tutb button.pri{background:var(--coral);border-color:transparent;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 button[data-locked]{opacity:.35!important;filter:grayscale(.65);cursor:default}
-.tchip{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;gap:6px;max-width:min(300px,calc(50vw - 62px - env(safe-area-inset-left,0px)));min-height:40px;word-break:keep-all;padding:4px 12px 4px 8px;border:1px solid var(--edge);border-radius:16px;background:var(--glass2);-webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);color:var(--hi);font:14px/1.25 Jua,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}
-.tchip[hidden]{display:none}.tchip svg{width:17px;height:17px;color:#ffd76a;flex:none}
+.tchip{position:absolute;left:50%;top:max(11px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;min-height:42px;width:max-content;max-width:calc(100% - 760px);cursor:pointer;touch-action:manipulation}
+.tchip:focus-visible{outline:2px solid #ffe49b;outline-offset:4px}
+#tchip:not([hidden])~#wingHUD :is(#wingTitle,#wingTip){visibility:hidden}
+/* On phones the centered prompt gets its own row below the name and clock. */
+@media(max-width:1180px){
+  .tchip{top:calc(max(12px,env(safe-area-inset-top)) + 60px);max-width:calc(100% - 220px)}
+  html.nur .tchip{max-width:calc(100% - 470px)}
+  #tchip:not([hidden])~#vrow #trst{margin-top:48px}
+  #tchip:not([hidden])~.toast{top:calc(max(12px,env(safe-area-inset-top)) + 118px)}
+}
+@media(orientation:landscape) and (max-height:570px){
+  .tchip{top:calc(max(6px,env(safe-area-inset-top)) + 48px);min-height:38px}
+  html.nur .tchip{max-width:calc(100% - 2 * (clamp(160px,22vw,182px) + 24px))}
+  #tchip:not([hidden])~#nhud #careWarn{right:calc(100% + 8px);top:48px}
+  #tchip:not([hidden])~.toast{top:calc(max(6px,env(safe-area-inset-top)) + 94px)}
+}
+@media(orientation:portrait) and (max-width:700px){
+  html.nur .tchip{top:200px;max-width:calc(100% - 130px)}
+  .tchip{max-width:calc(100% - 142px)}
+}
 @media(orientation:landscape) and (max-height:500px){.tut{padding:12px 16px 12px;font-size:16px}.tuth b{font-size:19px}.tutb{margin-top:10px}.tutb button{min-height:40px}}
-/* while kibble is poured the controls step aside */
 #hudb,.tchip{transition:opacity .2s}
 body.walking .tpop,body.racing .tpop,body.walking .tchip,body.racing .tchip{display:none!important}
 .tutp{animation:tutp 1.1s ease-out infinite}
@@ -618,6 +635,12 @@ html.pick #hudb,html.pick .tchip,html.egg .hgs{display:none!important}
 .nbar.lo b{background:#7fc7ff}
 .nbar.g b{left:0;margin:0;width:var(--v,0%);border-radius:9px;background:linear-gradient(90deg,#ffd76a,#ffb13d);box-shadow:none}
 .nleft{margin:1px 0 0;font-size:12px;line-height:1.2;opacity:.85;white-space:nowrap}
+#stoveTime{transform:translate(calc(-100% - 12px),-50%);padding:.38em .7em;background:#fffbef;border-width:1.5px;box-shadow:0 3px 8px #19342926;font-size:clamp(12px,3.3vmin,17px)}
+#stoveTime::after{background:#fffbef;left:100%;bottom:50%;width:.65em;height:.65em;border-width:1.5px 1.5px 0 0;transform:translate(-50%,50%) rotate(45deg)}
+#stoveTime span{display:grid;grid-template-columns:1.2em auto 4.5em;align-items:center;gap:.28em}
+#stoveTime svg{width:1.2em;height:1.2em}
+#stoveTime b{font:600 .96em/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+#stoveTime span+span{border-top:1px solid #dae0cd;margin-top:.12em;padding-top:.12em}
 .epick{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:3;width:min(440px,calc(100% - 24px));display:grid;gap:10px;padding:12px 14px 14px;border-radius:22px;background:var(--glass2);border:1px solid var(--edge);color:var(--hi);box-shadow:var(--lift);-webkit-backdrop-filter:blur(12px) saturate(1.25);backdrop-filter:blur(12px) saturate(1.25);font-family:Jua,sans-serif}
 .epick[hidden]{display:none}
 .epick h3{margin:0;font-size:20px;font-weight:400;text-align:center}
@@ -676,7 +699,7 @@ html.pick #hudb,html.pick .tchip,html.egg .hgs{display:none!important}
 #bathCount{position:absolute;right:0;top:0;font-size:10px;background:#246e66;color:#fff4ca;border-radius:8px;padding:2px 4px}
 #careRail .fd{flex:none;min-width:76px}
 #careRail .tray{background:var(--glass2)}
-html.pick #careRail,html.mg #careRail,body:is(.racing,.walking,.placing) #careRail{display:none!important}
+html:is(.pick,.mg) :is(#careRail,#journal),body:is(.racing,.walking,.placing) :is(#careRail,#journal),html.nur #journal{display:none!important}
 html.nur #careRail{top:165px;bottom:85px}
 @media(orientation:portrait) and (min-height:571px){
   html.nur.egg #careRail{top:calc(201px + env(safe-area-inset-top,0px));bottom:auto}
@@ -694,9 +717,27 @@ body:is(.racing,.walking,.placing) #byeb{display:none}
 :is(#callb,#roomBack){width:68px;height:68px;border-radius:50%;background:#207957;border:2px solid #d4f0b2;color:#fffced;gap:2px;font-size:14px}
 :is(#callb,#roomBack):hover,#callb[aria-pressed=true]{background:#e66243}
 :is(#callb,#roomBack) svg{width:26px;height:26px}
-#careRail .reqb{font-size:11px;white-space:nowrap}
-@media(max-width:580px){#careRail{bottom:10px}#careRail .reqb{font-size:10px}}
-@media(max-height:570px){#careRail .reqb{font-size:10px}:is(#callb,#roomBack){width:55px;height:55px;font-size:12px}}
+#journal{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:3;padding:5px;gap:3px;background:var(--glass2)}
+#journal .fb{position:relative;flex-direction:row;gap:7px;min-height:46px;padding:4px 11px 4px 5px;font-size:16px}
+#journal .ico{width:34px;height:34px;color:#ffe597}
+#journal .ico svg{width:65%;height:65%}
+#journal #bookb .ico{color:#b6eedc}
+#journal .fb:enabled:is(:hover,:focus-visible){background:#ffffff20}
+#journal .fb:enabled:active{transform:translateY(1px)}
+#journal::before{content:"";order:1;height:26px;border-left:1px solid var(--edge)}
+#journal #bookb{order:2}
+@media(max-height:570px){
+  #journal{left:var(--safeX,9px);bottom:var(--safeB,8px);padding:3px;border-radius:18px}
+  #journal .fb{min-height:41px;padding:4px 8px 4px 4px;font-size:14px;gap:5px}
+  #journal .ico{width:30px;height:30px}
+  :is(#callb,#roomBack){width:55px;height:55px;font-size:12px}
+}
+@media(max-width:580px){#careRail{bottom:10px}}
+@media(max-width:520px){
+  #journal{left:6px;padding:3px;gap:1px}
+  #journal .fb{flex-direction:column;gap:2px;font-size:12px;min-width:44px;padding:3px}
+  #journal .ico{width:28px;height:28px}
+}
 #raceDist{background:#164d44;color:#fff6cf;padding:9px 12px;border-radius:14px;font-size:15px;white-space:pre-wrap}
 #raceDist{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:#073955db;white-space:nowrap;font-size:18px;border:1px solid #ffffff55}
 #rprog{background:repeating-linear-gradient(90deg,#c0f9ff9c 0 2px,#20779c 2px 10%);height:12px}
@@ -727,9 +768,9 @@ body:is(.racing,.walking,.placing) #byeb{display:none}
 .intro .intitle span:nth-child(n+4){color:#ffe78a}
 .intro .insub{color:#fffdf0;margin-top:.5em;text-shadow:0 2px 5px #302614,0 0 12px #281a08}
 .intro .instart{padding:.58em 1.3em;box-shadow:0 4px 0 #236657}
-#fan button:disabled,#callb:disabled{opacity:.52;cursor:default}
-#fan button:where(#bookb,#dressb):disabled::after{content:"어른";position:absolute;right:0;top:0;background:#f4dc9d;color:#403822;border-radius:7px;font-size:10px;padding:2px 4px}
-@media(max-height:570px){#fan button:disabled::after{display:none}}
+:is(#fan,#journal) button:disabled,#callb:disabled{opacity:.52;cursor:default}
+:is(#fan,#journal) button:where(#bookb,#dressb):disabled::after{content:"어른";position:absolute;right:0;top:0;background:#f4dc9d;color:#403822;border-radius:7px;font-size:10px;padding:2px 4px}
+@media(max-height:570px){:is(#fan,#journal) button:disabled::after{display:none}}
 #ov-stat .sh{gap:2px}
 #ov-stat .sh .x{margin-left:auto;flex:none}
 #stt2{overflow-wrap:anywhere}
@@ -1199,9 +1240,6 @@ body.cutting .bub{pointer-events:none}
 #resl li span small{display:block;color:#427362;font:13px/1.15 Jua,sans-serif}
 #rhud.atFinish .rcount{top:24%;color:#ffdc66}
 #rhud.atFinish #lapmap{opacity:0}
-#awardHud.snap::after{content:"";position:absolute;inset:0;background:white;animation:meetSnap .36s ease-out both;pointer-events:none}
-@keyframes meetSnap{from{opacity:.68}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){#awardHud.snap::after{display:none}}
 #meetPhoto{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;background:#185f58}
 #meetPhoto svg{width:21px;height:21px;color:#185f58}
 #postcard{margin:auto;max-width:min(94vw,880px);padding:10px;border:0;border-radius:18px;background:#fff8e6}
@@ -1617,7 +1655,6 @@ html.nur #careRail{bottom:100px}
  :is(#nmb,#walkPet) .hg svg{width:13px;height:13px}
  :is(#nmb,#walkPet) .hg b{width:20px}
  :is(#nmb,#walkPet) .hgs{gap:4px}
- #tchip{bottom:max(10px,env(safe-area-inset-bottom,0px));min-height:36px}
  #nhud{top:55px;width:clamp(160px,22vw,182px);padding:5px 8px;gap:3px;font-size:13px}
  #nhud .ng{grid-template-columns:24px 1fr 43px;gap:4px}
  #nhud .ng.growthRow{grid-template-columns:auto 1fr 43px}
@@ -1805,7 +1842,6 @@ html.mg #wingHUD,body.walking #wingHUD,body.racing #wingHUD{display:none}
 @media(max-height:580px){html:not(.nur) #careRail #fan .fb{min-height:clamp(30px,calc((100dvh - 79px) / 9 - 1px),43px)}}
 </style>
 <style>
-[data-memory-open][data-unseen]::after{content:"";position:absolute;top:3px;right:3px;background:#ffcf4f;border:1.5px solid #204e3d;width:8px;height:8px;border-radius:50%}
 [data-memory-open]{position:relative;display:grid;place-items:center;width:42px;height:42px;padding:0;pointer-events:auto;border:0;border-radius:50%;color:#fff;background:#153c32db;cursor:pointer}
 [data-memory-open] svg,#memoryTake svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 2px 2px #0009)}
 .clock [data-memory-open]{position:absolute;right:calc(100% + 43px);top:50%;transform:translateY(-50%);background:transparent;filter:drop-shadow(0 1px 2px #000)}
@@ -1970,14 +2006,14 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 
 /* Dialogue over scenery and short instructions share the swing lettering.
    Preserve the space next to meters, joysticks and the action button. */
-:is(#swingNote,#sandTitle,#outGuide,#outFeedback,#farewellCaption,#msg,#learn,#trst,
+:is(#swingNote,#sandTitle,#outGuide,#outFeedback,#farewellCaption,#msg,#learn,#trst,#tchip,
     #wingTitle,#wingTip,#drillHint,#fishCue,#skipHint,.phint,.ch-guide,.bt-tip,.palmHint){
   background:none;border:0;border-radius:0;box-shadow:none;padding:0;
   font:clamp(18px,min(4.6vw,6.4vh),36px)/1.3 Jua,sans-serif;
   color:#fffef3;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
   paint-order:stroke fill;-webkit-text-stroke:.16em #12392f;text-shadow:0 .11em .12em #051e19
 }
-:is(#trst,#wingTitle,#wingTip,#skipHint,#outFeedback,#drillHint,.phint,.ch-guide,.bt-tip,.palmHint){
+:is(#trst,#wingTitle,#wingTip,#skipHint,#outFeedback,#drillHint,.phint,.ch-guide,.palmHint){
   font-size:clamp(16px,min(3.3vw,5vh),24px)
 }
 #mgchop:not([hidden])~#mghint{font-size:clamp(15px,min(3vw,4.6vh),21px)}
@@ -2182,6 +2218,10 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <div class="load" id="load">방을 꾸미는 중이에요...</div>
   <div class="bub" id="bub"></div>
   <div class="bub on" id="snailHunger" hidden>배고파요!</div>
+  <div class="bub on" id="stoveTime" role="timer" aria-label="난로에 남은 시간" hidden>
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e76b36" d="M11 1c1 5-6 8-4 12-2-1-2-3-2-3-4 6 0 12 7 12 5 0 9-4 8-9-1-4-4-8-9-12Z"/><path fill="#ffce55" d="M12 11c0 4-4 5-4 8 0 4 8 4 8-1 0-3-2-5-4-7Z"/></svg>장작<b id="fuelTime"></b></span>
+    <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#459fca" d="M12 1C10 5 4 11 4 15a8 8 0 0 0 16 0c0-4-6-10-8-14Z"/><path fill="none" stroke="#cff5ff" stroke-width="2" stroke-linecap="round" d="M8 14q-1 3 2 5"/></svg>주전자<b id="potTime"></b></span>
+  </div>
   <div id="roster" role="group" aria-label="함께 사는 거북이">
     <div id="activeCard">
   <button class="hcard tag" id="nmb" title="상태 보기"><span class="hav" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><g fill="#f6eedc"><circle cx="7.4" cy="9.6" r="3.1"/><circle cx="22.6" cy="9.6" r="3.1"/><circle cx="7.8" cy="21.6" r="3"/><circle cx="22.2" cy="21.6" r="3"/><circle cx="15" cy="5.4" r="4"/></g><ellipse cx="15" cy="16" rx="8.6" ry="9" fill="#8ed467" stroke="#2d6c33" stroke-width="1.6"/><path d="M15 11.6l3.8 2.2v4.4L15 20.4l-3.8-2.2v-4.4zM15 7.2v4.4M18.8 13.8l3.6-2M18.8 18.2l3.6 2M15 20.4v4.4M11.2 18.2l-3.6 2M11.2 13.8l-3.6-2" fill="none" stroke="#2d6c33" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13.5" cy="4.6" r=".8" fill="#17332e"/><circle cx="16.5" cy="4.6" r=".8" fill="#17332e"/></svg></span>
@@ -2201,7 +2241,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <div id="supplyHint" aria-hidden="true" hidden></div>
   <div class="hcard clock" aria-label="코인과 현재 시각"><button data-memory-open aria-label="추억 앨범" title="추억 앨범"><svg aria-hidden="true"><use href="#i-cam"/></svg></button><button id="settingsb" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3.55 3.52" stroke-width="4"/></g></svg></button><span class="hcoin"><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg><span id="coin">0</span></span><span class="hsep"></span><svg width="22" height="22" aria-hidden="true"><use id="tod" href="#i-sun"/></svg><span class="ck"><span><span class="ampm" id="ampm"></span> <span id="time"></span></span><small id="date2"></small></span></div>
   <div class="date" id="date" hidden></div>
-  <button class="tchip" id="tchip" title="안내 다시 보기" hidden><svg aria-hidden="true"><use href="#i-tur"/></svg><span id="tchipt"></span></button>
+  <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="tchipt"></span></button>
   <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b></div><p id="tutx"></p><div class="tutb" id="tutb"></div></div></div>
   <div class="toast" id="msg" aria-live="polite"></div>
   <div class="learn" id="learn" role="status" aria-live="polite" hidden></div>
@@ -2225,12 +2265,14 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <button class="fb" id="nurPalm" hidden><span class="ico"><svg aria-hidden="true"><use href="#i-hand"/></svg></span>손바닥</button>
         <button class="fb" id="nurChores" hidden><span class="ico"><svg aria-hidden="true"><use href="#i-cleanTank"/></svg></span>수조 관리</button>
         <button class="fb" id="walkb"><span class="ico"><svg aria-hidden="true"><use href="#i-walk"/></svg></span>산책</button>
-        <button class="fb reqb" id="reqb" title="오늘의 부탁 보기"><span class="ico"><svg aria-hidden="true"><use href="#i-req"/></svg></span><span id="reqt">부탁</span></button>
-        <button class="fb reqb" id="bookb" title="배운 훈련 보기"><span class="ico"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>훈련</span></button>
         <button class="fb" id="dressb"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3c-1 5-7 5-8 0Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg></span>꾸미기</button>
         <button class="fb" id="wingb" hidden><span class="ico"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13 13 3l11 10M5 11v13h8M11 24v-8h4M21 15v10M16 20h10"/></svg></span>집 확장</button>
         <button class="fb" id="appb" hidden><span class="ico"><svg aria-hidden="true"><use href="#i-app"/></svg></span><span id="appt">앱 설치</span></button>
       </div>
+  </div>
+  <div class="hcard" id="journal" role="group" aria-label="부탁과 훈련">
+    <button class="fb reqb" id="reqb" title="오늘의 부탁 보기"><span class="ico"><svg aria-hidden="true"><use href="#i-req"/></svg></span><span id="reqt">부탁</span></button>
+    <button class="fb reqb" id="bookb" title="배운 훈련 보기"><span class="ico"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>훈련</span></button>
   </div>
   <div class="hudb" id="hudb">
     <div class="hvoice">
@@ -2607,7 +2649,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <p class="prize" id="prize"></p>
   <button class="tb" id="meetPhoto" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><g id="meetLens" fill="currentColor" stroke="#fff8e6" stroke-width="1.6"><path d="M2 6h5l2-3h6l2 3h5v15H2Z"/><circle cx="12" cy="13" r="5" fill="#fff8e6" stroke="#14574b"/></g></svg>
-    우승 기념사진
+    우승 기념사진 찍기
   </button>
   <div class="row"><button class="tb" id="again">다시 하기</button><button class="tb alt" id="other">대회 선택</button><button class="tb alt" id="home">체육관으로</button></div>
 </div></div>
@@ -10838,7 +10880,6 @@ const PetArt=(()=>{
       leaf.visible=true;leaf.position.set(x,.325,z);leaf.scale.setScalar(1)
     }
     function tick(dt,t,shy){
-      glass.animateTank(t,false);
       const [x,z]=meal?[meal.tx,meal.tz]:trail[index];
       const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
       const arrived=d<.003,pausing=!meal&&rest>0;
@@ -12368,6 +12409,34 @@ const Swim=(()=>{
     const cup=stats(level);
     return Math.max(1.5,worldUnits*gain(cup,'p',100,6)/cup.beat)
   }
+  // Speed falls quadratically to zero after the final stroke. Integrate
+  // that tail exactly, so a slower display does not carry a swimmer farther.
+  const glideTime=.33;
+  function arrivalStep(distance,speed,dt){
+    const range=speed*glideTime/3;
+    if(range<=0||distance<=0||dt<=0)return 0;
+    const cruise=Math.max(0,distance-range);
+    if(cruise>=speed*dt)return speed*dt;
+    const left=Math.cbrt(Math.min(1,distance/range))-(dt-cruise/speed)/glideTime;
+    return distance-range*Math.max(0,left)**3
+  }
+  // Preserve the last travel direction, even when backing up. A new
+  // steering command takes effect immediately. Callers still check walls.
+  function glide(actor,input,speed,dt,wet){
+    if(input){
+      const motion={x:input.x,z:input.z,speed:speed*input.speed,reverse:actor.steer?.drive<0};
+      actor.glide=wet?motion:null;
+      if(wet)motion.left=motion.speed*glideTime/3;
+      return motion
+    }
+    if(!wet||actor.steer)actor.glide=null;
+    const tail=actor.glide;
+    if(!tail||dt<=0)return null;
+    const d=arrivalStep(tail.left,tail.speed,dt);
+    tail.left-=d;
+    if(tail.left<1e-8)actor.glide=null;
+    return {...tail,speed:d/dt}
+  }
   // As in the practice replay, drive the animation by distance in race metres.
   const paddleHz=speed=>(3+8*speed/worldUnits)/turn;
   // Extra displacement below the usual waterline. The taller tortoise
@@ -12483,7 +12552,7 @@ const Swim=(()=>{
     `,true);
     return time
   }
-  return {lap,turn,lane,width,depth,basin,point,track,straight,half,perimeter,cups,stats,race,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz,sink}
+  return {lap,turn,lane,width,depth,basin,point,track,straight,half,perimeter,cups,stats,race,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz,sink,arrivalStep,glide}
 })();
 if(typeof module!=='undefined')module.exports=Swim;
 
@@ -14529,6 +14598,7 @@ const NurseryClimate=(()=>{
   const comfortT=25,comfortH=72;
   // Original tank decay rates. Exponential decay also works for long offline steps.
   const coolSeconds=14,drySeconds=150,heatSeconds=40;
+  const degreesPerSecond=(THI-AMB)/30,humidityPerSecond=1;
   // These clocks run independently of fuel and growth acceleration.
   // Once full, even a partial cleaning still needs to be finished.
   const intervals={wipe:4*3600,ash:4*3600};
@@ -14588,8 +14658,6 @@ const NurseryClimate=(()=>{
   // for growth. The kettle may heat up and run dry in a single offline step.
   function step(n,dt,window){
     const comfort=window?.comfort;
-    if(window&&n.h<HLO)window.start=Infinity;
-    if(comfort&&n.h<comfortH)comfort.start=Infinity;
     accumulate(n,'wipe',dt);
     accumulate(n,'ash',dt);
 
@@ -14597,30 +14665,38 @@ const NurseryClimate=(()=>{
     const fuel=n.fuel*BURN,burning=Math.min(fuel,dt);
     n.fuel=remaining(fuel-dt,BURN);
     n.fire=n.fuel>0?Math.min(1,.35+n.fuel*.22):0;
-    const warm=fuel>0?THI:Math.min(n.t,THI);
+    const warm=Math.min(THI,n.t+burning*degreesPerSecond);
+    // The room and kettle warm in parallel. Growth and comfort each begin
+    // at the later of their two threshold crossings, even on a long reload.
+    if(window&&n.t<TLO)window.start=(TLO-n.t)/degreesPerSecond;
+    if(comfort&&n.t<comfortT)comfort.start=(comfortT-n.t)/degreesPerSecond;
     n.t=AMB+(warm-AMB)*Math.exp(-(dt-burning)/coolSeconds);
     coolingCutoff(window,TLO,warm,n.t,burning);
     coolingCutoff(comfort,comfortT,warm,n.t,burning);
 
     // A cold kettle needs a fire. Once boiling, each bucket supplies an
     // independent hour of steam, even if the last log has burned out.
-    let moist=0;
+    let moist=0,steamAt=Infinity;
     if(n.pot>0){
       const wait=(1-n.potK)*heatSeconds;
       if(wait<=burning+1e-8){
-        if(window&&n.h<HLO)window.start=wait;
-        if(comfort&&n.h<comfortH)comfort.start=wait;
+        steamAt=wait;
         const water=n.pot*POTS;
         moist=Math.min(dt,wait+water);
         n.pot=remaining(water-Math.max(0,dt-wait),POTS);
         n.potK=n.pot?1:0;
-        n.h=HHI
       }else{
         moist=burning;
         n.potK=Math.max(0,n.potK+burning/heatSeconds-(dt-burning)/300)
       }
     }else n.potK=0;
     n.boil=n.pot>0&&n.potK===1?1:0;
+    const humid=Math.min(HHI,n.h+Math.max(0,moist-steamAt)*humidityPerSecond);
+    if(window&&n.h<HLO)window.start=humid<HLO?Infinity:
+      Math.max(window.start,steamAt+(HLO-n.h)/humidityPerSecond);
+    if(comfort&&n.h<comfortH)comfort.start=humid<comfortH?Infinity:
+      Math.max(comfort.start,steamAt+(comfortH-n.h)/humidityPerSecond);
+    n.h=humid;
     // A lit stove dries the air a little more while the kettle is empty.
     if(moist<burning){
       const fade=Math.min(burning,Math.max(moist,fuel-(1-.35)*BURN/.22));
@@ -14821,20 +14897,12 @@ function createNurseryArt({pmk,pm,prb,pcy,pbx,lc,pmerge,rng,canvasTex,pglowTex,p
     pcy(bowl,.068,.063,.01,pool,0,.006,0,null,48);
     ring(bowl,pm('#bfd9d0',.19),0,.016,0,.068,.00065);
     obs.push({x:.187,z:.04,r:.08});
-    const ripples=[0,.53].map(offset=>{
-      const mat=new THREE.MeshBasicMaterial({color:0xeeffff,transparent:true,depthWrite:false});
-      const r=ring(bowl,mat,-.008,.0164,.004,.05,.00061);
-      r.castShadow=false;return {r,offset}
-    });
     const shadow=pao(tk,.02,.01,.092,.074,y-.002);
+    shadow.visible=false;
     pmerge(frame,false);pmerge(bed);
-    return {mistM,obs,sandFloor,animateTank(time,nest){
+    return {mistM,obs,sandFloor,eggShadow(nest){
       shadow.visible=!!nest;
       if(nest){shadow.position.x=nest.x;shadow.position.z=nest.z}
-      for(const {r,offset} of ripples){
-        const t=(time*.32+offset)%1;
-        r.scale.setScalar(.14+t);r.material.opacity=.48*Math.sin(t*Math.PI)
-      }
     }}
   }
 
@@ -16900,10 +16968,10 @@ const Farewell=(()=>{
     return visitors.length&&random()<.35?visitors[Math.floor(random()*visitors.length)]:null
   }
   function create(api){
-    const {host,env,pet,family,jo,ren,ready,art,rig,animate,hz,sound,capture,finish,dispose,failed}=api;
+    const {host,env,pet,family,jo,ren,ready,art,rig,animate,hz,sound,finish,dispose,failed}=api;
     const picnic=api.kind==='picnic',name=pet.name||PetFamily.names[pet.egg];
     const eye=new THREE.PerspectiveCamera(38,1,.015,34);
-    let scene,hero,friends=[],blanket,caption,t=0,chosen=null,shutter=false,closed=false,done=false;
+    let scene,hero,friends=[],blanket,caption,t=0,chosen=null,closed=false,done=false;
     const walk=()=>jo(name,'이','가');
     function open(){
       host.innerHTML='<header></header><div role="status" id="farewellCaption"></div><footer>'+
@@ -16951,10 +17019,6 @@ const Farewell=(()=>{
       if(done)return;
       done=true;host.querySelector('#farewellContinue').hidden=false
     }
-    function snap(){
-      if(shutter)return;
-      shutter=true;capture(api.kind,pet)
-    }
     function snack(dt){
       const k=chosen==null?-1:t-chosen;
       const approach=ease(k,0,1.35),lean=ease(k,1.1,1.6)-ease(k,3.5,4.1);
@@ -16977,7 +17041,6 @@ const Farewell=(()=>{
       const pan=ease(t,0,5.5),zoom=1.28-.32*pan;
       eye.position.set(.38+.19*pan,.55-.19*pan,zoom);
       eye.lookAt(-.09,.105,.02);
-      if(k>=1.48)snap()
     }
     function sendoff(dt){
       const p=journey(t),prev=journey(t-dt),k=p.close;
@@ -17012,7 +17075,6 @@ const Farewell=(()=>{
       else if(t<turnAway+.45)say('잠시 멈춰 서서, 우리를 한 번 더 바라봐요.');
       else if(t<leave+5.4)say('어디에 있든 건강하게 지내.');
       else{say('언젠가 연못가에서 다시 만날지도 몰라요.');end()}
-      if(t>=look+.3)snap()
     }
     function draw(dt){
       if(closed||!hero)return;
@@ -18212,12 +18274,19 @@ const BabyTrails=(()=>{
 .bt-title{top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));font-size:clamp(16px,2.5vw,21px)}
 .bt-title b{display:inline-block;margin-left:12px;padding:2px 10px;border-radius:15px;background:#ffebaf;color:#285449;font-weight:400;font-variant-numeric:tabular-nums}
 .bt-map{position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + 54px);top:max(10px,env(safe-area-inset-top));width:clamp(70px,19vh,104px);border-radius:15px;box-shadow:0 3px 9px #17352e38;background:#153f38cd;border:2px solid #ffffffe0;pointer-events:none}
-.bt-tip{position:absolute;pointer-events:none;left:var(--stick-next);bottom:var(--stick-bottom);font-size:clamp(14px,2vw,18px);word-break:keep-all;max-width:calc(100% - var(--stick-next) - max(14px,env(safe-area-inset-right,0px)));transition:opacity .55s}
+.bt-tip{position:absolute;pointer-events:none;left:50%;top:max(11px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;--side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));max-width:calc(100% - 2 * (clamp(166px,27vw,218px) + var(--side)));transition:opacity .55s}
+@media(max-width:700px){
+  .bt-title{padding:7px 9px}
+  .bt-title b{margin-left:6px;padding-inline:7px}
+}
+@media(max-width:520px){
+  .bt-tip{top:calc(59px + env(safe-area-inset-top));max-width:calc(100% - 2 * (124px + var(--side)))}
+}
 </style>
 <div class="bt-title">${title}<b aria-live="polite">0 / ${points.length}</b></div>
 <canvas class="bt-map" aria-label="다음 체커기와 거북이 위치" width="192" height="240"></canvas>
 <div class="bt-stick" role="group" aria-label="이동 레버 · 위로 전진, 아래로 후진, 좌우로 회전 · 방향키 또는 WASD"><i></i></div>
-<div class="bt-tip">레버로 체커기를 지나면 다음 깃발이 나타나요.</div>`;
+<div class="bt-tip">레버로 깃발을 하나씩 지나가요.</div>`;
     host.appendChild(root);
     const stick=root.querySelector('.bt-stick'),tip=root.querySelector('.bt-tip'),held=new Set();
     let finger=null;
@@ -18231,7 +18300,7 @@ const BabyTrails=(()=>{
       steer(x,z)
     }
     function cancel(){
-      held.clear();finger=null;steer(0,0);actor.turnRate=actor.turnSlope=0
+      held.clear();finger=null;steer(0,0);actor.turnRate=actor.turnSlope=0;actor.glide=null
     }
     function key(e){
       if(!axes[e.code]||e.altKey||e.ctrlKey||e.metaKey||e.repeat||document.querySelector('dialog[open]'))return;
@@ -18267,7 +18336,7 @@ const BabyTrails=(()=>{
     close();
     const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.014,36);
     const pool=kind==='swim',giant=api.S.egg==='giant',paddle=pool&&!giant;
-    const speed=(paddle?Swim.freeSpeed(api.S.endurance):.321)*PetFamily.pace(api.S);
+    const speed=.321*PetFamily.pace(api.S);
     const title=pool?(giant?'얕은 물 적응':'첫 수영 연습'):'첫걸음 연습';
     const actor={x:.12,z:1.05,a:Math.PI/2,view:{a:Math.PI/2},steer:null,turnRate:0,turnSlope:0};
     const ui=controls(api.host,title,actor);
@@ -18612,11 +18681,11 @@ const BabyTrails=(()=>{
     // during a turn. Resolve the normal component but keep tangential motion.
     const radius=giant?.33*scale:.211;
     function travel(dt){
-      const input=Streets.walk(actor,dt);
+      const input=Swim.glide(actor,Streets.walk(actor,dt),speed*(actor.steer?.drive<0?.68:1),dt,paddle);
       const oldX=actor.x,oldZ=actor.z;
       let step=0;
       if(input){
-        const dist=speed*input.speed*dt*(actor.steer.drive<0?.68:1);
+        const dist=input.speed*dt;
         let x=oldX+input.x*dist,z=oldZ+input.z*dist;
         const side=X-radius-.155,end=Z-radius-.155;
         for(let j=0;j<3;j++){
@@ -18634,12 +18703,13 @@ const BabyTrails=(()=>{
         }
         actor.x=x;actor.z=z;
         step=Math.hypot(x-oldX,z-oldZ);
+        if(step<dist*.98)actor.glide=null;
         if(step>dt*.02)moveTime+=dt
       }
       const target=clamp(step/dt*3.25,0,1);
       active+=(target-active)*(1-Math.exp(-dt*14));
       turning+=(actor.turnRate-turning)*(1-Math.exp(-dt*9));
-      phase+=(actor.steer?.drive<0?-1:1)*(paddle?Swim.paddleHz(step/dt)*dt:step*6.9)+Math.abs(turning)*dt*.40;
+      phase+=(input?.reverse?-1:1)*(paddle?Swim.paddleHz(step/dt)*dt:step*6.9)+Math.abs(turning)*dt*.40;
       if(step>0&&flag.visible&&Math.hypot(actor.x-flag.position.x,actor.z-flag.position.z)<=.174){
         ui.counter.textContent=(++count)+' / '+points.length;
         placeFlag();
@@ -18676,7 +18746,7 @@ const BabyTrails=(()=>{
       foot.position.set(x,ground+.005,z);
       foot.rotation.set(sideTilt,a,tilt,'YZX');
       foot.rotateX(-Math.PI/2);
-      wake.value.set(x,z,.16+.84*stride);
+      wake.value.set(x,z,stride>.01?stride:0);
     }
     // Frame the hatchling just below center, with a view into the next turn.
     // A high sight line over nearby stones prevents foreground occlusion.
@@ -18711,15 +18781,16 @@ const BabyTrails=(()=>{
       }
     }
     const poolBounds=(x,z)=>Math.abs(x)<X&&Math.abs(z)<Z;
-    let photographed=false;
     session={
       draw(dt){
         t+=dt;time.value=t;
         for(let left=dt;left>1e-6;left-=1/60)travel(Math.min(left,1/60));
         if(moveTime>=3)ui.tip.style.opacity='0';
         animate();camera(dt);drawFlag();drawMap();
-        if(!photographed&&moveTime>.28){photographed=true;api.firstMove?.()}
-        if(paddle){WaterFX.stroke(scene,rig,level,poolBounds);WaterFX.frame(scene,dt)}
+        if(paddle){
+          if(wake.value.z)WaterFX.stroke(scene,rig,level,poolBounds);
+          WaterFX.frame(scene,dt)
+        }
         api.ren.render(scene,cam);
         // finish() disposes the scene synchronously, after the last substep.
         if(!completed&&count===points.length){completed=true;api.finish()}
@@ -20117,7 +20188,9 @@ const HomeWings=(()=>{
             const delta=Math.atan2(-dz,dx)-p.a,angle=Math.atan2(Math.sin(delta),Math.cos(delta));
             p.a+=Math.max(-6*dt,Math.min(6*dt,angle));p.turn=Math.abs(angle)>.1;
             const pace=p.stride*(p.recalling?Activities.walkSpeed:p.destination?p.pace:p.then?.78:p.yieldUntil>session.time?.72:.34);
-            const step=Math.min(d,Math.max(0,Math.cos(angle))*dt*pace);
+            const speed=Math.max(0,Math.cos(angle))*pace;
+            const step=p.swim&&!p.then&&p.path.length===1?
+              Swim.arrivalStep(d,speed,dt):Math.min(d,speed*dt);
             const x=x0+dx/d*step,z=z0+dz/d*step;
             if(reserve(p,{x,z})){p.x=x;p.z=z;p.stall=0}
             else if((p.stall=(p.stall||0)+dt)>.65){
@@ -22502,9 +22575,12 @@ const VillageMarkets=(()=>{
       const morning=new Date(date);
       morning.setDate(morning.getDate()+1);
       morning.setHours(6,0,0,0);
-      s.tipsyUntil=morning.getTime()
-    }else s.hunger=Math.min(100,s.hunger+deal.fill);
-    mood.reward(s,'market',4,time);
+      s.tipsyUntil=morning.getTime();
+      s.mood=100
+    }else{
+      s.hunger=Math.min(100,s.hunger+deal.fill);
+      mood.reward(s,'market',4,time)
+    }
     return true
   }
   function build(api){return NightFair.build(api,row,counters,menu)}
@@ -23034,19 +23110,21 @@ const Rivals=(()=>{
       '라이벌 '+p.name+' 선수와 또 만났어요! 지금까지 상대 전적은 '+wins+'승 '+losses+'패입니다.':
       '오늘의 강적은 '+p.style+' '+p.name+' 선수입니다!'
   }
-  // Keep the latest winning composition for each trophy, never a large image
-  // in the user's save. It can be posed again even after a wardrobe change.
-  function record(s,id,ci,order,time=Date.now()){
+  function record(s,order){
     const rank=order.findIndex(r=>r.me);
     const duels=roster.map((_,i)=>{
       const row=series(s,i);
       row[rank<order.findIndex(r=>r.i===i+1)?'wins':'losses']++;
       return row
     });
-    const photos={...s.rivalry?.photos};
-    if(rank===0)photos[id+ci]={time,name:order[0].name,egg:s.egg,wear:{...s.wear},
-      score:order[0].fin,others:order.slice(1,3).map(r=>r.i-1)};
-    s.rivalry={duels,photos}
+    s.rivalry={...s.rivalry,duels}
+  }
+  // Store the pose only on an explicit press of the souvenir button.
+  function savePodium(s,id,ci,order,time=Date.now()){
+    if(!order[0]?.me)return;
+    const photos=s.rivalry.photos??={};
+    photos[id+ci]={time,name:order[0].name,egg:s.egg,wear:{...s.wear},
+      score:order[0].fin,others:order.slice(1,3).map(r=>r.i-1)}
   }
   function photo(s,id,ci){
     const p=s.rivalry?.photos?.[id+ci];
@@ -23085,7 +23163,7 @@ const Rivals=(()=>{
     ctx.shadowBlur=0;ctx.strokeStyle='#ffdc76';ctx.lineWidth=3;
     ctx.strokeRect(14,14,w-28,h-28)
   }
-  return {roster,favorite,series,introduction,record,photo,finishSpeed,caption}
+  return {roster,favorite,series,introduction,record,savePodium,photo,finishSpeed,caption}
 })();
 if(typeof module!=='undefined')module.exports=Rivals;
 
@@ -23188,37 +23266,15 @@ const MemoryBook=(()=>{
   function create(api){
     const {ren,cam}=api,canvas=ren.domElement;
     const $=id=>document.getElementById(id),dlg=$('memoryBook'),saved=library();
-    const milestones=new Set(),pending=[],writes=new Set(),links=[];
-    let db=saved,used=milestones;
+    const writes=new Set(),links=[];
+    let db=saved;
     // Never persist a sample family's photos. An encode can finish after the
     // player has already switched scenes, so each shot keeps its own album.
     function setPreview(active){
-      for(const {card} of pending)used.delete(card.id);
-      pending.length=0;
-      db=active?library(true):saved;
-      used=active?new Set():milestones;
-      loadedRoll=null
+      db=active?library(true):saved
     }
-    const badge=on=>{
-      for(const b of document.querySelectorAll('[data-memory-open]')){
-        b.toggleAttribute('data-unseen',on);
-        b.setAttribute('aria-label',on?'추억 앨범 · 새 사진':'추억 앨범')
-      }
-    };
     let sheet='',entries=[],items=[],cursor=0,roll='',generation=0,after=null;
-    let editor=null,slideshow,flashTimer,loadedRoll;
-    // Include the keys of deleted milestones, without loading any JPEGs.
-    // Repeated interactions then cost no extra render or encoding on restart.
-    async function preload(){
-      const id=api.roll(),album=db;
-      if(loadedRoll===id)return;
-      loadedRoll=id;
-      try{
-        const ids=await album.keys(id);
-        if(album!==db)return;
-        for(const value of ids)if(!value.startsWith(id+':manual:'))used.add(value)
-      }catch{if(loadedRoll===id)loadedRoll=null}
-    }
+    let editor=null,slideshow,flashTimer;
     const subjects=()=>api.family().map(p=>({key:key(p),name:p.name||'',egg:p.egg}));
     const display=p=>subjects().find(q=>q.key===p.key)?.name||p.name||PetFamily.names[p.egg]||'거북이';
     const names=card=>card.subjects.map(display).join(' · ');
@@ -23272,19 +23328,16 @@ const MemoryBook=(()=>{
       // Read WebGL synchronously in the rendering task. No preserveDrawingBuffer
       // and no blank frame when the browser clears its back buffer.
       const album=db;
-      const full=resized(canvas,card.kind==='manual'?2560:1600);
+      const full=resized(canvas,2560);
       const small=resized(full,346);
       const saving=Promise.all([jpeg(full,.93),jpeg(small,.80)]).then(async([image,thumb])=>{
         const stored=await album.put({...card,thumb},image);
         if(album!==db)return;
-        // Another tab may have written the same event since preload().
         if(stored===null)return;
-        if(!dlg.open&&card.kind!=='manual')badge(true);
         if(!stored&&!dlg.open)api.notify('사진 보관 공간이 부족해요. 앨범에서 사진을 따로 저장해 주세요.');
         return {...card,thumb}
       }).catch(()=>{
         if(album!==db)return;
-        used.delete(card.id);
         if(dlg.open)msg('사진을 만들지 못했어요. 다시 찍어 주세요.');
         else api.notify('사진을 만들지 못했어요.')
       }).finally(()=>{
@@ -23292,35 +23345,10 @@ const MemoryBook=(()=>{
       });
       writes.add(saving);return saving
     }
-    function capture(kind,pet,other,pose,extra=''){
-      if(!pet?.egg||!Object.hasOwn(titles,kind))return;
-      const card=entry(api.roll(),kind,[pet,other].filter(Boolean),Date.now(),extra);
-      if(used.has(card.id))return;
-      used.add(card.id);pending.push({card,pose})
-    }
     const draw=ren.render.bind(ren);
-    function portrait(c,pose){
-      const lens=c.clone(),{x,y,z,d,yaw=0,pitch=.42}=pose;
-      lens.clearViewOffset();lens.fov=38;lens.near=Math.min(.01,d/45);
-      lens.position.set(x+Math.sin(yaw)*Math.cos(pitch)*d,y+Math.sin(pitch)*d,z+Math.cos(yaw)*Math.cos(pitch)*d);
-      lens.lookAt(x,y,z);lens.updateProjectionMatrix();
-      return lens
-    }
-    // Only the live screen counts. Costume previews and thumbnails render
-    // into offscreen targets. A special framing never moves the game camera.
-    ren.render=(world,camera,...args)=>{
-      const jobs=pending.length&&!ren.getRenderTarget()&&camera.isPerspectiveCamera?pending.splice(0):null;
-      if(jobs)for(const {card,pose} of jobs)if(pose){
-        try{draw(world,portrait(camera,pose));store(card)}catch{used.delete(card.id)}
-      }
-      draw(world,camera,...args);
-      if(jobs)for(const {card,pose} of jobs)if(!pose){
-        try{store(card)}catch{used.delete(card.id)}
-      }
-    };
 
     async function grid(filter=''){
-      page('grid');badge(false);roll=api.roll();
+      page('grid');roll=api.roll();
       const version=generation;
       $('memoryEmpty').hidden=false;$('memoryEmpty').textContent='사진을 정리하고 있어요…';
       await Promise.allSettled([...writes]);
@@ -23337,7 +23365,7 @@ const MemoryBook=(()=>{
       items=entries.filter(card=>!menu.value||card.subjects.some(p=>p.key===menu.value));
       $('memoryCount').textContent=items.length+'장';
       $('memoryEmpty').hidden=!!items.length;
-      $('memoryEmpty').textContent='첫 사진을 남겨 보세요. 특별한 순간은 자동으로 담겨요.';
+      $('memoryEmpty').textContent='‘사진 찍기’를 눌러 첫 사진을 남겨 보세요.';
       if(db!==saved)msg('테스트 사진은 장면을 바꾸면 사라져요.');
       else if(result.blocked||items.some(c=>db.temporary(c.id)))msg('기기 보관이 안 돼요. 임시 사진은 앱을 닫기 전에 따로 저장해 주세요.');
       const el=$('memoryGrid');
@@ -23504,7 +23532,7 @@ const MemoryBook=(()=>{
         if(!dlg.open&&api.ready())grid()
       })
     }
-    return {key,capture,preload,setPreview,showFor,dismiss(){after=null;close()},get active(){return dlg.open}}
+    return {key,setPreview,showFor,dismiss(){after=null;close()},get active(){return dlg.open}}
   }
   return {key,entry,titles,library,create}
 })();
@@ -25130,7 +25158,7 @@ const bat=w=>{const c=w.charCodeAt(w.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0
 const jo=(w,a,b)=>w+(bat(w)?a:b);
 const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
-const tipsyNow=()=>S.tipsyUntil>0&&VillageMarkets.tipsy(S,marketDate().getTime());
+const tipsyNow=(pet=S)=>pet?.tipsyUntil>0&&VillageMarkets.tipsy(pet,marketDate().getTime());
 const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:85,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{plant:true,log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
@@ -25536,7 +25564,7 @@ const DN={k:1,force:null};   // k: 1 full day … 0 night
 function dnNow(){if(DN.force!==null)return DN.force;if(playtest?.sky)return (RL.weather||Climate.at()).daylight;const d=new Date(),h=d.getHours()+d.getMinutes()/60,sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};return sm(5.6,7.4,h)*(1-sm(17.3,19.2,h))}
 const NG=(()=>{const sc=new THREE.Scene(),pv=new THREE.Vector3(),tint=new THREE.Color(1,1,1),NT=[.27,.34,.54],rnd=(()=>{let a=7;return()=>{a=(a*16807)%2147483647;return a/2147483647}})();
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{c:{value:tint},lt:{value:0},asp:{value:1},ctr:{value:new THREE.Vector2(0,-.22)}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:'uniform vec3 c;uniform float lt,asp;uniform vec2 ctr;varying vec2 v;void main(){vec2 d=(v-ctr)*vec2(asp,1.)/vec2(.95,.7);float g=smoothstep(1.,.15,length(d))*lt;gl_FragColor=vec4(mix(c,vec3(.86,.78,.6),g*.72),1.);}',   // the warm round patch is the lantern the walker carries: it sits on the scene's userData.focus (the turtle), so the turtle can still be seen
+    fragmentShader:'uniform vec3 c;uniform float lt,asp;uniform vec2 ctr;varying vec2 v;void main(){vec2 d=(v-ctr)*vec2(asp,1.)/vec2(.95,.7);float r=length(d),g=(1.-smoothstep(.15,1.,r))*lt;vec3 lamp=mix(vec3(.83,.82,.78),vec3(.86,.78,.6),smoothstep(.075,.29,r));gl_FragColor=vec4(mix(c,lamp,g*.72),1.);}',   // the warm round patch is the lantern the walker carries: it sits on the scene's userData.focus (the turtle), so the turtle can still be seen
     blending:THREE.MultiplyBlending,transparent:true,depthTest:false,depthWrite:false}));
   quad.frustumCulled=false;quad.renderOrder=-10;sc.add(quad);
   const sp=[];for(let i=0;i<260;i++){const a=rnd()*6.2832,e=.1+rnd()*1.4,c=Math.cos(e);sp.push(Math.cos(a)*c,Math.sin(e),Math.sin(a)*c)}
@@ -25928,7 +25956,7 @@ function roomLiveDraw(){Footing.tick(scene,tm);RL.t.value=tm;const lv=QS.lv;for(
   if(W.water){
     const u=W.water.material.uniforms;
     u.day.value=DN.k;
-    const wet=inPool(T.x,T.z),speed=wet?Math.min(1,.13+T.v*2+T.scr*.7):0;
+    const wet=S.stage>=2&&inPool(T.x,T.z),speed=wet?Math.min(1,T.v*2+T.scr*.7):0;
     u.wake.value.set(T.x-POOL.x,T.z-POOL.z,speed)
   }
   if(RL.glow){const k=roomMats.length?roomMats[0].uniforms.lampK.value:0;RL.glow.material.opacity=k*.5*(.94+.06*Math.sin(tm*2.3));RL.glow.visible=k>.02&&W.bulb?.visible!==false}
@@ -26136,7 +26164,6 @@ function boot(hot,switching=false){
   if(switching){T.welcome=null;setDeveloper(developer)}
   else if(imported)setDeveloper(false);
   else try{developer=localStorage.getItem(devKey)===String(S.born)}catch{}
-  if(S.albumId)memories.preload();
   TU.seen=S.tut.seen||'';vEnsure();
   if(switching)statFeedback.baseline(S);
   else return resumeCare()
@@ -26165,7 +26192,7 @@ function slur(t){
 }
 function say(t){
   const line=Feelings.dialogue(S,t)??Instincts.line(S,t);
-  bubble(tipsyNow()&&(WK.on||PX.on)?slur(line):line)
+  bubble(tipsyNow()?slur(line):line)
 }
 function headPos(){const v=V();W.skull.getWorldPosition(v);return v}
 function puff(k,p,n,tex){for(let i=0;i<n;i++){if(P.length>90){const o=P.shift();o.s.parent.remove(o.s);o.s.material.dispose()}
@@ -28072,6 +28099,7 @@ function drawCompanion(p,dt){
   if(Details.shake(r,p.key,swimming,dt,!climbing&&!p.lift&&!p.nuzzle&&!p.instinct))WaterFX.soak(p.key,true);
   if(!climbing)Footing.track(r.o,r.legs,hAt,p.cyc,p.v,gaitDuty(p.v),{scene,now:tm,owner:p.key,inside:true,wet:swimming,water:inPool,skip:!free});
   p.shadow.position.set(p.x,y+.003,p.z);p.shadow.rotation.z=p.a;p.shadow.visible=p.lift<.02;
+  homeWobble(r,S.family[p.key]);
   p.shadow.material.opacity=swimming?.24:.78
 }
 function companionNav(){
@@ -28161,8 +28189,10 @@ function wanderCompanion(p,dt,nav){
     if(p.goal&&nearDish(p.goal,.19*p.size+.09)){p.goal=null;return}
     p.patience=17
   }
-  const speed=PetFamily.pace(profile)*(.17+.08*p.size);
+  const pace=PetFamily.pace(profile)*(.17+.08*p.size);
   const via=p.goal&&Details.avoid(p,p.goal,nav,homePets.others,nurOn()?null:T,size());
+  const speed=dt>0&&via===p.goal&&via&&inPool(p.x,p.z)?
+    Swim.arrivalStep(PetRoom.gap(p,via),pace,dt)/dt:pace;
   if(!via||PetRoom.approach(p,via,dt,nav,speed)&&via===p.goal||(p.patience-=dt)<0){
     p.goal=null;p.pause=Instincts.pause(profile.personality,p,STONE,1.5+Math.random()*4)
   }
@@ -28350,13 +28380,11 @@ function socialStep(dt,meals){
       T.v=0
     }
   }
-  if(pair?.started&&!pair.photo&&pair.t>=(pair.kind==='ride'?1.35:.21)){
-    pair.photo=true;
+  if(pair?.started&&!pair.greeted&&pair.t>=(pair.kind==='ride'?1.35:.21)){
+    pair.greeted=true;
     if(pair.reunion)say(jo(petLabel(S.family[pair.other.key]),'이','가')+' 마중 왔네!');
     meetFriends(S,S.family[pair.other.key],pair.reunion?8:4);
-    const p=pair.other,span=Math.max(p.size,size());
-    memories.capture('friends',S,S.family[p.key],{x:(p.x+T.x)/2,y:T.y+.135*span,z:(p.z+T.z)/2,
-      d:1.44*span,yaw:pair.a+Math.PI*(Math.cos(pair.a)<0?1:0),pitch:.42})
+
   }
   for(const p of homePets.others){
     if(p===visitor?.p)continue;
@@ -28441,7 +28469,9 @@ function steer(tx,tz,stop,dt,sp,face,free){
   // At home the shore changes the gait, but preserves momentum and the activity's pace.
   const pace=PetFamily.pace(S)*sp*(free?1+(FREE.pace-1)*free:1);
   T.want=pace*Math.max(0,Math.cos(df))*Math.min(1,(d-stop)/.3+.2);
-  const s=Math.min(d-stop,Math.min(T.v,pace)*dt),next={x:T.x+Math.cos(T.a)*s,z:T.z-Math.sin(T.a)*s};
+  const speed=Math.min(T.v,pace);
+  const s=free&&inPool(T.x,T.z)?Swim.arrivalStep(d-stop,speed,dt):Math.min(d-stop,speed*dt);
+  const next={x:T.x+Math.cos(T.a)*s,z:T.z-Math.sin(T.a)*s};
   if(nav.free(next)&&nav.clear(T,next)&&Math.abs(df)<.6&&d>.04)Object.assign(T,next);
   else if(Math.abs(df)<1.3){T.x+=dx*s/d;T.z+=dz*s/d}
   return{arr:false,df}}
@@ -28984,6 +29014,7 @@ function residentWater(r,key,p){
   mirrors.add(r,key,p,QS.lv===0);
   Details.dust(r,(key===S.petId?S:S.family[key])?.clean,tm);
   WaterFX.drops(scene,r,key);
+  if(!(p.v>.01||p.turn))return;
   if(inPool(p.x,p.z))WaterFX.stroke(scene,r,WATER,inPool);
   else if(p.swim&&wingWater(p.x,p.z))WaterFX.stroke(scene,r,-.024,wingWater)
 }
@@ -29087,6 +29118,7 @@ function draw(dt,actor=null){
   Details.gaze(W,T.instinct?.kind==='nap'||T.hide>.3?null:interest,dt);
   if(T.lift>0){W.turtle.position.y+=T.lift;W.turtle.rotation.z+=T.pitch}
   rare.pose(homePets.surprise,W);
+  homeWobble(W,S);
   if(FM.visit)companyPose(dt,z);
   W.blob.visible=!(T.lift>.02);
   W.blob.position.set(T.x,hAt(T.x,T.z)+.003,T.z);W.blob.rotation.z=T.a;W.blob.scale.setScalar(z);W.blob.material.opacity=wet?.25:1;
@@ -29369,7 +29401,7 @@ function drawStatus(){
   uiText($('len'),(bodySize(p)*30).toFixed(1)+'cm');
   uiText($('stg'),`${s}단계 · ${GST[s].n}`+(s<3?` (${(Math.floor(Math.min(1,k)*1000)/10).toFixed(1)}%)`:''));
 }
-function ui(){tutTick();stageUI();updateRoster();roomShelf();syncHouseFloor();
+function ui(){syncTipsyScreen();tutTick();stageUI();updateRoster();roomShelf();syncHouseFloor();
   if($('ov-snail').classList.contains('on'))tankInfo();
   if($('ov-stat').classList.contains('on'))drawStatus();
   uiText($('coin'),coinBalance());
@@ -29595,7 +29627,6 @@ function startActivity(key){
       a.left=next
     },
     point(){SND.boop()},
-    firstMove(){if(activity===a)memories.capture(key==='swim'&&S.egg==='giant'?'wade':key,S)},
     motion(actor,water){a.actor=actor;a.water=water},
     anchor(rig,camera){a.rig=rig;a.camera=camera},
     pane:glassPane,wipe:SND.wipe,sound:()=>SND.soundtrack()?.ac||null,
@@ -30015,7 +30046,7 @@ function woodlandScene(kind,p){
     kind,host:$('activityHost'),env:scene.environment,pet:p,family:PetFamily.members(S),jo,ren,ready:pready,
     art:{psky,pgrass,pwater,pstone,pmk,ptx,ptree,pbush,pplants,pscatter,lc,pflies,pfliesDraw,pwaterTick,
       ptex,pcy,berry:()=>W.food.berry.clone(),wind:()=>{PLANTS.U.time.value=tm}},
-    rig:woodlandRig,animate:animTurtle,hz:gaitHz,sound:k=>SND[k](),capture:memories.capture,dispose:gpuFree,
+    rig:woodlandRig,animate:animTurtle,hz:gaitHz,sound:k=>SND[k](),dispose:gpuFree,
     failed(e){
       console.error(e);closeAll();note('숲길을 불러오지 못했어요. 다시 시도해 주세요.')
     },
@@ -30406,7 +30437,11 @@ function showMeetPhoto(profile,id,ci){
   $('saveMeetPhoto').href=$('meetImage').src=cv.toDataURL('image/png');
   $('postcard').showModal()
 }
-$('meetPhoto').onclick=()=>showMeetPhoto(S,RC.id,RC.ci);
+$('meetPhoto').onclick=()=>{
+  if(!RC.on||RC.phase!=='res'||RC.practice||!RC.order?.[0]?.me)return;
+  Rivals.savePodium(S,RC.id,RC.ci,RC.order);
+  save();showMeetPhoto(S,RC.id,RC.ci)
+};
 $('postcard').onkeydown=e=>e.stopPropagation();
 $('postcard').onclose=()=>{
   $('meetImage').removeAttribute('src');
@@ -30667,11 +30702,6 @@ function stepRace(dt){
     return
   }
   if(RC.phase==='award'){
-    if(RC.t>=4.18&&!RC.captured&&RC.order[0].me){
-      RC.captured=true;
-      $('winLine').textContent='기념사진을 트로피에 담았어요!';
-      $('awardHud').classList.add('snap')
-    }
     if(RC.t>=5.8)resultSheet();
     return
   }
@@ -30787,7 +30817,7 @@ function results(){
   const me=RC.rs[0],rank=order.indexOf(me)+1;
   RC.order=order;
   const result=Tournament.award(S,id,ci,rank,me.fin,CUPS);
-  Rivals.record(S,id,ci,order);
+  Rivals.record(S,order);
   const crown=Wardrobe.unlockCrown(S);
   $('meetPhoto').hidden=rank!==1;
   if(swim){S.races++;if(rank===1)S.wins++}
@@ -30843,8 +30873,7 @@ function results(){
 }
 function startPodium(){
   $('scoreReveal').hidden=true;
-  RC.phase='award';RC.t=0;RC.captured=false;RC.albumShot=false;
-  $('awardHud').classList.remove('snap');
+  RC.phase='award';RC.t=0;
   $('rhud').classList.add('podium');$('liveLine').hidden=$('matchHud').hidden=true;$('awardHud').hidden=false;
   $('winLine').textContent=RC.order[0].name+' 선수, 우승을 축하합니다!';
   SND.fanfare();SND.talk($('winLine').textContent,2.8)
@@ -30857,16 +30886,11 @@ $('podNext').onclick=resultSheet;
 function drawMeet(dt){
   const intro=RC.phase==='intro',award=RC.phase==='award'||RC.phase==='res';
   // Practice keeps the hall's model. Keep its swarm moving on this clock too.
-  if(RC.rs[0])Details.dust(RC.rs[0],S.clean,tm);
+  if(RC.rs[0]){Details.dust(RC.rs[0],S.clean,tm);tipsyFace(RC.rs[0],S,tm)}
   if(RC.practice)return drawPractice(dt);
   if(award||(intro&&RC.t>=12)){
     const venue=Arenas.get('ceremony',scene.environment);
     venue.draw(cam,award?RC.order:RC.rs,award?RC.t:RC.t-12,award,animTurtle);
-    // A player who skips the ceremony still gets a podium portrait.
-    if(award&&RC.order[0].me&&!RC.albumShot&&(RC.t>=4.18||RC.phase==='res')){
-      RC.albumShot=true;
-      memories.capture('win',S,null,{x:0,y:.88,z:0,d:5.57,pitch:.205},RC.cup.n+' · '+Tournament.sports[RC.id].name)
-    }
     ren.render(venue.scene,cam);
     if(intro)RaceTV.draw(ren,RC.t,cam.aspect);
     return
@@ -31064,8 +31088,16 @@ function dressResident(root){
   Wardrobe.apply(root,S.stage===3?S.wear:{});
   pendingOutfit.delete(root)
 }
+// Hatching, switching between babies in one tank and growing up can all
+// change the walker without touching a cached outdoor or interior model.
+function syncWalker(t){
+  const data=t.o.userData;
+  if(pendingOutfit.has(t.o)||data.species!==S.egg||data.expression!==(S.personality||''))dressResident(t.o);
+  tipsyFace(t,S,tm)
+}
 function matchOutfit(){
   dressResident(W.turtle);
+  tipsyFace(W,S,tm);
   if(VW)WK.on?dressResident(VW.t.o):pendingOutfit.add(VW.t.o);
   for(const p of Object.values(PXC)){
     if(PX.on&&p===PX.P)dressResident(p.t.o);
@@ -31833,7 +31865,7 @@ function marketView(keepScroll=false){
     const deal=market.deals.find(item=>item.id===id),beer=id==='beer',served=beer&&VillageMarkets.tipsy(S,date.getTime());
     const pic=VW.nightMarket.portrait(id,renderPortrait,VW.scene.environment);
     return '<div class="it"><span class="goodsPic"><img alt="" src="'+pic+'"></span>'+
-      '<div><b>'+deal.name+'</b><small>'+(beer?'내일 오전 6시까지 취해요':'배부름 +'+deal.fill)+'</small></div>'+
+      '<div><b>'+deal.name+'</b><small>'+(beer?'기분 100 · 내일 오전 6시까지 취해요':'배부름 +'+deal.fill)+'</small></div>'+
       '<button class="buy" data-trade="'+id+'" '+(served||!canAfford(deal.cost)?'disabled':'')+'>'+
       (served?'마셨어요':deal.cost+'코인 '+(beer?'마시기':'먹기'))+'</button></div>'
   }).join('');
@@ -32574,14 +32606,13 @@ function beginWalk(){
     VW.neighbors=Neighbors.attach(crowd,VW,{cloneTurtle,animTurtle,animPeng,groundY})
   }else VW.neighbors.reset();
   $('friendInvite').hidden=true;
-  if(pendingOutfit.has(VW.t.o))dressResident(VW.t.o);
+  syncWalker(VW.t);
   VW.t.o.scale.setScalar(size());
   camAim(1,true);$('whud').hidden=false;$('wload').hidden=true;
   moveControls('whud');
   MM.vb=MM.tf='';
   $('minisvg').innerHTML=mapBase()+'<g id="mnr"></g><g id="mnt">'+arrowShape+'</g>';
   Sandcastle.village(THREE,VW,S.place.play);
-  WK.firstOuting=!S.walks;
   refreshMini();hudWalk();streetActions();SND.happy();
   if(playtest?.destination){
     const id=playtest.destination;
@@ -32751,12 +32782,17 @@ function tipsyEyes(t){
     const eye=new THREE.Mesh(disc,mat);t.head.add(eye);return eye
   })
 }
-function tipsyView(t,actor,walking,time=actor.t){
+// Each face belongs to its resident. Blur follows the selected pet, even
+// during a camera transition or a mini-game with its own scene.
+function syncTipsyScreen(){
   const active=tipsyNow();
-  cv.classList.toggle('tipsy',active&&walking);
+  cv.classList.toggle('tipsy',active);
+  return active
+}
+function tipsyFace(t,pet,time,active=tipsyNow(pet)){
   if(!active&&!t.spirals)return;
   if(active)t.spirals??=tipsyEyes(t);
-  const slider=S.egg==='slider';
+  const slider=pet?.egg==='slider';
   t.spirals.forEach((disc,i)=>{
     const eye=t.eyes[i],side=i?1:-1;
     eye.visible=!active;disc.visible=active;
@@ -32765,7 +32801,25 @@ function tipsyView(t,actor,walking,time=actor.t){
     disc.rotation.set(0,Math.PI/2+side*.24,side*time*5.1,'YXZ');
     disc.scale.setScalar(slider?.043:.035)
   });
-  if(!active||!walking)return;
+}
+function homeWobble(t,pet){
+  const active=tipsyNow(pet);
+  tipsyFace(t,pet,tm,active);
+  if(active){
+    t.head.rotation.y+=.13*Math.sin(tm*2.5+.8);
+    t.head.rotation.z+=.12*Math.sin(tm*3.8)
+  }
+}
+function swayView(time){
+  cam.rotateZ(.046*Math.sin(time*1.55)+.017*Math.sin(time*2.5+.8));
+  cam.rotateX(.013*Math.sin(time*2.25));
+  cam.updateMatrixWorld()
+}
+function tipsyView(t,actor,walking,time=actor.t){
+  const active=syncTipsyScreen();
+  tipsyFace(t,S,time,active);
+  if(!active)return;
+  if(!walking){swayView(time);return}
   const lean=Math.sin(time*2.5+.8);
   t.o.rotation.x+=.12*lean;
   t.head.rotation.z+=.15*Math.sin(time*3.8);
@@ -32781,9 +32835,7 @@ function tipsyView(t,actor,walking,time=actor.t){
     const near=Math.min(cam.near,.12*z);
     if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   }else if(actor.steer?.drive)t.o.rotation.y+=tipsyDrift(time);
-  cam.rotateZ(.046*Math.sin(time*1.55)+.017*lean);
-  cam.rotateX(.013*Math.sin(time*2.25));
-  cam.updateMatrixWorld()
+  swayView(time)
 }
 function moveStreet(dt){
   if(!WK.steer&&!WK.turnRate&&!WK.turnSlope){WK.v=0;return}
@@ -33040,7 +33092,6 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   if(zoom!==cam.zoom||near<cam.near||near>cam.near+.02){
     cam.zoom=zoom;cam.near=near;cam.updateProjectionMatrix()
   }
-  if(WK.firstOuting){WK.firstOuting=false;memories.capture('walk',S)}
   glazing.update();ren.render(VW.scene,cam);
   // Preserve the street depth buffer, but keep electric lights and vinyl
   // reflections out of the village's blue night-time colour pass.
@@ -33081,7 +33132,7 @@ function clearWalkScene(){
     WK.on=false
   }
   moveTools(homeClock);
-  cv.classList.remove('tipsy');document.body.classList.remove('walking');$('whud').hidden=true;$('bub').classList.remove('on');
+  syncTipsyScreen();document.body.classList.remove('walking');$('whud').hidden=true;$('bub').classList.remove('on');
   SND.stopTalk();T.sayT=0;fit()
 }
 function endWalk(){if(!WK.on)return;if(WK.phase!=='over')finishWalk(false);
@@ -33245,6 +33296,7 @@ function frameHome(dt,k,indoors=false){
     }
   }
   cam.position.lerp(eye,k);cam.lookAt(camLook);
+  if(tipsyNow())swayView(tm);
   if(TY.launch)drawToss();
   if(gallery&&floorGroup.visible){
     const whole=(extensions.on||extensions.browsing)&&!extensions.session.view;
@@ -33530,9 +33582,9 @@ function lessonCard(key){
     swim:[giant?'발을 담가 봐요':'첫 수영을 해요',giant?`갈라파고스땅거북은 얕은 물에서 연습해요. ‘첫 연습’에서 ‘얕은 물 적응’을 열고 하나씩 나타나는 체커기 ${BabyTrails.points.length}개를 걸어서 지나 보세요.`:`‘첫 연습’에서 ‘첫 수영 연습’을 열고 하나씩 나타나는 체커기 ${BabyTrails.points.length}개를 헤엄쳐 지나 보세요. 조금씩 심폐지구력이 자라요.`,'#nurPlay',giant?'첫 연습 → 얕은 물 적응':'첫 연습 → 첫 수영 연습'],
     palm:['손바닥 위에서 쓰다듬기','오른쪽 ‘손바닥’을 누르고 아기가 스스로 올라올 때까지 기다려요. 머리나 등을 살살 쓰다듬어 하트를 띄워 보세요. 아기 때는 손 위에서만 쓰다듬을 수 있어요.','#nurPalm','손바닥에서 아기 쓰다듬기'],
     youngPet:['방에서 쓰다듬기','‘말하기’로 이름을 부르면 가까이 와요. 얼굴이 가까이 보이면 머리나 등을 살살 문질러 주세요.','#callb','이름을 불러 쓰다듬기'],
-    requests:['오늘의 부탁','오른쪽 ‘부탁’을 열어 오늘의 부탁 다섯 가지를 살펴봐요. 하나씩 들어주면 코인을 받아요. 장난감은 보유한 물건이 있을 때 ‘장난감’에서 꺼내요.','#reqb','부탁 확인하기'],
+    requests:['오늘의 부탁','왼쪽 아래 ‘부탁’을 열어 오늘의 부탁 다섯 가지를 살펴봐요. 하나씩 들어주면 코인을 받아요. 장난감은 보유한 물건이 있을 때 ‘장난감’에서 꺼내요.','#reqb','부탁 확인하기'],
     outfits:['나만의 옷장','오른쪽 ‘꾸미기’를 열어요. 산책 중 거북상점에서 산 옷과 안경을 여기서 입혀요. 서로 다른 부위의 장식은 함께 착용할 수 있어요.','#dressb','꾸미기 열기'],
-    notebook:['훈련 수첩','‘훈련’을 눌러 수첩을 열어 보세요. 친밀도가 40이 되면 동작에 말을 붙이는 연습을 시작해요. 배운 동작과 부르는 방법은 수첩에 남아요.','#bookb','훈련 수첩 열기'],
+    notebook:['훈련 수첩','왼쪽 아래 ‘훈련’을 눌러 수첩을 열어 보세요. 친밀도가 40이 되면 동작에 말을 붙이는 연습을 시작해요. 배운 동작과 부르는 방법은 수첩에 남아요.','#bookb','훈련 수첩 열기'],
     trophies:['모아 둔 트로피','이름 옆 ⓘ를 눌러 상태 창을 열어 보세요. 체육관에서 딴 경주, 어질리티, 장기자랑 트로피는 이곳에서 볼 수 있어요.','#petInfo','ⓘ를 눌러 트로피 보기'],
     town:['마을 산책',toyLesson()?'먼저 거북상점에 들러 첫 장난감을 골라요. 장난감을 사면 마을 전체를 둘러볼 수 있어요. 집 앞에서 ‘귀가하기’를 누르면 산책이 끝나요.':'이제 온 마을을 돌아다닐 수 있어요. 가고 싶은 곳의 빛나는 원에서 ‘들어가기’를 누르고, 돌아올 때는 집 앞에서 ‘귀가하기’를 눌러요.','#walkb','산책과 상점'],
     gym:['체육관과 새 가족','체육관에서 수영과 어질리티를 연습하면 심폐지구력이 올라요. 대회는 장기자랑까지 세 가지예요. 대회마다 배부름이 40씩 줄어요. 애완동물샵에서 알을 데려오면 집 안의 수조를 눌러 돌볼 수 있어요.','#walkb','마을 둘러보기']
@@ -33623,7 +33675,7 @@ function syncLessonControls(){
   if(TU.allowed===allowed)return;
   TU.allowed=allowed;
   if(allowed)setRosterOpen(false);
-  for(const b of document.querySelectorAll('#fan button,#tray button,#ttray button,#hudb button,#settingsb,[data-memory-open],#roster button,#trainb,#mgquit,#mgagain,#mgback,#ov-shop .sh button')){
+  for(const b of document.querySelectorAll('#fan button,#journal button,#tray button,#ttray button,#hudb button,#settingsb,[data-memory-open],#roster button,#trainb,#mgquit,#mgagain,#mgback,#ov-shop .sh button')){
     const locked=allowed&&!b.matches(allowed)&&!(developer&&b.id==='settingsb');
     if(locked){b.dataset.locked='';b.setAttribute('aria-disabled','true');b.tabIndex=-1}
     else if(b.hasAttribute('data-locked')){delete b.dataset.locked;b.removeAttribute('aria-disabled');b.removeAttribute('tabindex')}
@@ -33662,16 +33714,16 @@ function tutEvent(e){if(!S||!S.tut)return;const st=S.tut.st;
   else if(e==='bath'&&st==='bath'){delete S.tut.washing;tutSet(ownedToys().length?'play':'wait')}
   else if(e==='play'&&st==='play')tutSet('wait');
   else if(e==='gest'&&st==='tr2')tutSet('tr3');else if(e==='word'&&st==='tr3')tutSet('tr4')}
-// what the guide says now. Each step is a pop-up message (id: one pop-up per id, shown once until asked for again); after it is closed a small chip keeps the short version (c) and the control to press pulses (tg)
+// what the guide says now. Each step is a pop-up message (id: one pop-up per id, shown once until asked for again); after it is closed the top prompt keeps the short version (c) and the control to press pulses (tg)
 function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,via=s=>s,go=['알겠어요','go',1];
   const key=lessonKey();
   if(key)return lessonCard(key);
   switch(st){
     case 'egg':return null;
     case 'warm':return{id:'warm',t:'알을 따뜻하게',x:`알이 깨어나려면 수조 온도가 ${TLO}~${THI}°C로 유지돼야 해요. 지금은 ${S.nur.t.toFixed(0)}°C예요. 먼저 ‘장작 패기’를 눌러 마당에서 장작을 패 와요.`,c:'따뜻하게 · ‘장작 패기’',tg:'#nchop',b:[go]};
-    case 'fuel':return{id:'fuel',t:'난로에 장작 넣기',x:`장작이 생겼어요! 난로 앞 왼쪽에 쌓아 둔 장작을 눌러 넣어 주세요. 장작 하나는 1시간 동안 수조를 ${THI}°C로 유지해요. 더 넣으면 그만큼 오래 타요.`,c:'난로 왼쪽의 장작을 눌러요',b:[go]};
+    case 'fuel':return{id:'fuel',t:'난로에 장작 넣기',x:`난로 앞 왼쪽에 쌓아 둔 장작을 눌러 넣어 주세요. 수조 온도가 서서히 ${THI}°C까지 올라가요. 장작 한 개는 1시간 동안 타요.`,c:'난로 왼쪽의 장작을 눌러요',b:[go]};
     case 'pump':return{id:'pump',t:'촉촉하게',x:`알은 습도 ${HLO}% 이상에서 잘 자라요. 난로 위 주전자에 물을 끓이면 김이 나서 촉촉해져요. 오른쪽 메뉴에서 ‘물 긷기’를 눌러 펌프로 물을 길어 와요.`,c:'오른쪽 ‘물 긷기’를 눌러요',tg:'#npump',b:[go]};
-    case 'boil':return{id:'boil',t:'주전자에 물 붓기',x:'난로 앞 오른쪽에 놓인 물이 담긴 양동이를 눌러 주전자에 부어 주세요. 불을 피우면 물이 끓기 시작해요. 물 한 동이로 1시간 동안 습도가 100%로 유지돼요.',c:'물이 담긴 양동이를 눌러요',b:[go]};
+    case 'boil':return{id:'boil',t:'주전자에 물 붓기',x:'난로 앞 오른쪽의 물이 담긴 양동이를 눌러 주전자에 부어 주세요. 물이 끓기 시작하면 습도가 서서히 100%까지 올라가요. 물 한 동이로 1시간 동안 김이 나요.',c:'물이 담긴 양동이를 눌러요',b:[go]};
     case 'incub':return S.tut.ack?null:{id:'incub',t:'이제 지켜봐요',x:`온도 ${TLO}~${THI}°C와 습도 ${HLO}% 이상을 유지해 주세요. 유리와 재받이가 깨끗하면 최대 3배 빨리 자라요. 장작 한 개와 물 한 동이는 각각 1시간씩 가요. 오른쪽 위에서 부화 속도를 확인해 보세요.`,c:'부화 기다리기',b:[['알겠어요','ack',1]]};
     case 'nfeed':{
       if(NUR.F.length)return{id:'eating',c:'밥 주기 · 먹을 때까지 기다려요'};
@@ -33692,7 +33744,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,v
     case 'wait':return S.tut.ack?null:{id:'wait',t:'돌보기를 다 배웠어요!',x:`어린 거북이는 배가 부르고 몸이 깨끗할수록 빨리 자라요. 거북상점까지 산책하며 장난감을 골라 보세요. 어른이 되고 친밀도가 ${TBOND}까지 오르면 훈련하는 법을 알려 드릴게요.`,c:'돌보기 완료',b:[['알겠어요','ack',1]]};
     case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 제법 친해졌어요! ‘쓰다듬기’ 상태에서 ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:mode!=='pet'?'훈련 · 오른쪽에서 ‘쓰다듬기’':'훈련 · 이름을 불러요',tg:mode!=='pet'?via('[data-mode="pet"]'):'#callb',b:[go]};
     case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go]};
-    case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! 이제 ‘훈련’ 버튼을 누르고, 방금 한 동작에 붙일 말을 한 번 말해 주세요. (예: 엎드려)',c:TR.on?'훈련 · 붙일 말을 말해요':'훈련 · ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
+    case 'tr3':return{id:'tr3',t:'동작에 말 붙이기',x:'잘했어요! 화면 가운데 ‘훈련’ 버튼을 누르고 방금 한 동작에 붙일 말을 한 번 말해 주세요. “엎드려”처럼 짧은 말이 좋아요.',c:TR.on?'훈련 · 붙일 말을 말해요':'가운데 ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
     case 'tr4':return{id:'tr4',t:'훈련 한 번 완료!',x:`같은 동작을 시키고 같은 말을 붙이기를 ${VNB}번 하면, 그 뒤로는 말만 해도 동작을 해요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 완료',tg:'#bookb',b:[['알겠어요','end',1]]}}
   return null}
 function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||!!ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0||(S.stage===0&&!S.egg),sp=hide?null:tutSpec();
@@ -33743,7 +33795,7 @@ function nameHeard(txt){const n=String(txt).replace(/[\s.,!?~"'“”‘’]/g,'
   if(!PetFamily.firstTurtle(S)){openName();$('nmi').value=n;return}
   TU.cand=n;SND.call();T.nod=.4;say('?');tutShow()}
 function nameGive(n){S.name=n;S.voice.name={n:0,w:[]};VC.odd='';TU.cand='';T.joy=1;T.nod=.5;SND.happy();say('좋아요!');puff('h',headPos(),4);note(`이제 이름은 ${n}${bat(n)?'이에요':'예요'}!`);if(S.tut.st==='name')tutSet(S.stage<2?'nfeed':'call');ui();save()}
-$('tchip').addEventListener('click',()=>{SND.wake();TU.seen='';tutShow()});   // the chip brings the pop-up back
+$('tchip').addEventListener('click',()=>{SND.wake();TU.seen='';tutShow()});   // tap the prompt to reopen the lesson
 $('tutb').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b)return;const a=b.dataset.tu;SND.wake();if(TU.sp)TU.seen=TU.sp.id;
   if((a==='go'||a==='voice')&&TU.sp?.c){S.tut.seen=TU.seen;save()}
   if(a==='nextLesson')lessonDone(lessonKey());
@@ -33904,7 +33956,7 @@ document.addEventListener('click',e=>{
   if($('callb').disabled&&e.target.closest('#callb,#vbar,#tray,#ttray,[data-mode="pet"],[data-mode="feed"],[data-mode="play"]')){
     e.preventDefault();e.stopImmediatePropagation();return
   }
-  if(!ovOn()&&extensions.browsing&&e.target.closest('#fan button:not(#wingb):not(#reqb):not(#bookb),#tchip'))extensions.resetCamera()
+  if(!ovOn()&&extensions.browsing&&e.target.closest('#fan button:not(#wingb),#tchip'))extensions.resetCamera()
 },true);
 function openPetStatus(){
   trophyList(S);drawStatus();show('stat')
@@ -34021,6 +34073,7 @@ function frame(n){
     requestAnimationFrame(frame);return
   }
   const elapsed=Math.max(0,(n-last)/1000),dt=Math.min(.05,elapsed);last=n;
+  syncTipsyScreen();
   if(POUR.on)pourStep(elapsed);
   // Keep the care clock running behind opaque screens. Wait for a visible
   // room to render, play transitions, and sample performance for auto quality.
@@ -34066,7 +34119,7 @@ function frame(n){
     mgDraw(paused?0:dt,paused)
   }else if(RC.on){tm+=dt;for(let left=Math.min(elapsed,.35);left>0;left-=.025)stepRace(Math.min(left,.025));drawMeet(dt)}else if(pxOn()){tm+=dt;if((PX.busy?.cs||PX.mini)&&!ovOn()){
       for(let left=Math.min(elapsed,PX.mini?.18:.75);left>0&&(PX.busy||PX.mini);left-=.05)stepPlace(Math.min(.05,left))
-    }else if(PX.steer&&!PX.busy){
+    }else if((PX.steer||PX.glide)&&!PX.busy){
       // Match outdoor walking even when a slow frame spans several steps.
       for(let left=Math.min(.25,elapsed);left>1e-8&&!RC.on;left-=.05)stepPlace(Math.min(left,.05))
     }else stepPlace(dt);
@@ -34078,7 +34131,7 @@ function frame(n){
 
     drawWalk(dt)}else if(nurOn()){tm+=dt;nurStep(dt);nurDraw(dt)}else{step(dt);draw(dt)}
   if(!RC.on&&!WK.on&&!MG.on&&!activity)viewButton();
-  snailBubble();movementAudio(dt);flushReward();drawStatFeedback(performance.now());
+  snailBubble();stoveBubble();movementAudio(dt);flushReward();drawStatFeedback(performance.now());
   if(n>=alertCheck){alertCheck=n+3000;notifyCare()}
   acc+=dt;if(acc>.4){acc=0;if(!RC.on&&!WK.on)ui();checkFarewell()}requestAnimationFrame(frame)}
 /* ============ places: each stop on a walk opens into a little map of its own, with things to do inside ============ */
@@ -34700,7 +34753,7 @@ function buildPlace(id){if(PXC[id])return PXC[id];const D=PLD[id],s=new THREE.Sc
 function enterPlace(id,fromWalk){if(S.stage<2||S.stage===2&&id!=='bakery')return;const D=PLD[id];if(!D||pxOn())return;
   const fd=$('pfade');fd.classList.add('on');SND.whoosh&&SND.whoosh();
   setTimeout(()=>pready(()=>{const P=buildPlace(id);PX.on=true;PX.id=id;PX.P=P;PX.fromWalk=!!fromWalk;
-    if(pendingOutfit.has(P.t.o))dressResident(P.t.o);
+    syncWalker(P.t);
     const st=D.start;Object.assign(PX,{x:st[0],z:st[1],a:st[2],view:{a:st[2]},turnRate:0,v:0,want:0,follow:false,hot:null,busy:null,t:0,petT:null,yaw:0,swim:0,mini:null,focus:0,cyc:0,po:0,iw:1});moveControls('phud');$('pBag').hidden=id!=='bakery'||toyLesson();
     PX.camSave={near:cam.near,far:cam.far,zm:ZM};cam.near=.03;cam.far=60;cam.updateProjectionMatrix();ZM=1;
     document.body.classList.add('walking','placing');$('whud').hidden=true;$('phud').hidden=false;$('pname').textContent=D.n;
@@ -34717,7 +34770,7 @@ function clearPlaceScene(){
   const D=PX.P.D;if(D.leave)D.leave(PX.P);PX.on=false;PX.leaving=false;PX.mini=null;
   for(const f of PX.fx){PX.P.scene.remove(f.s);f.s.material.dispose()}PX.fx=[];try{gpuFree(PX.P.scene)}catch(e){console.error(e)}
   cam.near=PX.camSave.near;cam.far=PX.camSave.far;cam.updateProjectionMatrix();ZM=PX.camSave.zm;
-  cv.classList.remove('tipsy');document.body.classList.remove('placing');$('phud').hidden=true;$('bub').classList.remove('on');
+  syncTipsyScreen();document.body.classList.remove('placing');$('phud').hidden=true;$('bub').classList.remove('on');
 }
 
 // free the graphics memory held by a scene's geometry and textures, except what the room or the village also shows; the objects stay, and three.js uploads them again when they are next drawn
@@ -35015,7 +35068,7 @@ function racingCourse(){return RC.on&&RC.id==='agility'&&['count','run'].include
 function resetSteer(){
   if(PX.mini?.kind==='freeze')Outing.resetFreeze(PX.mini);
   if(RC.on&&RC.id==='agility'){RC.game.steer=null;RC.game.turnRate=0}
-  held.clear();WK.steer=null;PX.steer=null;
+  held.clear();WK.steer=null;PX.steer=null;PX.glide=null;
   WK.turnRate=PX.turnRate=WK.turnSlope=PX.turnSlope=0;
   PX.finger=null;stick.firstElementChild.style.transform=''
 }
@@ -35064,24 +35117,26 @@ function keySteer(){
 window.addEventListener('keydown',placeKey);window.addEventListener('keyup',placeKey);
 window.addEventListener('blur',resetSteer);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetSteer();SND.stopTalk();SND.fire(false);SND.motion()}});
-function placeSpeed(P){
-  const base=P.water?.(PX.x,PX.z)?Swim.freeSpeed(S.endurance):PX.mini?.67:Activities.walkSpeed;
+function placeSpeed(P,wet=P.water?.(PX.x,PX.z)){
+  const base=wet?Swim.freeSpeed(S.endurance):PX.mini?.67:Activities.walkSpeed;
   return base*PetFamily.pace(S)
 }
 function steerTarget(P,dt){
-  const input=walkingInput(PX,dt);
+  const wet=P.water?.(PX.x,PX.z),command=walkingInput(PX,dt);
+  const input=Swim.glide(PX,command,placeSpeed(P,wet),dt,wet);
   PX.follow=true;
   PX.yaw=angD(PX.a,Math.PI/2+(P.D.yaw||0));
   if(!input){PX.v=0;return null}
   const {x,z}=input,nav=placeNav(P);
-  PX.want=placeSpeed(P)*input.speed;
+  PX.want=input.speed;
   const length=dt*PX.want;
   for(const [dx,dz] of [[x,z],[x,0],[0,z]]){
     if(Math.hypot(dx,dz)<.01)continue;
     const next={x:PX.x+dx*length,z:PX.z+dz*length};
+    if(!command&&!P.water(next.x,next.z))continue;
     if(nav.free(next)&&nav.clear(PX,next))return next
   }
-  PX.want=0;return null
+  PX.glide=null;PX.want=0;return null
 }
 function pface(x,z){return Math.atan2(-(z-PX.z),x-PX.x)}
 function pturn(a,dt,rate){let df=a-PX.a;df=Math.atan2(Math.sin(df),Math.cos(df));PX.a+=Math.sign(df)*Math.min(Math.abs(df),dt*rate);if(Math.abs(df)>.05)PX.turn=true;return Math.abs(df)}
@@ -35107,7 +35162,7 @@ function stepPlace(dt){if(ovOn())return;
       if(b.game)showHowTo(b.game);
       else if(PX.hot)openPanel(PX.hot)
     }
-  }else if(PX.steer||PX.turnRate||PX.turnSlope){
+  }else if(PX.steer||PX.glide||PX.turnRate||PX.turnSlope){
     waypoint=steerTarget(P,dt)
   }
   PX.v+=(PX.want-PX.v)*Math.min(1,dt*(PX.want>PX.v?5:9));if(PX.v<.003)PX.v=0;
@@ -35119,7 +35174,7 @@ function stepPlace(dt){if(ovOn())return;
     if(WK.on)walkMeters(distance)
   }
   const w=P.water?P.water(PX.x,PX.z):0;PX.swim+=((w?1:0)-PX.swim)*(1-Math.exp(-dt*12));
-  PX.cyc+=dt*(PX.steer?.drive<0?-1:1)*(PX.swim>.5?Swim.paddleHz(PX.v):PX.v>.03?gaitHz(PX.v,z):b&&PX.turn?2.4:pivotSteps(PX));
+  PX.cyc+=dt*(PX.steer?.drive<0||PX.glide?.reverse?-1:1)*(PX.swim>.5?Swim.paddleHz(PX.v):PX.v>.03?gaitHz(PX.v,z):b&&PX.turn?2.4:pivotSteps(PX));
   if(PX.mini)miniStep(dt);
   if(atPracticeStart()){startRace(null);return}
   for(let i=PX.fx.length-1;i>=0;i--){const p=PX.fx[i];p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.vy-=p.g*dt;p.l-=dt;if(p.fl!=null&&p.s.position.y<p.fl)p.l=0;p.s.material.opacity=Math.min(1,p.l*1.6)*(p.a||1);if(p.l<=0){P.scene.remove(p.s);p.s.material.dispose();PX.fx.splice(i,1)}}
@@ -35201,7 +35256,7 @@ function drawPlace(dt,snap){
   Details.dust(t,S.clean,tm);
   if(Details.shake(t,S.petId,PX.swim>.5,dt||0,!b))WaterFX.soak(S.petId,true);
   WaterFX.drops(P.scene,t,S.petId);
-  if(PX.swim>.5&&!b&&P.water?.(PX.x,PX.z))WaterFX.stroke(P.scene,t,waterY,P.water);
+  if(PX.swim>.5&&!b&&(PX.v>.01||PX.turn)&&P.water?.(PX.x,PX.z))WaterFX.stroke(P.scene,t,waterY,P.water);
   WaterFX.frame(P.scene,dt||0);
   PX.mini?.driver?.draw?.(dt||0);
   glazing.update();
@@ -35904,6 +35959,7 @@ function startTag(it='feathers'){
   miniText('tagRole','준비 중');miniText('tagClose','그만하기');
   ensureVillage(()=>{
     if(!pxOn()||PX.leaving||PX.mini!==pending)return;
+    syncWalker(VW.t);
     const restore=[];
     function hide(o){if(o?.visible){restore.push(o);o.visible=false}}
     for(const a of VW.neighbors?.actors||[]){
@@ -36744,9 +36800,7 @@ function pondFriend(P){
     if(b){
       const u=b.elapsed/b.seconds;
       r.legs[0].rotation.z+=Math.sin(u*Math.PI)*(.7+.24*Math.sin(u*32));
-      if(!b.photo&&u>.47&&!b.skipped){
-        b.photo=true;memories.capture('reunion',P.wildPet,S)
-      }
+
     }
   }
 }
@@ -37310,7 +37364,9 @@ function nurFix(){const N=S.nur&&typeof S.nur==='object'?S.nur:(S.nur={}),num=(v
   NurseryClimate.prepare(N);
   N.t=num(N.t,AMB,0,THI);N.h=num(N.h,85,20,HHI);N.fuel=num(N.fuel,0,0,FUELMAX);N.wood=Math.floor(num(N.wood,0,0,WOODMAX));N.pot=num(N.pot,0,0,POTMAX);N.potK=num(N.potK,0,0,1);N.water=Math.floor(num(N.water,0,0,WATERMAX))}
 
-/* --- the egg's colour carried into the turtle: shell and skin are turned round the colour wheel where they are green, and left alone where they are not --- */
+/* Keep the shell colour in the material itself. Only the small green
+   accents on the skin need a selective hue shift. */
+const shellColors={green:SHELL,pink:'#fac1d4',sky:'#a2d6fb'};
 function tintInit(root,key){
   const e=EGG[key],TINT={hue:{value:e.hue},sat:{value:e.sat}},copies=new Map();
   root.traverse(o=>{
@@ -37318,6 +37374,10 @@ function tintInit(root,key){
     const src=o.material;
     if(copies.has(src)){o.material=copies.get(src);return}
     const m=o.material=src.clone();copies.set(src,m);
+    if(m.name==='turtle_shell'){
+      m.color.copy(lc(shellColors[key]));
+      return
+    }
     m.onBeforeCompile=sh=>{sh.uniforms.tHue=TINT.hue;sh.uniforms.tSat=TINT.sat;
       sh.fragmentShader='uniform float tHue,tSat;\nvec3 tHsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}\n'+
         'vec3 tRgb(vec3 c){vec3 p=abs(fract(c.xxx+vec3(1.,2./3.,1./3.))*6.-3.);return c.z*mix(vec3(1.),clamp(p-1.,0.,1.),c.y);}\n'+
@@ -37623,8 +37683,6 @@ function greetVisitor(B,dt){
     v.hello=0;B.joy=1;SND.happy();
     meetFriends(v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],6,'visit');
     EarlyLife.finish(B.id===S.petId?S:S.family[B.id],'visit',now());save();
-    memories.capture('visit',v.id===S.petId?S:S.family[v.id],B.id===S.petId?S:S.family[B.id],
-      {x:(NL.tx+B.x+v.p.x)/2,y:NL.fy+.09,z:(NL.sz+B.z+v.p.z)/2,d:1.25,pitch:.55});
     puff('h',NV.a.set(NL.tx+B.x,NL.fy+.09,NL.sz+B.z),3);
     puff('h',NV.a.set(NL.sx-NL.sw/2-.04,NL.fy+.155,v.p.z),2)
   }
@@ -37982,8 +38040,6 @@ function stepTankBabies(dt){
   const busy=!!(NUR.called||visitor||NUR.hatch>=0||NUR.F.length||activity);
   Hatchlings.socialize(NUR.friends,group,nav,dt,busy,(a,b)=>{
     meetFriends(a.id===S.petId?S:S.family[a.id],b.id===S.petId?S:S.family[b.id],3);
-    memories.capture('friends',a.id===S.petId?S:S.family[a.id],b.id===S.petId?S:S.family[b.id],
-      {x:NL.tx+(a.x+b.x)/2,y:NL.fy+.038,z:NL.sz+(a.z+b.z)/2,d:.46,pitch:.77});
     if(nurOn()&&NUR.cam==='tank')puff('h',NV.a.set(NL.tx+(a.x+b.x)*.5,NL.fy+.065,NL.sz+(a.z+b.z)*.5),2)
   });
   for(const [id,b] of group){
@@ -38118,7 +38174,6 @@ function hatchStep(dt){const t=(NUR.hatch+=dt),e=NUR.egg,B=NUR.B,nx=NL.tx+NEST.x
   if(NUR.cap&&t<3.2){const c=NUR.cap,v=NUR.capV;v.y-=1.8*dt;c.position.x+=v.x*dt;c.position.y+=v.y*dt;c.position.z+=v.z*dt;c.rotation.x+=dt*7;c.rotation.z+=dt*4;
     if(c.position.y<NL.fy+.012){c.position.y=NL.fy+.012;v.set(v.x*.4,Math.abs(v.y)*.25,v.z*.4)}}
   if(t>=1.7){NUR.babyK=Math.min(1,.7+(t-1.7)*.5);if(t>2.6&&t<3.6){if(bFree(B.x,B.z+dt*.07,.04)&&!Hatchlings.obstacle(NUR.babies,B,{x:B.x,z:B.z+dt*.07}))B.z=Math.min(NEST.z+.07,B.z+dt*.07);B.cyc+=dt*4;B.gk=1;if(NUR.cup)NUR.cup.rotation.z+=dt*.25}else B.gk=Math.max(0,B.gk-dt*3);B.chomp=t>3.7&&t<4?.3:0}
-  if(t>=3.38&&t-dt<3.38)memories.capture('hatch',S);
   if(t>3.6){
     const k=Math.max(0,1-(t-3.6)/.6);
     for(const piece of [NUR.cup,NUR.cap])if(piece)piece.scale.setScalar(k)
@@ -38234,7 +38289,7 @@ function drawNurseryProps(dt,N){
       s.s.visible=true;s.t=0;s.l=1.6+Math.random()*.9;const v=.1+Math.random()*.05;s.vx=NUR.tipD.x*v+(Math.random()-.5)*.02;s.vy=NUR.tipD.y*v;s.vz=NUR.tipD.z*v+(Math.random()-.5)*.02;s.s.scale.setScalar(.025)}
     for(const s of NUR.steam){if(!s.s.visible)continue;s.t+=dt;const k=s.t/s.l;if(k>=1){s.s.visible=false;continue}s.vx*=1-dt*1.5;s.vz*=1-dt*1.5;s.vy+=(.13-s.vy)*Math.min(1,dt*1.5);
       s.s.position.x+=s.vx*dt;s.s.position.y+=s.vy*dt;s.s.position.z+=s.vz*dt;s.s.scale.setScalar(.025+.2*k);s.s.material.opacity=.34*Math.sin(Math.PI*Math.min(1,k*1.4))}
-    NUR.animateTank(tm,NUR.egg&&NEST);
+    NUR.eggShadow(NUR.egg&&NEST);
     const ring=NUR.selection;
     ring.visible=nurOn()&&NUR.cam==='tank'&&NUR.residents.length>0&&NUR.hatch<0&&!visitor;
     if(ring.visible){
@@ -38362,7 +38417,6 @@ function evoDone(){const n=NUR.evoN;if(!n)return;NUR.evoN=0;closeAll();
       if(/^(nfeed|grow)$/.test(S.tut.st))tutSet('call');NUR.evo=false;save();ui();setTimeout(()=>{fd.classList.remove('on');say('나왔다!');puff('h',headPos(),4);SND.happy()},80)},340)}
   else{GRK=bodySize(S)/bodySize({egg:S.egg,stage:3});S.stage=3;S.grow=0;tutSet('wait');
     if(extensions.on)extensions.rebind();
-    memories.capture('adult',S,null,{x:T.x,y:T.y+.1*size(),z:T.z,d:1.24*size(),yaw:T.a+.89,pitch:.37});
     reqEnsure(true);NUR.evo=false;save();ui();puff('h',headPos(),5);say('다 컸어요!')}}
 
 // Rebuild the tank and other views after loading a save or changing pets.
@@ -38392,6 +38446,25 @@ function supplyPoint(obj,dy=0){
   const p=obj.getWorldPosition(V());p.y+=dy;p.project(cam);
   const b=cv.getBoundingClientRect();
   return {x:b.left+(1+p.x)*b.width/2,y:b.top+(1-p.y)*b.height/2}
+}
+const stoveAnchor=V();
+function stoveCountdown(seconds){
+  const t=Math.ceil(seconds),two=n=>String(n).padStart(2,'0');
+  return Math.floor(t/3600)+':'+two(Math.floor(t/60)%60)+':'+two(t%60)
+}
+function stoveBubble(){
+  const bubble=$('stoveTime');
+  if(NUR.cam!=='stove'||!NUR.ok||(!nurOn()&&camMode!=='display')||NUR.hatch>=0||NUR.anim||
+    TU.intro||TU.open||RC.on||MG.on||WK.on||PX.on||activity||ovOn())return uiHidden(bubble,true);
+  // Point to the left edge of the firebox, away from the care menu.
+  const q=stoveAnchor.set(-.24,.365,.17).applyMatrix4(NUR.stove.matrixWorld).project(cam);
+  if(Math.abs(q.z)>1||Math.abs(q.x)>1||Math.abs(q.y)>1)return uiHidden(bubble,true);
+  bubble.style.left='max(11.5em,'+((q.x+1)*50).toFixed(2)+'%)';
+  bubble.style.top='clamp(3em,'+((1-q.y)*50).toFixed(2)+'%,calc(100% - 3em))';
+  const n=S.nur;
+  uiText($('fuelTime'),n.fuel?stoveCountdown(n.fuel*BURN):'꺼짐');
+  uiText($('potTime'),n.pot?stoveCountdown(n.pot*POTS):'비었어요');
+  uiHidden(bubble,false)
 }
 function supplyGuide(){
   const hint=$('supplyHint'),st=S.tut.st;
@@ -38531,6 +38604,7 @@ function nurUI(){const el=$('nhud');if(!el||!S)return;const on=nurOn()&&NUR.ok&&
   $('nurChores').classList.toggle('careSoon',!!warn);
   $('nurChores').classList.toggle('careDue',!!N.due);
   uiHidden($('careWarn'),!warn);uiText($('careWarn'),warn);
+  uiHidden($('nleft'),NUR.cam==='stove');
   uiText($('nleft'),`불 ${N.fuel>0?hm(N.fuel*BURN):'꺼짐'} · 물 ${N.pot>0?hm(N.pot*POTS):'없음'}`);
   uiText($('nwood'),N.wood);uiText($('nwater'),N.water)
 }
@@ -38733,7 +38807,7 @@ function pumpStroke(){if(MG.ph!=='aim')return;MG.levT=0;MG.taps++;MG.pr=Math.min
 function pumpStep(dt){const P=MG.P,N=S.nur;MG.pr=Math.max(0,MG.pr-28*dt);const p=MG.pr;
   const f=p<25?0:p<45?(p-25)/20*.55:p<=85?1:.7;MG.flow+=(f-MG.flow)*Math.min(1,dt*6);
   if(MG.levT>=0){MG.levT+=dt;if(MG.levT>.36)MG.levT=-1}
-  if(MG.ph==='aim'){MG.fill=Math.min(1,MG.fill+MG.flow*dt*.09);if(p>85&&MG.flow>.2){MG.wet=Math.min(1,MG.wet+dt*.3);if(Math.random()<dt*18)mgFx(P.drop,P.out,2,.9);mgHint('너무 세게 해서 물이 튀어요! 조금 천천히!')}
+  if(MG.ph==='aim'){MG.fill=Math.min(1,MG.fill+MG.flow*dt*.135);if(p>85&&MG.flow>.2){MG.wet=Math.min(1,MG.wet+dt*.3);if(Math.random()<dt*18)mgFx(P.drop,P.out,2,.9);mgHint('너무 세게 해서 물이 튀어요! 조금 천천히!')}
     else if(MG.taps>0&&p<25)mgHint('조금 더 빠르게 눌러 주세요!');else if(p>=45&&p<=85)mgHint('좋아요! 이 빠르기를 지켜요.');
     if(MG.flow>.1){MG.gT-=dt;if(MG.gT<=0){MG.gT=.28;SND.gush(MG.flow)}}
     if(MG.fill>=1){
@@ -38991,6 +39065,7 @@ const extensions=HomeWings.create({
       r.eyes.forEach(eye=>eye.scale.y*=1-.89*k*Math.max(0,Math.sin(time*1.4)));
     }
     r.legs.forEach(leg=>leg.scale.setScalar(1+.13*k));
+    homeWobble(p.src===T?W:r,p.profile);
     if(p.bedtime){
       Instincts.pose(r,p.bedtime);
       if(dt)restingSounds(p.profile,p.bedtime,dt);
