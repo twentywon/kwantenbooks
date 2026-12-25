@@ -362,7 +362,8 @@ h3{font:400 18px/1.2 Jua,sans-serif;margin:14px 0 4px;color:var(--soft)}
 .rcount.on{animation:pop 1s ease-out forwards}
 .rcount.small{font-size:clamp(40px,8vw,72px)}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}18%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
-.rjudge{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:calc(var(--actionSize) * .225);color:#fff;-webkit-text-stroke:3px var(--line);paint-order:stroke;white-space:nowrap;opacity:0}
+.rjudge,#rbeat span{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);font-size:clamp(20px,4vh,28px);line-height:1.1;color:#fff;-webkit-text-stroke:4px #092b43;paint-order:stroke;white-space:nowrap;text-shadow:0 2px 2px #092b43}
+.rjudge{opacity:0}
 .rjudge.on{animation:jud .6s ease-out forwards}
 .rjudge.p{color:#ffd23d}.rjudge.g{color:#bff07a}.rjudge.m{color:#e7e7e7}
 @keyframes jud{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}25%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-18px) scale(1)}}
@@ -851,13 +852,27 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 .fittingRoom .sh>*{white-space:nowrap}
 @media(max-width:450px){.fittingRoom .sh{gap:5px}.fittingRoom .sh h2{font-size:21px}.fittingRoom .x{padding:0 9px}:is(#dcoins,#decorCoins,#bagCoins){padding:6px 8px;font-size:14px}}
 #rhud .rpad:has(#rbtn[hidden]){display:none}
-/* Leave the lane clear. Stamina, combo and timing stay above the thumb. */
+/* Keep the beat in view to the left of the player's thumb. */
 #rhud .rpad{left:auto;right:var(--fx);bottom:var(--actionBottom);transform:none;width:var(--actionSize);grid-template-columns:100%;gap:4px}
 #rhud .rsta{width:100%}
 #rbtn{height:auto;margin-top:13px;touch-action:none}
-#rbtn:active{background:#8affca;box-shadow:0 2px 0 #158566;transform:translateY(2px)}
-#rring{inset:-3px;border-width:3px;transform:scale(calc(1 + var(--sweep,.2) * var(--remaining,1)));pointer-events:none}
-@media(max-width:620px){#rring{--sweep:.12}}
+#rbtn:active{transform:translateY(2px)}
+#rring{inset:-3px;border-width:3px;box-shadow:0 0 0 2px #092b43}
+#rbeat{position:absolute;right:calc(100% + 24px);bottom:12%;width:min(clamp(152px,25vw,246px),calc(100vw - var(--actionSize) - 2 * var(--fx) - 24px));height:clamp(26px,4vh,32px);border:2px solid #fff6d9;border-radius:99px;background:#092b43;box-shadow:0 2px 0 1px #092b43;padding:0 12px}
+#rbeat .track{position:relative;height:100%;display:grid;place-items:center}
+#rbeat .track::before{content:"";width:100%;height:3px;background:#6a93aa}
+#rtarget{position:absolute;height:100%;width:var(--window);background:#12ad7a;border-inline:2px solid #91ffd1}
+#rmarker{position:absolute;width:100%;display:grid;place-items:center}
+#rmarker::before{content:"";width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 0 0 2px #092b43}
+#rbeat span,#rbeat.now .rjudge{visibility:hidden}
+#rbeat.ready #rhint{visibility:visible;font-size:clamp(16px,3.3vh,22px)}
+#rbeat.ready ~ #rbtn{opacity:.72}
+#rbeat.used .track{opacity:.45}
+#rbeat.now #rnow{visibility:visible;color:#86ffcb}
+#rbeat.now #rtarget{background:#6affbb}
+#rbeat.now ~ #rbtn{background:#6affbb;color:#073f3c;box-shadow:0 4px 0 #158566}
+#rbeat.now ~ #rbtn #rring{inset:-7px;border-width:4px;box-shadow:0 0 0 2px #073f3c,inset 0 0 0 2px #073f3c,0 0 16px #32edaa}
+@media(prefers-reduced-motion:reduce){#rbeat .rjudge{animation:none}#rbeat.used .rjudge{opacity:1}}
 #settingsb{position:absolute;right:100%;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border:none;cursor:pointer;color:white;touch-action:manipulation}
 #settingsb svg{width:26px;height:26px;filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 1px #000)}
 #settingsb:active svg{transform:rotate(25deg)}
@@ -1105,7 +1120,9 @@ body.playingOut .walkBar,body.playingOut .phint{display:none}
 #sandGame #sandUndo{margin-top:.46em}
 #sandGame .sandCard{position:absolute;left:var(--sx);top:53%;transform:translateY(-50%);width:min(26vw,58vh);border:5px solid #fff8e3;border-radius:22px;overflow:hidden;box-shadow:0 4px 0 #31423854,0 9px 23px #1c2f2444;background:#fff8e3}
 #sandGame .sandViews{display:grid;grid-template-columns:repeat(3,1fr);gap:.25em;padding:.12em .12em .55em}
-#sandGame .sandViews button{min-height:2.35em;padding:.28em;border-radius:12px}
+#sandGame .sandViews button{min-height:2.35em;padding:.2em;gap:.28em;border-radius:12px}
+#sandGame .sandViews button[data-match]::after{content:"";width:.33em;height:.63em;border:solid currentColor;border-width:0 .17em .17em 0;transform:translateY(-.08em) rotate(45deg)}
+#sandGame .sandViews button[data-match][aria-pressed=true]::after{color:#ffe48e}
 #sandGame .sandViews button[aria-pressed=false]{background:#e3efdb;border-color:#dae9d6;box-shadow:0 3px 0 #bccfb4}
 #sandSample{display:block;width:100%;height:min(23vw,45vh);background:linear-gradient(#cae5da,#e5f0dc);border-radius:12px}
 #sandModel{display:block;padding:.6em 0 .35em;text-align:center;font-size:.93em}
@@ -2364,7 +2381,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <button id="sandFront">앞</button><button id="sandBack">뒤</button><button id="sandSide" title="오른쪽 옆모습">옆</button>
       </div>
       <svg id="sandSample" role="img"></svg>
-      <span id="sandModel">가까운 줄부터 1, 2, 3…</span>
+      <span id="sandModel" aria-live="polite"></span>
     </div>
     <div class="sandTools">
       <button id="sandBuild"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10"/></svg>쌓기</button>
@@ -2509,10 +2526,14 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <canvas id="lapmap" width="300" height="200" aria-label="경주 위치"></canvas><div id="raceDist"></div><div class="rtop"><div class="rrank" id="rrank">-</div><div class="rprog" id="rprog"></div><div class="rtime" id="rtime">0.0초</div></div>
     <div class="rcount" id="rcount"></div>
     <div class="rpad">
-      <div class="rjudge" id="rjudge"></div>
+      <div id="rbeat">
+        <span id="rhint">초록 칸에서 눌러요</span><span id="rnow" aria-hidden="true">지금!</span>
+        <div class="rjudge" id="rjudge"></div>
+        <div class="track" aria-hidden="true"><i id="rtarget"></i><i id="rmarker"></i></div>
+      </div>
       <div class="rcombo" id="rcombo"></div>
       <div class="rsta" title="기운"><i id="rsta"></i></div>
-      <button class="rbtn" id="rbtn" aria-label="헤엄치기" aria-keyshortcuts="Space">
+      <button class="rbtn" id="rbtn" aria-label="헤엄치기" aria-description="흰 점이 초록 칸에 들어오면 한 번 누르세요." aria-keyshortcuts="Space">
         <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
           <circle cx="34" cy="16" r="5.6"/>
           <path d="M6 27 16 17 12 13Q10 11 13 9L24 3A2.6 2.6 0 0 1 26.5 7.6L18.5 12 33 26.5Q31 29 27 27L22 24Q18 22 13 26T6 27"/>
@@ -8059,7 +8080,7 @@ VILLAGE.hgt={"x0":-52,"z0":-46,"st":2.0,"nx":53,"nz":46,"h":[374,360,349,349,345
 // actually crosses the camera's line of sight to the shell.
 const VillageSight=(()=>{
   function create(T,footprints){
-    const batches=[],facades=[],houses=new Set(),floor=new T.Vector4(0,0,-10,-10);
+    const batches=[],facades=[],overhangs=[],houses=new Set(),floor=new T.Vector4(0,0,-10,-10);
     const boxes=footprints.map(({x,z,hx,hz},id)=>({
       id,box:new T.Box3(new T.Vector3(x-hx,0,z-hz),new T.Vector3(x+hx,0,z+hz))
     }));
@@ -8096,10 +8117,25 @@ const VillageSight=(()=>{
       })
     }
     function facade(group){
-      const box=new T.Box3().setFromObject(group);
+      // Register each solid before batching by material. The space beneath
+      // a projecting canopy (or beside a column) is still open to the camera.
+      const box=new T.Box3(),parts=[];
+      group.updateWorldMatrix(true,true);
+      group.traverse(o=>{
+        if(!o.isMesh||!o.visible)return;
+        const geo=o.geometry;
+        if(!geo.boundingBox)geo.computeBoundingBox();
+        const part=geo.boundingBox.clone().applyMatrix4(o.matrixWorld);
+        parts.push(part);box.union(part)
+      });
+      if(!parts.length)return;
       box.getCenter(point);
       const id=nearest(point.x,point.z);
-      boxes.push({id,box});
+      if(group.userData.overhang){
+        overhangs.push({id,box,parts,group});
+        return
+      }
+      boxes.push({id,box,parts});
       facades.push({id,group})
     }
     function update(eye,pet,scale){
@@ -8115,15 +8151,18 @@ const VillageSight=(()=>{
       // Check both edges of the shell as well as its centre. The width of
       // the test tapers to zero near the eye, leaving oblique views intact.
       let changed=false;
-      for(const {box,id} of boxes){
-        if(box.containsPoint(eye)||crosses(box)){
-          if(!blocked.has(id)){blocked.add(id);changed=true}
-          boxes[id].hit=true
-        }
+      for(const {box,id,parts} of boxes){
+        if(boxes[id].hit||!crosses(box))continue;
+        if(parts&&!parts.some(crosses))continue;
+        if(!blocked.has(id)){blocked.add(id);changed=true}
+        boxes[id].hit=true
       }
       for(const id of blocked){
         if(!boxes[id].hit){blocked.delete(id);changed=true}
         boxes[id].hit=false
+      }
+      for(const {id,box,parts,group} of overhangs){
+        group.visible=!blocked.has(id)&&!(crosses(box)&&parts.some(crosses))
       }
       if(!changed)return;
       for(const write of batches)write();
@@ -8138,6 +8177,7 @@ const VillageSight=(()=>{
       }
     }
     function crosses(box){
+      if(box.containsPoint(probes[0].ray.origin))return true;
       for(const {ray,distanceSq} of probes){
         if(ray.intersectBox(box,point)&&point.distanceToSquared(ray.origin)<distanceSq)return true
       }
@@ -9155,42 +9195,30 @@ const SandModel=(()=>{
     }
     return {front,back,side}
   }
-  function sameViews(a,b){
-    return !!a&&!!b&&['front','back','side'].every(k=>
+  function matchingViews(a,b){
+    if(!a||!b)return [];
+    return ['front','back','side'].filter(k=>
       a[k].length===b[k].length&&a[k].every((row,y)=>
         row.length===b[k][y].length&&row.every((v,x)=>v===b[k][y][x])))
   }
-  // Grow one continuous footprint in a four-by-four patch, then vary the
-  // column heights. A solid base under every cell makes each shape buildable.
+  const sameViews=(a,b)=>matchingViews(a,b).length===3;
+
+  // Start with a three-piece step facing the player. Later puzzles fit
+  // inside 2×2×2, with a different piece count from the previous round.
   function challenge(random,previous){
     const draw=n=>Math.floor(random()*n);
-    const count=6+draw(5),base=new Set([key(4,0,4)]);
-    while(base.size<count){
-      const edge=new Set();
-      for(const n of base){
-        for(const cell of [n-1,n+1,n-10,n+10]){
-          const [x,,z]=coord(cell);
-          if(x>=3&&x<=6&&z>=3&&z<=6&&!base.has(cell))edge.add(cell)
-        }
-      }
-      base.add([...edge][draw(edge.size)])
+    let pieces=3,base=[44,45];
+    if(previous){
+      pieces=3+draw(3);
+      if(pieces>=previous.goal.size)pieces++;
+      // Consecutive corners give a connected base under at most two top pieces.
+      const corners=[44,45,55,54],start=draw(4);
+      const min=Math.max(2,pieces-2),count=min+draw(Math.min(pieces,4)-min+1);
+      base=Array.from({length:count},(_,i)=>corners[(start+i)%4])
     }
-    const goal=new Set(base),columns=[...base];
-    // Include both a high and a low column even when the random draws agree.
-    const high=columns.splice(draw(columns.length),1)[0];
-    goal.add(high+100);goal.add(high+200);
-    columns.splice(draw(columns.length),1);
-    for(const n of columns){
-      const height=1+draw(3);
-      for(let y=1;y<height;y++)goal.add(n+100*y)
-    }
-    let views=project(goal);
-    if(previous&&sameViews(previous.views,views)){
-      // Guarantee a different clue even with a deterministic random source.
-      goal.add(Math.max(...goal)+100);
-      views=project(goal)
-    }
-    return {goal,views}
+    const goal=new Set(base);
+    while(goal.size<pieces)goal.add(base.splice(draw(base.length),1)[0]+100);
+    return {goal,views:project(goal)}
   }
 
   function read(saved){
@@ -9214,6 +9242,7 @@ const SandModel=(()=>{
     return {blocks,history,
       get target(){return target},
       get won(){return won},
+      get matched(){return quiz?matchingViews(project(blocks),target.views):[]},
       submit(){
         if(!quiz||won)return false;
         won=sameViews(project(blocks),target.views);
@@ -9357,7 +9386,7 @@ const Sandcastle=(()=>{
   // when the player orbits the board, and only redraws on a view change.
   function clue(svg,rows,name){
     const width=rows[0].length*40,height=rows.length*40;
-    const sand=['','#ffe2a0','#edb567','#a7602e','#77462b'];
+    const sand=['','#ffe2a0','#edb567'];
     svg.setAttribute('viewBox',"-7 -7 "+(width+14)+" "+(height+15));
     svg.setAttribute('aria-label',name+' 모양. 맨 아래부터 '+rows.map(row=>row.map(n=>n||'빈칸').join(' ')).join(', '));
     let cells='';
@@ -9370,7 +9399,7 @@ const Sandcastle=(()=>{
       cells+='<g transform="'+pos+'"><rect x="1" y="1" width="38" height="38" rx="8" fill="'+sand[d]+'" stroke="#82482288"/>'+
         '<path d="M5 10Q5 5 10 5H30" fill="none" stroke="#fff9d999" stroke-width="2.5" stroke-linecap="round"/>'+
         '<path d="M4 29Q4 37 11 37H29Q37 37 37 29" fill="none" stroke="#63361333" stroke-width="3"/>'+
-        '<text x="20" y="27" text-anchor="middle" font-size="21" fill="'+(d<3?'#613719':'#fff9e9')+'">'+d+'</text></g>'
+        '<text x="20" y="27" text-anchor="middle" font-size="21" fill="#613719">'+d+'</text></g>'
     }));
     svg.innerHTML=cells
   }
@@ -9470,9 +9499,9 @@ const Sandcastle=(()=>{
       if(!w||!h)return;
       const sin=Math.sin(yaw),cos=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
       direction.set(cp*sin,sp,cp*cos);
-      // Fit the entire build volume, even on an empty board. Editing a
-      // column must never move the camera or change the touch target.
-      const half=5.1*cell,high=10*cell;
+      // Frame the short puzzles closer for bigger touch targets. Keep the
+      // framing fixed as pieces change and the full 10 floors in free mode.
+      const half=5.1*cell,high=(quiz?5:10)*cell;
       const rise=high*.435;
       const tan=Math.tan(camera.fov*Math.PI/360);
       let distance=1;
@@ -9496,9 +9525,19 @@ const Sandcastle=(()=>{
       $('Undo').disabled=!state.history.length;$('Clear').disabled=!blocks.size;
       $('Build').setAttribute('aria-pressed',!erase);$('Erase').setAttribute('aria-pressed',erase);
     }
+    const views={Front:0,Back:Math.PI,Side:Math.PI/2};
     function refresh(){
       controls();
-      $('Count').textContent=blocks.size+(quiz?'조각':' / 1000');
+      $('Count').textContent=blocks.size+' / '+(quiz?state.target.goal.size+'조각':'1000');
+      if(quiz){
+        const matched=state.matched;
+        for(const id in views){
+          const button=$(id),ok=matched.includes(id.toLowerCase());
+          button.toggleAttribute('data-match',ok);
+          button.setAttribute('aria-label',button.textContent+(ok?' 일치':''))
+        }
+        $('Model').textContent=matched.length===3?'결정을 눌러요!':'1은 앞줄 · 2는 뒷줄'
+      }
       $('Decide').disabled=!blocks.size;
       fill(T,mesh,blocks);lines.paint(blocks)
     }
@@ -9515,7 +9554,6 @@ const Sandcastle=(()=>{
     action('Build',()=>{erase=false;controls()});
     action('Erase',()=>{erase=true;controls()});
     if(quiz){
-      const views={Front:0,Back:Math.PI,Side:Math.PI/2};
       function view(id){
         for(const key in views)$(key).setAttribute('aria-pressed',key===id);
         clue($('Sample'),state.target.views[id.toLowerCase()],$(id).textContent);
@@ -9528,7 +9566,11 @@ const Sandcastle=(()=>{
         if(state.submit()){
           finishPlay('sand');gain({mood:5},'sandQuiz');save();sound.fanfare()
         }else sound.boop();
-        $('Message').textContent=state.won?'모래성 완성!':'모양과 숫자를 다시 확인해요.';
+        const left=state.target.goal.size-blocks.size;
+        const missing=card.querySelector('button:not([data-match])');
+        $('Message').textContent=state.won?'모래성 완성!':
+          left>0?left+'조각 더 쌓아 봐요.':
+          left<0?-left+'조각 줄여 봐요.':missing.textContent+'모습을 다시 살펴봐요.';
         $('Yes').textContent=state.won?'한 번 더':'계속 쌓기';
         dialog.hidden=false;
         $('Yes').focus({preventScroll:true})
@@ -9802,14 +9844,14 @@ const FishingArt={
 // A pull always recovers the same amount. Stronger catches take line
 // back faster, so the outcome depends on the player's rhythm.
 const Fishing=(()=>{
-  const cost=5,startGauge=40,pull=9;
+  const cost=5,startGauge=50,pull=10;
   const species=[
-    {id:'minnow',  name:'송사리',reward:3, drain:24,weight:32},
-    {id:'crucian', name:'붕어',  reward:6, drain:36,weight:24},
-    {id:'carp',    name:'잉어',  reward:9, drain:48,weight:18},
-    {id:'frog',    name:'개구리',reward:12,drain:60,weight:10},
-    {id:'crayfish',name:'가재',  reward:12,drain:60,weight:10},
-    {id:'turtle',  name:'거북이',reward:30,drain:72,weight:6}
+    {id:'minnow',  name:'송사리',reward:3, drain:12,weight:32},
+    {id:'crucian', name:'붕어',  reward:6, drain:18,weight:24},
+    {id:'carp',    name:'잉어',  reward:9, drain:24,weight:18},
+    {id:'frog',    name:'개구리',reward:12,drain:30,weight:10},
+    {id:'crayfish',name:'가재',  reward:12,drain:30,weight:10},
+    {id:'turtle',  name:'거북이',reward:30,drain:36,weight:6}
   ];
   function cast(random=Math.random){
     let roll=random()*100;
@@ -11131,7 +11173,6 @@ function buildPetShopArt({pbx,pcy,psp,psm,pmk,prb,ptex,pao,pmerge,phot,fontThen,
         psm(g,.083,j%2?gold:coral,x+j*.26,1.267,.56)
       }
     }
-    pmerge(g)
   }
   function hall(P,s){
     const g=group(s);
@@ -12690,9 +12731,11 @@ const Swim=(()=>{
     const cup=cups[index],ref=stats(cup.goal),speed=ref.distance/ref.beat*cup.pace;
     return {...cup,...stats(level,pace),len:lap,rivals:[.90*speed,.96*speed,speed]}
   }
+  // Half-width of the green target in fractions of a beat.
+  const perfectWindow=index=>.113-index*.003;
   function grade(time,beat,last,index){
     const k=Math.round(time/beat),err=Math.abs(time-k*beat);
-    const quality=k===last?'x':err<beat*(.113-index*.003)?'p':err<beat*(.262-index*.013)?'g':'m';
+    const quality=k===last?'x':err<beat*perfectWindow(index)?'p':err<beat*(.262-index*.013)?'g':'m';
     return {k,quality}
   }
   function gain(cup,q,stamina,combo){
@@ -12848,7 +12891,7 @@ const Swim=(()=>{
     `,true);
     return time
   }
-  return {lap,turn,lane,width,depth,basin,point,track,straight,half,perimeter,cups,stagePace,stats,race,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz,sink,arrivalStep,glide}
+  return {lap,turn,lane,width,depth,basin,point,track,straight,half,perimeter,cups,stagePace,stats,race,perfectWindow,grade,gain,advance,kick,worldUnits,freeSpeed,paddleHz,sink,arrivalStep,glide}
 })();
 if(typeof module!=='undefined')module.exports=Swim;
 
@@ -16549,7 +16592,6 @@ function buildGymArt({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,
       pcy(g,.125,.126,.02,pm('#fff2cc',.4,{emissive:0xffda99,emissiveIntensity:.58}),side*1.84,2.066,.552);
       for(const y of [2.85,3.03])pbx(g,.49,.075,.075,cream,side*2.25,y,.34)
     }
-    pmerge(g)
   }
   // Each pair of vertices spans a cross-section of the lane. The two
   // semicircles meet the tangents exactly, including the grout and floats.
@@ -17050,10 +17092,13 @@ const TurtleClinic=(()=>{
         pbx(g,.142,3.196,.084,pine,side*3.053,.014,.256);
         shopArt.lantern(g,side*2.67,2.574,.237,.78)
       }
-      prb(g,2.38,.116,1.20,.16,pine,0,2.185,.749);
-      prb(g,2.40,.043,1.209,.16,mint,0,2.226,.749);
-      for(let i=-1;i<=1;i++)pcy(g,.074,.074,.029,milk,i*.63,2.162,1.014);
-      pmerge(g,false)
+      // A high chase camera can cross the awning without crossing a wall.
+      const canopy=group(scene,porch.x,0,porch.z);
+      canopy.quaternion.copy(g.quaternion);canopy.scale.copy(g.scale);
+      canopy.userData.overhang=true;
+      prb(canopy,2.38,.116,1.20,.16,pine,0,2.185,.749);
+      prb(canopy,2.40,.043,1.209,.16,mint,0,2.226,.749);
+      for(let i=-1;i<=1;i++)pcy(canopy,.074,.074,.029,milk,i*.63,2.162,1.014);
     }
     function doctor(s){
       const body=group(s,0,0,-.91),head=group(body,0,.671,0);
@@ -25019,15 +25064,15 @@ const PlayGuide=(()=>{
       const card=rect(37,6,147,108,12,white)+rect(42,42,137,66,8,'#cae5da')+
         ['앞','뒤','옆'].map((n,i)=>rect(43+46*i,11,43,27,8,i?'#e3efdb':ink)+label(65+46*i,31,n,i?ink:white)).join('');
       return [
-        [background(true)+card+tile(83,61,2)+tile(83,89,1)+tile(111,89,2)+tile(139,89,1)+finger(151,29,.94,-24),
-          '<strong>앞 · 뒤 · 옆</strong>을 눌러','세 모습을 살펴요.'],
-        [background(true)+shadow(111,103,68)+[3,2,1].map((n,i)=>
-          g(151-40*i,28+21*i,1.14,cube)+label(151-40*i,49+21*i,n,'#613719')).join('')+
-          line('M45 57 119 18m-3 13 4-14-16-2',ink,3),
-          '가장 <strong>가까운 줄이 1</strong>,','뒤로 갈수록 1씩 커져요.'],
-        [background(true)+shadow(77,93,55)+g(77,56,.94,castle)+rect(129,55,76,38,13,'#ae7430')+
-          rect(129,51,76,38,13,sun)+label(167,77,'결정','#563513')+finger(183,79,.8,-23)+hit(98,27),
-          '<strong>모양과 숫자</strong>를 맞추고','<strong>결정</strong>을 눌러요.']
+        [background(true)+card+tile(96,61,1)+tile(96,89,1)+tile(124,89,1)+finger(151,29,.94,-24),
+          '<strong>앞 · 뒤 · 옆</strong>을 눌러','모양을 살펴요.'],
+        [background(true)+shadow(111,103,61)+g(138,31,1.37,cube)+label(138,57,2,'#613719')+
+          g(81,59,1.37,cube)+label(81,85,1,'#613719')+line('M55 53 105 28m-3 12 4-13-15-1',ink,3),
+          '<strong>1은 앞줄, 2는 뒷줄</strong>이에요.','그림처럼 쌓아 보세요.'],
+        [background(true)+shadow(76,99,57)+g(50,57,1.15,cube)+g(50,33,1.15,cube)+g(100,57,1.15,cube)+
+          rect(131,55,76,38,13,'#ae7430')+rect(131,51,76,38,13,sun)+label(169,77,'결정','#563513')+
+          finger(183,79,.8,-23)+[112,147,182].map(x=>g(x,25,.84,hit(0,0))).join(''),
+          '세 방향에 모두 <strong>체크</strong>가','뜨면 <strong>결정</strong>을 눌러요.']
       ]
     }
     const spin=[background(true)+shadow(108,101,60)+g(108,60,1,castle)+rotate+finger(173,79,.74),
@@ -30882,7 +30927,13 @@ function startRace(ci){
   document.body.classList.add('racing');
   $('rhud').classList.remove('podium');$('rhud').classList.toggle('solo',practice);$('rhud').dataset.sport=sport;
   $('rhud').hidden=false;$('rquit').hidden=false;
-  $('rcombo').textContent='';strokeRing(0);
+  $('rcombo').textContent='';
+  if(swim){
+    $('rjudge').className='rjudge';
+    $('rbeat').className='ready';
+    $('rbeat').style.setProperty('--window',200*Swim.perfectWindow(ci??0)+'%');
+    strokeMarker(-.5)
+  }
   for(const id of ['rbtn','lapmap','matchHud','liveLine','awardHud','scoreReveal','timeLoss','applause'])$(id).hidden=true;
   $('courseControls').hidden=!course;$('showControls').hidden=sport!=='talent';
   $('rprog').innerHTML=RC.rs.map(r=>'<i class="'+(r.me?'me':'')+'" style="background:'+r.col+';left:0%"></i>').join('');
@@ -31009,15 +31060,20 @@ function spray(r,n,big){
   const p=RC.practice?indoorPoint(r.x-.13):Swim.point(r.i,r.x-.13);
   rsplash(p.x,p.z,n,big)
 }
-function strokeRing(progress){
-  const ring=$('rring');
-  ring.style.setProperty('--remaining',(1-progress).toFixed(3));
-  ring.style.opacity=(.32+.68*progress).toFixed(2)
+function strokeMarker(offset){
+  $('rmarker').style.transform='translateX('+(offset*100).toFixed(3)+'%)'
+}
+function strokeMeter(){
+  // Sweep across the nearest beat with the same clock as scoring, including slow motion.
+  const {k,quality}=Swim.grade(RC.tr,RC.cup.beat,RC.last,RC.ci??0);
+  const meter=$('rbeat'),state=quality==='p'?'now':quality==='x'?'used':'';
+  if(meter.className!==state)meter.className=state;
+  strokeMarker(RC.tr/RC.cup.beat-k)
 }
 function stroke(){
   if(!RC.on||RC.id!=='swim'||RC.phase!=='run')return;
   const c=RC.cup,me=RC.rs[0],{k,quality:q}=Swim.grade(RC.tr,c.beat,RC.last,RC.ci??0);
-  RC.last=k;RC.combo=q==='p'?RC.combo+1:0;
+  RC.last=k;RC.combo=q==='p'?RC.combo+1:0;strokeMeter();
   Swim.kick(me,Swim.gain(c,q,RC.stam,RC.combo));
   RC.stam=Math.max(0,RC.stam-({p:2.7,g:3.6,m:8,x:12})[q]);
   judge(q);if(q!=='x')spray(me,q==='p'?7:3,q==='p');
@@ -31060,16 +31116,17 @@ function stepRace(dt){
     const k=Math.floor(RC.t);
     if(k!==RC.ck){
       RC.ck=k;
-      if(k<3){$('rbtn').hidden=RC.id!=='swim'||k<2;count(String(3-k));SND.beep(false)}
+      if(k<3){$('rbtn').hidden=RC.id!=='swim';count(String(3-k));SND.beep(false)}
       else{$('rbtn').hidden=RC.id!=='swim';count(RC.id==='talent'?'시작!':'출발!');SND.beep(true);RC.phase='run';RC.tr=0}
     }
   }
   if(RC.id!=='swim'){stepEvent(dt);return}
+  if(RC.phase==='count'&&RC.t>3-c.beat/2)strokeMarker((RC.t-3)/c.beat);
   if(RC.phase==='run'&&!RC.practice)matchComment();
   if(RC.phase==='run'||RC.phase==='fin'){
     RC.tr+=dt;const tr=RC.tr,beat=c.beat;
     if(RC.phase==='run'){
-      strokeRing((tr%beat)/beat);
+      strokeMeter();
       const bi=Math.floor(tr/beat);
       if(bi!==RC.bi){RC.bi=bi;SND.tick()}
     }
@@ -32937,7 +32994,10 @@ function buildVillage(g,lms,tiles,splat){
   gymArt.facade(fronts);
   petShopArt.facade(fronts);
   hospital.facade(fronts);
-  fronts.children.forEach(sight.facade);
+  for(const group of fronts.children){
+    sight.facade(group);
+    pmerge(group,false)
+  }
   s.add(fronts,t.o,fr.o,blob);
   const TAGP={hospital:[-16,22,6.7],pets:[11,6.2,6.4],gym:[-10,-30.6,9],bakery:[-14,6.6,9.4],pond:[-9,-12,2.2],play:[VG.playground.x,VG.playground.z,3.6],garden:[31.5,9.5,2.6],tree:[1.5,7.5,10],friend:[-4,22,9.4]};
   const tags=Object.entries(TAGP).map(([id,[x,z,y]])=>{const sp=placeTag(VSTOP[id].n);sp.position.set(x,y,z);s.add(sp);return{sp,x,z}});
@@ -34948,7 +35008,7 @@ const shopArt=(()=>{
       pbx(door,.321,.027,.023,'#3b382f',0,1.629,.058);
       pbx(door,.023,.623,.042,col,0,1.746,.026);
       pbx(door,.619,.024,.042,col,0,2.034,.026);
-      lantern(door,-.68,2.064,-.097,.78);pmerge(door,false)
+      lantern(door,-.68,2.064,-.097,.78)
     }
     const front=new THREE.Group();s.add(front);
     front.position.set(-14,0,2.955);front.rotation.y=Math.PI;
@@ -34979,7 +35039,6 @@ const shopArt=(()=>{
       pbx(front,3.02,.025,.254,brass,x,.941,.002)
     }
     pbx(front,1.55,.081,.14,'#ab9276',0,.334,-.038);
-    pmerge(front,false)
   }
   return {room,pane:glazing.pane,finish,metal,pull,lantern,thresholds}
 })();
