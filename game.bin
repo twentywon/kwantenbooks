@@ -853,7 +853,15 @@ body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 .fittingRoom .sh>*{white-space:nowrap}
 @media(max-width:450px){.fittingRoom .sh{gap:5px}.fittingRoom .sh h2{font-size:21px}.fittingRoom .x{padding:0 9px}:is(#dcoins,#decorCoins,#bagCoins){padding:6px 8px;font-size:14px}}
 #rhud .rpad:has(#rbtn[hidden]){display:none}
-@media(max-height:550px){#rhud.solo .rcombo{position:absolute;top:40%;right:calc(100% + 10px);white-space:nowrap}}
+/* Keep strokes and their feedback off the swimmer and the upcoming lane. */
+@media(orientation:landscape){
+ #rhud[data-sport=swim] :is(.rpad,.rjudge){left:min(81%,calc(100% - var(--safeX) - 159px))}
+ #rhud[data-sport=swim] .rjudge{bottom:calc(var(--safeB) + 175px)}
+ #rhud[data-sport=swim] .rsta{width:120px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #rhud[data-sport=swim] .rjudge{bottom:calc(var(--safeB) + 141px);font-size:23px}
+}
 #settingsb{position:absolute;right:100%;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border:none;cursor:pointer;color:white;touch-action:manipulation}
 #settingsb svg{width:26px;height:26px;filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 1px #000)}
 #settingsb:active svg{transform:rotate(25deg)}
@@ -1187,20 +1195,10 @@ body.cutting .bub{pointer-events:none}
 #cups [data-practice] b{font:22px Jua,sans-serif;align-self:end}
 #cups [data-practice] span{font:16px Jua,sans-serif;align-self:start}
 #cups [data-practice]:active{transform:translateY(2px)}
-.practiceRecords{grid-column:1/-1;border-radius:12px;background:#e6f0df;padding:0 10px}
-.practiceRecords summary{cursor:pointer;font:17px/2.15 Jua,sans-serif;color:#155546}
 #resl li.practiceResult{grid-template-columns:1fr;padding:0;text-align:center}
 .practiceResult>b{font:19px Jua,sans-serif;color:#096b53}
-.practiceGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;font:15px/1.18 Jua,sans-serif}
-.practiceGrid:has(>div:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
-.practiceGrid>div{display:grid;background:#e4efd9;border-radius:10px;text-align:center;padding:5px 2px;align-items:center}
-.practiceGrid b{font-size:18px;font-weight:400;color:#154a40}
-.practiceGrid small{color:#286550;font-size:13px}
-.practiceRecords .practiceGrid{margin-bottom:9px}
-.practiceRecords .practiceGrid>div{background:#fffbed}
 #rhud.solo .rrank{font-size:clamp(14px,2.9vmin,19px);white-space:nowrap}
 #rhud.solo #roundLabel{white-space:nowrap}
-@media(max-height:460px){.practiceGrid>div{padding:3px 2px}.practiceGrid{font-size:14px;line-height:1.06}.practiceGrid b{font-size:16px}}
 @media(max-width:460px){#cups [data-practice]{grid-template-columns:auto;justify-items:center;padding-inline:4px}}
 
 #ov-wres .row{display:flex;justify-content:center}
@@ -1348,7 +1346,14 @@ body.cutting .bub{pointer-events:none}
  #rhythm{width:calc(100% - 104px);left:12px;transform:none}
  #cueName{text-align:left;font-size:20px}#nextCue{font-size:13px}
  #rhud[data-sport=agility] #liveLine{bottom:134px;max-width:91%}
- #rhud[data-sport=swim] #liveLine{top:148px;left:50%;transform:translateX(-50%);bottom:auto;max-width:92%}
+ @media(orientation:portrait){
+  #rhud[data-sport=swim] #liveLine{top:148px;left:50%;transform:translateX(-50%);bottom:auto;max-width:92%}
+ }
+ @media(orientation:landscape){
+  #rhud[data-sport=swim] :is(.rpad,.rjudge){left:calc(100% - var(--safeX) - 78px)}
+  #rhud[data-sport=swim] #rquit{top:52px;bottom:auto;left:var(--safeX);right:auto;min-height:36px;font-size:14px}
+  #rhud[data-sport=swim] #raceDist{left:50%;transform:translateX(-50%)}
+ }
  #rhud[data-sport=talent] #liveLine{max-width:94%}
  #dancePad button{font-size:17px}
  #podNames span{min-width:27%;padding:7px 6px}#podNames span b{display:block;margin:0}
@@ -7892,7 +7897,10 @@ if(typeof module!=='undefined')module.exports=Mood;
      opts.lit=true: MeshStandardMaterial, for scenes with real lights and shadows (places) */
 const PLANTS=(()=>{
 let P=null,state=0;const wait=[],U={time:{value:0}};
-const VS=`varying vec2 vUv;varying vec3 vCol,vN,vW;uniform float time,sway;
+const VS=`#ifdef STREET_FRONT
+uniform vec3 streetFront;
+#endif
+varying vec2 vUv;varying vec3 vCol,vN,vW;uniform float time,sway;
 #include <common>
 #include <fog_pars_vertex>
 void main(){vUv=uv;
@@ -7907,6 +7915,10 @@ vCol*=instanceColor;
 mat4 mm=modelMatrix;
 #ifdef USE_INSTANCING
 mm=modelMatrix*instanceMatrix;
+#ifdef STREET_FRONT
+// Cull each plant by its root so a hedge never breaks into loose leaf cards.
+if(dot(streetFront,vec3(mm[3].xz,1.0))<0.0){gl_Position=vec4(0.,0.,2.,1.);return;}
+#endif
 #endif
 vec4 wp=mm*vec4(position,1.0);vec3 b=mm[3].xyz;float sc=length(mm[1].xyz);
 float hh=max(0.0,(wp.y-b.y)/sc-.9),ph=b.x*.35+b.z*.21;
@@ -7959,6 +7971,7 @@ ${leaf?'transformed+=vec3(sin(time*2.7+position.z*2.1+position.y*1.3),sin(time*2
   const m=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,vertexColors:true,fog:true,side:leaf?THREE.DoubleSide:THREE.FrontSide,defines:leaf?{LEAF:''}:{},
     uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},sunD:{value:new THREE.Vector3(-.5,-.75,-.43).normalize()},sunC:{value:new THREE.Color(1.42,1.3,1.1)},
       skyC:{value:new THREE.Color(.40,.50,.64)},gndC:{value:new THREE.Color(.17,.21,.11)},expo:{value:1},sway:{value:1},time:{value:0}}])});
+  if(o.front){m.defines.STREET_FRONT='';m.uniforms.streetFront=o.front}
   m.uniforms.time=o.time||U.time;m.uniforms.map.value=o.map||(leaf?P.leaf:P.bark);if(o.sun)m.uniforms.sunD.value.copy(o.sun);
   if(o.sunC)m.uniforms.sunC.value.copy(o.sunC);if(o.skyC)m.uniforms.skyC.value.copy(o.skyC);if(o.gndC)m.uniforms.gndC.value.copy(o.gndC);if(o.expo!=null)m.uniforms.expo.value=o.expo;if(o.sway!=null)m.uniforms.sway.value=o.sway;
   if(leaf)m.alphaToCoverage=true;return m}
@@ -11498,6 +11511,7 @@ const Activities=(()=>{
   const clamp=x=>Math.max(0,Math.min(100,x));
   const canWalk=s=>s.hunger>0;
   const walkSpeed=1.425;
+  const roadSpeed=s=>s.stage===3?walkSpeed*1.2:walkSpeed;
   // A final visit may use the remaining hunger. Further entries are
   // blocked, but exiting a building and getting home are always free.
   function enterStop(s,meters){
@@ -11523,7 +11537,7 @@ const Activities=(()=>{
     s.endurance=clamp(old+2);
     return Number((s.endurance-old).toFixed(1))
   }
-  return {canWalk,walkSpeed,enterStop,distanceCost,walk,entryCost,enterRace,finishPractice};
+  return {canWalk,walkSpeed,roadSpeed,enterStop,distanceCost,walk,entryCost,enterRace,finishPractice};
 })();
 const Favors=(()=>{
   const count=5,level=n=>Math.min(4,Math.floor(n/3));
@@ -11632,30 +11646,156 @@ if(typeof module!=='undefined')module.exports={Activities,GroundPath,trickWord,F
 
 </script>
 <script>
-// Both runners share the same solid buildings and riverbank, with no road mask.
+// Both runners may cross grass. Movement, spawns, tags and detours all test
+// the same solid scenery and the full shoreline of the rendered village.
 const VillageTag=(()=>{
   const paths=typeof module==='undefined'?GroundPath:require('./adventure.js').GroundPath;
   const controls=typeof module==='undefined'?Streets:require('./streets.js');
-  const leadIn=2,bonus=10;
+  const leadIn=2,bonus=10,bankMargin=1.48;
   const gap=(p,q)=>Math.hypot(q.x-p.x,q.z-p.z);
   const heading=(p,q)=>Math.atan2(p.z-q.z,q.x-p.x);
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   function waterBarriers({pond,stream,streamW,ground},bridge,ramp){
     // The bridge is closed during tag. Keep the entire chase on the village
     // bank, including random starts and the corners used by the route finder.
-    const walls=[{...pond,r:pond.r*1.11}]; // allow for the irregular shoreline
+    // The map shows only the middle of each body of water. The GLB extends
+    // another 1.4 m per bank, and the pond reaches 6.43 m from its centre.
+    const walls=[{...pond,r:pond.r*1.11+.52}];
     const strip=(edge,z,hz)=>walls.push({x:(edge+ground.x1)/2,z,hx:(ground.x1-edge)/2,hz});
     strip(bridge[0]-ramp,0,bridge[2]+.7);
     for(let i=0;i<stream.length-1;){
       const [x,z]=stream[i];
       let edge=x;
-      // Merge almost straight stretches before building the visibility graph.
+      // Merge nearly straight stretches without leaving gaps in the bank.
       do{edge=Math.min(edge,stream[++i][0])}
       while(i+1<stream.length&&Math.abs(stream[i+1][0]-x)<.4);
       const end=stream[i][1];
-      strip(edge-streamW/2-.03,(z+end)/2,Math.abs(end-z)/2)
+      strip(edge-streamW/2-bankMargin,(z+end)/2,Math.abs(end-z)/2)
     }
     return walls
+  }
+  // Footprints of the low objects baked together into vg_props / vg_build.
+  // The playground has an open gateway on the western path at z = -17.
+  function scenery(v,market,castle){
+    const out=[],box=(x,z,hx,hz)=>out.push({x,z,hx,hz});
+    const {x0,x1,z0,z1}=v.playground;
+    for(const z of [z0+.1,z1-.1])box((x0+x1)/2,z,(x1-x0)/2,.1);
+    box(x1-.1,(z0+z1)/2,.1,(z1-z0)/2);
+    for(const [a,b] of [[z0,-18.4],[-15.6,z1]])box(x0+.1,(a+b)/2,.1,(b-a)/2);
+    box(11,-19.4,1.61,.61);box(12.88,-18.2,2.01,.72);
+    box(9.4,-12.4,1.68,.65);out.push({x:15.2,z:-12.2,r:.4});
+    if(castle?.visible){
+      // Sand shadows give the exact occupied columns, even under tall towers.
+      const {position,instanceMatrix,count}=castle;
+      for(let i=0;i<count*16;i+=16)
+        box(position.x+instanceMatrix.array[i+12],position.z+instanceMatrix.array[i+14],.15,.15)
+    }
+    const {x,z}=v.pavilion;
+    box(x,z,2.12,2.12);box(x,z-2.5,.62,.42);
+    // The pavilion's old tree has a much thicker trunk than the road trees.
+    for(const t of v.trees)if(t.k==='big')out.push({x:t.x,z:t.z,r:.5*t.s});
+    // Garden benches, raised beds and the original lamp bases. The two
+    // lamps removed for the night market are absent here as well.
+    for(const [x,z] of [[-16,-5.6],[-15.1,-19.1],[-3.2,-4.65]])box(x,z,.93,.88);
+    for(const [x,z] of [[-17.5,-18],[-17.5,-6],[-1.5,-19]])out.push({x,z,r:1.2});
+    for(const [x,z] of [[-34,1.75],[-29,-1.75],[-20.5,-1.75],[-18.44,-13.44],[-10.23,-2.98],
+      [-8.16,-21.07],[-7.5,1.75],[.37,-10.19],[1.5,-1.75],[6.2,-8],[16.5,1.75]])out.push({x,z,r:.14});
+    // Thick hedges around the park leave the entrance path clear.
+    for(const [x,,z,w,,d] of v.shrubs)out.push({x,z,hx:w*.88,hz:d*.88,color:'#689645'});
+    for(const z of [-19,-8,21])box(-28.4,z,.4,1.25);
+    for(const x of [-20,2])box(x,-27.65,1.25,.42);
+    box(-28.12,6.7,.4,1);box(-5.35,18.12,1.25,.4);box(10,18.36,1.25,.4);
+    box(-16.8,2.6,.63,.48);box(-11.2,2.54,.82,.6);box(-14,3,.75,.12);
+    box(13.15,2.5,1.28,.62);
+    if(market){
+      // The row includes the jutting wheels, stools and lamp posts.
+      out.push({x:market.x,z:market.z+.23,hx:market.w/2,hz:market.d/2+.26,color:'#b75538'})
+    }
+    return out
+  }
+  // Hundreds of trees and posts would make an all-pairs corner graph
+  // prohibitively expensive. Build a small grid only on the first detour.
+  // Actual movement always uses continuous, swept collisions.
+  function navigation(shapes,radius,bounds,inside){
+    const walls=shapes.map(o=>({x:o.x,z:o.z,r:o.r?o.r+radius:undefined,
+      hx:(o.hx??o.r)+radius,hz:(o.hz??o.r)+radius}));
+    function clear(a,b){
+      const l=Math.min(a.x,b.x),r=Math.max(a.x,b.x),n=Math.min(a.z,b.z),s=Math.max(a.z,b.z);
+      for(const w of walls){
+        if(w.x+w.hx<=l||w.x-w.hx>=r||w.z+w.hz<=n||w.z-w.hz>=s)continue;
+        if(paths.blocked(a,b,w))return false
+      }
+      return true
+    }
+    const free=p=>inside(p)&&clear(p,p);
+    const unit=.25,left=bounds.x0+2,top=bounds.z0+2;
+    const cols=Math.floor((bounds.x1-left-2)/unit)+3,rows=Math.floor((bounds.z1-top-2)/unit)+3;
+    const point=i=>({x:left+(i%cols-1)*unit,z:top+(Math.floor(i/cols)-1)*unit});
+    let cells,link,queue;
+    function grid(){
+      cells=new Int32Array(cols*rows).fill(-1);
+      link=new Int32Array(cells.length);queue=new Int32Array(cells.length);
+      for(let j=1;j<rows-1;j++)cells.fill(0,j*cols+1,j*cols+cols-1);
+      // Cardinal grid steps are shorter than every expanded box. On curved
+      // edges pad for the closest point halfway along a tangent step.
+      for(const w of walls){
+        const rr=w.r?w.r*w.r+unit*unit/4:0;
+        const dx=w.r?Math.sqrt(rr):w.hx,dz=w.r?dx:w.hz;
+        const x0=Math.max(1,1+Math.ceil((w.x-dx-left)/unit));
+        const x1=Math.min(cols-2,1+Math.floor((w.x+dx-left)/unit));
+        const z0=Math.max(1,1+Math.ceil((w.z-dz-top)/unit));
+        const z1=Math.min(rows-2,1+Math.floor((w.z+dz-top)/unit));
+        for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
+          if(!w.r||(left+(x-1)*unit-w.x)**2+(top+(z-1)*unit-w.z)**2<=rr)cells[z*cols+x]=-1
+        }
+      }
+    }
+    function anchor(p,visible){
+      const col=Math.round((p.x-left)/unit)+1,row=Math.round((p.z-top)/unit)+1;
+      for(let k=0;k<=12;k++)for(let j=row-k;j<=row+k;j++)for(let i=col-k;i<=col+k;i++){
+        if(i<1||j<1||i>=cols-1||j>=rows-1||Math.max(Math.abs(i-col),Math.abs(j-row))!==k)continue;
+        const id=j*cols+i;
+        if(cells[id]===0&&(!visible||clear(p,point(id))))return id
+      }
+      return -1
+    }
+    function nearest(p){
+      if(free(p))return p;
+      if(!cells)grid();
+      const i=anchor(p,false);
+      return i<0?null:point(i)
+    }
+    function route(a,b){
+      if(!free(b))return [];
+      if(clear(a,b))return [b];
+      if(!cells)grid();
+      const start=anchor(a,true),goal=anchor(b,true);
+      if(start<0||goal<0)return [];
+      link.set(cells);link[goal]=goal;queue[0]=goal;
+      const offsets=[-cols,cols,-1,1];
+      for(let head=0,end=1;head<end&&!link[start];head++){
+        const i=queue[head];
+        for(let j=0;j<4;j++){
+          const next=i+offsets[j];
+          if(link[next]===0){link[next]=i;queue[end++]=next}
+        }
+      }
+      if(!link[start])return [];
+      // Leave the grid as soon as we have a straight shot. Keep only
+      // turns that would actually hit a solid object if we cut across.
+      const path=[];
+      let last=a,prev=point(start);
+      for(let i=start;i!==goal;){
+        i=link[i];
+        const next=point(i);
+        if(!clear(last,next)){path.push(prev);last=prev}
+        prev=next
+      }
+      if(!clear(last,b))path.push(prev);
+      path.push(b);
+      return path
+    }
+    return {free,clear,nearest,route,footRadius:radius}
   }
   function chooseSpawn(arena,start,spawns,previous,random){
     // Start on a clear village path, away from the turtle and the previous
@@ -11672,33 +11812,44 @@ const VillageTag=(()=>{
       const [spot]=pool.splice(Math.floor(random()*pool.length),1);
       if(arena.route(spot,start).at(-1)===start)return spot
     }
-    throw Error('No reachable village starting place')
+    return null
   }
   function create(buildings,bounds,start,size,pace,{it,spawns,previous,water=[],arena,random=Math.random}){
     // Keep a narrow margin at the seam where the town meets the distant hills.
     const inside=p=>p.x>=bounds.x0+2&&p.x<=bounds.x1-2&&p.z>=bounds.z0+2&&p.z<=bounds.z1-2;
     const shell=.185*size,feet=.17;
     const radius=Math.max(shell,feet);
-    if(arena?.footRadius!==radius)arena=paths.build(buildings.concat(water),radius,inside);
+    if(arena?.footRadius!==radius)arena=navigation(buildings.concat(water),radius,bounds,inside);
     // Street walking allows the shell to touch a facade a few mm closer.
     // Keep the original walk coordinates for the return trip.
-    start=arena.nearest(start);
+    // If a new solid (e.g. a night stall) isolates the invitation spot,
+    // borrow the nearest reachable intersection just for this round.
+    const origin=start;
+    start=arena.nearest(origin);
+    let spawn=start&&chooseSpawn(arena,start,spawns,previous,random);
+    if(!spawn)for(const p of spawns.slice().sort((a,b)=>gap(origin,a)-gap(origin,b))){
+      if(!arena.free(p))continue;
+      spawn=chooseSpawn(arena,p,spawns,previous,random);
+      if(spawn){start=p;break}
+    }
+    if(!spawn)return null;
     const runner=(x,z,speed)=>({x,z,a:0,view:{a:0},speed,v:0,turnRate:0,cyc:0});
-    const spawn=chooseSpawn(arena,start,spawns,previous,random);
     const player=runner(start.x,start.z,pace*4),feathers=runner(spawn.x,spawn.z,pace*4*1.15);
     if(it==='player')player.a=player.view.a=heading(player,feathers);
     feathers.a=heading(feathers,player);
-    const game={kind:'tag',it,state:'count',count:leadIn,time:0,won:false,player,feathers,arena,
+    const game={kind:'tag',it,state:'count',count:leadIn,time:0,won:false,player,feathers,arena,buildings,water,
       gap:gap(player,feathers),touch:shell+feet+.045,step};
     let target=null,refresh=0,commit=0,ready=1.25;
+    const pass=(a,b)=>inside(b)&&arena.clear(a,b);
     function move(a,dx,dz,dt){
+      if(!dx&&!dz){a.v=0;return}
       const p={x:a.x+dx,z:a.z+dz};
       // Slide along a facade when driven into it diagonally.
-      if(!arena.free(p)||!arena.clear(a,p)){
+      if(!pass(a,p)){
         p.z=a.z;
-        if(!arena.free(p)||!arena.clear(a,p)){
+        if(!dx||!pass(a,p)){
           p.x=a.x;p.z+=dz;
-          if(!arena.free(p)||!arena.clear(a,p))p.z=a.z
+          if(!pass(a,p))p.z=a.z
         }
       }
       const d=gap(a,p);
@@ -11708,7 +11859,7 @@ const VillageTag=(()=>{
     }
     function pursue(dt){
       const a=feathers;
-      // Follow a clear line, using the shortest route around blocked corners.
+      // Follow a clear line, detouring around blocked corners.
       // In the last metres Feathers commits to a lunge. A sharp turn can
       // make him overshoot, but he still cannot charge through a building.
       refresh-=dt;ready-=dt;
@@ -11718,7 +11869,7 @@ const VillageTag=(()=>{
       }else{
         const clear=arena.clear(a,player);
         if(clear)target=player;
-        else if(refresh<=0||!target||target===player||gap(a,target)<.01){
+        else if(refresh<=0||target===player||target&&gap(a,target)<.01){
           target=arena.route(a,player)[0];
           refresh=.24
         }
@@ -11754,7 +11905,7 @@ const VillageTag=(()=>{
         for(const scale of [1,.65,.33,.14]){
           const d=length*scale;
           const p={x:a.x+d*Math.cos(angle),z:a.z-d*Math.sin(angle)};
-          if(!arena.free(p)||!arena.clear(a,p))continue;
+          if(!pass(a,p))continue;
           // Prefer a long run with room for the next turn. Avoid drawing
           // the game out into the surrounding hills on every sprint.
           const edge=Math.min(p.x-bounds.x0,bounds.x1-p.x,p.z-bounds.z0,bounds.z1-p.z);
@@ -11814,7 +11965,7 @@ const VillageTag=(()=>{
     return game
   }
   // Facing up matches the stick. Distant Feathers stays on the rim.
-  function radar(c,v,{player:p,feathers:h,gap:d},yaw){
+  function radar(c,v,{player:p,feathers:h,gap:d,buildings,water},yaw){
     const r=c.canvas.width/2;
     c.save();
     c.translate(r,r);c.scale(r/14,r/14);
@@ -11828,10 +11979,23 @@ const VillageTag=(()=>{
     }
     c.stroke();
     c.fillStyle=c.strokeStyle='#61bfca';
-    c.beginPath();c.arc(v.pond.x,v.pond.z,v.pond.r,0,Math.PI*2);c.fill();
-    c.lineWidth=v.streamW;c.beginPath();
+    c.beginPath();c.arc(v.pond.x,v.pond.z,water[0]?.r||v.pond.r,0,Math.PI*2);c.fill();
+    c.lineWidth=v.streamW+2*bankMargin;c.beginPath();
     for(const [x,z] of v.stream)c.lineTo(x,z);
     c.stroke();
+    // Mark the closed bridge entrance and real obstacles, with enough
+    // contrast to recognise gaps between the hedges and the gate posts.
+    if(water[1]){
+      const {x,hx,hz}=water[1];
+      c.fillStyle='#ab5944';c.fillRect(x-hx,-hz,.54,hz*2)
+    }
+    for(const o of buildings){
+      const w=o.hx??o.r,l=o.hz??o.r;
+      if(Math.abs(o.x-p.x)>w+14||Math.abs(o.z-p.z)>l+14)continue;
+      c.fillStyle=o.color||(o.r?'#61864b':'#ab8457');
+      if(o.r){c.beginPath();c.arc(o.x,o.z,Math.max(w,.26),0,Math.PI*2);c.fill()}
+      else c.fillRect(o.x-w,o.z-l,Math.max(.32,w*2),Math.max(.32,l*2))
+    }
     for(const b of v.buildings){
       const front=b.face==='n'||b.face==='s',w=front?b.w:b.d,l=front?b.d:b.w;
       c.fillStyle=b.roof;c.fillRect(b.x-w/2,b.z-l/2,w,l)
@@ -11845,7 +12009,7 @@ const VillageTag=(()=>{
     c.closePath();c.fill();c.stroke();
     c.restore()
   }
-  return {create,bonus,radar,waterBarriers}
+  return {create,bonus,radar,waterBarriers,scenery}
 })();
 if(typeof module!=='undefined')module.exports=VillageTag;
 
@@ -15577,21 +15741,26 @@ function buildGlazing({ptex,pmk,rng,day}){
       name:'village-'+kind,transparent:reflection,depthWrite:!reflection,toneMapped:false,
       uniforms,
       defines:{[kind.toUpperCase()]:1},
-      vertexShader:`varying vec2 st;
+      vertexShader:`#include <clipping_planes_pars_vertex>
+        varying vec2 st;
         varying vec3 eye,axis,point;
         void main(){
           vec4 p=modelMatrix*vec4(position,1.);
           eye=cameraPosition-p.xyz;axis=normalize(mat3(modelMatrix)*normal);
           point=p.xyz;st=uv;
-          gl_Position=projectionMatrix*viewMatrix*p;
+          vec4 mvPosition=viewMatrix*p;
+          gl_Position=projectionMatrix*mvPosition;
+          #include <clipping_planes_vertex>
         }`,
-      fragmentShader:`uniform float day;
+      fragmentShader:`#include <clipping_planes_pars_fragment>
+        uniform float day;
         #ifndef GLASS
           uniform sampler2D view;
         #endif
         varying vec2 st;
         varying vec3 eye,axis,point;
         void main(){
+          #include <clipping_planes_fragment>
           vec3 v=normalize(eye);
           float cosine=clamp(dot(axis,v),0.,1.);
           vec2 slope=vec2(dot(v,vec3(axis.z,0.,-axis.x)),v.y)/max(.4,cosine);
@@ -22930,45 +23099,41 @@ if(typeof module!=='undefined')module.exports=Neighbors;
 // than render frames so playback also works across different refresh rates.
 const Practice=(()=>{
   const limit=480;
-  function marks(id,swim,course){
-    if(id==='swim')return [swim.straight,swim.lap/2,swim.lap/2+swim.straight,swim.lap]
-      .map((s,i)=>({s,label:['첫 직선','첫 곡선','둘째 직선','둘째 곡선'][i]}));
-    const labels={hurdle:'허들',tunnel:'터널',board:'시소',finish:'결승선'};
-    return course.stations.map(st=>({s:st.end??st.s,label:st.kind==='gate'?'깃발 '+st.number:labels[st.kind]}))
+  // Retire the old section tables while retaining the full run and its ghost.
+  function normalize(data){
+    for(const id of ['swim','agility']){
+      const r=data?.[id];
+      if(!r||typeof r!=='object')continue;
+      delete r.segments;delete r.splits
+    }
   }
   // Ignore obsolete courses and incomplete or damaged recordings.
-  function record(data,id,points){
+  function record(data,id,length){
     const r=data?.[id];
-    const times=a=>Array.isArray(a)&&a.length===points.length&&a.every(n=>Number.isFinite(n)&&n>0);
-    if(!r||r.length!==points.at(-1).s||!times(r.segments)||!times(r.splits)||r.best!==r.splits.at(-1))return null;
+    if(!r||r.length!==length||!Number.isFinite(r.best)||r.best<=0)return null;
     if(!Array.isArray(r.trace)||r.trace.length<2||r.trace.length>limit||!r.trace.every((f,i,a)=>
       Array.isArray(f)&&f.length===(id==='swim'?2:6)&&f.every(Number.isSafeInteger)&&
-      (!i?f[0]===0:f[0]>a[i-1][0])&&f[1]>=-520&&f[1]<=r.length*1000))return null;
-    return r
+      (!i?f[0]===0:f[0]>a[i-1][0])&&f[1]>=-520&&f[1]<=length*1000))return null;
+    if(r.trace.at(-1)[1]!==length*1000)return null;
+    return {length,best:r.best,trace:r.trace}
   }
-  function begin(data,id,points){
-    const previous=record(data,id,points);
-    return {id,points,previous,trace:[id==='swim'?[0,0]:[0,0,0,0,0,0]],spacing:75,
-      splits:[],t:0,s:0,comparison:previous?'고스트 '+seconds(previous.best):'연습'}
+  function begin(data,id,length){
+    const previous=record(data,id,length);
+    return {id,length,previous,trace:[id==='swim'?[0,0]:[0,0,0,0,0,0]],spacing:75,
+      time:0,t:0,s:0,comparison:previous?'고스트 '+seconds(previous.best):'연습'}
   }
   const seconds=t=>t.toFixed(2)+'초';
   function sample(run,t,s,penalty=0,pose=[]){
-    const {points,splits,trace,previous}=run;
-    if(splits.length===points.length||t<=run.t)return;
-    // Only the first passage counts. Backtracking remains in the ghost path.
-    while(splits.length<points.length&&s>=points[splits.length].s){
-      const i=splits.length,mark=points[i];
-      const crossing=run.t+(t-run.t)*(mark.s-run.s)/(s-run.s);
-      splits.push(crossing+penalty);
-      if(previous){
-        const d=crossing+penalty-previous.splits[i];
-        run.comparison=mark.label+' '+(Math.abs(d)<.005?'동점':(d<0?'−':'+')+seconds(Math.abs(d)))
-      }
-      if(i===points.length-1){t=crossing;s=mark.s}
+    const {length,trace}=run;
+    if(run.time||t<=run.t)return;
+    // Save the exact crossing time even if a frame ends beyond the line.
+    if(s>=length){
+      t=run.t+(t-run.t)*(length-run.s)/(s-run.s);
+      s=length;run.time=t+penalty
     }
     run.t=t;run.s=s;
     const ms=Math.round(t*1000),last=trace.at(-1)[0];
-    if(ms-last<run.spacing&&splits.length<points.length)return;
+    if(ms-last<run.spacing&&!run.time)return;
     // Bound the cost of a very long session without dropping the start.
     if(trace.length>=limit){
       run.trace=trace.filter((_,i)=>i%2===0);
@@ -22981,13 +23146,11 @@ const Practice=(()=>{
     sample(run,g.t,-g.z,g.penalty,[Math.round(g.x*1000),Math.round((g.a-Math.PI/2)*1000),Math.round(height*1000),+g.tuck])
   }
   function finish(data,run){
-    const {id,points,trace,previous,splits}=run;
-    if(points.length!==splits.length)return null;
-    const best=splits.at(-1),improved=!previous||best<previous.best;
-    const times=splits.map((n,i)=>n-(splits[i-1]||0));
-    const segments=times.map((n,i)=>Math.min(n,previous?.segments[i]??Infinity));
-    data[id]=improved?{length:points.at(-1).s,best,trace,splits,segments}:{...previous,segments};
-    return {improved,best,times,segments}
+    const {id,length,trace,previous,time}=run;
+    if(!time)return null;
+    const improved=!previous||time<previous.best;
+    data[id]=improved?{length,best:time,trace}:previous;
+    return {improved,best:data[id].best}
   }
   function replay(run,t){
     const frames=run.previous?.trace,ms=t*1000;
@@ -23008,35 +23171,11 @@ const Practice=(()=>{
     return p
   }
 
-  function element(tag,text){
-    const e=document.createElement(tag);
-    if(text)e.textContent=text;
-    return e
-  }
-  function table(points,records,current){
-    const grid=element('div');grid.className='practiceGrid';
-    for(const [i,point] of points.entries()){
-      const cell=element('div'),time=seconds(current?current[i]:records[i]);
-      cell.append(element('span',point.label),element('b',time));
-      if(current)cell.append(element('small',current[i]===records[i]?'구간 최고':'최고 '+seconds(records[i])));
-      grid.append(cell)
-    }
-    return grid
-  }
-  function menu(container,button,label,run){
-    const r=run.previous;
-    if(!r)return;
-    button.textContent='고스트 · '+seconds(r.best);
-    const details=element('details');details.className='practiceRecords';
-    details.append(element('summary',label+(run.id==='swim'?' 구간별':' 장애물별')+' 최고 기록'),table(run.points,r.segments));
-    container.append(details)
-  }
-  function result(container,run,score){
-    const li=element('li'),previous=run.previous;
+  function result(container,score){
+    const li=document.createElement('li'),label=document.createElement('b');
     li.className='practiceResult';
-    const pb=score.improved?'개인 최고 기록!':'개인 최고 '+seconds(previous.best);
-    li.append(element('b',seconds(score.best)+' · '+pb),table(run.points,score.segments,score.times));
-    container.append(li)
+    label.textContent=score.improved?'개인 최고 기록!':'개인 최고 '+seconds(score.best);
+    li.append(label);container.append(li)
   }
   // A separate, non-colliding rig, never included in the competition roster.
   function ghost(rig,scene){
@@ -23081,7 +23220,7 @@ const Practice=(()=>{
       if(p.tuck)r.o.scale.y*=.77
     }
   }
-  return {marks,record,begin,sample,agilityStep,finish,replay,menu,result,ghost,swimPose,draw}
+  return {normalize,begin,sample,agilityStep,finish,replay,result,ghost,swimPose,draw}
 })();
 if(typeof module!=='undefined')module.exports=Practice;
 
@@ -25585,7 +25724,13 @@ const NG=(()=>{const sc=new THREE.Scene(),pv=new THREE.Vector3(),tint=new THREE.
       stars.position.copy(c.position);stars.scale.setScalar(c.far*.85);stars.material.opacity=Math.max(0,n*2.2-1.2)*.9*(1-(w?.cloud||0));stars.visible=stars.material.opacity>.01;
       lamps(scn);{const u=quad.material.uniforms,f=scn.userData.focus;u.lt.value=lit;u.asp.value=c.aspect||1;if(f){pv.copy(f).project(c);u.ctr.value.set(Math.max(-.9,Math.min(.9,pv.x)),Math.max(-.9,Math.min(.6,pv.y-.06)))}else u.ctr.value.set(0,-.22)}halo.opacity=lit;pool.opacity=lit*.5;if(cur)cur.visible=lit>.01;
       const ac=ren.autoClear;ren.autoClear=false;r0(sc,c);ren.autoClear=ac}}})();
-{const r0=ren.render.bind(ren);ren.render=(sc,c)=>{r0(sc,c);if(sc.userData.sky&&(sc.userData.climate?.daylight??DN.k)<.995)NG.pass(sc,c,r0)}}
+{const r0=ren.render.bind(ren);
+  ren.render=(sc,c)=>{
+    if(sc.userData.village)return renderVillage(sc,c,r0);
+    r0(sc,c);
+    if(sc.userData.sky&&(sc.userData.climate?.daylight??DN.k)<.995)NG.pass(sc,c,r0)
+  }
+}
 const memories=MemoryBook.create({
   ren,cam,notify:note,shutter(){SND.boop();reqHit('photo')},
   family:()=>PetFamily.members(S).concat(Array.isArray(S.place.released)?S.place.released:[]),
@@ -26130,7 +26275,9 @@ function boot(hot,switching=false){
     if(previous!==S.petId)src=S
   }
   Growth.migrate(S);
-  for(const pet of PetFamily.members(S))Mood.normalize(pet,now());
+  for(const pet of PetFamily.members(S)){
+    Mood.normalize(pet,now());Practice.normalize(pet.practiceData)
+  }
   Friendships.normalize(PetFamily.members(S),now());
   HomeWings.normalize(S);
   for(const[k]of ST)S[k]=cl(S[k]);
@@ -30299,7 +30446,7 @@ function makeRacer(i,target,venue=RS.scene,local=null){
     ai:me?null:{beat:Rivals.roster[i-1].beat,target:target*(.985+Math.random()*.03),next:.13+Math.random()*.16}}
 }
 function practiceRun(id){
-  return Practice.begin(S.practiceData,id,Practice.marks(id,Swim,Tournament.practiceCourse))
+  return Practice.begin(S.practiceData,id,id==='swim'?Swim.lap:Tournament.practiceCourse.length)
 }
 function clearRacers(){
   RC.drillRun?.ghost?.dispose();RC.drillRun=null;
@@ -30342,17 +30489,15 @@ function raceMenu(practice){
     // Practice happens in the hall itself. There are no cups or locked drills.
     $('rinfo').hidden=true;$('rfit').hidden=false;fitnessRing();
     $('cups').replaceChildren();
-    const records=document.createDocumentFragment();
     for(const [id,label,detail] of [['swim','수영','한 바퀴'],['agility','어질리티','장애물 코스']]){
       const b=document.createElement('button');
       b.dataset.practice=id;
       b.append($('sports').querySelector('[data-sport='+id+'] svg').cloneNode(true));
       const title=document.createElement('b'),route=document.createElement('span');
-      title.textContent=label;route.textContent=detail;
-      b.append(title,route);$('cups').append(b);
-      Practice.menu(records,route,label,practiceRun(id))
+      const run=practiceRun(id);
+      title.textContent=label;route.textContent=run.previous?run.comparison:detail;
+      b.append(title,route);$('cups').append(b)
     }
-    $('cups').append(records)
   }else selectSport(sport)
 }
 function cupEmblem(i){
@@ -30909,19 +31054,30 @@ function indoorPoint(distance){
   const track=PX.P.track,p=Swim.track(track.radius,distance*track.units,track.straight);
   p.z+=track.z;return p
 }
+// Follow the chord to a point ahead. This turns the view into each bend
+// progressively, including the approaches and exits on the straights.
+function followSwimmer(p,next,lift=0){
+  const dx=next.x-p.x,dz=next.z-p.z,d=Math.hypot(dx,dz);
+  const fx=dx/d,fz=dz/d;
+  const zoom=RC.practice?1:Math.min(1.45,Math.max(.8,ZM));
+  const back=(RC.practice?2.05:1.98)/zoom;
+  const height=(RC.practice?.97:1.08)/zoom;
+  cam.position.set(p.x-back*fx,height+lift,p.z-back*fz);
+  // Leave some room on the inside of the race lane for the other swimmers.
+  const side=RC.practice?0:.32;
+  RC.look.set(p.x+fx+side*fz,.02,p.z+fz-side*fx)
+}
 function drawPractice(dt){
   const P=PX.P,r=RC.rs[0],track=P.track,swim=RC.id==='swim';
   const ease=RC.phase==='count'?sm01(RC.t/2.5):1;
   const extra=(1-ease)*1.55;
   if(swim){
-    const p=indoorPoint(r.x),sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
+    const p=indoorPoint(r.x);
     r.o.position.set(p.x,-.055-Swim.sink(r.o,.042)+.006*Math.sin(RC.t*3),p.z);
     r.o.rotation.set(0,p.yaw,0);
     swimStroke(r,p,dt);
     r.wake.position.y=-.012;
-    RC.look.set(p.x+.09*cos,0,p.z-.09*sin);
-    // Aim along the pool without looking through a wall at either bend.
-    cam.position.set(p.x-1.09*cos+.46*sin,1.74+extra,p.z+1.09*sin+.46*cos);
+    followSwimmer(p,indoorPoint(r.x+1.13),extra*.45);
     uiText($('rrank'),RC.drillRun.comparison);
     uiText($('rtime'),(r.fin||RC.tr).toFixed(1)+'초');
     $('rsta').style.width=RC.stam.toFixed(0)+'%';
@@ -30972,7 +31128,7 @@ function practiceResult(){
   $('resl').replaceChildren();
   if(!S.practiceData||typeof S.practiceData!=='object'||Array.isArray(S.practiceData))S.practiceData={};
   const score=Practice.finish(S.practiceData,RC.drillRun);
-  if(score)Practice.result($('resl'),RC.drillRun,score);
+  if(score)Practice.result($('resl'),score);
   $('rst2').textContent=(g?'어질리티':'수영')+' 연습 완료!';
   $('detail').textContent=g?'깃발 '+g.passed+' / '+g.course.flags+' · '+g.t.toFixed(2)+'초 · 벌점 +'+g.penalty+'초':
     '한 바퀴 · '+RC.rs[0].fin.toFixed(2)+'초';
@@ -30996,7 +31152,7 @@ function laneWater(x,z){
   return radius>Swim.lane(3.5)&&radius<Swim.lane(-.5)
 }
 function drawSwim(dt){
-  const c=RC.cup,me=RC.rs[0],por=cam.aspect<1,player=Swim.point(0,me.x);
+  const c=RC.cup,me=RC.rs[0],player=Swim.point(0,me.x);
   for(const r of RC.rs){
     const p=Swim.point(r.i,r.x);
     swimStroke(r,p,dt);
@@ -31006,28 +31162,22 @@ function drawSwim(dt){
     r.lab.position.set(p.x,labelY*r.o.scale.x-sink,p.z);r.lab.visible=RC.phase!=='intro'&&Math.abs(r.x-me.x)<3.5;
     if(r.v>.1&&Math.random()<dt*r.v*12)spray(r,1,false)
   }
-  // Look along the tangent from the outer edge. The orbit follows the lane
-  // angle exactly so an accelerated stroke cannot move the swimmer off screen.
   $('lapmap').hidden=RC.phase==='intro';
-  const k=RC.phase==='intro'?sm01((RC.t-12)/4):1;
-  const radius=por?1.62:1.94;
-  const sx=Math.sin(player.yaw),cz=Math.cos(player.yaw),back=por?1.88:1.19;
-  const height=por?2.65:2.44;
-  const distance=Math.max(5.26,7.22/cam.aspect)/Math.tan(cam.fov*Math.PI/360);
-  // Aerial sweep, a lower angle behind the commentators, then glide to lane one.
-  const t=RC.t,booth=t>=4&&t<12;
-  const angle=booth?.45+.044*(t-4):t<4?-.65+t*.24:.42-(t-12)*.17;
-  const elevation=booth?.36:t<4?.83+t*.11:1.23;
-  const zoom=booth?Math.min(8,distance*.68):distance*(t<4?1.16-.046*t:1);
-  const start=V().set(Math.sin(angle)*Math.cos(elevation),Math.sin(elevation),Math.cos(angle)*Math.cos(elevation)).multiplyScalar(zoom);
-  const run=V().set(player.x+radius*sx-back*cz,height,player.z+radius*cz+back*sx);
-  const at=V().set(player.x-.58*sx+.15*cz,-.17,player.z-.58*cz-.15*sx);
+  const t=RC.t;
+  if(RC.phase==='intro'){
+    const distance=Math.max(5.26,7.22/cam.aspect)/Math.tan(cam.fov*Math.PI/360);
+    const booth=t>=4;
+    const angle=booth?.45+.044*(t-4):-.65+t*.24;
+    const elevation=booth?.36:.83+t*.11;
+    const zoom=booth?Math.min(8,distance*.68):distance*(1.16-.046*t);
+    cam.position.set(Math.sin(angle)*Math.cos(elevation),Math.sin(elevation),Math.cos(angle)*Math.cos(elevation)).multiplyScalar(zoom);
+    RC.look.set(0,-.22,0)
+  }else followSwimmer(player,Swim.point(0,me.x+2.05));
   if(RC.finishView){
-    run.lerp(V().set(player.x+.88,1.18,player.z+.84),RC.finishView);
-    at.lerp(V().set(player.x,.02,player.z-.08),RC.finishView)
+    // Close in without swinging across the swimmer or facing backwards.
+    cam.position.lerp(tmp.set(player.x-1.21,.72,player.z+.38),RC.finishView);
+    RC.look.lerp(tmp.set(player.x+.41,.03,player.z-.12),RC.finishView)
   }
-  if(ZM!==1)run.sub(at).divideScalar(Math.min(1.45,Math.max(.8,ZM))).add(at);
-  cam.position.lerpVectors(start,run,k);RC.look.lerpVectors(V().set(0,-.22,0),at,k);
   cam.lookAt(RC.look);cam.updateMatrixWorld();RS.tick(RC.t);
   // Avoid floating name tags over the controls or off the edge on narrow screens.
   const occupied=[];
@@ -31827,7 +31977,6 @@ const roads=Streets.create(VG),shopRoads=Streets.create(VG,{shopOnly:true});
 const canMapTravel=()=>developer&&WK.on&&WK.phase==='go'&&!PX.on&&!RC.on;
 // Shop hours follow the device clock, including when the map is open.
 const marketDate=worldDate;
-const marketBuildings=[...VG.buildings,VillageMarkets.row];
 function syncMarket(reset=false){
   const kind=VillageMarkets.at(marketDate());
   if(!reset&&WK.market===kind)return;
@@ -31838,6 +31987,7 @@ function syncMarket(reset=false){
     if(!VW.nightMarket){
       const model=VillageMarkets.build({THREE,pbx,pcy,pmk,prb,pmerge,canvasTex});
       model.environment=VW.scene.environment;
+      model.traverse(clipVillageProp);
       VW.nightMarket=model
     }
     VW.nightMarket.visible=true;
@@ -32017,6 +32167,7 @@ uniform float cheer;
 #endif
 #include <common>
 #include <fog_pars_vertex>
+#include <clipping_planes_pars_vertex>
 void main(){vUv=uv;vLm=uv2;
 #ifdef USE_COLOR_ALPHA
 vCol=color.rgb;
@@ -32034,17 +32185,34 @@ float ph=uv.x*6.2832;wp.y+=max(0.0,sin(time*(8.0+uv.x*4.0)+ph*5.0))*cheer*.045+s
 #endif
 vW=wp.xyz;vN=normalize(mat3(modelMatrix)*normal);vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;
 #include <fog_vertex>
+#include <clipping_planes_vertex>
 }`;
 const VFS=`uniform vec4 surfaceWeather,lightWeather;uniform sampler2D lm,tex;uniform float lmScale,texS,texK,expo;uniform vec3 texMean,skyH,skyZ;varying vec2 vUv,vLm;varying vec3 vCol,vW,vN;
 #include <common>
 #include <fog_pars_fragment>
+#include <clipping_planes_pars_fragment>
 #ifdef CAUST
 uniform float time;
 vec2 ch2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return fract(sin(p)*43758.5453);}
 float cvor(vec2 p,float t){vec2 i=floor(p),f=fract(p);float d1=8.0,d2=8.0;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=ch2(i+g);o=.5+.42*sin(t+6.2832*o);float d=length(g+o-f);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return d2-d1;}
 float caus(vec2 p,float t){return pow(1.0-smoothstep(0.0,.32,cvor(p,t)),3.0)*.65+pow(1.0-smoothstep(0.0,.24,cvor(p*1.7+3.1,t*1.25)),3.0)*.45;}
 #endif
+#ifdef BRIDGE_DECK
+uniform vec4 bridge;
+#endif
 void main(){vec3 a=vCol;
+#ifdef BRIDGE_DECK
+// The bridge deck and rails share one wood mesh. Preserve the planks
+// and the full length of each rail unless the camera is outside that rail.
+bool onSpan=vW.x>=bridge.x-.01&&vW.x<=bridge.y+.01&&abs(vW.z)<=bridge.z+.01;
+bool rail=vW.x>=bridge.x-bridge.w-.25&&vW.x<=bridge.y+bridge.w+.25&&
+          abs(vW.z)>=bridge.z-.4&&abs(vW.z)<=bridge.z+1.&&cameraPosition.z*sign(vW.z)<bridge.z-.25;
+if(!(rail||(onSpan&&vW.y<=.55))){
+#endif
+#include <clipping_planes_fragment>
+#ifdef BRIDGE_DECK
+}
+#endif
 #ifdef TEX
 vec3 t=texture2D(tex,vUv*texS).rgb;
 #ifdef UNTILE
@@ -32433,9 +32601,42 @@ function swapVillageLots(geo){
   }
   geo.computeBoundingBox();geo.computeBoundingSphere()
 }
+// Only scenery can be cut away. Never use the camera near plane for
+// obstacles: it also cuts the pavement, water and the runners' feet.
+const villageFront=new THREE.Plane(),villagePlanes=[villageFront],plantFront={value:V()};
+function clipVillageProp(o){
+  if(!o.isMesh)return;
+  const m=o.material;
+  if(m.isShaderMaterial){
+    if(m.fragmentShader!==VFS&&m.name!=='village-glass')return;
+    m.clipping=true
+  }
+  m.clippingPlanes=villagePlanes
+}
+function renderVillage(s,c,render){
+  // Place a vertical plane just behind the turtle, perpendicular to the
+  // horizontal view direction. The photo lens can orbit independently.
+  const normal=c.getWorldDirection(villageFront.normal);
+  normal.y=0;normal.normalize();
+  const pet=VW.t.o.position;
+  villageFront.constant=.13-normal.x*pet.x-normal.z*pet.z;
+  plantFront.value.set(normal.x,normal.z,villageFront.constant);
+  const clear=ren.autoClear,clip=ren.localClippingEnabled;
+  ren.localClippingEnabled=true;
+  try{
+    render(s,c);
+    if((s.userData.climate?.daylight??DN.k)<.995)NG.pass(s,c,render);
+    // Market lights stay warm after the blue night pass. Use the very same
+    // lens and depth buffer for the walk, both tag roles and manual photos.
+    if(VW.nightMarket?.visible&&Math.abs(pet.z-VillageMarkets.row.z)<29){
+      ren.autoClear=false;
+      render(VW.nightMarket,c)
+    }
+  }finally{ren.autoClear=clear;ren.localClippingEnabled=clip}
+}
 function buildVillage(g,lms,tiles,splat){
   const s=new THREE.Scene(),C=h=>lc(h),skyH=C('#d6e8f2'),skyZ=C('#4f93d0'),gnd=C('#8a9a72');
-  s.userData.sky=1;s.fog=new THREE.Fog(new THREE.Color('#cfe2ea'),60,175);
+  s.userData.village=true;s.userData.sky=1;s.fog=new THREE.Fog(new THREE.Color('#cfe2ea'),60,175);
   const skyU={skyWeather:{value:new THREE.Vector3(1,.08,0)},hz:{value:skyH},zen:{value:skyZ},gnd:{value:gnd},sunD:{value:VSUN},time:VSH.time};
   const sky=new THREE.Mesh(new THREE.SphereGeometry(400,32,16),new THREE.ShaderMaterial({vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:VSKY,uniforms:skyU,side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false}));
   sky.renderOrder=-1;sky.frustumCulled=false;s.add(sky);
@@ -32447,6 +32648,7 @@ function buildVillage(g,lms,tiles,splat){
   const nrm=ripple.clone();nrm.needsUpdate=true;nrm.wrapS=nrm.wrapT=THREE.RepeatWrapping;
   const GB=new THREE.Vector4(VG.ground.x0,VG.ground.z0,1/(VG.ground.x1-VG.ground.x0),1/(VG.ground.z1-VG.ground.z0));
   const cache={},base=()=>THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{lm:{value:null},lmScale:{value:VLM},expo:{value:1},time:{value:0}}]);
+  const bridge={value:new THREE.Vector4(...BRG,BRR)};
   const matFor=(grp,mn)=>{const key=grp+'|'+mn;if(cache[key])return cache[key];let m;
     if(mn==='v_water'){const st=grp==='water_stream';m=new THREE.ShaderMaterial({vertexShader:VWVS,fragmentShader:VFW,fog:true,transparent:true,depthWrite:false,
         uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{nrm:{value:null},flow:{value:st?1:0},sunD:{value:VSUN},deep:{value:C(st?'#3c8fa8':'#3f8f9a')},skyH:{value:skyH},skyZ:{value:skyZ}}])});
@@ -32457,6 +32659,10 @@ function buildVillage(g,lms,tiles,splat){
     else{const tx=VMAT[mn],defs={SOFTSH:''};if(tx)defs.TEX='';if(mn==='v_glass')defs.GLASS='';if(mn==='v_leaf')defs.SWAY='';if(mn==='v_roof')defs.ROOF='';
       m=new THREE.ShaderMaterial({vertexShader:VVS,fragmentShader:VFS,fog:true,vertexColors:true,defines:defs,uniforms:THREE.UniformsUtils.merge([base(),{tex:{value:null},texS:{value:tx?tx[1]:1},texK:{value:tx?tx[2]:0},texMean:{value:new THREE.Vector3(...(tx?TILES[tx[0]]:[1,1,1]))},skyH:{value:skyH},skyZ:{value:skyZ}}])});
       m.uniforms.lm.value=lms[grp]||lms.vg_props;if(tx)m.uniforms.tex.value=tiles[tx[0]]}
+    if(grp==='vg_props'&&(mn==='v_wood'||mn==='v_stone')){
+      m.defines.BRIDGE_DECK='';
+      m.uniforms.bridge=bridge
+    }
     if(m.uniforms&&m.uniforms.time)m.uniforms.time=VSH.time;return cache[key]=m};
   const props=[],panes=[],root=g.scene;root.traverse(o=>{if(!o.isMesh)return;let p=o,grp='';while(p){if(/^(vg_|water_|sign_)/.test(p.name)){grp=p.name.replace(/_\d+$/,'');break}p=p.parent}
     const mn=(o.material&&o.material.name)||'';if(mn==='v_terrain'&&o.geometry.attributes.color)o.geometry.deleteAttribute('color');
@@ -32479,12 +32685,12 @@ function buildVillage(g,lms,tiles,splat){
     root.traverse(o=>{if(o.isMesh&&/^vg_trees/.test(o.name||(o.parent&&o.parent.name)||''))o.visible=false});
     const hs=i=>{const v=Math.sin(i*12.9898+4.1)*43758.5453;return v-Math.floor(v)},KIND={round:['round_a','round_b','round_c'],pine:['pine_a','pine_b'],willow:['willow'],street:['street'],big:['big']};
     s.add(PLANTS.grow(VG.trees.map((t,i)=>{const ks=KIND[t.k]||KIND.round,b=.9+.2*hs(i+50),h=hs(i+90)-.5;
-      return{k:ks[i%ks.length],x:t.x,y:(t.y!=null?t.y:vH(t.x,t.z))-.06*t.s,z:t.z,s:t.s,sy:.94+.14*hs(i+7),ry:hs(i)*6.283,tint:[b*(1+.10*h),b,b*(1-.12*h)]}}),{sun:VSUN,time:VSH.time,cell:22}));
+      return{k:ks[i%ks.length],x:t.x,y:(t.y!=null?t.y:vH(t.x,t.z))-.06*t.s,z:t.z,s:t.s,sy:.94+.14*hs(i+7),ry:hs(i)*6.283,tint:[b*(1+.10*h),b,b*(1-.12*h)]}}),{sun:VSUN,time:VSH.time,cell:22,front:plantFront}));
     // hedges and tub plants, where the old leafy blobs stood
     s.add(PLANTS.grow((VG.shrubs||[]).map((h,i)=>{const small=h[3]<.5,k=small?'bush_b':'hedge',R=small?.52:.75,Hh=small?.72:1.1,sc=Math.max(h[3],h[5])/R*1.08,b=.9+.18*hs(i+11);
       // Keep the turtle in view even from the far curb facing the pavilion.
       const curb=Math.abs(h[0]+3)<3.4&&Math.abs(h[2]+2.5)<.3;
-      return{k,x:h[0],y:h[1]-.02,z:h[2]-(curb?.46:0),s:sc,sy:(curb?.31:h[4])/Hh/sc*1.05,ry:hs(i+3)*6.283,tint:[b,b,b*.96]}}),{sun:VSUN,time:VSH.time,sway:.35,cell:22}));
+      return{k,x:h[0],y:h[1]-.02,z:h[2]-(curb?.46:0),s:sc,sy:(curb?.31:h[4])/Hh/sc*1.05,ry:hs(i+3)*6.283,tint:[b,b,b*.96]}}),{sun:VSUN,time:VSH.time,sway:.35,cell:22,front:plantFront}));
     { // the far hills: a smooth wooded ring round the village
       const G=VG.ground,cx=(G.x0+G.x1)/2,cz=(G.z0+G.z1)/2,hx=(G.x1-G.x0)/2-1.5,hz=(G.z1-G.z0)/2-1.5,NA=144,NR=10,RO=215;
       const r0=a=>1/Math.pow(Math.pow(Math.abs(Math.cos(a))/hx,8)+Math.pow(Math.abs(Math.sin(a))/hz,8),.125),rr=(a,t)=>r0(a)+(RO-r0(a))*Math.pow(t,1.6);
@@ -32501,14 +32707,18 @@ function buildVillage(g,lms,tiles,splat){
       s.add(PLANTS.grow(far,{sun:VSUN,time:VSH.time,sway:.5,cell:60}))}}
   try{buildVBridge(s,lms,tiles,matFor('vg_ground','v_terrain'),()=>{const m=new THREE.ShaderMaterial({vertexShader:VVS,fragmentShader:VFS,fog:true,vertexColors:true,defines:{SOFTSH:'',TEX:''},
       uniforms:THREE.UniformsUtils.merge([base(),{tex:{value:null},texS:{value:.5},texK:{value:1},texMean:{value:new THREE.Vector3(...TILES.stone)},skyH:{value:skyH},skyZ:{value:skyZ}}])});
+    m.defines.BRIDGE_DECK='';m.uniforms.bridge=bridge;
     m.uniforms.lm.value=lms.vg_ground;m.uniforms.tex.value=tiles.stone;return m})}catch(e){console.error(e)}
-  const t=cloneTurtle(null);s.add(t.o);
-  const blob=new THREE.Mesh(new THREE.PlaneGeometry(.42,.36),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,opacity:.8}));blob.rotation.x=-Math.PI/2;s.add(blob);
-  const fr=buildPeng(false);fr.o.scale.setScalar(.9);s.add(fr.o);
+  const t=cloneTurtle(null);
+  const blob=new THREE.Mesh(new THREE.PlaneGeometry(.42,.36),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,opacity:.8}));blob.rotation.x=-Math.PI/2;
+  const fr=buildPeng(false);fr.o.scale.setScalar(.9);
   shopArt.thresholds(s);
   gymArt.facade(s);
   petShopArt.facade(s);
   hospital.facade(s);
+  try{vwLamps(s)}catch(e){console.error(e)}
+  s.traverse(clipVillageProp);
+  s.add(t.o,fr.o,blob);
   const TAGP={hospital:[-16,22,6.7],pets:[11,6.2,6.4],gym:[-10,-30.6,9],bakery:[-14,6.6,9.4],pond:[-9,-12,2.2],play:[12,-15.5,3.6],garden:[31.5,9.5,2.6],tree:[1.5,7.5,10],friend:[-4,22,9.4]};
   const tags=Object.entries(TAGP).map(([id,[x,z,y]])=>{const sp=placeTag(VSTOP[id].n);sp.position.set(x,y,z);s.add(sp);return{sp,x,z}});
   const coinG=new THREE.CylinderGeometry(.1,.1,.02,24);coinG.rotateZ(Math.PI/2);
@@ -32517,7 +32727,6 @@ function buildVillage(g,lms,tiles,splat){
   let lmPix=null;try{lmPix=readPixels(lms.vg_ground.image)}catch(e){}
   let lit=.6;if(lmPix){const a=[];for(let i=0;i<4000;i++){const k=(Math.random()*lmPix.w*lmPix.h|0)*4;a.push(lmPix.d[k+1])}a.sort((p,q)=>p-q);lit=Math.max(.2,Math.pow(a[Math.floor(a.length*.85)]/255,2.2))}
   let life=null;try{life=buildVLife(s,splat,lmPix)}catch(e){console.error(e)}
-  try{vwLamps(s)}catch(e){console.error(e)}
   VW={scene:s,sandTile:tiles.sand,sky,sun:sl,climate:Climate.attach(THREE,s,sl),t,blob,fr,tags,coinG,coinM,lmPix:lmPix&&lightProbe(lmPix),lit,root,life,props}}
 // street lamps beside the roads and paths: posts by day, and at night each one is a warm pool of light (the night pass reads userData.lamps: x, head y, z, ground y)
 function vwLamps(s){const L=[],N=VG.nodes,inB=(x,z)=>(VG.buildings||[]).some(b=>Math.abs(x-b.x)<b.w/2+.8&&Math.abs(z-b.z)<b.d/2+.8),wet=(x,z)=>(VG.stream||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<VG.streamW/2+1.2)||(VG.pond&&Math.hypot(VG.pond.x-x,VG.pond.z-z)<VG.pond.r+.6);
@@ -32612,7 +32821,7 @@ function beginWalk(){
   moveControls('whud');
   MM.vb=MM.tf='';
   $('minisvg').innerHTML=mapBase()+'<g id="mnr"></g><g id="mnt">'+arrowShape+'</g>';
-  Sandcastle.village(THREE,VW,S.place.play);
+  updateVillageSand();
   refreshMini();hudWalk();streetActions();SND.happy();
   if(playtest?.destination){
     const id=playtest.destination;
@@ -32722,7 +32931,7 @@ function homeBlocked(){
 function returnWalk(dt){
   const trip=WK.trip;
   if(trip.path.length){
-    const meters=WK.roads.headHome(WK,trip,dt,Activities.walkSpeed*PetFamily.pace(S),streetClear);
+    const meters=WK.roads.headHome(WK,trip,dt,Activities.roadSpeed(S)*PetFamily.pace(S),streetClear);
     if(trip.blocked){homeBlocked();return}
     WK.want=meters/dt;
     walkMeters(meters);
@@ -32735,9 +32944,13 @@ function returnWalk(dt){
     if(trip.arrived>=.85)finishWalk(true)
   }
 }
+function updateVillageSand(){
+  Sandcastle.village(THREE,VW,S.place.play);
+  if(VW.sandCastle)clipVillageProp(VW.sandCastle)
+}
 function leaveStop(){
   if(!WK.on||WK.phase!=='visit')return;
-  if(WK.stop==='play')Sandcastle.village(THREE,VW,S.place.play);
+  if(WK.stop==='play')updateVillageSand();
   resetSteer();SND.stopTalk();T.sayT=0;WK.phase='go';WK.vt=0;WK.stop=null;WK.v=0;
   refreshMini();hudWalk();streetActions()
 }
@@ -32842,7 +33055,7 @@ function moveStreet(dt){
   if(WK.steer)WK.yawOff=0;
   const input=walkingInput(WK,dt);
   if(!input){WK.v=0;return}
-  WK.want=Activities.walkSpeed*PetFamily.pace(S)*input.speed;
+  WK.want=Activities.roadSpeed(S)*PetFamily.pace(S)*input.speed;
   const dist=WK.want*dt;
   if(dist<1e-6)return;
   const q=WK.roads.advance(WK,input.x*dist,input.z*dist,streetClear);
@@ -32974,75 +33187,15 @@ function camAim(dt,snap){
   else if(!WK.steer)Streets.turn(view,desired,dt);
   const fx=Math.cos(view.a),fz=-Math.sin(view.a);
   const dist=(por?2.92:3.25)/ZM;
-  const cp=tmp.set(WK.x-fx*dist,WK.y,WK.z-fz*dist);
-  { // pull the camera in front of any house between it and the turtle (slab test of the turtle-to-camera segment)
-    const ox=WK.x,oz=WK.z,dx=cp.x-ox,dz=cp.z-oz;let best=1;
-    for(const b of WK.market?marketBuildings:VG.buildings){
-      const [x0,x1,z0,z1]=vfoot(b),m=b===VillageMarkets.row?.22:.98;
-      // At a door the turtle can be inside the roof margin. A camera extending
-      // back onto the road is clear when the whole ray stays outside the wall.
-      if(ox<x0&&dx<=0||ox>x1&&dx>=0||oz<z0&&dz<=0||oz>z1&&dz>=0)continue;
-      let t0=0,t1=1,ok=true;
-      for(const [o,d,lo,hi] of [[ox,dx,x0-m,x1+m],[oz,dz,z0-m,z1+m]]){if(Math.abs(d)<1e-6){if(o<lo||o>hi)ok=false;continue}const ta=(lo-o)/d,tb=(hi-o)/d;t0=Math.max(t0,Math.min(ta,tb));t1=Math.min(t1,Math.max(ta,tb))}
-      if(ok&&t0<=t1&&t1>0)best=Math.min(best,t0)}
-    if(best<1){const k=Math.max(.12,best-.05);cp.x=ox+dx*k;cp.z=oz+dz*k}}
-  { // picket fences (home yard, vegetable garden): rise over them, or come in front of them
-    let tf=1;for(const f of FENCES){const t=segX(WK.x,WK.z,cp.x,cp.z,f);if(t>0&&t<tf)tf=t}
-    if(tf<1){const need=WK.y+.95/tf;
-      if(need<3.4){cp.y=Math.max(cp.y,need);WK.over=true}else{const L=Math.hypot(cp.x-WK.x,cp.z-WK.z)||1,k=Math.max(.3,(tf*L-.35)/L);cp.x=WK.x+(cp.x-WK.x)*k;cp.z=WK.z+(cp.z-WK.z)*k}}else WK.over=false}
-  cp.y=Math.max(cp.y,Math.max(vH(cp.x,cp.z),groundY(cp.x,cp.z))+.22);
-  // Dampen distance and elevation separately. Interpolating two world-space
-  // camera positions cuts through the turtle on a U-turn.
-  const radius=Math.max(.84*z,Math.hypot(cp.x-WK.x,cp.z-WK.z));
-  const smooth=(from,to,rate)=>snap?to:from+(to-from)*(1-Math.exp(-rate*dt));
-  view.range=smooth(view.range,radius,radius<view.range?12:7);
-  // The house test includes a buffer. Keep the camera inside that buffer as
-  // it eases inward, even if a corner suddenly comes into view.
-  if(radius<dist-.001)view.range=Math.min(view.range,radius+.42);
-  // Shorten the arm at a doorway without looking vertically down at the shell.
-  // The street still supports manual vertical drag and clearance over fences.
-  const shell=.094*z,slope=Math.tan(walkPitch)+WK.pitch;
-  const pitch=Math.atan(Math.max(slope,(cp.y-WK.y-shell)/radius));
-  view.pitch=smooth(view.pitch,pitch,8);
-  view.height=shell+Math.tan(view.pitch)*view.range;
-  const aim=walkAim(view.pitch),lead=Math.min(.62,view.range*.24);
-  WK.cp.set(WK.x-fx*view.range,WK.y+view.height,WK.z-fz*view.range);
-  WK.cl.set(WK.x+fx*lead,WK.cp.y-(view.range+lead)*Math.tan(aim),WK.z+fz*lead);
-  // A stall sits close to the pavement. Frame the canopy and the turtle
-  // together, even with the camera pushed forwards by the opposite houses.
-  let windowView=0;
-  if(WK.market){
-    const lot=VillageMarkets.row,edge=lot.w/2;
-    const dx=THREE.MathUtils.clamp(WK.x,lot.x-edge,lot.x+edge)-WK.x,dz=lot.z-WK.z,d=Math.max(.01,Math.hypot(dx,dz));
-    windowView=sm01((7-d)/3)*sm01(((dx*fx+dz*fz)/d-.36)/.6)
-  }
-  let subjectDepth=Math.max(.52,WK.z-VillageMarkets.row.z-1.35);
-  if(VW.sandCastle?.visible){
-    const scenePos=VW.sandCastle.position,dx=scenePos.x-WK.x,dz=scenePos.z-WK.z;
-    const d=Math.max(.1,Math.hypot(dx,dz));
-    if(d<10){
-      windowView=sm01((10-d)/4)*sm01(((dx*fx+dz*fz)/d-.52)/.45);
-      subjectDepth=Math.max(.5,d-1.7)
-    }
-  }
-  view.stall=smooth(view.stall||0,windowView,10);
-  view.stallZoom=1;
-  if(view.stall>.001){
-    const floor=Math.atan2(view.height,view.range),roof=Math.atan2(view.height-2.94,view.range+subjectDepth);
-    const required=Math.min(.81,Math.max(floor-aim,aim-roof)*1.08);
-    view.stallZoom+=view.stall*(Math.min(1,Math.tan(cam.fov*Math.PI/360)/Math.tan(required))-1)
-  }
-  cam.position.copy(WK.cp);cam.lookAt(WK.cl);
-}
-// Clip nearby eaves, but keep the bottom two corners above the pavement.
-// The wide stall lens and the roll after a drink can both expose more ground.
-function streetNearPlane(zoom){
-  cam.updateMatrix();
-  const axes=cam.matrix.elements,tan=Math.tan(cam.fov*Math.PI/360)/zoom;
-  const down=axes[9]+tan*(Math.abs(axes[5])+cam.aspect*Math.abs(axes[1]));
-  const clearance=Math.max(.05,cam.position.y-WK.y-.08);
-  const floor=clearance/Math.max(.01,down);
-  return Math.max(.04,Math.min(cam.position.distanceTo(WK.cl)*.43,floor))
+  // Only the player's zoom and vertical drag change the arm. An obstruction
+  // behind us must never change the lens, even halfway through a turn.
+  const smooth=(from,to)=>snap?to:from+(to-from)*(1-Math.exp(-8*dt));
+  view.range=smooth(view.range,dist);
+  view.pitch=smooth(view.pitch,Math.atan(Math.tan(walkPitch)+WK.pitch));
+  const aim=walkAim(view.pitch),height=.094*z+Math.tan(view.pitch)*view.range;
+  WK.cp.set(WK.x-fx*view.range,WK.y+height,WK.z-fz*view.range);
+  WK.cl.set(WK.x,WK.cp.y-view.range*Math.tan(aim),WK.z);
+  cam.position.copy(WK.cp);cam.lookAt(WK.cl)
 }
 // poses for things the turtle does on the spot (head up or down, nodding, hopping, a nap...)
 function poseOf(an,t,z){let hz=0,hy=0,y=0;
@@ -33087,21 +33240,8 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   camAim(dt,false);tipsyView(t,WK,true);VW.sky.position.copy(cam.position);vlifeDraw();
   Details.dust(t,S.clean,tm);
   WaterFX.drops(VW.scene,t,S.petId);
-  const zoom=WK.tipsyTurn>0?1:(WK.view.stallZoom||1);
-  const near=streetNearPlane(zoom);
-  if(zoom!==cam.zoom||near<cam.near||near>cam.near+.02){
-    cam.zoom=zoom;cam.near=near;cam.updateProjectionMatrix()
-  }
   glazing.update();ren.render(VW.scene,cam);
-  // Preserve the street depth buffer, but keep electric lights and vinyl
-  // reflections out of the village's blue night-time colour pass.
-  if(WK.market==='night'&&Math.abs(WK.z-VillageMarkets.row.z)<29){
-    const clear=ren.autoClear;
-    ren.autoClear=false;
-    try{ren.render(VW.nightMarket,cam)}finally{ren.autoClear=clear}
-  }
   const b=$('bub');if(T.sayT>0){const p=V();t.skull.getWorldPosition(p);p.y+=.12*z;p.project(cam);b.style.left=((p.x+1)/2*stage.clientWidth).toFixed(0)+'px';b.style.top=Math.max(70,(1-p.y)/2*stage.clientHeight).toFixed(0)+'px';b.classList.toggle('on',true)}else b.classList.toggle('on',false);
-  if(zoom!==1){cam.zoom=1;cam.updateProjectionMatrix()}
   const R=14,vb=`${f2(WK.x-R)} ${f2(WK.z-R)} ${R*2} ${R*2}`,tf=mapArrow();
   if(vb!==MM.vb){MM.vb=vb;$('minisvg').setAttribute('viewBox',vb)}if(tf!==MM.tf){MM.tf=tf;const mt=$('mnt');if(mt)mt.setAttribute('transform',tf)}}
 const MM={vb:'',tf:''};
@@ -34088,7 +34228,7 @@ function frame(n){
     requestAnimationFrame(frame);return
   }
   SND.fire((!activity||activity.mod===TankCare)&&nurOn()&&NUR.ok&&!TU.intro&&!MG.on&&S.nur.fuel>0);
-  if(WK.on&&!PX.on&&!(n<WK.marketCheck)){WK.marketCheck=n+1000;syncMarket()}
+  if(WK.on&&!PX.on&&WK.phase!=='tag'&&!(n<WK.marketCheck)){WK.marketCheck=n+1000;syncMarket()}
   const readingMap=WK.on&&mapIsOpen();
   DN.k=dnNow();if(!readingMap&&!TU.intro)qTick(elapsed*1000);
   vTick();
@@ -35960,6 +36100,8 @@ function startTag(it='feathers'){
   ensureVillage(()=>{
     if(!pxOn()||PX.leaving||PX.mini!==pending)return;
     syncWalker(VW.t);
+    if(WK.on)syncMarket();
+    const night=!!VW.nightMarket?.visible;
     const restore=[];
     function hide(o){if(o?.visible){restore.push(o);o.visible=false}}
     for(const a of VW.neighbors?.actors||[]){
@@ -35971,22 +36113,25 @@ function startTag(it='feathers'){
     for(const fx of WK.fx)hide(fx.s);
     for(const tag of VW.tags)hide(tag.sp);
     const shadow=VW.blob.clone();VW.scene.add(shadow);
-    // Scenery may obstruct the camera, but is never a movement barrier.
     const posts=(VW.scene.userData.lamps||[]).map(([x,,z])=>({x,z,r:.08}));
-    const screens=villageObstacles().concat(posts).map(o=>o.r?
+    const walls=villageObstacles().concat(posts,VillageTag.scenery(VG,night&&VillageMarkets.row,VW.sandShadows));
+    const screens=walls.map(o=>o.r?
       {...o,r:o.r+.2}:{...o,hx:o.hx+.18,hz:o.hz+.18});
-    tagView={restore,shadow,screens,frVisible:VW.fr.o.visible,near:cam.near,far:cam.far,zoom:cam.zoom,
-      walls:villageBuildings(),radar:$('tagRadar').getContext('2d')};
+    tagView={restore,shadow,screens,night,frVisible:VW.fr.o.visible,near:cam.near,far:cam.far,zoom:cam.zoom,
+      radar:$('tagRadar').getContext('2d')};
     VW.fr.o.visible=true;VW.t.o.scale.setScalar(size());
-    cam.far=500;cam.zoom=1;cam.updateProjectionMatrix();
+    cam.near=.05;cam.far=500;cam.zoom=1;cam.updateProjectionMatrix();
     const [x,z]=street?[WK.x,WK.z]:VNODE[VSTOP.friend.node];
-    const m=PX.mini=VillageTag.create(tagView.walls,VG.ground,{x,z},size(),Activities.walkSpeed*PetFamily.pace(S),
-      {it,spawns:tagSpawns,previous:lastTagSpawn,water:tagWater,arena:tagArena});
-    // The village layout is fixed. Reuse its routes until the shell size changes.
-    tagArena=m.arena;
+    // A replay may cross market opening hours or follow a sandcastle edit.
+    const layout=(night?'night':'day')+(VW.sandPlan||'');
+    const m=VillageTag.create(walls,VG.ground,{x,z},size(),Activities.walkSpeed*PetFamily.pace(S),
+      {it,spawns:tagSpawns,previous:lastTagSpawn,water:tagWater,arena:tagArena?.layout===layout?tagArena.arena:null});
+    if(!m){stopMini();note('달릴 수 있는 길을 찾지 못했어요.');return}
+    PX.mini=m;
+    tagArena={layout,arena:m.arena};
     lastTagSpawn={x:m.feathers.x,z:m.feathers.z};
     m.hot=pending.hot;
-    tagView.range=0;tagView.yaw=m.player.a;
+    tagView.yaw=m.player.a;
     $('tagPointer').removeAttribute('hidden');
     uiHidden(stick,false);
     tagHUD(m)
@@ -36035,23 +36180,7 @@ function stepTag(m,dt){
   tagHUD(m)
 }
 function tagFloor(x,z){return Math.max(groundY(x,z),vH(x,z))}
-function tagClearance(obstacles,p,x,z,arm){
-  let reach=arm;
-  const end={x:p.x-arm*x,z:p.z-arm*z};
-  for(const o of obstacles){
-    if(!GroundPath.blocked(p,end,o))continue;
-    let lo=0,hi=reach;
-    for(let i=0;i<8;i++){
-      const d=(lo+hi)/2;
-      end.x=p.x-d*x;end.z=p.z-d*z;
-      if(GroundPath.blocked(p,end,o))hi=d;else lo=d
-    }
-    reach=lo;end.x=p.x-reach*x;end.z=p.z-reach*z
-  }
-  return reach
-}
-// Choose a side view once at contact. Playground rides and other small
-// decorations don't block runners, but can get in the way of the final shot.
+// Choose a side view at contact so both runners are in the final shot.
 function tagFinishView(m,view){
   const p=m.player,h=m.feathers;
   const x=(p.x+h.x)/2,z=(p.z+h.z)/2,depth=1.24+.64*size();
@@ -36075,7 +36204,7 @@ function tagFinishView(m,view){
   return {x,z,depth,yaw,blend:0}
 }
 function tagCamera(m,dt){
-  const h=m.feathers,view=tagView;
+  const view=tagView;
   const finish=m.state==='over'?(view.finish??=tagFinishView(m,view)):null;
   const smooth=1-Math.exp(-(finish?6:10)*dt);
   let p=m.player;
@@ -36085,28 +36214,13 @@ function tagCamera(m,dt){
   }
   view.yaw+=angD(finish?finish.yaw:p.a,view.yaw)*smooth;
   const x=Math.cos(view.yaw),z=-Math.sin(view.yaw);
-  // Leave space behind the shell for the pursuer. Ease the camera back
-  // in as the gap closes, clipping foreground scenery up to the last wall.
-  const behind=finish||m.it==='player'?0:Math.min(6,Math.max(0,(p.x-h.x)*x+(p.z-h.z)*z));
-  const depth=finish?finish.depth:3.05+.35*size()+behind*.91;
-  // Shorten the arm before it enters a house. Otherwise the side of a
-  // window or sign can appear inside out as we round the building.
-  const wall=tagClearance(view.walls,p,x,z,depth+.7);
-  const minimum=1.4*size(),goal=Math.max(minimum,wall-.7);
-  view.range=view.range?Math.min(Math.max(minimum,wall-.2),view.range+(goal-view.range)*smooth):goal;
-  const arm=view.range,eye=cam.position;
-  eye.set(p.x-arm*x,0,p.z-arm*z);
-  const middle=arm-Math.min(arm*.36,behind*.55),shell=tagFloor(p.x,p.z)+.115*size();
-  eye.y=Math.max(tagFloor(eye.x,eye.z)+.35,shell+middle*Math.tan(walkPitch));
-  const pitch=Math.atan2(eye.y-shell,middle);
-  cam.lookAt(tmp.set(eye.x+x,eye.y-Math.tan(pitch),eye.z+z));
-  // Only cut away objects directly on the line of sight. A tree behind a
-  // runner should not cause the camera to jump as we race around a corner.
-  const reach=tagClearance(view.screens,p,x,z,arm);
-  const depthAtShell=arm*Math.cos(pitch)+(eye.y-shell)*Math.sin(pitch);
-  const near=Math.max(.05,Math.min(depthAtShell-.36*size(),(arm-reach)/Math.cos(pitch)));
-  if(Math.abs(cam.near-near)>.01){cam.near=near;cam.updateProjectionMatrix()}
-  const delta=pitch-Math.atan2(eye.y-shell-.14*size(),arm);
+  // Keep a fixed view of the route while chasing. The radar tracks Feathers
+  // behind us, so neither turning nor the gap can pull the camera backwards.
+  const depth=4+.35*size(),arm=finish?depth+(finish.depth-depth)*finish.blend:depth;
+  const eye=cam.position,shell=tagFloor(p.x,p.z)+.115*size();
+  eye.set(p.x-arm*x,shell+arm*Math.tan(walkPitch),p.z-arm*z);
+  cam.lookAt(tmp.set(p.x,shell,p.z));
+  const delta=walkPitch-Math.atan2(eye.y-shell-.14*size(),arm);
   $('tagPointer').style.top=(50-50*Math.tan(delta)/Math.tan(cam.fov*Math.PI/360))+'%'
 }
 function drawTag(m,dt){
