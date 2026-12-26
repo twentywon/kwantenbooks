@@ -27781,8 +27781,70 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     if(BUF.dialogue)schedule();else line.ready=schedule
   }
   fetch(A+'sfx.b64.txt').then(r=>r.ok?r.text():'').then(t=>{raw={};t.split('\n').forEach(l=>{const i=l.indexOf(' ');if(i>0)raw[l.slice(0,i)]=l.slice(i+1).trim()});decode()}).catch(()=>{});
-  function decode(){if(!ac||!raw||dec)return;dec=true;const r=raw;raw=null;for(const k in r){try{ac.decodeAudioData(b64buf(r[k]),x=>{BUF[k]=x;if(k==='dialogue')speech?.ready?.()},()=>{})}catch(e){}}}
-  function wake(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();out=ac.createGain();out.gain.value=.8;out.connect(ac.destination)}if(ac.state==='suspended')ac.resume();decode()}catch(e){ac=null}}
+  function decode(){
+    if(!ac||!raw||dec)return;
+    dec=true;const r=raw;raw=null;
+    for(const k in r){
+      try{
+        ac.decodeAudioData(b64buf(r[k]),x=>{BUF[k]=x;if(k==='dialogue')speech?.ready?.()},()=>{})?.catch(()=>{})
+      }catch{} // Keep the synthesized fallback for any unsupported sample.
+    }
+  }
+  // iOS can route Web Audio as ambient sound, silenced by the ring switch.
+  // Request media playback before opening the output, and give the session
+  // back to Safari for dictation, mute and backgrounding.
+  let session=null,listening=false,started=false,away=false;
+  function playback(on){
+    try{
+      if(on&&!listening){
+        const s=navigator.audioSession;
+        if(s?.type==='auto'){s.type='playback';session=s}
+      }else if(session){
+        if(session.type==='playback')session.type='auto';
+        session=null
+      }
+    }catch{} // Older WebKit and embedded browsers may deny session changes.
+  }
+  function wake(){
+    if(!S?.snd||away||document.hidden)return;
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(!C)return;
+    started=true;
+    playback(true);
+    if(!ac||ac.state==='closed'){
+      try{
+        const ctx=new C(),gain=ctx.createGain();
+        gain.gain.value=.8;gain.connect(ctx.destination);
+        ac=ctx;out=gain;
+        speech=stove=swim=null;nextStep=0;
+        for(const k in last)delete last[k]
+      }catch{playback(false);return}
+    }
+    // An automatic resume can reject or stay pending until a real touch.
+    // Keep the same graph and allow that gesture to try again synchronously.
+    if(ac.state==='suspended'||ac.state==='interrupted'){
+      try{ac.resume()?.catch(()=>{})}catch{}
+    }
+    decode()
+  }
+  function restore(){if(started)wake()}
+  function silence(){stopTalk();fire(false);motion();playback(false)}
+  function quiet(){
+    silence();
+    // A quick switch back can precede completion of the suspend request.
+    if(ac?.state==='running')ac.suspend().then(restore,()=>{})
+  }
+  function setAway(hidden){
+    if(away===hidden)return;
+    away=hidden;
+    if(away)quiet();else restore()
+  }
+  document.addEventListener('visibilitychange',()=>setAway(document.hidden));
+  window.addEventListener('pagehide',()=>setAway(true));
+  window.addEventListener('pageshow',()=>setAway(document.hidden));
+  function retry(e){if(e.isTrusted&&ac?.state!=='running')restore()}
+  for(const type of ['touchend','pointerup','click','keydown'])
+    window.addEventListener(type,retry,{capture:true,passive:true});
   // plays a sample; false only when it is not decoded yet, so the caller can fall back to the synth. o: delay, gap (seconds before the same sound may start again), dur (cut short with a fade)
   function smp(k,vol,rate,o){if(!ok())return true;const b=BUF[k];if(!b)return false;o=o||{};const t=ac.currentTime+(o.delay||0);if(o.gap){if(last[k]>t-o.gap)return true;last[k]=t}
     const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=rate||1;g.gain.setValueAtTime(vol,t);s.connect(g);g.connect(out);
@@ -27837,12 +27899,19 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   const wipes=[.048,.352,.622,.924,1.24];
   let wipeIndex=0;
   return{wake,talk,stopTalk,fire,motion,
-    wipe(){smp('glassWipe',.68,1,{offset:wipes[wipeIndex++%wipes.length],dur:.17,gap:.22})},pause(){motion();if(ac)ac.suspend().catch(()=>{})},
-    close(){if(ac)ac.close().catch(()=>{})},
+    microphone(on){listening=on;if(on)playback(false);else restore()},
+    wipe(){smp('glassWipe',.68,1,{offset:wipes[wipeIndex++%wipes.length],dur:.17,gap:.22})},
+    pause(){started=false;quiet()},
+    close(){started=false;playback(false);if(ac)ac.close().catch(()=>{})},
     eggReply(k){if(!ok())return;for(let i=0;i<1+Math.floor(k*2);i++){
       const at=.18+.22*i;tone(490,270,.063,'sine',.085,at);hiss(.03,1800,650,.025,at)
     }},
-    soundtrack(){return ok()?{ac,out,talk,stopTalk}:null},volume(){if(!S.snd){stopTalk();fire(false);motion()}if(out)out.gain.setTargetAtTime(S.snd?.8:0,ac.currentTime,.02)},n:()=>Object.keys(BUF).length,
+    soundtrack(){return ok()?{ac,out,talk,stopTalk}:null},
+    volume(){
+      if(S.snd)wake();else silence();
+      if(out)out.gain.setTargetAtTime(S.snd?.8:0,ac.currentTime,.02)
+    },
+    n:()=>Object.keys(BUF).length,
     stageBeat(k,b){
       // A four-bar dance phrase. The last beat is the player's cue.
       const root=[261.63,220,174.61,196][Math.floor(k/4)%4],j=k%4;
@@ -29759,8 +29828,10 @@ function browserSpeech(){
         (result.isFinal?final:partial)({text:speechCandidate(words)})
       };
       rec.onerror=e=>{reason=e.error==='not-allowed'?'not_granted':e.error};
-      rec.onend=()=>{active=false;state({state:'idle',reason})};
-      rec.start();active=true;return Promise.resolve()
+      rec.onend=()=>{active=false;SND.microphone(false);state({state:'idle',reason})};
+      SND.microphone(true);
+      try{rec.start()}catch(e){SND.microphone(false);throw e}
+      active=true;return Promise.resolve()
     },stop(){if(active)rec.stop();return Promise.resolve()}}
 }
 function vInit(){try{const c=window.claude,use=d=>{if(!d)return;VC.d=d;
@@ -36331,7 +36402,7 @@ $('devStages').onclick=e=>{
   note(GST[stage].n+' 단계로 이동했어요.')
 };
 
-$('sndb').addEventListener('click',()=>{S.snd=!S.snd;SND.wake();SND.volume();ui();save();hush(S.snd?'소리를 켰어요.':'소리를 껐어요.');if(S.snd)SND.boop()});
+$('sndb').addEventListener('click',()=>{S.snd=!S.snd;SND.volume();ui();save();hush(S.snd?'소리를 켰어요.':'소리를 껐어요.');if(S.snd)SND.boop()});
 
 $('callb').addEventListener('click',()=>micOpen(false));
 $('vx').addEventListener('click',()=>{VC.typed=false;if(VC.st!=='idle')try{VC.d.stop().catch(()=>{})}catch(e){}vbar()});
@@ -36717,7 +36788,9 @@ const webExit=(()=>{
 
 // the title screen: it plays while the room loads, and a press starts the game
 {const el=$('intro');if(el){TU.intro=true;let ok=false;
-  const go=()=>{if(!ok)return;ok=false;webExit.enter();SND.wake();SND.happy();el.classList.add('out');setTimeout(()=>{el.remove();TU.intro=false;ui()},520)};
+  // WebKit can allow audio during touchend before it dispatches the click.
+  el.addEventListener('touchend',e=>{if(ok&&e.isTrusted)SND.wake()},{passive:true});
+  const go=()=>{if(!ok)return;ok=false;SND.wake();SND.happy();webExit.enter();el.classList.add('out');setTimeout(()=>{el.remove();TU.intro=false;ui()},520)};
   el.addEventListener('click',go);document.addEventListener('keydown',e=>{if(TU.intro&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go()}});
   TU.arm=()=>requestAnimationFrame(()=>{
     warmHome();
@@ -37956,7 +38029,7 @@ function keySteer(){
 }
 window.addEventListener('keydown',placeKey);window.addEventListener('keyup',placeKey);
 window.addEventListener('blur',resetSteer);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetSteer();SND.stopTalk();SND.fire(false);SND.motion()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetSteer()});
 function placeSpeed(P,wet=P.water?.(PX.x,PX.z)){
   const base=wet?Swim.freeSpeed(S.endurance,S.stage):PX.mini?.67:Activities.walkSpeed;
   return base*PetFamily.pace(S)*(P.work?.pace()??1)
