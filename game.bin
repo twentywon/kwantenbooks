@@ -10289,7 +10289,7 @@ if(typeof module!=='undefined')module.exports=FishingArt;
 // A pull always recovers the same amount. Stronger catches take line
 // back faster, so the outcome depends on the player's rhythm.
 const Fishing=(()=>{
-  const cost=5,startGauge=50,pull=10;
+  const cost=3,startGauge=50,pull=10;
   const species=[
     {id:'minnow',  name:'송사리',reward:3, drain:18,weight:32},
     {id:'crucian', name:'붕어',  reward:6, drain:27,weight:24},
@@ -12185,14 +12185,23 @@ const GroundPath=(()=>{
 const Activities=(()=>{
   const {gainBond}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
   const clamp=x=>Math.max(0,Math.min(100,x));
-  const canWalk=s=>s.hunger>0;
+  const usePerMinute={toy:3,training:4,tag:4,freeze:3};
+  const playCost=(action,seconds)=>seconds*usePerMinute[action]/60;
+  const homeSpeedFactor=s=>s.hunger<15?.75:1;
   const walkSpeed=1.425;
   const roadSpeed=s=>s.stage===3?walkSpeed*1.2:walkSpeed;
-  // A final visit may use the remaining hunger. Further entries are
-  // blocked, but exiting a building and getting home are always free.
-  function enterStop(s,meters){
-    if(!canWalk(s)||!Number.isFinite(meters)||meters<=0)return 0;
-    const cost=Math.min(s.hunger,Math.max(1,meters*.26));
+  const stopCost={home:0,bakery:0,hospital:0,market:0,pets:2,friend:2,tree:2,
+    gym:3,pond:3,play:3,garden:3};
+  function canVisit(s,id){
+    if(!Object.hasOwn(stopCost,id)||s.stage<2)return false;
+    if(id==='home'||id==='bakery')return true;
+    return s.stage===3&&(s.hunger>0||id==='hospital')
+  }
+  // Visit rewards and costs share the walk's first-visit flag. The caller
+  // marks the stop seen when applying its reward. null means entry denied.
+  function enterStop(s,id,seen){
+    if(!canVisit(s,id))return null;
+    const cost=seen[id]?0:Math.min(s.hunger,stopCost[id]);
     s.hunger-=cost;
     return cost
   }
@@ -12205,7 +12214,7 @@ const Activities=(()=>{
     s.clean=clamp(s.clean-(b.clean-a.clean));
     gainBond(s,b.bond-a.bond,'walk');
   }
-  const entryCost=40;
+  const entryCost=20;
   function enterRace(s){s.hunger=clamp(s.hunger-entryCost)}
   function finishPractice(s,sport){
     if(s.stage!==3||!['swim','agility'].includes(sport))return 0;
@@ -12213,7 +12222,7 @@ const Activities=(()=>{
     s.endurance=clamp(old+2);
     return s.endurance-old
   }
-  return {canWalk,walkSpeed,roadSpeed,enterStop,distanceCost,walk,entryCost,enterRace,finishPractice};
+  return {playCost,homeSpeedFactor,canVisit,walkSpeed,roadSpeed,enterStop,distanceCost,walk,entryCost,enterRace,finishPractice};
 })();
 const Favors=(()=>{
   const count=5,level=n=>Math.min(4,Math.floor(n/3));
@@ -16010,9 +16019,9 @@ function createNurseryArt({pmk,pm,prb,pcy,pbx,lc,pmerge,rng,canvasTex,pglowTex,p
 // Time spent feeding, cleaning or playing has no special credit.
 const Growth=(()=>{
   const climate=typeof module==='undefined'?NurseryClimate:require('./nursery.js');
-  const hour=3600,version=2;
+  const hour=3600,awayLimit=12*hour,version=2;
   const needs=[6*hour,12*hour,48*hour];
-  const hungerPerHour=10,cleanPerHour=4;
+  const hungerPerHour=5,cleanPerHour=4;
   const tiers=[
     {rate:3,  label:'매우 좋음',food:80,fresh:75},
     {rate:2,  label:'좋음',    food:60,fresh:50},
@@ -16098,7 +16107,7 @@ const Growth=(()=>{
   const hoursBelow=(v,limit,rate,hours)=>Math.max(0,hours-Math.max(0,(v-limit)/rate));
   function decay(p,sec,away=false,window){
     if(!p.stage||!(sec>0))return;
-    const hours=Math.min(sec/hour,away?12:Infinity);
+    const hours=(away?Math.min(sec,awayLimit):sec)/hour;
     const baby=p.stage===1;
     // Integrate each cause only for the fraction of the interval it applies.
     // A cold and dry tank is one discomfort, shared by all hatchlings.
@@ -16184,7 +16193,7 @@ const Growth=(()=>{
     }
     return Infinity
   }
-  return {needs,version,threshold,hungerPerHour,cleanPerHour,migrate,describe,multiplier,tank,advance,decay,limits,bondRate}
+  return {needs,version,threshold,hungerPerHour,cleanPerHour,awayLimit,migrate,describe,multiplier,tank,advance,decay,limits,bondRate}
 })();
 if(typeof module!=='undefined')module.exports=Growth;
 
@@ -18087,9 +18096,9 @@ const CareAlerts=(()=>{
       if(p.stage)add('feed-'+id,name+' · 먹이를 주세요.',time+food);
       if(p.stage>=2)add('wash-'+id,name+' · 목욕할 시간이에요.',time+hour*Math.max(0,p.clean-30)/cleanPerHour);
       if(p.stage<3){
-        // Forecast through all intervening care tiers, up to the next
-        // required refill/cleaning or hunger cutoff. Never change live state.
-        const horizon=Math.min(p.stage<2?limit:Infinity,p.stage?food:Infinity);
+        // A well-fed juvenile can now stay above the hunger cutoff for
+        // longer than one absence credits. Only announce reachable stages.
+        const horizon=Math.min(p.stage<2?limit:growth.awayLimit*1000,p.stage?food:Infinity);
         const left=p.grow>=needs[p.stage]?0:growth.advance({...p},horizon/1000,window,rate)*1000;
         if(Number.isFinite(left)){
           add('stage-'+id+'-'+p.stage,name+' · '+['알에서 깨어날 시간이에요.','수조에서 나올 준비가 됐어요.','어른으로 자랄 준비가 됐어요.'][p.stage],time+left)
@@ -20488,6 +20497,7 @@ const HomeWings=(()=>{
   }
 
   function create(api){
+    const {homeSpeedFactor,walkSpeed}=typeof module==='undefined'?Activities:require('./adventure.js').Activities;
     const {state,save,pay,canPay,balance,canEnter,prepare,begin,finish,show,close,coin,cue,createRoom,profileRig,animate,render}=api;
     const $=id=>document.getElementById(id),hud=$('wingHUD');
     const lounge={room:'home'};
@@ -21074,7 +21084,7 @@ const HomeWings=(()=>{
           else{
             const delta=Math.atan2(-dz,dx)-p.a,angle=Math.atan2(Math.sin(delta),Math.cos(delta));
             p.a+=Math.max(-6*dt,Math.min(6*dt,angle));p.turn=Math.abs(angle)>.1;
-            const pace=p.stride*(p.recalling?Activities.walkSpeed:p.destination?p.pace:p.then?.78:p.yieldUntil>session.time?.72:.34);
+            const pace=p.stride*homeSpeedFactor(p.profile)*(p.recalling?walkSpeed:p.destination?p.pace:p.then?.78:p.yieldUntil>session.time?.72:.34);
             const speed=Math.max(0,Math.cos(angle))*pace*(p.swim?Swim.stagePace(p.profile.stage):1);
             const step=p.swim&&!p.then&&p.path.length===1?
               Swim.arrivalStep(d,speed,dt):Math.min(d,speed*dt);
@@ -27083,7 +27093,7 @@ const PlayGuide=(()=>{
       oval(0,0,31,16,'#ff9b4b')+shape('M-24 4Q4 17 29 3Q9 27-24 4','#ffe6ad')+
       line('M-17-6l-2 6m11-8-2 7','#e87739')+dot(18,-3,4,ink)+dot(19,-4,1.5,white),-13);
     return [
-      [lake()+bobber(66)+oval(104,74,24,5,'#78d9ce')+line('M81 74Q104 82 127 74',white)+twinkle(80,50,.7),'한 번에 <strong>배부름 5</strong>를 써요.','찌를 보며 기다려요.'],
+      [lake()+bobber(66)+oval(104,74,24,5,'#78d9ce')+line('M81 74Q104 82 127 74',white)+twinkle(80,50,.7),'한 번에 <strong>배부름 '+Fishing.cost+'점</strong>을 써요.','찌를 보며 기다려요.'],
       [lake()+bobber(95)+rect(0,68,220,52,0,'#54bfc8a8')+
         line('M76 64l-12-14m20 5-6-23m39 27 15-16M65 69h75',white,4)+
         line('M59 79V97m-7-7 7 7 7-7',ink,4)+button(165,70,.92),'찌가 쑥 잠기면','<strong>연타!</strong>를 빠르게 눌러요.'],
@@ -27732,10 +27742,10 @@ const STONE={x:-2.70,z:-.808},LAMP=new THREE.Vector3(STONE.x,.88,STONE.z),WATER=
 const SUN_DIR=new THREE.Vector3(.7827,-.582,.2208).normalize(),SUN_COS=.582;
 const SHELL='#d4f0b2',lc=h=>new THREE.Color(h).convertSRGBToLinear();
 const FOODS={
-  pellet:{n:'사료',unit:'개',fill:4,price:8,pack:5,count:4,bites:1,crumb:'#9a6a35',say:'오독오독',d:'고소한 거북이 사료'},
-  lettuce:{n:'상추',unit:'장',fill:6,price:9,pack:3,count:1,bites:3,crumb:'#86c64e',say:'아삭아삭',d:'싱싱한 잎채소'},
-  shrimp:{n:'건새우',unit:'마리',fill:14,price:11,pack:2,count:1,bites:2,crumb:'#f19366',say:'바삭바삭!',d:'단백질이 많은 간식'},
-  berry:{n:'딸기',unit:'개',fill:6,price:10,pack:1,count:1,bites:2,crumb:'#e0344a',say:'달콤해!',d:'가끔 주는 달콤한 별식'}};
+  pellet:{n:'사료',unit:'개',fill:20,price:8,pack:5,count:4,bites:1,crumb:'#9a6a35',say:'오독오독',d:'고소한 거북이 사료'},
+  lettuce:{n:'상추',unit:'장',fill:24,price:9,pack:3,count:1,bites:3,crumb:'#86c64e',say:'아삭아삭',d:'싱싱한 잎채소'},
+  shrimp:{n:'건새우',unit:'마리',fill:32,price:11,pack:2,count:1,bites:2,crumb:'#f19366',say:'바삭바삭!',d:'단백질이 많은 간식'},
+  berry:{n:'딸기',unit:'개',fill:16,price:10,pack:1,count:1,bites:2,crumb:'#e0344a',say:'달콤해!',d:'가끔 주는 달콤한 별식'}};
 const SHAMPOO_PRICE=5;
 const DECO=RoomDecor.catalog;
 const ST=[['hunger','배부름','#f29a3a'],['mood','기분','#ff5d7d'],['clean','청결','#2aa3c6'],['bond','친밀도','#3f9a45']];
@@ -28778,7 +28788,7 @@ const devKey=storagePrefix+'turtle-dev-growth';
 let developer=false,playtest=null;
 // Display and market time can be simulated without changing real care clocks.
 const worldDate=()=>playtest?.sky?.date||new Date();
-const walkReady=()=>developer||Activities.canWalk(S);
+const hasWalkEnergy=()=>developer||S.hunger>0;
 const coinBalance=()=>developer?'∞':S.coins;
 const canAfford=price=>developer||S.coins>=price;
 function payCoins(price){
@@ -29289,6 +29299,12 @@ function poseGrazing(a,r=W,stage=gst()){
   }
   if(!a.chomp)r.mouth.scale.y+=1.2*sm01((g.t-.22)/.16)
 }
+// Fill is per inventory item. Nursery servings have fewer bites, and different
+// turtles may eat them. Apply care rewards using hunger before this bite.
+function eatPortion(pet,kind,servingBites,hand=false){
+  Mood.bite(pet,kind,servingBites,hand,now());
+  pet.hunger=cl(pet.hunger+FOODS[kind].fill/servingBites)
+}
 function bite(f,actor=T){
   const pet=actor===T?S:actor.profile||S.family[actor.key],d=FOODS[f.t];
   f.bite++;
@@ -29298,8 +29314,7 @@ function bite(f,actor=T){
     reqHit('eat_'+f.t,1,pet)
   }
 
-  Mood.bite(pet,f.t,d.count*d.bites,false,now());
-  pet.hunger=cl(pet.hunger+d.fill);
+  eatPortion(pet,f.t,d.count*d.bites);
   // If a second hungry friend finishes the leftovers, credit both diners.
   if(f.lastPet&&f.lastPet!==pet.petId){
     const previous=f.lastPet===S.petId?S:S.family[f.lastPet];
@@ -29442,8 +29457,8 @@ function handFeedStep(dt){const h=T.handFood,z=size(),d=FOODS[h.k];h.t+=dt;
   if(h.t<0)return;
   if(T.graze?.food!==h)T.graze={food:h,t:0};
   if(!lowerToFood(T,h,dt))return;
-  if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;Instincts.taste(S,h.k);reqHit('hand');reqHit('eat_'+h.k);tutEvent('eat')}T.chomp=.45;T.lunge=.3;Mood.bite(S,h.k,d.count*d.bites,true,now());
-    S.hunger=cl(S.hunger+d.fill);
+  if(h.t>=.55){h.t=0;h.left--;if(!h.rq){h.rq=1;Instincts.taste(S,h.k);reqHit('hand');reqHit('eat_'+h.k);tutEvent('eat')}T.chomp=.45;T.lunge=.3;
+    eatPortion(S,h.k,d.count*d.bites,true);
     recordBite(S,h);
     puff('c',h.m.position,4,ctex(d.crumb));SND.chomp();
     WaterFX.bite(h.m,h.left,d.bites*d.count);
@@ -29944,7 +29959,7 @@ const TOYS={
   wand:{n:'고양이 낚싯대',price:60,d:'화면을 쓸어 깃털을 흔들어요'}};
 const toyKeys=Object.keys(TOYS);
 const ownedToys=()=>toyKeys.filter(k=>S.toys[k]);
-const toyLesson=()=>!developer&&PetFamily.firstTurtle(S)&&S.stage===3&&!S.tip.toyShop&&!toyKeys.some(k=>S.toys[k]);
+const toyLesson=()=>!developer&&S.hunger>0&&PetFamily.firstTurtle(S)&&S.stage===3&&!S.tip.toyShop&&!toyKeys.some(k=>S.toys[k]);
 const hungryToPlay=()=>!developer&&S.hunger<15&&S.tut.st!=='play';
 const tooTiredToPlay=()=>!developer&&T.tired>0;
 const readyToPlay=()=>!tooTiredToPlay()&&!hungryToPlay();
@@ -30594,7 +30609,7 @@ const wingToys={
       const play=p.toy;
       if(main!==play.lead){play.lead=main;play.phase=null;play.spot=null}
       play.bite=Math.max(0,play.bite-dt);
-      if(busy){play.joined=true;p.profile.hunger=cl(p.profile.hunger-dt*.1)}
+      if(busy){play.joined=true;p.profile.hunger=cl(p.profile.hunger-Activities.playCost('toy',dt))}
       const longNeck=p.profile.egg==='giant'||p.profile.egg==='slider';
       const reach=(longNeck ? .285 : .234)*p.size+(wand ? .004 : TOYS[TY.k].r*.55);
       if(main&&(FT.st==='pick'||FT.st==='drop'||!chasing&&!carrying||FT.delay>0&&!wand)){
@@ -30916,7 +30931,7 @@ function dismount(p,dt){
     if(u===1){p.returnTo=null;p.lift=0;p.pitch=0}
 }
 function homePace(p,profile,wet=houseWater(p.x,p.z)){
-  return PetFamily.pace(profile)*(wet?Swim.stagePace(profile.stage):1)
+  return PetFamily.pace(profile)*Activities.homeSpeedFactor(profile)*(wet?Swim.stagePace(profile.stage):1)
 }
 function wanderCompanion(p,dt,nav){
   const profile=S.family[p.key];
@@ -30996,7 +31011,7 @@ function playCompanion(p,dt,nav,profile){
   const reach=(longNeck ? .285 : .234)*p.size+(wand ? .004 : TOYS[TY.k].r*.66);
   const touch=chase&&(wand||(!TY.passed&&!TY.wet&&PetRoom.gap(T,target)>.36*size()+.24));
   if(chase||carrying||held){
-    play.joined=true;profile.hunger=cl(profile.hunger-dt*.1)
+    play.joined=true;profile.hunger=cl(profile.hunger-Activities.playCost('toy',dt))
   }
   // Approach the moving object, then watch from a short distance while
   // another turtle picks it up. Cache the next corner between replans.
@@ -31465,12 +31480,12 @@ function step(dt,actor=null){
     stepFood(dt);stepToy(dt);stepParticles(dt);stepTimers(dt)
   }
   const z=size();
-  if(TR.on||T.trick&&!T.trick.demo){S.hunger=cl(S.hunger-dt*.14);statFeedback.batch(S,'trick',['hunger'])}
-  if(!actor&&mode==='play'&&TY.g&&(TY.wand?.active||TY.st==='held'||TY.st==='mouth'||FT.st==='go'||Math.hypot(TY.v.x,TY.v.z)>.08))S.hunger=cl(S.hunger-dt*.1);
+  if(TR.on||T.trick&&!T.trick.demo){S.hunger=cl(S.hunger-Activities.playCost('training',dt));statFeedback.batch(S,'trick',['hunger'])}
+  if(!actor&&mode==='play'&&TY.g&&(TY.wand?.active||TY.st==='held'||TY.st==='mouth'||FT.st==='go'||Math.hypot(TY.v.x,TY.v.z)>.08))S.hunger=cl(S.hunger-Activities.playCost('toy',dt));
   const wet=actor?houseWater(T.x,T.z):inPool(T.x,T.z);
   if(wet!==T.wasWet){if(wet&&!actor)ring(T.x,T.z,1.3);T.wasWet=wet}
   trickStep(dt);
-  T.want=0;T.turn=false;T.bk=0;const sp=(.55+S.mood/450)*(S.hunger<15?.6:1)*gSpd(),can=T.busy<=0&&T.hideT<=0;
+  T.want=0;T.turn=false;T.bk=0;const sp=(.55+S.mood/450)*gSpd(),can=T.busy<=0&&T.hideT<=0;
   const meals=!actor?roomMeals():null;
   const social=!actor&&(rareStep(dt,playtest?.surprise)||socialStep(dt,meals));
   if(homePets.surprise&&playtest)playtest.surprise=null;
@@ -33140,7 +33155,7 @@ function cupEmblem(i){
 }
 // Share the same entry rules between buttons, retries and direct calls.
 // Developer trials don't need to change progression to unlock a cup.
-const tooHungryToRace=()=>!developer&&Math.round(S.hunger)<20;
+const tooHungryToRace=()=>!developer&&Math.round(S.hunger)<Activities.entryCost;
 const cupLocked=(book,i)=>!developer&&i>book.cup;
 function selectSport(id){
   if(RC.practice||!Object.hasOwn(Tournament.sports,id))return;
@@ -33155,7 +33170,7 @@ function selectSport(id){
       <button class="tb" data-cup="${i}" ${lock||hungry?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
   }).join('');
   $('rinfo').hidden=false;
-  $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / 20':
+  $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / '+Activities.entryCost:
     '배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost;
   $('rfit').hidden=id!=='swim';fitnessRing()
 }
@@ -34841,14 +34856,13 @@ function finishHomePlay(){
 }
 function openWalk(){
   if(S.stage<2||!ready||RC.on||WK.on||PX.on||ovOn()||document.body.classList.contains('walking'))return;
-  if(!walkReady())return note('배가 고파요. 먹이를 먹고 산책을 가요.');
-  uiText($('departTitle'),S.stage===2?'거북상점까지 산책할까요?':'산책을 떠나시겠습니까?');
+  uiText($('departTitle'),S.stage===2?'거북상점까지 산책할까요?':
+    hasWalkEnergy()?'산책을 떠나시겠습니까?':'거북상점과 병원만 갈 수 있어요. 출발할까요?');
   show('depart');$('departNo').focus({preventScroll:true})
 }
 $('departYes').onclick=()=>{
   if(!$('ov-depart').classList.contains('on')||S.stage<2||WK.on||PX.on||RC.on)return;
   closeAll();
-  if(!walkReady())return note('배가 고파요. 먹이를 먹고 산책을 가요.');
   // A pending bath must not resume when the turtle returns from the walk.
   extensions.cancelRecall();
   finishHomePlay();
@@ -35594,12 +35608,12 @@ function walkMeters(st){
   recordWalkGain('clean',S.clean-clean);recordWalkGain('bond',S.bond-bond);
   if(Math.floor(start/5)!==Math.floor(WK.walked/5))save()
 }
-// Doors and the market use the destination's entrance,
-// never the turtle's current position, route so far or first-visit rewards.
+// Consult the walk's first-visit flags before visit() records this stop.
 function payVisit(door){
   if(developer)return true;
-  const cost=Activities.enterStop(S,roads.distanceFromHome(door));
-  if(!cost)return false;
+  const cost=Activities.enterStop(S,door.id,WK.seen);
+  if(cost===null)return false;
+  if(!cost)return true;
   recordWalkGain('hunger',-cost);
   hudWalk();save();return true
 }
@@ -35653,7 +35667,7 @@ function hudWalk(){
 }
 
 function goHome(){
-  if(!WK.on||PX.on||WK.phase!=='go'||ovOn()||(toyLesson()&&walkReady()))return;
+  if(!WK.on||PX.on||WK.phase!=='go'||ovOn()||toyLesson())return;
   resetSteer();WK.drag=null;WK.v=WK.want=WK.yawOff=WK.pitch=0;
   WK.trip={path:WK.roads.homePath(WK,streetClear),speed:0,arrived:0,quick:false};
   if(!WK.trip.path.length){homeBlocked();return}
@@ -35802,12 +35816,12 @@ function moveStreet(dt){
 function streetTarget(lesson=toyLesson()){
   if(!WK.on||PX.on||WK.phase!=='go'||ovOn())return null;
   const target=Streets.nearby(WK,WK.doors);
-  if(!walkReady())return target?.id==='home'?target:null;
-  if(lesson&&(target?.id!=='bakery'||!canAfford(TOYS.ball.price)))return null;
+  if(!target||!developer&&!Activities.canVisit(S,target.id))return null;
+  if(lesson&&(target.id!=='bakery'||!canAfford(TOYS.ball.price)))return null;
   return target
 }
 function streetActions(){
-  const free=WK.phase==='go'&&!ovOn(),hungry=!walkReady(),lesson=!hungry&&toyLesson();
+  const free=WK.phase==='go'&&!ovOn(),hungry=!hasWalkEnergy(),lesson=toyLesson();
   const target=free?streetTarget(lesson):null;
   uiHidden(stick,!free);
   const returning=WK.phase==='home';
@@ -35819,10 +35833,11 @@ function streetActions(){
   const hint=$('streetHint');
   const shortfall=lesson&&!canAfford(TOYS.ball.price);
   uiHidden(hint,!returning&&(!free||!$('pinteract').hidden||!!VW.neighbors.offer||!hungry&&!shortfall));
-  if(!returning)uiText(hint,hungry?'배부름이 0이에요. 집 앞에서 귀가하기를 눌러 주세요.':
+  if(!returning)uiText(hint,hungry?(WK.shopOnly?'배부름이 0이에요. 거북상점에 가거나 집으로 돌아가요.':
+    '배부름이 0이에요. 거북상점이나 병원에 가거나 집으로 돌아가요.'):
     shortfall?'첫 장난감을 사려면 길에 있는 코인을 '+(TOYS.ball.price-S.coins)+'개 더 모아요.':'');
   for(const d of WK.doors){
-    const show=(free||returning&&d.id==='home')&&(!hungry||d.id==='home')&&(!lesson||d.id==='bakery'||d.id==='home')&&Math.hypot(WK.x-d.x,WK.z-d.z)<15;
+    const show=(free||returning&&d.id==='home')&&(developer||Activities.canVisit(S,d.id))&&(!lesson||d.id==='bakery'||d.id==='home')&&Math.hypot(WK.x-d.x,WK.z-d.z)<15;
     d.aura.visible=show;
     if(show)lightAura(d.aura,d,groundY(d.x,d.z)+.045,WK.t,d===target||d.id==='bakery'&&lesson,d===target)
   }
@@ -35882,11 +35897,11 @@ function stepWalk(dt){
   if(Math.random()<dt*.08)SND.chirp();
   if(WK.t-WK.hudT>.25||!(WK.hudT>=0)){WK.hudT=WK.t;hudWalk()}}
 function canTalkOnStreet(){
-  return WK.on&&!WK.shopOnly&&!PX.on&&WK.phase==='go'&&!ovOn()&&!toyLesson()&&walkReady()&&VW.neighbors.canTalk(WK)
+  return WK.on&&!WK.shopOnly&&!PX.on&&WK.phase==='go'&&!ovOn()&&!toyLesson()&&hasWalkEnergy()&&VW.neighbors.canTalk(WK)
 }
 // Accepting a street invitation starts here. The yard is never loaded or charged.
 function stepNeighbors(dt,z){
-  const offer=VW.neighbors.step(dt,WK,.18*z,!WK.shopOnly&&WK.phase==='go'&&walkReady()&&!toyLesson());
+  const offer=VW.neighbors.step(dt,WK,.18*z,!WK.shopOnly&&WK.phase==='go'&&hasWalkEnergy()&&!toyLesson());
   const el=$('friendInvite');
   if(offer&&el.hidden){
     uiText($('friendLine'),offer.line);
@@ -35902,7 +35917,7 @@ function declineFriend(){
 $('friendNo').onclick=declineFriend;
 $('friendYes').onclick=()=>{
   const offer=VW?.neighbors?.offer;
-  if(!offer||!WK.on||WK.shopOnly||PX.on||WK.phase!=='go'||ovOn()||toyLesson()||!walkReady())return;
+  if(!offer||!WK.on||WK.shopOnly||PX.on||WK.phase!=='go'||ovOn()||toyLesson()||!hasWalkEnergy())return;
   declineFriend();
   resetSteer();WK.drag=null;WK.v=WK.want=WK.vt=0;
   showHowTo('tag');streetActions()
@@ -36526,7 +36541,7 @@ function lessonCard(key){
     notebook:['훈련 수첩','왼쪽 아래 ‘훈련’을 눌러 수첩을 열어 보세요. 친밀도가 40이 되면 동작에 말을 붙이는 연습을 시작해요. 배운 동작과 부르는 방법은 수첩에 남아요.','#bookb','훈련 수첩 열기'],
     trophies:['모아 둔 트로피','이름 옆 ⓘ를 눌러 상태 창을 열어 보세요. 체육관에서 딴 경주, 어질리티, 장기자랑 트로피는 이곳에서 볼 수 있어요.','#petInfo','ⓘ를 눌러 트로피 보기'],
     town:['마을 산책',toyLesson()?'먼저 거북상점에 들러 첫 장난감을 골라요. 장난감을 사면 마을 전체를 둘러볼 수 있어요. 집 앞에서 ‘귀가하기’를 누르면 산책이 끝나요.':'이제 온 마을을 돌아다닐 수 있어요. 가고 싶은 곳의 빛나는 원에서 ‘들어가기’를 누르고, 돌아올 때는 집 앞에서 ‘귀가하기’를 눌러요.','#walkb','산책과 상점'],
-    gym:['체육관과 새 가족','체육관에서 수영과 어질리티를 연습하면 심폐지구력이 올라요. 대회는 장기자랑까지 세 가지예요. 대회마다 배부름이 40씩 줄어요. 애완동물샵에서 알을 데려오면 집 안의 수조를 눌러 돌볼 수 있어요.','#walkb','마을 둘러보기']
+    gym:['체육관과 새 가족','체육관에서 수영과 어질리티를 연습하면 심폐지구력이 올라요. 대회는 장기자랑까지 세 가지예요. 대회마다 배부름이 '+Activities.entryCost+'씩 줄어요. 애완동물샵에서 알을 데려오면 집 안의 수조를 눌러 돌볼 수 있어요.','#walkb','마을 둘러보기']
   };
   const [title,x,target,c]=cards[key],list=course(),number=list.indexOf(key)+1;
   const pet=key==='youngPet'&&FM.on;
@@ -37767,7 +37782,7 @@ function auraPosition(h){
 function activeAura(h){
   return h.zone&&h.on!==false&&!h.tagOff&&
     !(S.stage<3&&h.stall==='dress')&&
-    !(WK.on&&PX.id==='bakery'&&toyLesson()&&h.stall!=='toy'&&!(h.exit&&!walkReady()))
+    !(WK.on&&PX.id==='bakery'&&toyLesson()&&h.stall!=='toy')
 }
 function inAura(h,p){
   return activeAura(h)&&Math.hypot(h.zone.x-p.x,h.zone.z-p.z)<=h.zone.r
@@ -38117,7 +38132,7 @@ function stepPlace(dt){if(ovOn())return;
   if(P.tick)P.tick(dt);
   if(P.frH&&!PX.mini&&!PX.busy&&$('pact').hidden)auraPosition(P.frH);
   const b=PX.busy;
-  if(PX.mini?.state==='live')pgain({hunger:-dt*.1});
+  if(PX.mini?.kind==='freeze'&&PX.mini.state==='live')pgain({hunger:-Activities.playCost('freeze',dt)});
   let waypoint=null;
   if(b){
     const prev=b.t;
@@ -38998,7 +39013,7 @@ function stepTag(m,dt){
   if(m.state==='loading'||m.state==='over')return;
   const before=m.time;
   m.step(dt,PX.steer,tipsyNow()?weave:null);
-  if(m.time>before)pgain({hunger:-(m.time-before)*.1});
+  if(m.time>before)pgain({hunger:-Activities.playCost('tag',m.time-before)});
   // The old escape bonus is earned in motion, without ending the chase.
   if(m.it==='feathers'&&!m.rewarded&&m.time>=tagEscapeBonusAt){
     rewardFriendGame(m);
@@ -40432,7 +40447,7 @@ function advanceHouse(sec,away=false){
   // meters and before a completed stage can change the selected turtle.
   others.push(S);
   for(const p of others){
-    if(p.stage===2&&(p!==S||away||!RC.on))Growth.advance(p,sec,null,rate);
+    if(p.stage===2&&(p!==S||away||!RC.on))Growth.advance(p,away?Math.min(sec,Growth.awayLimit):sec,null,rate);
     Growth.decay(p,sec,away,window)
   }
 }
@@ -41131,7 +41146,7 @@ function stepTankBabies(dt){
     }else if(greeting(b))greetVisitor(b,dt);
     else if(!b.busy&&!infantSocial(b,dt)){
       if(b.sleep>0){b.sleep-=dt;if(b.sleep<=0)bWander(b)}
-      else if(bSteer(b.tx,b.tz,.012,b.speed*(S.family[id].hunger<15?.6:1),dt,b)){
+      else if(bSteer(b.tx,b.tz,.012,b.speed*Activities.homeSpeedFactor(S.family[id]),dt,b)){
         b.idle-=dt;
         if(b.nap){b.nap=0;b.napSpan=b.sleep=(Routines.night(RL.weather?.hour)?6:3.2)+Math.random()*2}
         else if(b.idle<=0)bWander(b)
@@ -41145,7 +41160,7 @@ function stepTankBabies(dt){
 }
 function babyStep(dt){const B=NUR.B,N=S.nur,z=babySize(),cold=N.t<TLO-1,dry=N.h<HLO-6;
   B.busy=Math.max(0,B.busy-dt);B.chomp=Math.max(0,B.chomp-dt);B.nod=Math.max(0,B.nod-dt);B.lunge=Math.max(0,B.lunge-dt);B.joy=Math.max(0,B.joy-dt);B.cool-=dt;
-  B.want=0;B.next=null;B.turn=false;const sp=.075*(cold?.45:1)*(S.hunger<15?.6:1);
+  B.want=0;B.next=null;B.turn=false;const sp=.075*(cold?.45:1)*Activities.homeSpeedFactor(S);
   const tgt=NUR.meal;
   grazeStep(B,dt);
   if(tgt)B.sleep=0;
@@ -41193,8 +41208,7 @@ function babyBite(f,b){
   const pet=b===NUR.B?S:S.family[b.id],d=FOODS[f.k];
   if(++f.bite===1&&!f.extra)Instincts.taste(pet,f.k);
   tutEvent('eat');
-  Mood.bite(pet,f.k,f.k==='pellet'?3:f.bites,false,now());
-  pet.hunger=cl(pet.hunger+d.fill*(f.k==='pellet'?.6:.8));
+  eatPortion(pet,f.k,f.servingBites);
   f.lastPet=pet.petId;
   recordBite(pet,f);
   b.chomp=.45;b.lunge=.3;b.busy=.6;
@@ -41220,7 +41234,7 @@ function nurDrop(x,z){const d=FOODS[sel];if(S.food[sel]<=0){note(`${jo(d.n,'이'
   for(let i=0;i<n;i++){
     const m=W.food[sel].clone();m.scale.multiplyScalar(sel==='pellet'?.75:.42);m.rotation.y=Math.random()*6.28;NUR.g.add(m);
     const pt=i?mealPoint(NUR.B,nav,safe.x+(Math.random()-.5)*.035,safe.z+(Math.random()-.5)*.035)||safe:safe;
-    NUR.F.push({k:sel,serving,extra:i>0,x:pt.x,z:pt.z,y:NL.fy+.2+i*.03,vy:0,land:false,m,bite:0,bites:bt})
+    NUR.F.push({k:sel,serving,extra:i>0,x:pt.x,z:pt.z,y:NL.fy+.2+i*.03,vy:0,land:false,m,bite:0,bites:bt,servingBites:n*bt})
   }
   ui();save()}
 function nurFoodStep(dt){for(const f of NUR.F){if(!f.land){const fl=NL.fy;f.vy-=6*dt;f.y+=f.vy*dt;
