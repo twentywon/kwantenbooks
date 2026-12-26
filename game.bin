@@ -202,6 +202,15 @@ THE SOFTWARE.
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#1d2826}
 body{color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+/* Safari handles long presses separately from panning. Keep the photo
+   viewer, download links and text fields available for native actions. */
+.stage,#activityHost,#ov-omok,#memoryFinder,#snailScene,.gameTrack,.intro,button,#pstick,.bt-stick{
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+.stage img,.intro img,button img{-webkit-user-drag:none}
+input:not([type]),input[type=text],textarea,[contenteditable=true]{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+}
 .stage{position:fixed;inset:0;background:#1d2826}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .stage canvas.tipsy{filter:blur(clamp(1px,.32vmin,2.3px))}
@@ -8691,6 +8700,11 @@ const Streets=(()=>{
     }
     return {turn:axis(-x),drive:axis(-z)}
   }
+  // These two sticks use pointer capture, never a synthesized click. Cancel
+  // Safari's touch default on the stick alone, including a stationary hold.
+  function protectStick(stick){
+    stick.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+  }
   // Travel is relative to the knob, independent of the input sensitivity.
   function moveKnob(stick,x,z,input){
     const reach=65/Math.max(1,Math.hypot(x,z));
@@ -8755,7 +8769,7 @@ const Streets=(()=>{
     const mid=actor.a-angle*.5,sign=Math.sign(throttle);
     return {x:sign*Math.cos(mid),z:-sign*Math.sin(mid),speed:Math.abs(throttle)}
   }
-  return {entranceRadius,create,nearby,controls,moveKnob,turn,drive,walk,walkRate}
+  return {entranceRadius,create,nearby,controls,protectStick,moveKnob,turn,drive,walk,walkRate}
 })();
 if(typeof module!=='undefined')module.exports=Streets;
 
@@ -19129,6 +19143,7 @@ const BabyTrails=(()=>{
       const r=stick.getBoundingClientRect();
       steer((e.clientX-r.left-r.width/2)/32,(e.clientY-r.top-r.height/2)/32)
     }
+    Streets.protectStick(stick);
     stick.onpointerdown=e=>{
       if(finger!==null)return;
       e.preventDefault();finger=e.pointerId;stick.setPointerCapture(finger);move(e)
@@ -27884,6 +27899,13 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
 
 /* ---------- renderer ---------- */
 const stage=$('stage');
+// Suppress a native selection/menu only on the play surface. Do not intercept
+// touches on the whole page: sheets scroll, and photos can be saved by holding.
+for(const root of [stage,$('activityHost'),$('ov-omok'),$('memoryFinder'),$('snailScene')]){
+  for(const type of ['selectstart','contextmenu'])root.addEventListener(type,e=>{
+    if(!e.target.closest?.('input,textarea,select,[contenteditable],a'))e.preventDefault()
+  })
+}
 const ren=new THREE.WebGLRenderer({antialias:true});
 ren.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.0;ren.physicallyCorrectLights=true;
@@ -37907,7 +37929,11 @@ function stickMove(e){
   steerPlaceInput((e.clientX-rect.left-rect.width/2)/32,(e.clientY-rect.top-rect.height/2)/32);
   PX.finger=e.pointerId
 }
-stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);PX.finger=e.pointerId;stickMove(e)};
+Streets.protectStick(stick);
+stick.onpointerdown=e=>{
+  if(e.button!==0||PX.finger!=null)return;
+  e.preventDefault();stick.setPointerCapture(e.pointerId);PX.finger=e.pointerId;stickMove(e)
+};
 stick.onpointermove=stickMove;
 stick.onpointerup=e=>{
   if(PX.finger!==e.pointerId)return;
