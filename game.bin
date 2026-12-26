@@ -208,6 +208,9 @@ body{color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;-webkit-
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 }
 .stage img,.intro img,button img{-webkit-user-drag:none}
+/* Keep a tap on the button when its icon or counter changes under a finger. */
+button{touch-action:manipulation}
+button :is(svg,img,span,small,b,i){pointer-events:none}
 input:not([type]),input[type=text],textarea,[contenteditable=true]{
   -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
 }
@@ -8705,6 +8708,58 @@ const Streets=(()=>{
   function protectStick(stick){
     stick.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
   }
+  // WebKit may omit click after a small finger movement, or while another
+  // finger holds the stick. Handle completed button taps in the user gesture.
+  // Games scoring pointerdown and native file actions already handle input.
+  function protectButtons(root){
+    const taps=new Map();
+    const slop=14;
+    const direct='#farmAction,#swingPump,#skipGo,#outGo,#fishTap,#stunt,#rbtn,#mggo,#snailScene';
+    const skip=direct+',#ov-code button,#memoryShare,#appb,[aria-disabled="true"]';
+    const passive={passive:true};
+    // Some WebKit versions still send a mouse click after a cancelled
+    // touchend. A new pointerdown always starts a separate tap or mouse click.
+    let lastTap=null;
+    root.addEventListener('pointerdown',()=>{lastTap=null},true);
+    root.addEventListener('click',e=>{
+      if(!lastTap||!e.isTrusted||!e.detail)return;
+      const {x,y,time}=lastTap;lastTap=null;
+      if(performance.now()-time<500&&Math.hypot(e.clientX-x,e.clientY-y)<=slop){
+        e.preventDefault();e.stopImmediatePropagation()
+      }
+    },true);
+    root.addEventListener('touchstart',e=>{
+      if(e.defaultPrevented)return;
+      for(const t of e.changedTouches||[]){
+        const b=t.target.closest?.('button');
+        if(!b||b.disabled||b.matches(skip))continue;
+        taps.set(t.identifier,{b,x:t.clientX,y:t.clientY})
+      }
+    },passive);
+    function track(e){
+      if(!taps.size)return;
+      for(const t of e.changedTouches||[]){
+        const tap=taps.get(t.identifier);
+        if(!tap)continue;
+        const {b,x,y}=tap;
+        const moved=Math.hypot(t.clientX-x,t.clientY-y)>slop;
+        if(moved||e.type!=='touchmove')taps.delete(t.identifier);
+        if(moved||e.type!=='touchend'||e.defaultPrevented)continue;
+        // Consume the compatibility click, even if this button was covered or
+        // disabled mid-tap. Never pass it through to the newly opened screen.
+        if(e.cancelable)e.preventDefault();
+        lastTap={x:t.clientX,y:t.clientY,time:performance.now()};
+        if(!b.disabled&&!b.matches(skip)&&b.contains(document.elementFromPoint(t.clientX,t.clientY)))b.click()
+      }
+    }
+    root.addEventListener('touchmove',track,passive);
+    root.addEventListener('touchcancel',track,passive);
+    root.addEventListener('touchend',track,{passive:false});
+    root.addEventListener('scroll',e=>{
+      for(const [id,{b}] of taps)if(e.target.contains(b))taps.delete(id)
+    },true);
+    window.addEventListener('blur',()=>taps.clear())
+  }
   // Travel is relative to the knob, independent of the input sensitivity.
   function moveKnob(stick,x,z,input){
     const reach=65/Math.max(1,Math.hypot(x,z));
@@ -8769,7 +8824,7 @@ const Streets=(()=>{
     const mid=actor.a-angle*.5,sign=Math.sign(throttle);
     return {x:sign*Math.cos(mid),z:-sign*Math.sin(mid),speed:Math.abs(throttle)}
   }
-  return {entranceRadius,create,nearby,controls,protectStick,moveKnob,turn,drive,walk,walkRate}
+  return {entranceRadius,create,nearby,controls,protectStick,protectButtons,moveKnob,turn,drive,walk,walkRate}
 })();
 if(typeof module!=='undefined')module.exports=Streets;
 
@@ -27968,6 +28023,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
 
 /* ---------- renderer ---------- */
 const stage=$('stage');
+Streets.protectButtons(document);
 // Suppress a native selection/menu only on the play surface. Do not intercept
 // touches on the whole page: sheets scroll, and photos can be saved by holding.
 for(const root of [stage,$('activityHost'),$('ov-omok'),$('memoryFinder'),$('snailScene')]){
