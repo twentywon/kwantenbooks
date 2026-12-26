@@ -1324,6 +1324,7 @@ body.playingOut .walkBar,body.playingOut .phint{display:none}
 #fishPrize{display:inline-flex;align-items:center;gap:5px;background:#ffe59b;color:#74460d;border-radius:16px;padding:2px 12px 2px 5px}
 #fishPrize.miss{background:none;padding:0;color:#50766c}
 #fishPrize.miss svg{display:none}
+#fishDaily{display:block;color:#426960;margin-top:5px;font-size:.86em}
 .fishActions{display:flex;align-items:stretch;gap:10px;white-space:nowrap}
 #fishGame .fishActions button{color:#fffbea;background:#14765d;border-radius:17px;min-width:76px;min-height:48px}
 #fishGame .fishActions button:focus-visible{outline:3px solid #eba925;outline-offset:3px}
@@ -2146,6 +2147,8 @@ body:has(#ov-howto.on) #phud{visibility:hidden}
 .howCard header span{gap:7px;color:#297461;font-size:17px}
 .howCard header span::before,.howCard header span::after{content:"";height:2px;width:38px;background:#cedfd0;margin:0 5px}
 #howTitle{margin:0;font:normal clamp(24px,4vw,34px)/1.18 Jua,sans-serif}
+#fishAllowance{margin:6px 0 0;color:#326751;font-size:clamp(13px,2vw,17px);word-break:keep-all}
+#ov-howto:not([data-kind=fishing]) #fishAllowance{display:none}
 #howSteps{list-style:none;margin:19px 0 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.65vw,18px);padding:0}
 #howSteps li{position:relative;word-break:keep-all}
 #howSteps svg{display:block;border-radius:17px;width:100%;margin-bottom:13px;box-shadow:0 1px 0 1px #193b3217}
@@ -2712,9 +2715,9 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
       <div id="fishThanks" role="status">구해 줘서 고마워!</div>
       <div id="fishGift" role="status"><svg width="28" height="28" aria-hidden="true"><use href="#i-coin"/></svg><span id="fishGiftValue"></span></div>
     </div>
-    <div id="fishResult" hidden role="dialog" aria-modal="true" aria-labelledby="fishTitle" aria-describedby="fishPrize">
+    <div id="fishResult" hidden role="dialog" aria-modal="true" aria-labelledby="fishTitle" aria-describedby="fishPrize fishDaily">
       <div class="fishCard">
-        <div><h2 id="fishTitle"></h2><span id="fishPrize"><svg width="23" height="23" aria-hidden="true"><use href="#i-coin"/></svg><span id="fishAward"></span></span></div>
+        <div><h2 id="fishTitle"></h2><span id="fishPrize"><svg width="23" height="23" aria-hidden="true"><use href="#i-coin"/></svg><span id="fishAward"></span></span><small id="fishDaily" hidden></small></div>
         <div class="fishActions">
           <button id="fishRetry">다시 낚시하기<small id="fishPrice"></small></button>
           <button id="fishDone">확인</button>
@@ -3017,6 +3020,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
       <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>게임 방법</span>
       <h2 id="howTitle"></h2>
     </header>
+    <p id="fishAllowance"></p>
     <ol id="howSteps"></ol>
     <footer>
       <button id="howCancel">돌아가기</button>
@@ -10289,7 +10293,7 @@ if(typeof module!=='undefined')module.exports=FishingArt;
 // A pull always recovers the same amount. Stronger catches take line
 // back faster, so the outcome depends on the player's rhythm.
 const Fishing=(()=>{
-  const cost=3,startGauge=50,pull=10;
+  const cost=3,startGauge=50,pull=10,normalLimit=70;
   const species=[
     {id:'minnow',  name:'송사리',reward:3, drain:18,weight:32},
     {id:'crucian', name:'붕어',  reward:6, drain:27,weight:24},
@@ -10298,9 +10302,21 @@ const Fishing=(()=>{
     {id:'crayfish',name:'가재',  reward:12,drain:44,weight:10},
     {id:'turtle',  name:'거북이',reward:30,drain:52,weight:6}
   ];
-  function cast(random=Math.random){
-    let roll=random()*100;
-    const target=species.find(s=>(roll-=s.weight)<0)||species[species.length-1];
+  const ordinary=species.filter(s=>s.id!=='turtle');
+  // The pond belongs to the household, including when the active turtle changes.
+  function daily(pond,day){
+    const record=pond.fishing;
+    if(record?.day!==day||!Number.isInteger(record.normal)||record.normal<0||
+       record.normal>normalLimit||typeof record.rescued!=='boolean'){
+      pond.fishing={day,normal:0,rescued:false}
+    }
+    return pond.fishing
+  }
+  function cast(random=Math.random,record){
+    // After a rescue, preserve the relative odds of the five other catches.
+    const pool=record?.rescued?ordinary:species;
+    let roll=random()*pool.reduce((sum,s)=>sum+s.weight,0);
+    const target=pool.find(s=>(roll-=s.weight)<0)||pool[pool.length-1];
     return {kind:'fishing',state:'wait',catch:target,wait:2+random()*2.5,
       gauge:startGauge,taps:0,age:0,tug:0,won:false,settled:false}
   }
@@ -10320,6 +10336,20 @@ const Fishing=(()=>{
     m.gauge+=pull;
     if(m.gauge>=100-1e-8){m.gauge=100;m.state='over';m.won=true;m.age=0}
     return true
+  }
+  // Account on landing, even if a cast crosses 05:00 or the cutscene is skipped.
+  function settle(m,record){
+    if(m.state!=='over'||m.settled)return 0;
+    m.settled=true;
+    if(!m.won)return 0;
+    if(m.catch.id==='turtle'){
+      if(record.rescued)return 0;
+      record.rescued=true;
+      return m.catch.reward
+    }
+    const amount=Math.min(m.catch.reward,normalLimit-record.normal);
+    record.normal+=amount;
+    return amount
   }
 
   // Scene times are measured from the winning pull. Camera, actors, text,
@@ -10532,7 +10562,7 @@ const Fishing=(()=>{
     reset();
     return {show,pose,camera,reset,bob:float.position,thankAt,awardAt}
   }
-  return {cost,startGauge,pull,species,cast,advance,press,rig,rescue}
+  return {cost,startGauge,pull,species,normalLimit,daily,cast,settle,advance,press,rig,rescue}
 })();
 if(typeof module!=='undefined')module.exports=Fishing;
 
@@ -38597,7 +38627,12 @@ function showHowTo(kind){
   noteOff();T.sayT=0;
   $('ov-howto').dataset.kind=kind;
   PlayGuide.render(kind,kind==='pump'&&!!MG.reservoir);
-  if(kind==='fishing'&&!developer)$('howTitle').textContent+=' · 배부름 −'+Fishing.cost;
+  if(kind==='fishing'&&!developer){
+    $('howTitle').textContent+=' · 배부름 −'+Fishing.cost;
+    const daily=fishingDay();
+    uiText($('fishAllowance'),'오늘 일반 낚시 '+daily.normal+'/'+Fishing.normalLimit+'코인 · '+
+      (daily.rescued?'친구 구출 완료':'친구 구출 1회 가능')+' · 새벽 5시 초기화')
+  }
   if(kind==='stone')$('howTitle').textContent+=' · 최고 기록 '+(pst('pond').bestSkip||0)+'번';
   show('howto');
   $(kind==='tag'?'tagFeathers':'howStart').focus({preventScroll:true})
@@ -38782,6 +38817,7 @@ function runPAct(i){const a=PX.acts&&PX.acts[i];if(!a||a.dis||PX.busy)return;SND
 
 // The same controls work for touch, pointer, keyboard and assistive clicks.
 const miniText=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
+const fishingDay=()=>Fishing.daily(pst('pond'),reqDay());
 function fishingActs(){
   if(developer){
     return [{t:'낚시하기',icon:'fishing',sub:'무작위',go:()=>startFishing()},
@@ -38801,7 +38837,7 @@ function startFishing(retry=false,target){
   }else if(PX.mini)return;
   closePanel();noteOff();resetSteer();T.sayT=0;
   PX.v=PX.want=PX.iw=0;
-  const m=PX.mini=Fishing.cast();
+  const m=PX.mini=Fishing.cast(Math.random,fishingDay());
   if(!developer)pgain({hunger:-Fishing.cost});
   else if(target)m.catch=m.target=target;
   hudPlace();save();
@@ -38860,8 +38896,8 @@ function fishRetryState(){
 }
 function endFishing(m){
   if(m.settled||m!==PX.mini)return;
-  m.settled=true;
-  const {id,name,reward}=m.catch;
+  const {id,name}=m.catch;
+  const daily=fishingDay(),reward=Fishing.settle(m,daily);
   m.rescuing=m.won&&id==='turtle';
   fishSplash(.46);SND.splash(.54);
   PX.P.fish.lure(0);
@@ -38876,11 +38912,15 @@ function endFishing(m){
   $('fishPlay').hidden=true;
   uiText($('fishTitle'),m.rescuing?'아니! 친구 거북이를 구출했어요!':m.won?jo(name,'을','를')+' 낚았어요!':'놓쳤어요!');
   $('fishPrize').hidden=m.rescuing;
-  $('fishPrize').classList.toggle('miss',!m.won);
-  uiText($('fishAward'),m.rescuing?'':m.won?'+'+reward+'코인':'조금 더 빠르게 눌러 보세요.');
+  $('fishPrize').classList.toggle('miss',!reward);
+  uiText($('fishAward'),m.rescuing?'':!m.won?'조금 더 빠르게 눌러 보세요.':
+    reward?'+'+reward+'코인':'오늘의 일반 보상을 모두 받았어요');
+  uiHidden($('fishDaily'),m.rescuing||!reward);
+  if(!m.rescuing&&reward)uiText($('fishDaily'),'오늘 일반 낚시 '+daily.normal+'/'+Fishing.normalLimit+'코인');
   if(m.rescuing){
     uiText($('fishNews'),$('fishTitle').textContent);
-    uiText($('fishGiftValue'),'+'+reward+'코인');
+    // The developer species picker can replay the scene without another payout.
+    uiText($('fishGiftValue'),reward?'+'+reward+'코인':'구출 연출 테스트');
     $('fishRescue').hidden=false;
     fishRescueStep(m);return
   }
