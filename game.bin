@@ -1147,7 +1147,7 @@ body.playingOut .walkBar,body.playingOut .phint{display:none}
 .swingStats small{font-size:.92em;border-left:1px solid #fff6;padding-left:.6em;color:#ffdd7a}
 .swingStats{bottom:var(--sy)}
 #swingGame #swingPump{bottom:var(--sy);right:var(--sx);display:grid;place-content:center;justify-items:center;gap:3px;border-radius:50%;font-size:1.18em;width:clamp(82px,24vh,134px);aspect-ratio:1;padding:0;border:3px solid #fffae4;background:#ffda62;color:#523810;box-shadow:0 4px 0 #ac6427,0 7px 11px #123b342d}
-/* The sandbox keeps the 3D playground visible beside its three clues. */
+/* The two clue tabs share one panel beside the 3D playground. */
 #sandGame{position:absolute;inset:0;z-index:5;font:clamp(16px,3.85vh,24px)/1.14 Jua,sans-serif;color:#174d43;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;--sx:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));--sy:max(12px,env(safe-area-inset-top));--sb:max(13px,env(safe-area-inset-bottom))}
 #sandGame[hidden],#sandGame [hidden]{display:none}
 #sandWorld{position:absolute;inset:0;cursor:grab;touch-action:none}
@@ -1164,7 +1164,7 @@ body.playingOut .walkBar,body.playingOut .phint{display:none}
 #sandGame .sandTools{position:absolute;right:var(--sx);top:54%;transform:translateY(-50%);display:grid;gap:.65em;min-width:7.35em}
 #sandGame #sandUndo{margin-top:.46em}
 #sandGame .sandCard{position:absolute;left:var(--sx);top:53%;transform:translateY(-50%);width:min(26vw,58vh);border:5px solid #fff8e3;border-radius:22px;overflow:hidden;box-shadow:0 4px 0 #31423854,0 9px 23px #1c2f2444;background:#fff8e3}
-#sandGame .sandViews{display:grid;grid-template-columns:1fr 1fr 1.42fr;gap:.25em;padding:.12em .12em .55em}
+#sandGame .sandViews{display:grid;grid-template-columns:1fr 1fr;gap:.35em;padding:.12em .12em .55em}
 #sandGame .sandViews button{min-height:2.35em;padding:.2em;gap:.28em;border-radius:12px}
 #sandGame .sandViews button[aria-pressed=false]{background:#e3efdb;border-color:#dae9d6;box-shadow:0 3px 0 #bccfb4}
 #sandSample{display:block;width:100%;height:min(23vw,45vh);background:linear-gradient(#cae5da,#e5f0dc);border-radius:12px}
@@ -2015,12 +2015,17 @@ body:has(#ov-howto.on) #phud{visibility:hidden}
 .howCard footer{gap:12px}
 .howCard button{font:inherit;cursor:pointer;min-height:50px;padding:0 22px;border-radius:16px;gap:9px;touch-action:manipulation;border:2px solid #a2c6b3;color:#235545;background:#fffdf6;box-shadow:0 3px 0 #b9d0be}
 #howStart{width:35%;min-width:146px;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e;color:white}
-#ov-howto:not([data-kind=tag]) [data-tag-it],#ov-howto[data-kind=tag] #howStart{display:none}
-#ov-howto[data-kind=tag] footer{gap:clamp(6px,1.4vw,12px)}
-#ov-howto[data-kind=tag] footer button{white-space:nowrap;padding:0 clamp(8px,2vw,20px)}
-.howCard [data-tag-it]{width:32%;gap:6px;color:#fff;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e}
-.howCard [data-tag-it=feathers]{background:#30657d;border-color:#30657d;box-shadow:0 4px 0 #1b4153}
+#ov-howto:not([data-kind=tag]) [data-tag-it],#ov-howto:not([data-kind=sandQuiz]) [data-sand-difficulty],
+#ov-howto:is([data-kind=tag],[data-kind=sandQuiz]) #howStart{display:none}
+#ov-howto:is([data-kind=tag],[data-kind=sandQuiz]) footer{gap:clamp(6px,1.4vw,12px)}
+#ov-howto:is([data-kind=tag],[data-kind=sandQuiz]) footer button{white-space:nowrap;padding:0 clamp(8px,2vw,20px)}
+.howCard :is([data-tag-it],[data-sand-difficulty]){width:32%;gap:6px;color:#fff;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e}
+.howCard :is([data-tag-it=feathers],[data-sand-difficulty=hard]){background:#30657d;border-color:#30657d;box-shadow:0 4px 0 #1b4153}
 .howCard [data-tag-it] svg{width:1.55em;height:1.55em;flex-shrink:0}
+.howCard [data-sand-difficulty] svg{width:1.87em;height:1.87em;flex-shrink:0}
+.howCard [data-sand-difficulty] span{display:grid;line-height:1.04;gap:2px}
+.howCard [data-sand-difficulty] small{font-size:max(12px,.72em);color:#e0f7ea}
+@media(max-width:480px){.howCard [data-sand-difficulty] svg{display:none}}
 #ov-howto[data-kind=freeze] footer{display:grid;grid-template-columns:1fr minmax(146px,35%) 1fr}
 #ov-howto[data-kind=freeze] #howCancel{justify-self:end}
 #ov-howto[data-kind=freeze] #howStart{width:100%}
@@ -2471,7 +2476,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <button id="sandExit">나가기</button>
     <div id="sandCard" class="sandCard" hidden>
       <div class="sandViews" role="group" aria-label="문제 그림의 방향">
-        <button id="sandFront">앞</button><button id="sandTop">위</button><button id="sandRight">오른쪽</button>
+        <button id="sandFront">앞</button><button id="sandRight">오른쪽</button>
       </div>
       <svg id="sandSample" role="img" aria-live="polite"></svg>
     </div>
@@ -2816,6 +2821,14 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <ol id="howSteps"></ol>
     <footer>
       <button id="howCancel">돌아가기</button>
+      <button id="sandEasy" data-sand-difficulty="easy">
+        <svg viewBox="-49 -44 98 91" aria-hidden="true"></svg>
+        <span>쉬움<small>한 층씩 풀기</small></span>
+      </button>
+      <button id="sandHard" data-sand-difficulty="hard">
+        <svg viewBox="-49 -44 98 91" aria-hidden="true"></svg>
+        <span>어려움<small>여러 층 연결하기</small></span>
+      </button>
       <button id="tagPlayer" data-tag-it="player">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path d="M3 19a10 11 0 0 1 20 0" fill="#b8df80" stroke="#eff8bd" stroke-width="2"/>
@@ -9273,7 +9286,7 @@ const SandModel=(()=>{
   const coord=n=>[n%10,Math.floor(n/100),Math.floor(n/10)%10];
   const valid=n=>Number.isInteger(n)&&n>=0&&n<1000;
   // Turtle and user start on the near (+Z) edge, facing -Z. Store every
-  // view bottom-up. From above, near cells sit at the bottom of the page.
+  // view bottom-up. Trim the empty perimeter so translations are equivalent.
   // From the right, the edge nearest the turtle appears on the left.
   function project(blocks){
     if(!blocks.size)return null;
@@ -9286,28 +9299,52 @@ const SandModel=(()=>{
     }
     const face=(w,h)=>Array.from({length:h},()=>Array(w).fill(0));
     const width=right-left+1,depth=near-far+1;
-    const views={front:face(width,height),top:face(width,depth),right:face(depth,height)};
+    const views={front:face(width,height),right:face(depth,height)};
     for(const n of blocks){
       const [x,y,z]=coord(n);
       views.front[y][x-left]++;
-      views.top[near-z][x-left]++;
       views.right[y][near-z]++
     }
     return views
   }
   function sameViews(a,b){
-    return !!a&&!!b&&['front','top','right'].every(k=>
+    return !!a&&!!b&&['front','right'].every(k=>
       a[k].length===b[k].length&&a[k].every((row,y)=>
         row.length===b[k][y].length&&row.every((v,x)=>v===b[k][y][x])))
   }
 
-  // Each puzzle grows a connected footprint inside 4x4. Stack on a subset
-  // of its columns so each problem has both low and high ground. Sampling
-  // from available choices keeps this finite even for a constant RNG.
-  function challenge(random,previous){
-    const draw=n=>Math.floor(random()*n);
-    let pieces=9+draw(previous?6:7);
-    if(previous&&pieces>=previous.goal.size)pieces++;
+  // A supported tower contributes to every level below its height.
+  // Subtract consecutive counts to get the number of towers of each
+  // exact height (including empty cells) needed on each line of sight.
+  function unique(front,right){
+    const width=front[0].length,depth=right[0].length,height=front.length;
+    const counts=(view,length)=>view[0].map((_,i)=>{
+      const line=[length,...view.map(row=>row[i])];
+      return line.map((n,h)=>n-(line[h+1]??0))
+    });
+    const rows=counts(right,width),cols=counts(front,depth);
+    let found=0;
+    function visit(i){
+      if(i===width*depth){found++;return}
+      const row=rows[Math.floor(i/width)],col=cols[i%width];
+      for(let h=0;h<=height;h++){
+        if(row[h]<=0||col[h]<=0)continue;
+        row[h]--;col[h]--;visit(i+1);row[h]++;col[h]++;
+        if(found>1)return
+      }
+    }
+    // Count all supported answers, even disconnected ones. Only the
+    // generator requires a connected footprint, never the player's answer.
+    visit(0);
+    return found===1
+  }
+  function classify({front,right}){
+    if(!unique(front,right))return null;
+    return front.every((row,y)=>unique([row],[right[y]]))?'easy':'hard'
+  }
+
+  // Grow a connected footprint in 4x4 and leave at least one low tower.
+  function candidate(draw,pieces){
     const count=5+draw(Math.min(9,pieces-2)-4);
     const goal=new Set([44]),rim=new Set([34,43,45,54]);
     while(goal.size<count){
@@ -9326,7 +9363,25 @@ const SandModel=(()=>{
       goal.add(n);
       if(n>=300)tops.splice(i,1)
     }
-    return {goal,views:project(goal)}
+    return goal
+  }
+
+  function challenge(random,previous,difficulty){
+    const draw=n=>Math.min(n-1,Math.floor(random()*n));
+    let pieces=9+draw(previous?6:7);
+    if(previous&&pieces>=previous.goal.size)pieces++;
+    // Bound work even if the random source keeps returning the same draw.
+    // Every prefix of length 9–15 of these two stacks is a safe last
+    // candidate. The hard stack leaves one corner without a support.
+    const fallback=difficulty==='hard'
+      ?[33,34,35,43,44,53,54,135,153,235,253,335,353,133,233]
+      :[33,34,35,36,43,44,45,46,133,134,135,136,143,144,145];
+    for(let i=0;i<=48;i++){
+      const goal=i===48?new Set(fallback.slice(0,pieces)):candidate(draw,pieces);
+      const views=project(goal);
+      if(classify(views)===difficulty)return {goal,views,difficulty}
+    }
+    throw Error('Invalid sand quiz fallback')
   }
 
   function read(saved){
@@ -9337,7 +9392,7 @@ const SandModel=(()=>{
     for(let n=100;n<1000;n++)if(cells.has(n)&&!cells.has(n-100))cells.delete(n);
     return cells
   }
-  function model(saved,quiz=false,random=Math.random){
+  function model(saved,quiz=false,random=Math.random,difficulty='easy'){
     delete saved.sandLevel;delete saved.sandPuzzle;
     const blocks=quiz?new Set():read(saved),history=[];
     function record(){
@@ -9346,7 +9401,7 @@ const SandModel=(()=>{
       else delete saved.sandBlocks
     }
     record();
-    let target=quiz?challenge(random):null,won=false;
+    let target=quiz?challenge(random,null,difficulty==='hard'?'hard':'easy'):null,won=false;
     return {blocks,history,
       get target(){return target},
       get won(){return won},
@@ -9378,13 +9433,13 @@ const SandModel=(()=>{
       },
       next(){
         if(!won)return;
-        target=challenge(random,target);
+        target=challenge(random,target,target.difficulty);
         won=false;
         history.length=0;blocks.clear()
       }
     }
   }
-  return {key,coord,valid,model,project,sameViews,read}
+  return {key,coord,valid,model,project,sameViews,classify,read}
 })();
 if(typeof module!=='undefined')module.exports=SandModel;
 
@@ -9582,10 +9637,10 @@ const Sandcastle=(()=>{
     world.sandPlan='<g aria-label="내 모래성" pointer-events="none" transform="translate('+x+' '+z+') rotate(90) scale(.19) translate(-5 -5)">'+tops.join('')+'</g>'
   }
 
-  function start({P,root,quiz,store,sound,onClose,gain,save,finishPlay}){
+  function start({P,root,quiz,difficulty,store,sound,onClose,gain,save,finishPlay}){
     const T=THREE,$=id=>root.querySelector('#sand'+id);
     const ui=$('Game'),world=$('World'),dialog=$('Dialog'),card=$('Card');
-    const state=SandModel.model(store,quiz),{blocks}=state;
+    const state=SandModel.model(store,quiz,Math.random,difficulty),{blocks}=state;
     const {board,castle:mesh,mounds}=P.sandbox;
     const camera=new T.PerspectiveCamera(32,1,.02,60),lines=markings(T,quiz);
     board.add(lines.mesh);mounds.visible=false;mesh.visible=true;
@@ -9607,7 +9662,7 @@ const Sandcastle=(()=>{
       el.style.top=clamp(py,Math.max(61,h*.13),h-28)+'px';
       el.firstElementChild.style.transform='rotate('+angle+'rad)'
     }
-    $('Title').textContent=quiz?'모래성 퀴즈':'자유롭게 모래성 쌓기';
+    $('Title').textContent=quiz?'모래성 퀴즈 · '+(state.target.difficulty==='hard'?'어려움':'쉬움'):'자유롭게 모래성 쌓기';
     $('Decide').hidden=!quiz;
     function measure(){
       const screen=world.getBoundingClientRect(),w=screen.width,h=screen.height;
@@ -9672,7 +9727,7 @@ const Sandcastle=(()=>{
     action('Build',()=>{erase=false;controls()});
     action('Erase',()=>{erase=true;controls()});
     if(quiz){
-      const views=['Front','Top','Right'];
+      const views=['Front','Right'];
       function view(id){
         for(const key of views)$(key).setAttribute('aria-pressed',key===id);
         clue($('Sample'),state.target.views[id.toLowerCase()],$(id).textContent)
@@ -9686,7 +9741,7 @@ const Sandcastle=(()=>{
         const left=state.target.goal.size-blocks.size;
         $('Message').textContent=state.won?'모래성 완성!':
           left>0?left+'조각 더 쌓아 봐요.':
-          left<0?-left+'조각 줄여 봐요.':'세 방향의 모양을 다시 살펴봐요.';
+          left<0?-left+'조각 줄여 봐요.':'앞과 오른쪽의 숫자를 다시 살펴봐요.';
         $('Yes').textContent=state.won?'한 번 더':'계속 쌓기';
         dialog.hidden=false;
         $('Yes').focus({preventScroll:true})
@@ -26329,19 +26384,22 @@ const PlayGuide=(()=>{
     if(quiz){
       const label=(x,y,t,color=ink,size=19)=>`<text x="${x}" y="${y}" fill="${color}" font-size="${size}" text-anchor="middle">${t}</text>`;
       const tile=(x,y,d)=>rect(x-13,y-13,26,26,5,d===1?'#ffe2a0':'#edb567')+label(x,y+7,d,'#613719');
-      const card=rect(37,6,147,108,12,white)+rect(42,42,137,66,8,'#cae5da')+
-        ['앞','위','오른쪽'].map((n,i)=>rect(43+40*i,11,i===2?55:37,27,8,i?'#e3efdb':ink)+label(i===2?151:61+40*i,30,n,i?ink:white,15)).join('');
+      // Both clues describe the four blocks in the last panel. The
+      // two-high stack is on the left at the edge closest to the turtle.
+      const clue=(x,name,left,right)=>g(x,8,1,rect(-37,0,74,104,12,white)+
+        rect(-32,5,64,27,8,ink)+label(0,25,name,white,17)+
+        rect(-32,36,64,63,7,'#cae5da')+tile(-14,53,1)+tile(-14,81,left)+tile(14,81,right));
       return [
-        [background(true)+card+tile(96,61,1)+tile(96,89,1)+tile(124,89,1)+finger(151,29,.94,-24),
-          '<strong>앞 · 위 · 오른쪽</strong>을 눌러','문제 그림을 살펴요.'],
-        [background(true)+shadow(78,98,58)+g(91,37,1.25,cube)+g(63,53,1.25,cube)+
+        [background(true)+clue(74,'앞',1,2)+clue(156,'오른쪽',2,1),
+          '<strong>앞</strong>과 <strong>오른쪽</strong>을 눌러','겹친 조각 수를 봐요.'],
+        [background(true)+shadow(73,92,48)+g(91,37,1.25,cube)+g(63,53,1.25,cube)+
           line('M22 79L36 71m-9-2 10 1-4 10M128 53h20m-7-7 8 7-8 7',ink,3)+
           g(180,55,1.65,tile(0,0,2)),
           '한 칸에 <strong>두 조각</strong>이','겹쳐 보이면 <strong>2</strong>예요.'],
-        [background(true)+shadow(76,99,57)+g(50,57,1.15,cube)+g(50,33,1.15,cube)+g(100,57,1.15,cube)+
-          rect(131,55,76,38,13,'#ae7430')+rect(131,51,76,38,13,sun)+label(169,77,'결정','#563513')+
-          finger(183,79,.8,-23)+line('M65 19V5m-7 7 7-7 7 7M133 34h35m-7-7 7 7-7 7',ink,4),
-          '화살표에 맞춰 쌓은 뒤','<strong>결정</strong>으로 확인해요.']
+        [background(true)+shadow(75,99,55)+g(75,53,1.13,castle)+
+          rect(131,55,76,38,13,'#ae7430')+rect(131,51,76,38,13,sun)+label(161,77,'결정','#563513')+
+          finger(190,79,.66,-18)+twinkle(84,24,.9),
+          '빈칸 위엔 못 쌓아요.','다 쌓으면 <strong>결정</strong>을 눌러요.']
       ]
     }
     const spin=[background(true)+shadow(108,101,60)+g(108,60,1,castle)+rotate+finger(173,79,.74),
@@ -26423,6 +26481,11 @@ const PlayGuide=(()=>{
   function render(kind,reservoir=false){
     const [title,steps]=games[kind];
     document.getElementById('howTitle').textContent=title;
+    if(kind==='sandQuiz'){
+      const row=g(-22,0,1,cube)+g(22,0,1,cube)+g(0,11,1,cube);
+      document.querySelector('#sandEasy svg').innerHTML=g(0,-9,1,row);
+      document.querySelector('#sandHard svg').innerHTML=g(0,-11,1,cube)+row+g(0,-32,1,cube)+g(0,-10,1,cube)
+    }
     document.getElementById('howSteps').innerHTML=steps(reservoir).map(([picture,a,b],i)=>
       `<li><svg viewBox="0 0 220 120" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${picture.replaceAll('guide','guide'+i)}</svg><b aria-hidden="true">${i+1}</b>${a}<br>${b}</li>`
     ).join('')
@@ -37671,9 +37734,10 @@ function showHowTo(kind){
   PlayGuide.render(kind,kind==='pump'&&!!MG.reservoir);
   if(kind==='fishing'&&!developer)$('howTitle').textContent+=' · 배부름 −'+Fishing.cost;
   if(kind==='stone')$('howTitle').textContent+=' · 최고 기록 '+(pst('pond').bestSkip||0)+'번';
-  show('howto');$(kind==='tag'?'tagFeathers':'howStart').focus({preventScroll:true})
+  show('howto');
+  $(kind==='tag'?'tagFeathers':kind==='sandQuiz'?'sandEasy':'howStart').focus({preventScroll:true})
 }
-function leaveHowTo(play,it){
+function leaveHowTo(play,choice){
   const guide=$('ov-howto'),kind=guide.dataset.kind;
   if(!guide.classList.contains('on'))return;
   guide.classList.remove('on');syncLessonControls();
@@ -37687,7 +37751,7 @@ function leaveHowTo(play,it){
   }
   if(kind==='tag'&&!PX.on){
     if(WK.on&&!WK.shopOnly&&WK.phase==='go'){
-      if(play){SND.wake();startMini(kind,it)}
+      if(play){SND.wake();startMini(kind,choice)}
       else streetActions()
     }
     return
@@ -37707,12 +37771,12 @@ function leaveHowTo(play,it){
     return
   }
   if(kind==='fishing'){startFishing();return}
-  startMini(kind,it);
+  startMini(kind,choice);
   if(kind==='freeze')miniInput()
 }
 $('howStart').onclick=()=>leaveHowTo(true);
-for(const button of document.querySelectorAll('[data-tag-it]'))
-  button.onclick=()=>leaveHowTo(true,button.dataset.tagIt);
+for(const button of document.querySelectorAll('[data-tag-it],[data-sand-difficulty]'))
+  button.onclick=()=>leaveHowTo(true,button.dataset.tagIt??button.dataset.sandDifficulty);
 $('howCancel').onclick=()=>leaveHowTo(false);
 $('ov-howto').addEventListener('click',e=>{
   if(e.target===e.currentTarget){e.stopPropagation();leaveHowTo(false)}
@@ -37728,7 +37792,7 @@ function howKeys(e){
   }
   if(['Escape','Enter',' '].includes(e.key)||e.code==='KeyE'){
     e.preventDefault();
-    if(!e.repeat)leaveHowTo(e.key!=='Escape'&&!back,focus?.dataset.tagIt)
+    if(!e.repeat)leaveHowTo(e.key!=='Escape'&&!back,focus?.dataset.tagIt??focus?.dataset.sandDifficulty)
   }
 }
 let seedSection='bed';
@@ -38157,7 +38221,7 @@ function drawTag(m,dt){
 $('tagClose').onclick=stopMini;
 $('tagAgain').onclick=replayTag;
 
-function startMini(kind,it){
+function startMini(kind,choice){
   const P=PX.P;
   closePanel();noteOff();resetSteer();PX.v=PX.want=0;T.sayT=0;
   document.body.classList.add('playingOut');
@@ -38168,10 +38232,10 @@ function startMini(kind,it){
     const opts={P,px:PX,cam,size:size(),store:pst(P.id),sound:SND,onClose:stopMini,save,gain:pgain,finishPlay};
     if(kind==='swing')m.driver=Swing.start(opts);
     else if(kind==='stone')m.driver=Skipping.start({...opts,particle:pfx,giant:S.egg==='giant'});
-    else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',root:stage});
+    else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',difficulty:choice,root:stage});
     return
   }
-  if(kind==='tag'){startTag(it);return}
+  if(kind==='tag'){startTag(choice);return}
   const m=PX.mini=Outing.game(kind);
   m.hot=PX.hot;
   setupFreeze(P,m);
