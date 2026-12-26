@@ -761,6 +761,41 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 }
 #pstick,.bt-stick{position:absolute;bottom:var(--stick-bottom);left:var(--stick-left);display:grid;place-items:center;pointer-events:auto;touch-action:none;width:var(--stick-size);height:var(--stick-size);border-radius:50%;background:#0a393779;border:2px solid #ffffffa6;box-shadow:0 2px 10px #031b2644;cursor:move}
 #pstick i,.bt-stick i{width:44%;height:44%;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff,#dcfff1 64%,#93c4b1);box-shadow:0 3px 9px #08283575}
+/* Keep the map in the existing tool row so it can never cover settings. */
+#farmMap{width:clamp(139px,38vh,220px);padding:0;border:3px solid #fff5d8;background:#fff5d8;
+  display:grid;gap:2px;border-radius:15px;box-shadow:0 2px 0 #123930bb,0 3px 10px #052e2d66;overflow:hidden;
+  pointer-events:auto;touch-action:manipulation;grid-column:span 2;color:#174239}
+#farmMap canvas{position:static;pointer-events:none;display:block;width:100%;height:auto;border-radius:12px 12px 3px 3px}
+#farmMap span{display:flex;align-items:center;gap:4px;font-size:clamp(12px,1.85vh,16px);padding:0 4px 1px}
+#farmMap b{flex:1;height:8px;border-radius:5px;background:linear-gradient(90deg,#1673ed,#12c5d4,#6ccc53,#ffd442,#ff8634,#ec4136)}
+#farmMap i{display:block;background:#20201e;width:9px;height:9px;border-radius:50%;margin-left:3px}
+#farmMap[aria-expanded=true]{position:absolute;z-index:3;right:0;top:0;width:min(74vw,calc(105vh - 14px),620px);box-shadow:0 0 0 100vmax #08282870}
+#farmMap[aria-expanded=true] span{font-size:17px;gap:8px;padding:3px 13px}
+#farmWork{position:absolute;inset:0;pointer-events:none}
+#farmDock{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:5px}
+#farmInfo{background:#103b35eb;color:#fff9e8;white-space:nowrap;font-size:clamp(14px,2.3vh,19px);padding:5px 13px;border-radius:20px;max-width:54vw;text-align:center;line-height:1.2}
+#farmTools{display:flex;align-items:center;background:#123c35ed;gap:4px;padding:5px;box-shadow:0 3px #0d2b2b99;border:1px solid #fcf7e182;border-radius:20px}
+#farmDock button{pointer-events:auto;touch-action:manipulation;border:none;border-radius:15px;box-shadow:none;
+ min-height:42px;background:#315c4e;color:#fffdf0;white-space:nowrap;font-size:clamp(16px,2.55vh,21px);padding:7px 14px}
+#farmTools button[aria-pressed=true]{background:#ffda68;color:#573b0a}
+#farmTools small{font-size:.83em}
+#farmDock #farmStop{background:#fff9e8;color:#174239;border:2px solid #183c34;padding:5px 20px;box-shadow:0 3px 0 #173f36}
+#farmAction{width:clamp(86px,22vh,122px);aspect-ratio:1;position:absolute;right:var(--stick-left);bottom:var(--stick-bottom);
+ color:#533506;background:#ffda68;box-shadow:0 5px 0 #a96728,0 6px 12px #0d282847;border:3px solid #fff9e6;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;pointer-events:auto;
+ padding:0;touch-action:none;border-radius:50%;user-select:none;-webkit-touch-callout:none;font-size:clamp(16px,3.5vh,22px)}
+#farmAction svg{width:53%;height:49%;pointer-events:none}
+#farmAction[data-mode=water]{background:#178cb1;color:#fff;box-shadow:0 5px 0 #125475,0 6px 12px #0d282847}
+#farmAction[data-down]{filter:brightness(1.15);transform:translateY(3px);box-shadow:0 2px 0 #174239}
+@media(max-width:720px),(max-height:355px){
+ #farmDock button{font-size:15px;padding:6px 9px;min-height:37px}
+ #farmTools{gap:2px;padding:4px}
+ #farmMap{width:130px}
+ #farmMap span{gap:2px}
+ #farmMap[aria-expanded=true]{width:min(76vw,96vh)}
+ #farmInfo{white-space:normal}
+}
+@media(max-width:540px){#farmDock{bottom:10px}#farmDock button{font-size:13px;padding:4px}#farmMap{width:119px}}
 #pinteract{position:absolute;right:calc(max(18px,env(safe-area-inset-right,0px)) + 14px);bottom:var(--stick-bottom);pointer-events:auto;touch-action:manipulation;cursor:pointer;display:grid;place-items:center;min-width:96px;height:65px;padding:6px 11px 5px;font:18px/1.1 Jua,sans-serif;white-space:nowrap;border:2px solid #fff5cf;border-radius:21px;box-shadow:0 4px 0 #96591b,0 6px 12px #2e201946;background:#ffcf58;color:#332a17}
 #pinteract small{color:#6b4019;font-size:14px}#pinteract:active{transform:translateY(3px);box-shadow:0 1px 0 #96591b}
 @media(max-width:365px){#pinteract{min-width:85px;padding:6px;font-size:16px}#pinteract small{font-size:12px}#pquit{right:6px;padding:0 8px;font-size:13px}}
@@ -2364,10 +2399,26 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <div class="phud" id="phud" hidden>
     <div class="walkBar">
       <div class="ptop"><div class="wnext" id="pname"></div><div class="wcoin"><svg width="22" height="22" aria-hidden="true"><use href="#i-coin"/></svg><span id="pcoins">0</span></div><div class="pinv" id="pinv"></div></div>
-      <div class="walkTools"><button class="x" id="pBag" data-storage hidden>집 보관함</button></div>
+      <div class="walkTools"><button id="farmMap" hidden aria-label="농지 수분 지도 크게 보기" aria-expanded="false">
+        <canvas width="680" height="536" aria-hidden="true"></canvas>
+        <span>충분<b></b>부족<i></i>고사</span>
+      </button><button class="x" id="pBag" data-storage hidden>집 보관함</button></div>
     </div>
     <div id="pstick" role="group" aria-label="이동 조이스틱 · 위로 전진, 아래로 후진, 좌우로 회전 · 방향키 또는 WASD 사용 가능"><i></i></div>
     <button id="pinteract" hidden aria-keyshortcuts="E"><small></small><span>상호작용</span></button>
+    <div id="farmWork" hidden>
+      <div id="farmDock">
+        <div id="farmInfo"></div>
+        <div id="farmTools" role="group" aria-label="공터 작업">
+          <button data-tool="till" aria-pressed="true">땅 갈기</button>
+          <button data-tool="rice">벼 <small></small></button>
+          <button data-tool="wheat">밀 <small></small></button>
+          <button data-tool="care">관리</button>
+        </div>
+        <button id="farmStop" hidden>호스 감기</button>
+      </div>
+      <button id="farmAction" aria-keyshortcuts="Space E"><svg viewBox="0 0 52 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"></svg><span></span></button>
+    </div>
     <div id="drillPrompt" hidden>
       <div id="drillHeading"><svg viewBox="0 0 24 24" id="drillArrow" aria-hidden="true"><path d="M12 2 22 22 12 17 2 22Z" fill="currentColor"/></svg><span role="status" id="drillHint"></span></div>
       <button id="drillCancel">취소</button>
@@ -11907,7 +11958,10 @@ const Favors=(()=>{
     if(k==='shine')return (s.shampoo>0||ctx.washing)&&s.clean<100;
     if(k==='outfit')return ctx.dress;
     if(k==='trick')return ctx.trained;
-    if(k==='harvest')return s.place?.garden?.plots?.some(p=>p?.c&&p.g>=1);
+    if(k==='harvest'){
+      const g=s.place?.garden,ripe=p=>p?.c&&!p.dead&&p.g>=1;
+      return !!(g?.plots?.some(ripe)||g?.field?.some(ripe))
+    }
     if(k==='hand')return Object.values(s.food).reduce((a,b)=>a+b,0)>=remaining;
     if(k.startsWith('eat_'))return s.food[k.slice(4)]>=remaining;
     return true
@@ -22233,31 +22287,61 @@ const Cultivation=(()=>{
     persimmon: {area:'orchard',n:'감',seed:9,min:180,sell:10,k:4,col:'#eb7629'},
     mandarin:  {area:'orchard',n:'귤',seed:8,min:150,sell:7,k:5,col:'#f59822'},
     melon:     {area:'orchard',n:'참외',seed:8,min:120,sell:10,k:3,col:'#ffd337'},
-    rice:      {area:'field',n:'벼',seed:12,min:240,sell:8,k:8,col:'#e8c565'},
-    wheat:     {area:'field',n:'밀',seed:10,min:180,sell:7,k:8,col:'#d8a94d'}
+    rice:      {area:'field',n:'벼',seed:12,min:240,sell:8,k:1,col:'#e8c565'},
+    wheat:     {area:'field',n:'밀',seed:10,min:180,sell:7,k:1,col:'#d8a94d'}
   };
-  const tankCapacity=10,canCapacity=3,wetMs=8*36e5;
+  const tankCapacity=10,wetMs=8*36e5,dryMs=12*36e5;
+  const side=16,grainsPerPacket=16;
   const areaOf=i=>i<6?'bed':i<12?'orchard':'field';
   const keys=Object.keys(crops),groups={};
   for(const k of keys)(groups[crops[k].area]??=[]).push(k);
-  const amount=n=>Number.isFinite(+n)?Math.max(0,Math.floor(+n)):0;
+  const positive=n=>Number.isFinite(+n)?Math.max(0,+n):0;
+  const amount=n=>Math.floor(positive(n));
   const legacy={lettuce:'basil',berry:'redbean',sun:'pepper'};
-  function prepare(g){
-    if(!Array.isArray(g.plots))g.plots=[];
-    g.plots.length=13;
-    for(let i=0;i<g.plots.length;i++){
-      if(!g.plots[i]||typeof g.plots[i]!=='object')g.plots[i]={};
-      const p=g.plots[i];
-      if(Object.hasOwn(legacy,p.c))p.c=legacy[p.c];
-      if(!Object.hasOwn(crops,p.c)||crops[p.c].area!==areaOf(i)){p.c=null;p.weed=p.f=p.g=0}
-      // Honor a previously earned bonus once, including an empty prepared plot.
+  const record=o=>o&&typeof o==='object'&&!Array.isArray(o);
+  function normalise(p,area){
+    if(!record(p))p={};
+    if(Object.hasOwn(legacy,p.c))p.c=legacy[p.c];
+    if(!Object.hasOwn(crops,p.c)||crops[p.c].area!==area)p.c=null;
+    if(area==='field'){
+      p.tilled=+(!!p.c||!!p.tilled)
+    }else{
+      // Honor a previously earned bonus once, including an empty prepared bed.
       if(p.tilled)p.bonus=1;
-      delete p.tilled;
-      p.g=Math.max(0,Math.min(1,+p.g||0));
-      p.t=amount(p.t);p.wet=amount(p.wet)
+      delete p.tilled
+    }
+    p.g=p.c?Math.min(1,positive(p.g)):0;
+    p.t=amount(p.t);
+    p.wet=positive(p.wet);
+    p.dead=+(!!p.c&&!!p.dead);
+    p.weed=+(!!p.c&&!p.dead&&!!p.weed);
+    p.f=+(!!p.c&&!!p.f);
+    return p
+  }
+  function prepare(g,now=Date.now()){
+    if(!Array.isArray(g.plots))g.plots=[];
+    const migrate=!Array.isArray(g.field),old=g.plots[12];
+    g.plots.length=12;
+    for(let i=0;i<12;i++)g.plots[i]=normalise(g.plots[i],areaOf(i));
+    if(migrate){
+      g.field=[];
+      // One former grain plot yielded eight units. Keep the same harvest,
+      // as two rows of four individual plants near the entrance.
+      if(old&&groups.field.includes(old.c)){
+        for(let i=0;i<8;i++)g.field[(13+(i>>2))*side+10+(i%4)]={...old}
+      }
+    }
+    g.field.length=side*side;
+    for(let i=0;i<g.field.length;i++)g.field[i]=normalise(g.field[i],'field');
+    if(migrate){
+      // Never kill a plant retroactively. Settle its old damp hours first
+      // and start the first dry countdown on the day the player upgrades.
+      for(const p of [...g.plots,...g.field])if(p.c&&p.wet<now&&!p.dead){
+        grow(p,now,()=>1);p.wet=now
+      }
     }
     for(const bag of ['seed','crop']){
-      if(!g[bag]||typeof g[bag]!=='object'||Array.isArray(g[bag]))g[bag]={};
+      if(!record(g[bag]))g[bag]={};
       const stock=g[bag];
       for(const key of Object.keys(stock)){
         if(Object.hasOwn(legacy,key)){
@@ -22268,55 +22352,1078 @@ const Cultivation=(()=>{
       }
       for(const k of keys)stock[k]=amount(stock[k])
     }
-    g.fert=amount(g.fert);g.can=Math.min(canCapacity,amount(g.can));
-    g.tank=Math.min(tankCapacity,amount(g.tank));
+    if(!record(g.grains))g.grains={};
+    for(const k of groups.field)g.grains[k]=Math.min(grainsPerPacket-1,amount(g.grains[k]));
+    g.fert=amount(g.fert);
+    // Three charges of the old watering can cost a single tank bucket.
+    g.tank=Math.min(tankCapacity,positive(g.tank)+Math.min(3,amount(g.can))/3);
+    delete g.can;
     return g
   }
   function storeBucket(g){
     if(g.tank>=tankCapacity)return false;
-    g.tank++;return true
+    g.tank=Math.min(tankCapacity,g.tank+1);
+    return true
   }
-  function refill(g,free=false){
-    if(g.can>=canCapacity||!free&&!g.tank)return false;
-    if(!free)g.tank--;
-    g.can=canCapacity;return true
+  function till(g,p){
+    if(!g.field.includes(p)||p.tilled||p.c)return false;
+    p.tilled=1;return true
   }
-  function sow(g,p,key,time,free=false){
-    const i=g.plots.indexOf(p);
-    if(i<0||!Object.hasOwn(crops,key)||areaOf(i)!==crops[key].area||p.c||!free&&!g.seed[key])return false;
-    if(!free)g.seed[key]--;
-    Object.assign(p,{c:key,g:0,t:time,f:0,weed:0});return true
+  function remaining(g,key){
+    if(!Object.hasOwn(crops,key))return 0;
+    return crops[key].area==='field'?g.seed[key]*grainsPerPacket+g.grains[key]:g.seed[key]
+  }
+  function sow(g,p,key,now,free=false){
+    if(!Object.hasOwn(crops,key)||!p||p.c||!free&&!remaining(g,key))return false;
+    const area=crops[key].area;
+    if(area==='field'){
+      if(!p.tilled||!g.field.includes(p))return false;
+      if(!free){
+        if(!g.grains[key]){
+          g.seed[key]--;g.grains[key]=grainsPerPacket
+        }
+        g.grains[key]--
+      }
+    }else{
+      const i=g.plots.indexOf(p);
+      if(i<0||areaOf(i)!==area)return false;
+      if(!free)g.seed[key]--
+    }
+    // Old dry soil never counts towards the life of a newly planted crop.
+    Object.assign(p,{c:key,g:0,t:now,wet:Math.max(now,p.wet),f:0,weed:0,dead:0});
+    return true
+  }
+  function grow(p,now,random){
+    const start=p.t||now;
+    const wetMinutes=(Math.min(now,p.wet)-start)/6e4;
+    if(p.g<1&&wetMinutes>0){
+      p.g=Math.min(1,p.g+wetMinutes*(p.f?1.5:1)*(p.weed?.6:1)/crops[p.c].min);
+      if(!p.weed&&p.g<1&&random()<1-Math.exp(-wetMinutes/120))p.weed=1
+    }
+    p.t=now
+  }
+  function advance(p,now,random){
+    if(!p.c||p.dead||now<p.t)return;
+    grow(p,now,random);
+    if(now-p.wet>=dryMs){p.dead=1;p.weed=0}
   }
   function tick(g,now,random=Math.random){
-    for(const p of g.plots){
-      if(!p.c||p.g>=1)continue;
-      const start=p.t||now;
-      if(now<start)continue;
-      const wetMinutes=Math.max(0,Math.min(now,p.wet)-start)/6e4;
-      p.g=Math.min(1,p.g+wetMinutes*(p.f?1.5:1)*(p.weed?.6:1)/crops[p.c].min);
-      p.t=now;
-      if(!p.weed&&p.g<1&&wetMinutes>0&&random()<1-Math.exp(-wetMinutes/120))p.weed=1
+    for(const p of g.plots)advance(p,now,random);
+    for(const p of g.field)advance(p,now,random)
+  }
+  function moisture(p,now){
+    return p.dead?0:Math.max(0,Math.min(1,(p.wet-now)/wetMs))
+  }
+  function belongs(g,p){return g.plots.includes(p)||g.field.includes(p)}
+  // dt is time in seconds spent spraying this target. Settle only that
+  // target, since a hose can cover several grain cells in the same frame.
+  function spray(g,p,now,dt,free=false){
+    if(!p?.c||p.dead||!belongs(g,p)||now<p.t||!(dt>0))return false;
+    advance(p,now,Math.random);
+    if(p.dead||!free&&!g.tank)return false;
+    const missing=1-moisture(p,now);
+    if(missing<1e-6)return false;
+    const grain=crops[p.c].area==='field',perBucket=grain?32:3;
+    const added=Math.min(missing,dt/(grain?.6:1.3),free?1:g.tank*perBucket);
+    if(!free){
+      g.tank-=added/perBucket;
+      if(g.tank<1e-9)g.tank=0
     }
+    p.wet=now+wetMs*(1-missing+added);
+    return true
   }
-  function water(g,p,now,free=false){
-    if(!g.plots.includes(p)||!p.c||p.g>=1||!free&&(!g.can||p.wet-now>wetMs*.5))return false;
-    tick(g,now);
-    if(p.g>=1)return false;
-    if(!free)g.can--;
-    p.wet=now+wetMs;return true
+  function yieldOf(p){return p.c&&!p.dead?crops[p.c].k+(p.bonus?1:0):0}
+  function clear(p){
+    delete p.bonus;
+    Object.assign(p,{c:null,g:0,f:0,weed:0,dead:0})
   }
-  function yieldOf(p){return crops[p.c].k+(p.bonus?1:0)}
+  function clearDead(g,p){
+    if(!belongs(g,p)||!p.dead)return false;
+    clear(p);return true
+  }
   function harvest(g,p){
-    if(!g.plots.includes(p)||!Object.hasOwn(crops,p.c)||!(p.g>=1))return 0;
+    if(!belongs(g,p)||p.dead||!Object.hasOwn(crops,p.c)||!(p.g>=1))return 0;
     const n=yieldOf(p);
     g.crop[p.c]+=n;
-    delete p.bonus;
-    Object.assign(p,{c:null,g:0,f:0,weed:0});
+    clear(p);
     return n
   }
-  return {crops,groups,areaOf,prepare,sow,yieldOf,harvest,storeBucket,refill,water,tick,wetMs,tankCapacity,canCapacity}
+  return {crops,groups,areaOf,prepare,sow,remaining,till,clearDead,yieldOf,harvest,storeBucket,spray,
+    moisture,tick,wetMs,dryMs,tankCapacity,grainsPerPacket,side}
 })();
 if(typeof module!=='undefined')module.exports=Cultivation;
+
+</script>
+<script>
+// A whole field shares a handful of meshes. Each square has deterministic
+// details, so the plants and stones stay put when a neighbour is worked.
+const FarmField=(()=>{
+  function random(seed){
+    let n=seed;
+    return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)
+  }
+  const color=hex=>new THREE.Color(hex).convertSRGBToLinear();
+  function texture(width,height,paint){
+    const c=document.createElement('canvas');c.width=width;c.height=height;
+    paint(c.getContext('2d'));
+    const t=new THREE.CanvasTexture(c);
+    t.encoding=THREE.sRGBEncoding;
+    return t
+  }
+
+  // Early shoots, flowering plants and wild grasses share one atlas. Grain
+  // heads droop on rice, stand erect on wheat, and branch out on tall weeds.
+  function blades(){
+    const rand=random(621);
+    return texture(1024,512,ctx=>{
+      ctx.lineCap='round';
+      function stem(x,y,dx,dy,width,paint){
+        ctx.lineWidth=width;ctx.strokeStyle=paint;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke()
+      }
+      function kernel(x,y,angle,w,h,paint){
+        ctx.fillStyle=paint;
+        ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,Math.PI*2);ctx.fill()
+      }
+      for(let j=0;j<8;j++){
+        const kind=j%4,shoot=!kind,rice=kind===1,wheat=kind===2,weed=kind===3;
+        ctx.save();ctx.translate(128+256*kind,j<4?0:256);
+        ctx.beginPath();ctx.rect(-126,2,252,252);ctx.clip();
+        for(let i=0;i<(weed?3:shoot?8:11);i++){
+          const foot=(rand()-.5)*(weed?22:shoot?42:70);
+          const x=foot*(weed?5:1.45)+(rand()-.5)*26;
+          const y=shoot?69+rand()*100:(weed?47:61)+rand()*48;
+          const leaf=weed?['#568021','#b4c851','#92b738']:shoot?['#45901c','#81b935','#4e882b']:
+            rice?['#768c2c','#adb44c','#a1993d']:['#be9d40','#d8c066','#c6a144'];
+          const tint=ctx.createLinearGradient(0,20,0,256);
+          tint.addColorStop(0,leaf[i%3]);tint.addColorStop(.59,leaf[(i+1)%3]);
+          tint.addColorStop(1,weed?'#445d22':shoot?'#244923':rice?'#52662b':'#95672d');
+          stem(foot,256,x-foot,y-256,weed?2:4,tint);
+          ctx.fillStyle=tint;
+          for(let k=0;k<(shoot?3:weed?4:5);k++){
+            const side=(i+k)%2?1:-1,t=k*(weed?.12:.14)+.12;
+            const bx=foot+(x-foot)*t,by=256-(256-y)*t;
+            const end=bx+side*(18+rand()*(weed?58:37)),dy=(shoot?90:weed?35:45)+rand()*38;
+            const bend=by-dy-13;
+            ctx.beginPath();ctx.moveTo(bx,by);
+            ctx.quadraticCurveTo(bx+side*15,bend,end,by-dy);
+            ctx.quadraticCurveTo(bx+side*(weed?16:22),bend+(weed?11:19),bx+side*4,by+3);ctx.fill()
+          }
+          if(shoot)continue;
+          if(rice){
+            const sign=x<0?-1:1;
+            let px=x,py=y;
+            for(let k=0;k<15;k++){
+              const a=k/14*2.72;
+              const nx=x+sign*(1-Math.cos(a))*25,ny=y-Math.sin(a)*35+a*6;
+              stem(px,py,nx-px,ny-py,2.8,'#af942e');
+              kernel(nx+(k%2?2:-2),ny,a*sign*.45,3.4,6,k%2?'#ffe290':'#edc155');
+              px=nx;py=ny
+            }
+          }else if(wheat){
+            ctx.save();ctx.translate(x,y);ctx.rotate((x-foot)/150);
+            for(let k=0;k<6;k++)for(const side of [-1,1]){
+              stem(side*4,-k*6,side*6,-20,1.3,'#ffdf84');
+              kernel(side*4,-k*6,side*.53,3.9,6.5,side<0?'#ffd980':'#edb645')
+            }
+            ctx.restore()
+          }else{
+            for(let k=0;k<5;k++){
+              const side=k%2?1:-1;
+              const bx=x+side*(29-k*5),by=y-k*5;
+              stem(x,y+18,bx-x,by-y-18,1.8,'#697728');
+              for(let n=0;n<12;n++){
+                kernel(bx+side*n*.44+rand()*8-4,by-n*1.8,side*.52,1.7,3,n%2?'#68751c':'#4e5521')
+              }
+            }
+          }
+        }
+        ctx.restore()
+      }
+    })
+  }
+
+  // A patch has two straight rows, aligned across adjacent cells. Each clump has two
+  // intersecting, sloped faces so it reads from the side and from above.
+  function patch(grid,kind){
+    const rand=random(kind+133),weed=kind===3,rows=5,xyz=[],uv=[],ind=[],roots=[];
+    for(let j=0;j<(weed?1:rows*2);j++){
+      const x=weed?0:((j%2-.5)*.5)*grid.dx;
+      const z=weed?0:(Math.floor(j/2)-2)*grid.dz/rows+(rand()-.5)*.014;
+      const h=.84+rand()*.16,w=weed?.25:kind?.138:.142,a=Math.PI*rand();
+      for(const angle of [a,a+Math.PI*.5]){
+        const dx=Math.cos(angle)*w,dz=Math.sin(angle)*w;
+        const i=xyz.length/3,u=kind/4,v=rand()<.5?.5:0,tilt=kind?.49:.24;
+        xyz.push(x-dx,0,z-dz,x+dx,0,z+dz,x+dx-dz*tilt,h,z+dz+dx*tilt,x-dx-dz*tilt,h,z-dz+dx*tilt);
+        uv.push(u+.003,v+.004,u+.247,v+.004,u+.247,v+.496,u+.003,v+.496);
+        for(let n=0;n<4;n++)roots.push(x,z);
+        ind.push(i,i+1,i+2,i,i+2,i+3, i,i+2,i+1,i,i+3,i+2)
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setAttribute('rootXZ',new THREE.Float32BufferAttribute(roots,2));
+    geo.setIndex(ind);
+    // A clump catches sun from above on both faces, independent of row direction.
+    const normals=new Float32Array(xyz.length);
+    for(let i=1;i<normals.length;i+=3)normals[i]=1;
+    geo.setAttribute('normal',new THREE.BufferAttribute(normals,3));
+    return geo
+  }
+
+  // Smooth parallel ridges are much finer than the stony ground beneath.
+  function furrows(dx,dz){
+    const geo=new THREE.PlaneGeometry(dx,dz,16,1).rotateX(-Math.PI*.5);
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++)pos.setY(i,.002*(1-Math.cos(i%17*Math.PI*.5)));
+    geo.computeVertexNormals();
+    const rand=random(1031);
+    const map=texture(128,192,ctx=>{
+      ctx.fillStyle='#865535';ctx.fillRect(0,0,128,192);
+      for(let j=0;j<128;j++){
+        ctx.fillStyle='rgba(55,33,20,'+(.13*(1+Math.cos(j/8*Math.PI)))+')';ctx.fillRect(j,0,1,192)
+      }
+      for(let i=0;i<12000;i++){
+        ctx.fillStyle=i%2?'#cb995333':'#331d1538';ctx.fillRect(rand()*128,rand()*192,1+rand()*1.7,1+rand())
+      }
+    });
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;
+    return [geo,new THREE.MeshStandardMaterial({map,roughness:1})]
+  }
+
+  function frame(dx,dz){
+    const c=texture(128,192,ctx=>{
+      ctx.fillStyle='#ffe5691c';ctx.fillRect(0,0,128,192);
+      for(const [col,w] of [['#694415',9],['#fff18c',5]]){
+        ctx.strokeStyle=col;ctx.lineWidth=w;ctx.strokeRect(5,5,118,182)
+      }
+    });
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(dx,dz).rotateX(-Math.PI*.5),
+      new THREE.MeshBasicMaterial({map:c,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
+    m.visible=false;m.renderOrder=3;m.userData.noCut=true;m.userData.keep=true;
+    return m
+  }
+
+  function build(s,grid,dirt){
+    const {x,z,dx,dz}=grid,N=16;
+    const batches=[],root=new THREE.Group();
+    s.add(root);
+    function place(m){
+      m.receiveShadow=true;
+      m.userData.noCut=m.userData.keep=true;root.add(m);
+      return m
+    }
+    // The rough base is one continuous sheet: its texture isn't reset at
+    // every boundary. Soft edge shading makes individual tiles legible.
+    const w=N*dx,d=N*dz,terrain=new THREE.PlaneGeometry(w,d,8*N,12*N).rotateX(-Math.PI*.5);
+    const position=terrain.attributes.position,colors=[],rnd=random(979);
+    for(let i=0;i<position.count;i++){
+      const border=i%(N*8+1)%8===0||Math.floor(i/(N*8+1))%12===0;
+      const shade=(.82+rnd()*.23)*(border?.77:1);
+      colors.push(shade,shade,shade);
+      position.setY(i,.002+rnd()*.005)
+    }
+    terrain.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    terrain.computeVertexNormals();
+    if(dirt)dirt.repeat.set(w/1.83,d/1.83);
+    const base=place(new THREE.Mesh(terrain,new THREE.MeshStandardMaterial({
+      map:dirt||null,color:color(dirt?'#dcbaa5':'#9e6b46'),vertexColors:true,roughness:1
+    })));
+    base.position.set(x+w*.5,0,z+d*.5);
+    function batch(geometry,material,count=N*N){
+      const mesh=place(new THREE.InstancedMesh(geometry,material,count));
+      mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.setColorAt(0,new THREE.Color(1,1,1));
+      mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      mesh.count=0;mesh.visible=false;
+      batches.push(mesh);
+      return mesh
+    }
+    const matrix=new THREE.Matrix4();
+    function add(mesh,x,y,z,sx,sy,sz,angle,tint){
+      const cs=Math.cos(angle),sn=Math.sin(angle);
+      matrix.set(cs*sx,0,sn*sz,x, 0,sy,0,y, -sn*sx,0,cs*sz,z, 0,0,0,1);
+      mesh.setMatrixAt(mesh.count,matrix);mesh.setColorAt(mesh.count++,tint)
+    }
+
+    const stones=batch(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:1}),N*N*7);
+    stones.name='farmStones';stones.castShadow=true;
+    const stoneColors=['#a39785','#72665b','#746052','#8b7d69','#b09d83','#8e6d50'].map(color);
+    const fine=batch(...furrows(dx,dz));fine.name='farmFurrows';
+    const ripples=texture(128,128,ctx=>{
+      ctx.fillStyle='#dee9ef';ctx.fillRect(0,0,128,128);
+      for(let j=0;j<130;j++){
+        ctx.fillStyle=j%3?'#729bb935':'#ffffffde';
+        ctx.fillRect(rnd()*128,rnd()*128,rnd()*19+2,rnd()*1.4)
+      }
+    });
+    const pond=batch(new THREE.PlaneGeometry(dx,dz).rotateX(-Math.PI*.5),
+      new THREE.MeshStandardMaterial({map:ripples,bumpMap:ripples,bumpScale:.006,roughness:.17,
+        metalness:.11,transparent:true,opacity:.75,depthWrite:false}));
+    pond.name='farmPaddy';
+    const atlas=blades();
+    const foliage=new THREE.MeshStandardMaterial({map:atlas,roughness:.87,alphaTest:.32});
+    // Part the stems under the turtle without altering growth or rebuilding
+    // a batch on every step. Both crossed faces bend around the same root.
+    const focus=new THREE.Vector3(100,0,100);
+    const shadow=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:atlas,alphaTest:.32});
+    for(const mat of [foliage,shadow]){
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.turtleAt={value:focus};
+        shader.vertexShader='attribute vec2 rootXZ; uniform vec3 turtleAt;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>',`#include <begin_vertex>
+          vec2 toRoot=(instanceMatrix*vec4(rootXZ.x,0.,rootXZ.y,1.)).xz-turtleAt.xz;
+          float reach=length(toRoot);
+          float bent=1.-smoothstep(.17,.54,reach);
+          transformed.xz+=toRoot*(.15/max(.04,reach))*bent*position.y;
+          transformed.y*=1.-.94*bent;`)
+      }
+    }
+    const plants=[0,1,2,3].map(j=>{
+      const m=batch(patch(grid,j),foliage);
+      m.name=['farmSeedlings','farmRice','farmWheat','farmWeeds'][j];
+      m.customDepthMaterial=shadow;m.castShadow=true;return m
+    });
+    const cursor=frame(dx,dz);
+    root.add(cursor);
+    const state=new Int32Array(N*N).fill(-1),wet=new Float32Array(N*N);
+    const waterDry=color('#9aada8'),waterFull=color('#91d0eb'),tint=new THREE.Color();
+    const pale=color('#bafa9b'),brown=color('#ffecbf'),dead=color('#211e19');
+    function rebuild(cells){
+      for(const m of batches)m.count=0;
+      for(let i=0;i<state.length;i++){
+        const p=cells[i],r=random(572054+i*7393),X=x+dx*(i%N+.5),Z=z+dz*(Math.floor(i/N)+.5);
+        if(!p?.tilled&&!p?.c){
+          for(let k=0;k<7;k++){
+            const a=r()*.76-.38,b=r()*.8-.4;
+            const rad=(.019+.055*r()**2)*(k<3?.5:1);
+            add(stones,X+a*dx,.008,Z+b*dz,rad,rad*(.37+r()*.32),rad*(.7+r()*.47),r()*Math.PI,
+              stoneColors[Math.floor(r()*stoneColors.length)])
+          }
+          continue
+        }
+        const moisture=wet[i],shade=(.95+r()*.08)*(1-moisture*.52),rice=p.c==='rice';
+        add(fine,X,.008,Z,1,1,1,0,tint.setRGB(shade,shade,shade));
+        if(!p.c)continue;
+        if(rice&&!p.dead){
+          // The muddy planting bed has a shallow sheen, then fills when sprayed.
+          add(pond,X,.013+moisture*.005,Z,1,1,1,0,tint.copy(waterDry).lerp(waterFull,moisture))
+        }
+        const g=p.g||0,head=g>=.62,kind=head?(rice?1:2):0;
+        const height=(.14+g*.21)*(.92+r()*.16)*(p.dead?.62:1);
+        const spread=.89+Math.min(g,.55)*.4;
+        if(head){
+          // Warm the foliage toward harvest. The panicles are already gold.
+          tint.copy(pale).lerp(brown,(g-.62)/.38)
+        }else tint.setRGB(.88+r()*.12,.93+r()*.15,.87+r()*.13);
+        add(plants[kind],X,.013,Z,spread,height,spread,(i%2?Math.PI:0)+(r()-.5)*.11,p.dead?dead:tint);
+        if(p.weed&&!p.dead){
+          add(plants[3],X+.026*(r()-.5),.013,Z+(r()-.5)*dz*.59,.75,.58+r()*.12,.75,r()*Math.PI,tint.setRGB(1,1,1))
+        }
+      }
+      for(const m of batches){
+        m.visible=m.count>0;
+        if(m.visible)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+      }
+    }
+
+    function update(cells,now,highlight=-1,player=s.userData.focus){
+      if(player)focus.set(player.x,0,player.z);
+      else focus.set(100,0,100);
+      cursor.visible=highlight>=0&&highlight<N*N;
+      if(cursor.visible)cursor.position.set(x+(highlight%N+.5)*dx,.022,z+(Math.floor(highlight/N)+.5)*dz);
+      let dirty=false;
+      for(let i=0;i<state.length;i++){
+        const p=cells[i];
+        // Limit uploads for small, clock-only changes in moisture and growth.
+        const water=p?.wet?Math.round(Cultivation.moisture(p,now)*16):0;
+        const code=(!p?.c?p?.tilled?1:0:p.c==='rice'?2:3)+(p?.weed?4:0)+(p?.dead?8:0)
+          +water*16+Math.floor((p?.g||0)*100)*512;
+        if(state[i]!==code){state[i]=code;wet[i]=water/16;dirty=true}
+      }
+      if(dirty)rebuild(cells)
+    }
+    return {update}
+  }
+  return {build}
+})();
+
+</script>
+<script>
+// The nozzle, tools and their grips share the walking turtle's local frame.
+// Keep long lines and droplets in world space so turning does not rotate the hose.
+const FarmGear=(()=>{
+  function build(scene,anchor,pet){
+    const T=THREE,V=(...n)=>new T.Vector3(...n),tau=2*Math.PI;
+    const group=parent=>{const g=new T.Group();parent.add(g);return g};
+    const root=group(scene),rig=group(root),plow=group(rig),seeds=group(rig),nozzle=group(rig),sickle=group(rig);
+    root.visible=false;
+    const color=h=>new T.Color(h).convertSRGBToLinear();
+    const mat=(c,m=0,r=.6)=>new T.MeshStandardMaterial({color:color(c),metalness:m,roughness:r});
+    const brass=mat('#efb959',.55,.3),steel=mat('#b9d3d4',.55,.25),iron=mat('#40525a',.42,.32),
+      wood=mat('#bd7943'),grip=mat('#7e4226'),rubber=mat('#183639'),red=mat('#ce3f27',.18,.32);
+    function mesh(g,geo,m,x=0,y=0,z=0){
+      const o=new T.Mesh(geo,m);
+      o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;
+      g.add(o);return o
+    }
+    function rod(g,m,r,x,y,z,u,v,w,r2=r){
+      const d=V(u-x,v-y,w-z);
+      const o=mesh(g,new T.CylinderGeometry(r2,r,d.length(),10),m,(x+u)/2,(y+v)/2,(z+w)/2);
+      o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o
+    }
+    function arc(g,m,r,points){
+      return mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),18,r,7,false),m)
+    }
+    // Wooden beam, transverse grip, curved mouldboard and polished cutting edge.
+    rod(plow,wood,.012,-.083,.011,0,.334,-.005,0,.017);
+    rod(plow,grip,.016,-.083,.011,-.043,-.083,.011,.043);
+    rod(plow,brass,.015,-.038,.01,0,-.011,.009,0);
+    rod(plow,iron,.015,.281,-.006,0,.316,-.051,0);
+    rod(plow,iron,.018,.27,-.003,0,.335,-.005,0,.02);
+    rod(plow,iron,.007,.198,0,0,.268,-.051,0);
+    const blade=new T.CylinderGeometry(.084,.084,.18,16,1,true,-1.2,1.38);
+    blade.rotateX(Math.PI/2);
+    const bladeMat=iron.clone();bladeMat.side=T.DoubleSide;
+    mesh(plow,blade,bladeMat,.323,.009,0);
+    rod(plow,steel,.006,.338,-.073,-.09,.338,-.073,.09);
+    rod(plow,steel,.006,.245,-.021,-.091,.245,-.021,.091);
+    for(const z of [-.064,.064])mesh(plow,new T.SphereGeometry(.006,8,5),brass,.261,-.048,z);
+    // Hand sickle for clearing tall grass and cutting ripe stalks.
+    rod(sickle,grip,.014,-.06,.027,0,.09,-.034,0);
+    rod(sickle,brass,.015,.078,-.03,0,.1,-.038,0);
+    const hook=new T.RingGeometry(.065,.09,22,1,-.33,3.9);
+    hook.rotateX(Math.PI/2);const edge=steel.clone();edge.side=T.DoubleSide;
+    mesh(sickle,hook,edge,.165,-.04,.038);
+    // Linen seed bag with a rolled edge and a scoop of grain.
+    const canvas=mat('#e8c287'),grain=mat('#ffc34f');
+    mesh(seeds,new T.CylinderGeometry(.039,.049,.081,14),canvas,0,.007,0);
+    mesh(seeds,new T.TorusGeometry(.043,.006,6,16),grip,0,.049,0).rotation.x=Math.PI/2;
+    mesh(seeds,new T.CylinderGeometry(.045,.046,.013,14),mat('#55734d'),0,.002,0);
+    mesh(seeds,new T.SphereGeometry(.041,12,6),grain,0,.049,0).scale.y=.38;
+    for(let j=0;j<6;j++){
+      const angle=j*tau/6;
+      const seed=mesh(seeds,new T.SphereGeometry(.007,6,4),canvas,.023*Math.sin(angle),.061,.023*Math.cos(angle));
+      seed.scale.set(1,.6,1.5);seed.rotation.y=angle
+    }
+    // The hose axis passes through the paw. Twist collar, valve handle and tip.
+    function collar(x,length,r,m,r2=r){rod(nozzle,m,r,x,0,0,x+length,0,0,r2)}
+    collar(-.071,.034,.024,brass);
+    collar(-.046,.135,.021,red,.025);
+    collar(-.033,.074,.023,rubber);
+    for(const x of [-.025,-.005,.015,.035])collar(x,.005,.025,iron);
+    collar(.085,.035,.029,brass,.022);
+    collar(.12,.077,.022,steel,.016);
+    collar(.184,.026,.025,rubber,.028);
+    collar(.21,.012,.027,brass);
+    collar(.222,.001,.019,iron);
+    arc(nozzle,red,.006,[[.081,.017,0],[.078,.043,0],[.029,.067,0],[.003,.067,0]]);
+    rod(nozzle,brass,.008,.083,.022,-.023,.083,.022,.023);
+    const socket=V(),tip=V(),elbow=V();
+    const handOrigin=V(.015,-.02,.059).normalize(),hold=V();
+    function carry(state){
+      const {mode,x,z,a,scale,work=0}=state;
+      const lift=Math.sin(Math.PI*work),swing=Math.sin(tau*work);
+      const tool=mode==='water'?nozzle:mode==='till'?plow:mode==='rice'||mode==='wheat'?seeds:sickle;
+      for(const g of rig.children)g.visible=g===tool;
+      rig.position.set(x,0,z);rig.rotation.y=a;rig.scale.setScalar(scale);
+      // Keep the giant tortoise's nozzle short enough to water the nearest bed.
+      tool.scale.setScalar(Math.min(1,1.42/scale));
+      const up=tool===nozzle ? .034 : tool===seeds ? .026 : .033-.021*lift;
+      hold.set(.028,up,.05).normalize();
+      if(pet?.legs?.[1])pet.legs[1].quaternion.setFromUnitVectors(handOrigin,hold);
+      tool.position.copy(hold).multiplyScalar(.066);
+      tool.position.x+=.085;tool.position.y+=.049;tool.position.z+=.1;
+      if(tool===plow){
+        // Sweep the share along the outside of the back foot, dropping it
+        // into the earth at the middle of the stroke.
+        tool.rotation.set(0,-2.78,.14+.097*swing-.2*lift,'YXZ');
+      }
+      if(tool===seeds)tool.rotation.z=-1.19*lift;
+      if(tool===sickle)tool.rotation.set(0,1.55*lift-.26,.28-.32*lift,'YXZ');
+      if(tool===nozzle){
+        const goal=state.target;
+        const dist=goal?Math.max(.38,Math.hypot(goal.x-x,goal.z-z)-.33*scale):1;
+        nozzle.rotation.z=Math.atan2(.57*dist+.035+(goal?.y||0),dist);
+        nozzle.rotation.y=0;
+        if(goal){
+          const dx=goal.x-x,dz=goal.z-z;
+          nozzle.rotation.y=Math.max(-.62,Math.min(.32,Math.atan2(tool.position.z*scale-dx*Math.sin(a)-dz*Math.cos(a),
+            dx*Math.cos(a)-dz*Math.sin(a)-tool.position.x*scale)))
+        }
+        nozzle.updateWorldMatrix(true,false);
+        socket.set(-.071,0,0).applyMatrix4(nozzle.matrixWorld);
+        tip.set(.224,0,0).applyMatrix4(nozzle.matrixWorld);
+        elbow.set(-.18,.04,.184).applyMatrix4(rig.matrixWorld)
+      }
+    }
+
+    // Fixed vertex buffers for both the rubber tube and the arcing water.
+    function tube(name,material,count,sides){
+      const geo=new T.BufferGeometry(),ix=[],points=Array.from({length:count+1},()=>V());
+      const make=key=>{
+        const a=new T.BufferAttribute(new Float32Array(points.length*sides*3),3).setUsage(T.DynamicDrawUsage);
+        geo.setAttribute(key,a);return a
+      };
+      const pos=make('position'),norm=make('normal');
+      for(let i=0;i<count;i++)for(let j=0;j<sides;j++){
+        const p=i*sides+j,q=i*sides+(j+1)%sides;
+        ix.push(p,q,p+sides,p+sides,q,q+sides)
+      }
+      geo.setIndex(ix);
+      const obj=mesh(root,geo,material);obj.frustumCulled=false;obj.name=name;
+      const axis=V(),u=V(),v=V();
+      function update(radius){
+        u.set(0,1,0);
+        for(let i=0;i<=count;i++){
+          const pt=points[i];
+          axis.subVectors(points[Math.min(count,i+1)],points[Math.max(0,i-1)]).normalize();
+          if(Math.abs(u.dot(axis))>.999)u.set(1,0,0);
+          v.crossVectors(axis,u).normalize();u.crossVectors(v,axis).normalize();
+          const r=radius(i/count);
+          for(let j=0;j<sides;j++){
+            const a=Math.cos(tau*j/sides),b=Math.sin(tau*j/sides),k=i*sides+j;
+            const x=u.x*a+v.x*b,y=u.y*a+v.y*b,z=u.z*a+v.z*b;
+            pos.setXYZ(k,pt.x+x*r,pt.y+y*r,pt.z+z*r);
+            norm.setXYZ(k,x,y,z)
+          }
+        }
+        pos.needsUpdate=norm.needsUpdate=true
+      }
+      return {obj,points,update}
+    }
+    const hose=tube('farmHose',mat('#177465',.05,.44),120,8);
+    const start=V(anchor.x,anchor.y,anchor.z),base=V(anchor.x,.04,anchor.z+.24);
+    const bendA=V(),bendB=V();
+    const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+    let nav,route,source;
+    // Pull slack round the last corner of a bed. Reuse the corner chain until
+    // the nozzle passes a new obstacle, keeping the hose still behind the player.
+    function trail({obstacles=[]}){
+      if(!nav){
+        nav=GroundPath.build(obstacles,.068,()=>true);
+        source=nav.nearest(base)||base
+      }
+      const end=nav.nearest(elbow)||elbow;
+      if(!route||!nav.clear(route.at(-1),end)){
+        route=nav.route(source,end);route.pop();route.unshift(source)
+      }
+      while(route.length>1&&nav.clear(route[route.length-2],end))route.pop();
+      const pts=hose.points;
+      for(let i=0;i<=8;i++){
+        const t=i/8;
+        pts[i].lerpVectors(start,source,t);
+        pts[i].y=.04+(start.y-.04)*Math.pow(1-t,1.55);
+        pts[i].z+=.09*Math.sin(t*Math.PI)
+      }
+      let total=0;
+      for(let j=0;j<route.length;j++)total+=length(route[j],route[j+1]||end);
+      let used=0;
+      for(let j=0;j<route.length;j++){
+        const a=route[j],b=route[j+1]||end,dx=b.x-a.x,dz=b.z-a.z,d=length(a,b)||.001;
+        const n=j===route.length-1?102-used:Math.min(102-used,Math.max(1,Math.floor(d*102/total)));
+        const wave=Math.min(.26,.055*d);
+        for(let i=1;i<=n;i++){
+          const t=i/n;
+          const slack=wave*Math.sin(Math.PI*t)*Math.sin(d*t*2.35);
+          used++;
+          const p=pts[8+used].set(a.x+t*dx-dz/d*slack,.038,a.z+t*dz+dx/d*slack);
+          if(!nav.free(p))p.set(a.x+t*dx,.038,a.z+t*dz)
+        }
+      }
+      // Round the last bend as the hose leaves the soil and enters the coupling.
+      bendA.copy(pts[110]);bendA.y=.036;
+      pts[110].lerp(pts[109],.37);
+      bendB.subVectors(socket,tip).normalize().multiplyScalar(.064).add(socket);
+      bendB.y=Math.max(.023,bendB.y);
+      for(let i=1;i<=10;i++){
+        const t=i/10,u=1-t;
+        pts[110+i].copy(pts[110]).multiplyScalar(u*u*u)
+          .addScaledVector(bendA,3*u*u*t).addScaledVector(bendB,3*u*t*t)
+          .addScaledVector(socket,t*t*t)
+      }
+      hose.update(()=>.016)
+    }
+
+    // One instanced batch per particle type. Move a fixed set of droplets
+    // along the live ballistic arc, then rebound outwards at ground contact.
+    const cyan=c=>new T.MeshBasicMaterial({color:color(c),toneMapped:false,transparent:true,depthWrite:false});
+    const spray=cyan('#99e7ff');spray.opacity=.68;
+    const stream=tube('farmSpray',spray,28,6);
+    stream.obj.receiveShadow=stream.obj.castShadow=false;
+    const matrix=new T.Matrix4(),orientation=new T.Quaternion(),stretch=V(),upAxis=V(0,1,0);
+    function instances(geo,m,n){
+      const obj=new T.InstancedMesh(geo,m,n);obj.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      obj.frustumCulled=false;
+      root.add(obj);return obj
+    }
+    const drops=instances(new T.IcosahedronGeometry(1,0),cyan('#c6f2ff'),110);
+    drops.material.opacity=.87;
+    const kernels=instances(new T.IcosahedronGeometry(1,0),grain,12);
+    const clods=instances(new T.IcosahedronGeometry(1,0),mat('#90522f'),14);
+    const spraySpot=group(root);
+    mesh(spraySpot,new T.CircleGeometry(.28,20),cyan('#4ac2ff')).rotation.x=-Math.PI/2;
+    mesh(spraySpot,new T.RingGeometry(.12,.135,32),cyan('#c2f5ff')).rotation.x=-Math.PI/2;
+    for(const m of spraySpot.children)m.castShadow=m.receiveShadow=false;
+    const point=V(),tangent=V();
+    let time=0;
+    function water(target){
+      const h=.045+.154*length(tip,target);
+      function at(p,t){
+        p.lerpVectors(tip,target,t);p.y+=4*h*t*(1-t);return p
+      }
+      const arc=stream.points;
+      for(let i=0;i<arc.length;i++)at(arc[i],.9*i/(arc.length-1));
+      stream.update(t=>.012*(1+.1*Math.sin(35*t-32*time))*(1-.6*t**4));
+      for(let i=0;i<drops.count;i++){
+        const a=i*2.39996,seed=(i*.70193)%1;
+        const cycle=(time*(1.87+.8*seed)+i*.11)%1;
+        const r=.0042+.0067*seed;
+        if(i<80){
+          const t=Math.sqrt(cycle),spread=(.04+.125*seed)*t*t;
+          at(point,t);
+          point.x+=Math.cos(a)*spread;
+          point.y+=Math.sin(a*.7)*spread*.7;
+          point.z+=Math.sin(a)*spread;
+          tangent.subVectors(target,tip);tangent.y+=4*h*(1-2*t);
+          stretch.set(r,r*(2.5-1.35*t),r)
+        }else{
+          const radius=.035+.27*cycle;
+          point.set(target.x+Math.cos(a)*radius,target.y+.022+(.26+.42*seed)*cycle*(1-cycle),target.z+Math.sin(a)*radius);
+          tangent.set(.35*Math.cos(a),1-2*cycle,.35*Math.sin(a));
+          stretch.set(r,r*1.65,r).multiplyScalar(1-cycle*cycle)
+        }
+        orientation.setFromUnitVectors(upAxis,tangent.normalize());
+        drops.setMatrixAt(i,matrix.compose(point,orientation,stretch))
+      }
+      drops.instanceMatrix.needsUpdate=true;
+      spraySpot.position.set(target.x,target.y+.014,target.z);
+      const wave=(time*2.3)%1;
+      spraySpot.children[0].material.opacity=.23;
+      spraySpot.children[1].scale.setScalar(.5+1.5*wave);
+      spraySpot.children[1].material.opacity=.78*(1-wave)
+    }
+    // Aqua starbursts linger briefly over the actual plants that got wet.
+    const image=document.createElement('canvas');image.width=image.height=64;
+    const ctx=image.getContext('2d');
+    const halo=ctx.createRadialGradient(32,32,1,32,32,32);
+    halo.addColorStop(0,'#f4fcff');halo.addColorStop(.32,'#4dbfffbb');halo.addColorStop(1,'#008bff00');
+    ctx.fillStyle=halo;ctx.fillRect(0,0,64,64);
+    ctx.fillStyle='#d9fbff';ctx.translate(32,32);
+    ctx.beginPath();ctx.moveTo(0,-31);
+    for(let j=0;j<4;j++){
+      ctx.quadraticCurveTo(2,-2,31,0);ctx.rotate(Math.PI/2)
+    }
+    ctx.fill();
+    const glint=new T.SpriteMaterial({map:new T.CanvasTexture(image),transparent:true,depthWrite:false,toneMapped:false});
+    const sparks=Array.from({length:48},()=>{
+      const s=new T.Sprite(glint.clone());s.visible=false;root.add(s);return s
+    });
+    let slot=0;
+    const cooldown=new Map();
+    function pulse(x,y,z){
+      const key=Math.round(x*3)*200+Math.round(z*3);
+      if(time<(cooldown.get(key)||0))return;
+      cooldown.set(key,time+.105);
+      for(let j=0;j<2;j++){
+        const s=sparks[slot++%sparks.length],a=slot*2.39996;
+        s.position.set(x+Math.sin(a)*.145,y+.018,z+Math.cos(a)*.145);
+        s.userData.born=time;s.visible=true
+      }
+    }
+    const cast=V();
+    let sowTime=1;
+    function sow(state,dt){
+      const work=state.work||0;
+      if(work>lastWork){
+        seeds.updateWorldMatrix(true,false);cast.set(0,.045,0).applyMatrix4(seeds.matrixWorld);
+        sowTime=0
+      }
+      sowTime+=dt;kernels.visible=sowTime<.31;
+      if(!kernels.visible)return;
+      for(let i=0;i<kernels.count;i++){
+        const t=Math.min(1,sowTime*(3.2+(i%5)*.24)),angle=i*2.39996;
+        point.copy(cast);
+        point.x+=.12*Math.sin(angle)*t;point.z+=.12*Math.cos(angle)*t;
+        point.y+=(.04-point.y)*t+.32*t*(1-t);
+        orientation.setFromAxisAngle(upAxis,angle+5*t);
+        stretch.set(.006,.007,.013).multiplyScalar(1-t**5);
+        kernels.setMatrixAt(i,matrix.compose(point,orientation,stretch))
+      }
+      kernels.instanceMatrix.needsUpdate=true
+    }
+    function churn(work){
+      if(work>0&&work<=.65&&(lastWork>.65||work>lastWork)){
+        plow.updateWorldMatrix(true,false);
+        cast.set(.31,-.064,0).applyMatrix4(plow.matrixWorld)
+      }
+      if(!work||work>.65)return;
+      for(let i=0;i<clods.count;i++){
+        const k=Math.min(1,(.65-work)*(1.55+(i%4)*.19)),a=i*2.39996;
+        point.set(cast.x+.17*k*Math.cos(a),.047+(.34+.075*(i%4))*k*(1-k),cast.z+.17*k*Math.sin(a));
+        orientation.setFromAxisAngle(upAxis,a+6*k);
+        stretch.set(.014,.012,.022).multiplyScalar((1-k*k)*(.7+.15*(i%4)));
+        clods.setMatrixAt(i,matrix.compose(point,orientation,stretch))
+      }
+      clods.instanceMatrix.needsUpdate=true
+    }
+    let lastWork=0;
+    function draw(state){
+      const {mode,dt=0,work=0,target}=state;
+      const watering=mode==='water',sowing=mode==='rice'||mode==='wheat';
+      const spraying=watering&&!!state.spraying&&!!target;
+      time+=dt;
+      if(!mode){
+        if(root.visible){
+          root.visible=false;route=null;lastWork=0;sowTime=1;
+          for(const s of sparks)s.visible=false;
+          cooldown.clear()
+        }
+        return
+      }
+      root.visible=true;
+      carry(state);
+      hose.obj.visible=watering;
+      if(watering)trail(state);
+      else route=null;
+      stream.obj.visible=drops.visible=spraySpot.visible=spraying;
+      if(spraying)water(target);
+      clods.visible=mode==='till'&&work>0&&work<=.65;
+      if(mode==='till')churn(work);
+      if(sowing)sow(state,dt);
+      else{sowTime=1;kernels.visible=false}
+      for(const s of sparks)if(s.visible){
+        const age=(time-s.userData.born)/.52;
+        if(age>=1){s.visible=false;continue}
+        s.position.y+=.34*dt;
+        s.scale.setScalar(.125*Math.sin(age*Math.PI));
+        s.material.opacity=1-age*age
+      }
+      lastWork=work
+    }
+    return {draw,pulse}
+  }
+  return {build}
+})();
+
+</script>
+<script>
+// The farm uses the same world coordinates for hit testing, the small map,
+// the field renderer and the carried tools. Row zero is at the far fence.
+const FarmWork=(()=>{
+  const C=typeof module!=='undefined'&&module.exports?require('./cultivation'):Cultivation;
+  const grid={x:-8.1,z:-5.95,dx:.47,dz:.73},N=C.side;
+  function index(x,z){
+    const col=Math.floor((x-grid.x)/grid.dx),row=Math.floor((z-grid.z)/grid.dz);
+    return col>=0&&col<N&&row>=0&&row<N?row*N+col:-1
+  }
+  function center(i){
+    return {x:grid.x+grid.dx*(i%N+.5),z:grid.z+grid.dz*(Math.floor(i/N)+.5)}
+  }
+  const volume=g=>Math.ceil(g.tank*100)/100;
+  const ramp=['#ec4136','#ff8634','#ffd442','#6ccc53','#12c5d4','#1673ed'];
+  const colors=Array.from({length:101},(_,i)=>{
+    const lo=Math.min(4,Math.floor(i/20)),t=i/20-lo;
+    const channel=(n,k)=>parseInt(ramp[n].slice(k,k+2),16);
+    return 'rgb('+[1,3,5].map(k=>Math.round(channel(lo,k)*(1-t)+channel(lo+1,k)*t)).join(',')+')'
+  });
+  function color(p,time){
+    return p.dead?'#171819':!p.c?(p.tilled?'#b88152':'#855739'):colors[Math.ceil(C.moisture(p,time)*100)]
+  }
+  // Aim at a nearby plant in the forward cone. At the paddy the stream
+  // covers a small patch so a single continuous pass can water a whole row.
+  function aim(player,beds,g){
+    const {x,z,a}=player,dx=Math.cos(a),dz=-Math.sin(a);
+    const hit={x:x+dx*1.18,y:.035,z:z+dz*1.18,plants:[]};
+    let best=Infinity,id=-1;
+    for(const [i,b] of beds.entries()){
+      const p=g.plots[i];if(!p.c||p.dead)continue;
+      const X=b.g.position.x-x,Z=b.g.position.z-z;
+      const forward=X*dx+Z*dz,side=Math.abs(X*dz-Z*dx);
+      if(forward<.24||forward>1.94||side>(i<6?.78:.68))continue;
+      const score=side+.58*Math.abs(forward-1.16);
+      if(score<best){best=score;id=i}
+    }
+    if(id>=0){
+      const pos=beds[id].g.position;
+      hit.x=pos.x;hit.z=pos.z;hit.y=id<6?.17:.14;
+      hit.plants.push({x:hit.x,y:hit.y,z:hit.z,p:g.plots[id]});
+      return hit
+    }
+    // Clip the footprint at the fence instead of wrapping row edges.
+    const col=Math.floor((hit.x-grid.x)/grid.dx),row=Math.floor((hit.z-grid.z)/grid.dz);
+    for(let r=Math.max(0,row-1);r<=Math.min(N-1,row+1);r++)
+      for(let c=Math.max(0,col-2);c<=Math.min(N-1,col+2);c++){
+        const i=r*N+c,p=g.field[i];if(!p.c||p.dead)continue;
+        const q=center(i);
+        if(Math.hypot(hit.x-q.x,hit.z-q.z)<=.64)hit.plants.push({...q,y:.055+.3*p.g,p})
+      }
+    return hit
+  }
+  function map(canvas,player,beds,g,time,large,hit){
+    const c=canvas.getContext('2d'),scale=40;
+    c.setTransform(scale,0,0,scale,340,268);
+    const rect=(x,z,w,h,ink)=>{c.fillStyle=ink;c.fillRect(x,z,w,h)};
+    const dot=(x,z,r,ink)=>{c.beginPath();c.arc(x,z,r,0,Math.PI*2);c.fillStyle=ink;c.fill()};
+    const text=(x,z,s,n,ink='#143930')=>{
+      c.font=`${n*40}px Jua,sans-serif`;c.textAlign='center';c.textBaseline='middle';
+      c.lineWidth=3.5;c.strokeStyle='#fffbe4';c.strokeText(s,x*40,z*40);
+      c.fillStyle=ink;c.fillText(s,x*40,z*40)
+    };
+    rect(-8.5,-6.7,17,13.4,'#a3c77e');
+    rect(-.33,-4.3,.66,11,'#faf1cc');
+    rect(6.2,-4.3,.55,9.8,'#faf1cc');
+    for(const z of [-4.2,-1.25,1.26,3.83,5.87])rect(0,z-.23,6.6,.46,'#faf1cc');
+    rect(grid.x-.05,grid.z-.05,N*grid.dx+.1,N*grid.dz+.1,'#684029');
+    for(let i=0;i<g.field.length;i++){
+      const p=g.field[i],x=grid.x+grid.dx*(i%N),z=grid.z+grid.dz*Math.floor(i/N);
+      rect(x,z,grid.dx-.018,grid.dz-.024,color(p,time));
+      if(large&&p.c&&!p.dead){
+        if(p.weed)rect(x+.055,z+.065,.09,.44,'#38501c');
+        if(p.g>=1)dot(x+.25,z+.33,.105,'#fffcda')
+      }
+    }
+    for(const [i,b] of beds.entries()){
+      const {x,z}=b.g.position,p=g.plots[i],ink=color(p,time);
+      if(i<6){
+        rect(x-.8,z-.6,1.6,1.2,'#60422c');rect(x-.68,z-.48,1.36,.96,ink)
+      }else{
+        rect(x-.11,z+.53,.22,.49,'#855530');
+        dot(x,z,.83,'#335941');dot(x,z,.71,p.c?ink:'#77a15b')
+      }
+      if(!p.dead&&p.c&&p.g>=1)dot(x,z,.14,'#fff7df')
+    }
+    // The striped seed stall, compost box and one shared water station.
+    rect(6.87,-2.48,1.14,1.27,'#815034');
+    for(let i=0;i<5;i++)rect(6.74+i*.28,-2.48,.28,.61,i%2?'#fff8d6':'#d94c38');
+    rect(6.87,.72,1.08,1.06,'#79472d');rect(7,.85,.82,.78,'#c69754');
+    dot(7.42,4.96,.74,'#6f4425');dot(7.42,4.96,.58,'#68d4ee');
+    rect(6.35,4.44,.29,.96,'#175040');
+    if(large){
+      c.save();c.setTransform(1,0,0,1,340,268);
+      text(7.39,-.8,'씨앗',.46);text(7.39,2.24,'퇴비',.46);text(7.18,6.02,'물탱크',.46);
+      text(3,-3.98,'과수원',.5);text(3,1.64,'텃밭',.5);text(0,6.16,'출구',.45);
+      text(-4.4,6.18,'공터   16 × 16',.52);c.restore()
+    }
+    if(hit)dot(hit.x,hit.z,.24,'#ebffff');
+    c.save();c.translate(player.x,player.z);c.rotate(-player.a);
+    const k=large?.54:1;c.scale(k,k);
+    c.beginPath();c.moveTo(.87,0);c.lineTo(-.55,-.55);c.lineTo(-.29,0);c.lineTo(-.55,.55);c.closePath();
+    c.lineJoin='round';c.strokeStyle='#123832';c.lineWidth=.41;c.stroke();
+    c.strokeStyle='#fff';c.lineWidth=.24;c.stroke();c.fillStyle='#ed533b';c.fill();c.restore()
+  }
+  const icons={
+    till:'<path d="M6 10L39 35M11 5L4 15M19 20L35 4M31 4H39M18 28Q21 41 8 43Q27 48 39 35Z" fill="currentColor"/><path d="M30 44H47"/>',
+    rice:'<path d="M24 39Q23 14 44 6Q40 26 24 30ZM24 32Q23 12 6 11Q8 24 24 32Z" fill="currentColor"/><path d="M5 39Q13 34 21 39T38 39Q42 36 47 39"/>',
+    wheat:'<path d="M26 44V16M26 36Q10 36 9 23Q23 22 26 36ZM26 36Q42 36 43 23Q29 22 26 36ZM26 23Q14 15 26 3Q38 15 26 23Z" fill="currentColor"/>',
+    water:'<path d="M4 39Q11 41 19 29M14 29L25 15L32 21L21 35Z" fill="currentColor"/><path d="M25 11L36 21M32 9L38 4M38 14L47 11M40 21L48 23M36 27L42 34"/>',
+    care:'<path d="M7 21H45L40 40H12ZM13 21Q26 -7 39 21M21 27V34M31 27V34"/>'
+  };
+  const labels={till:'땅 갈기',rice:'벼 심기',wheat:'밀 심기',water:'물 뿌리기',care:'관리'};
+
+  function create({player,beds,field,gear,obstacles,scale,free,save,now,sound,reward,hud}){
+    const el=id=>document.getElementById('farm'+id);
+    const panel=el('Work'),action=el('Action'),stop=el('Stop'),tools=el('Tools'),info=el('Info');
+    const mini=el('Map'),canvas=mini.querySelector('canvas');
+    const buttons=[...tools.querySelectorAll('[data-tool]')];
+    const text=(node,s)=>{if(node.textContent!==s)node.textContent=s};
+    let g,selection='till',watering=false,large=false,hidden=true,pressed=null,done=-1;
+    let swing=0,saveIn=0,redraw=0,target,mode='',warning='',warningTime=0;
+    let sprayTime=0,careTask='';
+    const here=()=>index(player.x,player.z);
+    const enabled=()=>g&&!hidden&&!large&&!panel.hidden;
+    function flush(){
+      if(saveIn>0)save();saveIn=0
+    }
+    function changed(){
+      if(!saveIn)saveIn=.75;
+      redraw=0
+    }
+    function release(){
+      pressed=null;done=-1;
+      action.removeAttribute('data-down');
+      flush()
+    }
+    function expand(v){
+      large=v;redraw=0;
+      mini.setAttribute('aria-expanded',String(v));
+      mini.setAttribute('aria-label',v?'농지 수분 지도 접기':'농지 수분 지도 크게 보기')
+    }
+    function enter(farm){
+      release();g=farm;mini.hidden=false;hidden=false;sprayTime=0;
+      mode='';swing=warningTime=0;selection='till';watering=false;expand(false)
+    }
+    function leave(){
+      release();g=null;watering=false;mini.hidden=panel.hidden=true;
+      gear.draw({mode:''})
+    }
+    function connect(){
+      release();expand(false);watering=true;warningTime=0;
+      target=aim(player,beds,g);
+      controls(false)
+    }
+    function disconnect(){
+      release();watering=false;sprayTime=0;target=null;warningTime=0;redraw=0;hud();
+      controls(false)
+    }
+    function controls(hide){
+      hidden=hide;
+      if(hide&&large)expand(false);
+      if(hide)sprayTime=0;
+      const active=watering||here()>=0;
+      const off=hide||!active||large;
+      if(off&&pressed!==null)release();
+      if(panel.hidden!==off)panel.hidden=off;
+      return active||large
+    }
+    function warn(s){warning=s;warningTime=1.25}
+    function task(p){
+      if(p.dead)return '치우기';
+      if(p.g>=1)return '수확하기';
+      if(p.weed)return '잡초 뽑기';
+      if(p.c&&!p.f)return '비료 주기';
+      return '관리'
+    }
+    function work(i){
+      if(i<0||i===done)return;
+      done=i;
+      const p=g.field[i],t=now(),dev=free();
+      if(selection==='care'&&task(p)!==careTask)return;
+      if(selection==='till'){
+        if(!C.till(g,p))return
+      }else if(selection==='rice'||selection==='wheat'){
+        if(p.c)return;
+        if(!p.tilled){warn('먼저 땅을 갈아 주세요');return}
+        if(!C.sow(g,p,selection,t,dev)){warn('씨앗 가게에서 씨앗을 사세요');return}
+      }else if(p.dead){
+        if(!C.clearDead(g,p))return
+      }else if(p.g>=1){
+        if(!C.harvest(g,p))return;
+        reward()
+      }else if(p.weed){
+        C.tick(g,t);p.weed=0
+      }else if(p.c&&!p.f){
+        if(!g.fert&&!dev){warn('퇴비통에 비료가 있어요');return}
+        C.tick(g,t);if(!dev)g.fert--;p.f=1
+      }else return;
+      warningTime=0;swing=1;sound();changed()
+    }
+    function spray(dt){
+      const t=now(),dev=free();
+      for(const {x,z,y,p} of target.plants)if(C.spray(g,p,t,dt,dev)){
+        gear.pulse(x,y,z);changed()
+      }
+    }
+    function press(key){
+      if(!enabled()||pressed!==null)return;
+      pressed=key;done=-1;
+      action.setAttribute('data-down','');
+      if(watering){
+        // A tap between two frames still releases a short burst of water.
+        sprayTime=.14;
+        if(!g.tank&&!free())warn('물탱크가 비었어요')
+      }else{
+        const i=here();
+        if(i<0)return;
+        careTask=task(g.field[i]);work(i)
+      }
+    }
+    function step(dt){
+      warningTime=Math.max(0,warningTime-dt);
+      swing=Math.max(0,swing-dt/.36);
+      if(saveIn>0){if(saveIn<=dt)flush();else saveIn-=dt}
+      if(!enabled())return;
+      if(watering){
+        target=aim(player,beds,g);
+        if(pressed!==null||sprayTime>0){
+          spray(pressed!==null?dt:Math.min(dt,sprayTime));
+          sprayTime=Math.max(0,sprayTime-dt)
+        }
+      }else if(pressed!==null)work(here())
+    }
+    const pct=(p,t)=>Math.ceil(C.moisture(p,t)*100);
+    function describe(p,t){
+      if(!p?.c)return p?.tilled?'정돈된 흙 · 벼나 밀을 심어요':'버튼을 누른 채 이동해요';
+      const crop=C.crops[p.c].n;
+      if(p.dead)return crop+' · 말라 죽음 · 관리로 치워요';
+      const state=p.g>=1?'수확 가능':p.weed?'잡초':`성장 ${Math.floor(p.g*100)}%`;
+      return `${crop} · ${state} · 수분 ${pct(p,t)}%`
+    }
+    function updateTools(p,t){
+      const key=watering?'water':selection;
+      if(mode!==key){
+        mode=key;action.dataset.mode=mode;
+        action.firstElementChild.innerHTML=icons[mode];
+        tools.hidden=watering;stop.hidden=!watering;
+        for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.tool===key))
+      }
+      for(const b of buttons)if(b.lastElementChild)text(b.lastElementChild,free()?'∞':String(C.remaining(g,b.dataset.tool)));
+      text(action.lastElementChild,mode==='care'?task(p):labels[mode]);
+      let caption;
+      if(watering){
+        const plant=target?.plants[0]?.p;
+        caption=!free()&&!g.tank?'물이 다 떨어졌어요':plant?
+          C.crops[plant.c].n+' · 수분 '+pct(plant,t)+'%':'꾹 눌러 앞쪽에 물을 뿌려요'
+      }else caption=describe(p,t);
+      text(info,warningTime?warning:caption)
+    }
+    function draw(dt){
+      if(!g)return;
+      const t=now(),i=here(),p=g.field[i],visible=enabled()&&(watering||!!p);
+      if(watering&&(!dt||!target))target=aim(player,beds,g);
+      if(visible)updateTools(p,t);
+      const tool=mode==='care'?(p?.weed?'weed':'harvest'):mode;
+      gear.draw({mode:visible?tool:'',x:player.x,z:player.z,a:player.a,dt,scale:scale(),work:swing,
+        spraying:watering&&(pressed!==null||sprayTime>0)&&(free()||g.tank>0),target,obstacles});
+      field.update(g.field,t,visible&&!watering?i:-1,player);
+      redraw-=dt;
+      if(redraw<=0||!dt){map(canvas,player,beds,g,t,large,watering?target:null);redraw=.072}
+    }
+    mini.onclick=()=>{release();expand(!large)};
+    stop.onclick=disconnect;
+    for(const b of buttons)b.onclick=()=>{
+      if(!enabled())return;
+      release();selection=b.dataset.tool;warningTime=swing=0;
+      if(!free()&&['rice','wheat'].includes(selection)&&!C.remaining(g,selection))warn('씨앗 가게에서 씨앗을 사세요')
+    };
+    action.onpointerdown=e=>{
+      if(e.button!==0||!enabled())return;
+      e.preventDefault();action.setPointerCapture(e.pointerId);press(e.pointerId)
+    };
+    action.onlostpointercapture=action.onpointerup=action.onpointercancel=e=>{
+      if(e.pointerId===pressed)release()
+    };
+    action.onclick=e=>{if(!e.detail&&enabled()&&pressed===null){
+      press('tap');release()
+    }};
+    function keydown(e){
+      if(!g||hidden||e.ctrlKey||e.altKey||e.metaKey)return;
+      if(e.code==='Escape'&&(large||watering)){
+        e.preventDefault();e.stopPropagation();if(large)expand(false);else disconnect();
+        return
+      }
+      if(!enabled()||!['Space','KeyE'].includes(e.code))return;
+      e.preventDefault();e.stopPropagation();
+      if(!e.repeat)press(e.code)
+    }
+    function keyup(e){
+      if(pressed===e.code){e.preventDefault();release()}
+    }
+    // The place scene is cached. Register once per scene and use only
+    // while its save is bound, including when two touches share the HUD.
+    window.addEventListener('keydown',keydown,true);
+    window.addEventListener('keyup',keyup,true);
+    window.addEventListener('blur',release);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
+    return {enter,leave,connect,controls,step,draw,
+      pitch:()=>watering?.68:here()>=0?.9:0,
+      pace:()=>watering&&pressed!==null?.53:!watering&&here()>=0?.73:1}
+  }
+  return {create,grid,index,center,color,volume,aim}
+})();
+if(typeof module!=='undefined')module.exports=FarmWork;
 
 </script>
 <script>
@@ -25255,7 +26362,7 @@ const PlayGuide=(()=>{
       reservoir?[background()+g(51,65,.93,pail,18)+line('M78 66Q91 42 112 64',blue,5)+
         rect(103,43,80,56,7,'#955e3d')+oval(143,43,40,11,'#be8754')+oval(143,43,34,8,blue)+
         rect(102,58,82,6,2,ink)+rect(102,85,82,6,2,ink)+hit(165,30),
-        '양동이가 찰 때마다','<strong>물통에 최대 10번</strong> 담아요.']:
+        '양동이가 찰 때마다','<strong>물탱크에 최대 10번</strong> 담아요.']:
       [background()+shadow(112,99,87)+g(55,75,.94,pail)+g(111,75,.94,pail)+g(167,75,.94,pail)+hit(111,32)+
         twinkle(49,38,.85)+twinkle(163,39,.8),'물이 콸콸 나와요.','<strong>물동이</strong>를 가득 채워요!']
     ]
@@ -25372,6 +26479,10 @@ const PlayGuide=(()=>{
       case 'pump':return pump()[0][0];
       case 'fert':return base+shape('M87 15H133L126 34Q165 91 134 98H86Q54 92 94 34Z','#fff4cd')+
         line('M91 34H129','#ad6940',6)+g(110,68,.93,sprout);
+      case 'hose':return base+line('M43 90Q125 113 99 76C79 49 12 86 74 82L119 54','#186657',12)+
+        line('M43 88Q125 111 99 74C79 47 12 84 74 80L119 52','#379876',5)+
+        line('M111 61L137 45','#344d55',18)+line('M111 57L133 44','#deac54',9)+
+        line('M149 31Q174 10 196 33M153 44Q183 31 208 61M157 57L184 74','#40adf9',6)+twinkle(58,38);
       case 'water':case 'fill':return base+line('M136 56C173 37 169 87 133 87',ink,9)+
         shape('M90 69L58 41L53 47L90 92Z','#419b98')+rect(83,41,59,55,9,'#268e89')+
         line('M85 42H141M59 39L50 50','#a5f2da',6)+twinkle(113,67,1.25);
@@ -31946,7 +33057,8 @@ function openStorage(){
   for(const [k,f] of Object.entries(FOODS))add('food',k,f.n,S.food[k],f.unit);
   add('supply','shampoo','거품 샴푸',S.shampoo);
   for(const [id,d] of Object.entries(CROP)){
-    if(garden.seed?.[id]>0)add('supply','seed-'+id,d.n+' 씨앗',garden.seed[id]);
+    const seeds=Cultivation.remaining(garden,id);
+    if(seeds)add('supply','seed-'+id,d.n+' 씨앗'+(d.area==='field'?' (칸)':''),seeds);
     if(garden.crop?.[id]>0)add('supply',id,d.n,garden.crop[id])
   }
   if(garden.fert>0)add('supply','fert','비료',garden.fert);
@@ -32498,11 +33610,15 @@ function mapBase(){if(MAPBASE)return MAPBASE;const o=[],G=VG.ground,pk=VG.park,p
     <path transform="translate(${pg.swing.x} ${pg.swing.z})" d="M-.67 .53V-.56H.67V.53M0-.56V.22" stroke="#3b5866" stroke-width=".19" fill="none"/>
   </g>`);
   const rows=`<rect width="13" height="11" rx=".8" fill="#afc87b" stroke="#8a6440" stroke-width=".3"/>
-    <rect x=".55" y="2.6" width="5" height="7.6" rx=".38" fill="#e6c271"/>
-    <path d="M1.6 3.3v6.2M3 3.3v6.2M4.4 3.3v6.2" stroke="#b98e51" stroke-width=".44"/>
-    ${Array.from({length:6},(_,i)=>`<circle cx="${1.45+2*i}" cy="1.27" r=".87" fill="${i%2?'#428149':'#629944'}"/><circle cx="${1.7+2*i}" cy="1.16" r=".28" fill="#ffb340"/>
-    <rect x="${6.14+i%3*2.14}" y="${2.7+Math.floor(i/3)*2.44}" width="1.84" height="1.98" rx=".3" fill="#986842"/><circle cx="${7.02+i%3*2.14}" cy="${3.7+Math.floor(i/3)*2.44}" r=".58" fill="#75ac49"/>`).join('')}
-    <circle cx="7.6" cy="9" r="1.05" fill="#78c6d3" stroke="#835931" stroke-width=".34"/><rect x="9.65" y="8" width="2.6" height="1.96" rx=".24" fill="#a57347"/>`;
+    <rect x=".48" y=".57" width="5.1" height="9.86" rx=".38" fill="#a57550"/>
+    <path d="M1.5 1.2v8.6M3 1.2v8.6M4.5 1.2v8.6" stroke="#7d5034" stroke-width=".36"/>
+    ${Array.from({length:6},(_,i)=>`<g transform="translate(${6.6+1.75*(i%3)} ${1.45+2.4*Math.floor(i/3)})">
+      <circle r=".85" fill="${i%2?'#428149':'#629944'}"/><circle cx=".22" cy="-.22" r=".24" fill="#ffbb53"/>
+      <rect x="-.75" y="5" width="1.5" height="1.08" rx=".2" fill="#885835"/>
+      <circle cy="5.52" r=".36" fill="#9dd156"/></g>`).join('')}
+    <circle cx="11.76" cy="9.35" r=".72" fill="#68c4e2" stroke="#805d35" stroke-width=".19"/>
+    <rect x="11.17" y="3" width="1.27" height="1.6" fill="#fff7db" stroke="#c85d41" stroke-width=".27"/>
+    <rect x="11.13" y="6.02" width="1.36" height="1.2" rx=".18" fill="#82522e"/>`;
   o.push(`<g transform="translate(${gd.x0-1} ${gd.z0})">${rows}</g>`);
   o.push(`<circle cx="${pv.x}" cy="${pv.z}" r="4.2" fill="#e8d3a4"/>`);
   const st=VG.stream;o.push(`<polyline points="${pl(st)}" fill="none" stroke="#e8dcb0" stroke-width="${VG.streamW+2.6}" stroke-linejoin="round"/><polyline points="${pl(st)}" fill="none" stroke="#56bfcd" stroke-width="${VG.streamW}" stroke-linejoin="round"/><polyline points="${pl(st)}" fill="none" stroke="#b5e3f4" stroke-width=".5" stroke-dasharray="3 4"/>`);
@@ -35839,12 +36955,13 @@ function placeMarks(P){
     const facing=Math.atan2(cam.position.z-PX.look.z,PX.look.x-cam.position.x);
     $('drillArrow').style.transform='rotate('+angD(facing,pface(target.x,target.z))+'rad)'
   }
-  const here=hidden||training?null:nearestAura(PX);
+  const working=P.work?.controls(hidden);
+  const here=hidden||training||working?null:nearestAura(PX);
   interactionButton(here?.n,here?.exit?'나가기':here?.omok?'오목 두기':'상호작용');
   uiHidden($('phint'),!guide||hidden||!!here||!!PX.steer);
   const cos=Math.cos(PX.view.a),sin=Math.sin(PX.view.a);
   for(const {h} of P.tags){
-    const g=h.aura;g.visible=!hidden&&!training&&!!activeAura(h);
+    const g=h.aura;g.visible=!hidden&&!training&&!working&&!!activeAura(h);
     if(!g.visible)continue;
     const {x,z}=h.zone;
     lightAura(g,h.zone,Math.max(0,pgroundY(x,z))+.032,PX.t,here===h||!here&&guide&&h.stall==='toy',here===h,h.exit);
@@ -35919,7 +37036,7 @@ window.addEventListener('blur',resetSteer);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetSteer();SND.stopTalk();SND.fire(false);SND.motion()}});
 function placeSpeed(P,wet=P.water?.(PX.x,PX.z)){
   const base=wet?Swim.freeSpeed(S.endurance,S.stage):PX.mini?.67:Activities.walkSpeed;
-  return base*PetFamily.pace(S)
+  return base*PetFamily.pace(S)*(P.work?.pace()??1)
 }
 function steerTarget(P,dt){
   const wet=P.water?.(PX.x,PX.z),command=walkingInput(PX,dt);
@@ -35973,6 +37090,7 @@ function stepPlace(dt){if(ovOn())return;
     PX.x=waypoint.x;PX.z=waypoint.z;
     if(WK.on)walkMeters(distance)
   }
+  if(P.work)P.work.step(dt);
   const w=P.water?P.water(PX.x,PX.z):0;PX.swim+=((w?1:0)-PX.swim)*(1-Math.exp(-dt*12));
   PX.cyc+=dt*(PX.steer?.drive<0||PX.glide?.reverse?-1:1)*(PX.swim>.5?Swim.paddleHz(PX.v):PX.v>.03?gaitHz(PX.v,z):b&&PX.turn?2.4:pivotSteps(PX));
   if(PX.mini)miniStep(dt);
@@ -35988,7 +37106,7 @@ function placeCamera(P,gy,yaw,dt,snap){
   const k=snap?1:1-Math.exp(-dt*9);
   const dist=D.dist/Math.max(.6,Math.min(2.2,ZM));
   view.range=snap?dist:view.range+(dist-view.range)*k;
-  let pitch=walkPitch;
+  let pitch=P.work?.pitch()||walkPitch;
   for(const o of P.obs){
     const dx=o.x-PX.x,dz=o.z-PX.z,depth=dx*sx+dz*sz;
     if(depth<=0)continue;
@@ -36006,7 +37124,8 @@ function placeCamera(P,gy,yaw,dt,snap){
   view.pitch=snap?pitch:view.pitch+(pitch-view.pitch)*(1-Math.exp(-dt*speed));
   // Anchor the shell below centre, leaving room for the path in front. A
   // change in zoom or height must not push the player underneath the HUD.
-  PX.po+=(($('pact').hidden?.34:-.15)-PX.po)*k;
+  const offset=P.work?.pitch()? .065 : .34;
+  PX.po+=(($('pact').hidden?offset:-.15)-PX.po)*k;
   const aim=walkAim(view.pitch,PX.po);
   const back=Math.cos(view.pitch)*view.range,look=Math.cos(aim)*view.range;
   PX.cp.set(PX.x+sx*back,gy+.094*size()+Math.sin(view.pitch)*view.range,PX.z+sz*back);
@@ -37476,79 +38595,6 @@ function orchardMesh(c,stg){
   root.add(pmerge(g));
   return root
 }
-// A few painted clumps on a shared cutout sheet give a whole cereal plot
-// fine stems and grain heads without attaching geometry for every kernel.
-function cerealSheet(k,stg){
-  const rice=k==='rice',ripe=stg===3,rand=rng(rice?272:334),color=ripe?CROP[k].col:'#a7be53';
-  return ptex(1024,256,c=>{
-    for(let n=0;n<4;n++){
-      c.save();c.translate(128+n*256,0);c.lineCap='round';
-      for(let j=0;j<9;j++){
-        const x=(rand()-.5)*88,bend=(rand()-.5)*73,top=66+rand()*63;
-        const blade=ripe?rice?['#898b30','#b8b346','#cab94b']:['#ae7d30','#c89d45','#debb62']:['#488538','#6ea83e','#8ebc47'];
-        const tint=c.createLinearGradient(0,top,0,256);
-        tint.addColorStop(0,blade[j%3]);tint.addColorStop(1,ripe?'#745826':'#275e2a');
-        c.strokeStyle=c.fillStyle=tint;c.lineWidth=4;
-        c.beginPath();c.moveTo(x,256);c.quadraticCurveTo(x,153,x+bend,top);c.stroke();
-        for(let i=0;i<5;i++){
-          const y=245-i*25,side=i%2?1:-1,base=x+bend*((256-y)/170)**2;
-          c.beginPath();c.moveTo(base,y);
-          c.quadraticCurveTo(base+17*side,y-71,base+(42+rand()*26)*side,y-83);
-          c.quadraticCurveTo(base+26*side,y-66,base+4*side,y+4);c.fill()
-        }
-        if(stg<2)continue;
-        c.save();c.translate(x+bend,top);c.strokeStyle=color;c.lineWidth=3;
-        if(rice){
-          c.beginPath();c.moveTo(0,0);c.bezierCurveTo(18,-41,47,-28,53,23);c.stroke();
-          for(let i=0;i<16;i++){
-            const a=i/15*Math.PI-.3;
-            c.fillStyle=i%2?color:ripe?'#ffdb87':'#cbdd74';
-            c.beginPath();c.ellipse(26-25*Math.cos(a)+(i%2)*5,7-27*Math.sin(a),3.7,7,-.32,0,7);c.fill()
-          }
-        }else{
-          c.rotate(bend*.008);
-          for(let i=0;i<6;i++)for(const side of [-1,1]){
-            c.beginPath();c.moveTo(side*6,-i*6);c.lineTo(side*11,-i*6-18);c.stroke();
-            c.fillStyle=side<0?color:ripe?'#ffe293':'#cada60';
-            c.beginPath();c.ellipse(side*4,-i*6,4,7,side*.48,0,7);c.fill()
-          }
-        }
-        c.restore()
-      }
-      c.restore()
-    }
-  })
-}
-function fieldMesh(c,stg){
-  const g=new THREE.Group();
-  if(!c||stg<0)return g;
-  const rand=rng(986),positions=[],uv=[],indices=[],height=[.048,.18,.34,.43][stg],width=c==='rice'?.31:.28;
-  for(let i=0;i<23;i++)for(let j=0;j<29;j++){
-    const x=(i-11)*.242+(rand()-.5)*.035,z=(j-14)*.236+(rand()-.5)*.05;
-    const a=rand()*Math.PI,h=height*(.82+.26*rand()),w=width*(stg<2?.64:1)*(.8+.4*rand());
-    for(const angle of [a,a+Math.PI*.5]){
-      const dx=Math.cos(angle)*w*.5,dz=Math.sin(angle)*w*.5,u=Math.floor(rand()*4)/4;
-      const v=positions.length/3;
-      positions.push(x-dx,0,z-dz,x+dx,0,z+dz,x+dx-dz*.55,h,z+dz+dx*.55,x-dx-dz*.55,h,z-dz+dx*.55);
-      uv.push(u+.001,0,u+.249,0,u+.249,1,u+.001,1);
-      indices.push(v,v+1,v+2,v,v+2,v+3)
-    }
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  geo.setIndex(indices);geo.computeVertexNormals();
-  // Seedlings have the same green blades until grain heads appear.
-  const key=stg<2?'shoots':c+stg;
-  if(!farmMaterials.has(key)){
-    const map=cerealSheet(c,stg);
-    farmMaterials.set(key,new THREE.MeshStandardMaterial({map,color:0xf0eee1,roughness:.84,
-      side:THREE.DoubleSide,alphaTest:.38,shadowSide:THREE.DoubleSide,emissive:0x202120,emissiveMap:map}))
-  }
-  const crop=pmk(g,geo,farmMaterials.get(key));
-  crop.userData.noCut=true;
-  return g
-}
 function weedMesh(){const g=new THREE.Group();for(let i=0;i<5;i++){const a=i*1.3;pcone(g,.008,.06+Math.random()*.03,'#3e7a2e',Math.cos(a)*.012,0,Math.sin(a)*.012,{rx:Math.sin(a)*.5,rz:Math.cos(a)*.5},5)}g.position.set(.12,0,-.08);return g}
 
 // Paths around the beds, along the orchard and past the front pump.
@@ -37561,11 +38607,9 @@ function gardenPaths(s){
       for(const pt of points.slice(1))c.lineTo(...pt);
       c.stroke()
     }
-    lane(.94,[0,7.6],[0,4.6],[-.4,3.4],[-.4,-4.12]);
-    lane(.76,[-4.24,4.12],[-.4,4.12],[6.38,4.12],[6.38,-4.12],[-2.25,-4.12]);
-    for(const z of [-.52,1.98])lane(.68,[-.4,z],[6.38,z]);
-    lane(.63,[3.96,4.1],[3.96,5.89]);
-    lane(.66,[0,5.81],[6.38,5.81]);
+    lane(.82,[0,7.6],[0,-4.18],[6.48,-4.18],[6.48,3.7],[5.88,4.96],[5.88,5.87],[0,5.87]);
+    for(const z of [-1.24,1.26,3.83])lane(.66,[0,z],[6.48,z]);
+    lane(.67,[5.83,5.87],[7.35,5.87]);
     c.restore();c.globalCompositeOperation='source-in';
     c.fillStyle=c.createPattern(ptx('path').image,'repeat');c.fillRect(0,0,w,h)
   });
@@ -37573,7 +38617,7 @@ function gardenPaths(s){
   pmk(s,new THREE.PlaneGeometry(20,20),mat,0,.003,0,{rx:-Math.PI/2,ns:true})
 }
 function farmTools(P,s,getFarm){
-  const x=3.96,z=4.97;
+  const x=7.44,z=4.94;
   // Open barrel, ten graduations, water surface and a small sight gauge.
   const tub=new THREE.Group();tub.position.set(x,0,z);s.add(tub);
   const wood=pmt('plank',5,2.5,{c:'#a57143',rot:Math.PI/2,ds:true});
@@ -37612,24 +38656,16 @@ function farmTools(P,s,getFarm){
     level.scale.y=fraction;level.position.y=.03+.29*fraction
   };
   pao(s,x,z,1.22,1.18);
-  const cn=P.can=new THREE.Group();
-  pcy(cn,.05,.055,.1,'#4f9a8a',0,0,0);pcy(cn,.008,.012,.13,'#4f9a8a',.07,.05,0,{rz:-.9});
-  pmk(cn,new THREE.TorusGeometry(.04,.008,6,12,Math.PI),pm('#3e7a6e'),0,.12,0);
-  cn.position.set(x+.61,0,z+.32);cn.scale.setScalar(1.7);s.add(cn);
-  phot(P,{n:'물통',x,z:z+.49,st:[x,5.92],ty:.88,
-    desc:()=>`물통 ${getFarm().tank}/10 · 물뿌리개 ${getFarm().can}/3`,acts:()=>barrelActs(getFarm())});
-  P.obs.push({x,z,r:.552,camHeight:.9},{x:cn.position.x+.06,z:cn.position.z,r:.16});
-  const U={x:2.1,z:4.93},pump=nurseryArt.pump(s,U),bucket=bucketMesh(true);
+  phot(P,{n:'물탱크',x:6.97,z:z+.49,st:[6.97,5.89],ty:.88,
+    desc:()=>`물 ${FarmWork.volume(getFarm())} / 10`,acts:()=>barrelActs(getFarm(),P)});
+  P.obs.push({x,z,r:.552,camHeight:.9});
+  const U={x:6.46,z:4.9},pump=nurseryArt.pump(s,U),bucket=bucketMesh(true);
   pump.animatePump(0,0,0,0);bucket.position.set(pump.out.x,0,pump.out.z);bucket.userData.water.visible=false;s.add(bucket);
   const puddle=pmk(s,new THREE.CircleGeometry(.36,28),new THREE.MeshStandardMaterial({
     color:lc('#72aec1'),roughness:.15,opacity:0,transparent:true,depthWrite:false}),U.x,.011,pump.out.z,{rx:-Math.PI/2,ns:true});
   P.pump={...pump,U,scene:s,bucket,puddle,live:[],drop:ctex('#cfeefa')};
-  phot(P,{n:'펌프',x:U.x,z:U.z,st:[U.x,5.83],ty:.94,acts:()=>{
-    const G=getFarm();
-    return [{t:'물 긷기',dis:G.tank>=Cultivation.tankCapacity?'물통이 가득 찼어요.':'',go:()=>mgOpen('pump',false,G)}]
-  }});
   P.obs.push({x:U.x,z:U.z+.07,hx:.21,hz:.42,camHeight:.95});pao(s,U.x,U.z,.59,.69);
-  const cb=new THREE.Group();cb.position.set(6.2,0,4.91);s.add(cb);
+  const cb=new THREE.Group();cb.position.set(7.37,0,1.27);s.add(cb);
   const boards=pmt('plank',1.35,.44,{c:'#96623a'});
   for(const sign of [-1,1]){
     for(const other of [-1,1])pbx(cb,.06,.55,.06,boards,sign*.36,0,other*.32);
@@ -37641,9 +38677,9 @@ function farmTools(P,s,getFarm){
   pbx(cb,.76,.415,.67,new THREE.MeshStandardMaterial({map:ptx('soil'),roughness:1,color:lc('#916f59')}),0,0,0);
   for(let i=0;i<55;i++)psp(cb,.054,['#69482a','#946d43','#a28f44','#735232'][i%4],
     .32*Math.sin(53*i),.415+.04*Math.cos(i*4),.28*Math.cos(37*i),{ry:i,s:[1,.44,.61]});
-  pmerge(cb);pao(s,6.2,4.91,1,.91);
-  phot(P,{n:'퇴비통',x:6.2,z:5.19,st:[6.2,5.85],ty:.62,acts:()=>compostActs(getFarm())});
-  P.obs.push({x:6.2,z:4.91,hx:.42,hz:.38,camHeight:.55})
+  pmerge(cb);pao(s,7.37,1.27,1,.91);
+  phot(P,{n:'퇴비통',x:7.37,z:1.27,st:[6.48,1.27],ty:.62,acts:()=>compostActs(getFarm())});
+  P.obs.push({x:7.37,z:1.27,hx:.42,hz:.38,camHeight:.55})
 }
 PLD.garden={n:'농지',fence:[8.5,6.7],bounds:[-8.19,8.19,-6.39,6.39],start:[0,5.48,Math.PI/2],
   sky:['#7fbfeb','#eaf4ee'],dist:2.95,fogN:18,fogF:38,auraRadius:.32,backdropRadius:12.4,
@@ -37676,7 +38712,7 @@ PLD.garden={n:'농지',fence:[8.5,6.7],bounds:[-8.19,8.19,-6.39,6.39],start:[0,5
     }
     const plank=pmt('plank',1.5,.38,{c:'#bd8754'});
     for(let i=0;i<6;i++){
-      const x=1+i%3*2,z=-1.4+Math.floor(i/3)*2.5;
+      const x=1+i%3*2,z=.38+Math.floor(i/3)*2.57;
       const {g,soilM,crop}=plot(i,x,z,`${i+1}번 밭`,.24,.88);
       const frame=new THREE.Group();g.add(frame);
       for(const k of [-1,1]){
@@ -37689,24 +38725,14 @@ PLD.garden={n:'농지',fence:[8.5,6.7],bounds:[-8.19,8.19,-6.39,6.39],start:[0,5
       P.obs.push({x,z,hx:.702,hz:.52})
     }
     for(let j=0;j<6;j++){
-      const x=-2.25+j*1.73,z=-5.22;
+      const x=1+j%3*2,z=-5.28+Math.floor(j/3)*2.94;
       const {g,soilM,crop,wd}=plot(j+6,x,z,`${j+1}번 과수`,.49,1.1);
       pcy(g,.59,.625,.045,soilM,0,0,0,{},32);
       crop.position.y=.045;crop.rotation.y=j*2.4;
       wd.position.y=.044;pao(s,x,z,1.64,1.57);P.obs.push({x,z,r:.49,camHeight:1.61})
     }
-    const field=plot(12,-4.24,.1,'곡물 공터',3.39,4.02);
-    const {g,soilM,crop,wd}=field;
-    const dirt=soilM.map.clone();dirt.repeat.set(8,10);dirt.needsUpdate=true;soilM.map=dirt;
-    field.soil=pbx(g,5.7,.032,7,soilM,0,0,0);crop.position.y=.032;wd.position.y=.035;
-    field.water=pbx(g,5.7,.008,7,new THREE.MeshStandardMaterial({color:lc('#86b8ba'),roughness:.22,transparent:true,opacity:.61}),0,.034,0,{ns:true});
-    for(const side of [-1,1]){
-      pbx(g,5.84,.047,.065,plank,0,0,side*3.53);
-      pbx(g,.065,.047,7,plank,side*2.887,0,0)
-    }
-    // The empty plot is open grass. Protect the grain once a crop is planted.
-    field.block={x:-4.24,z:.1,hx:2.885,hz:3.54,camHeight:.47};
-    const shopX=7.2,shopZ=-.52,side=6.38,stall=new THREE.Group();
+    P.field=FarmField.build(s,FarmWork.grid,pimTex('dirt'));
+    const shopX=7.37,shopZ=-1.85,side=6.48,stall=new THREE.Group();
     stall.position.set(shopX,0,shopZ);stall.scale.setScalar(1.27);s.add(stall);
     pbx(stall,.36,.42,.72,pmt('plank',1,1.4,{c:'#c9a06c',rot:Math.PI/2}),0,0,0);prb(stall,.46,.04,.82,.03,pmt('plank',1,.6,{c:'#8d6239'}),0,.42,0);
     for(const zz of [-.38,.38])for(const xx of [-.19,.19])pcy(stall,.018,.018,xx<0?.55:.42,'#8d6239',xx,.46,zz);
@@ -37723,8 +38749,15 @@ PLD.garden={n:'농지',fence:[8.5,6.7],bounds:[-8.19,8.19,-6.39,6.39],start:[0,5
     phot(P,{n:'씨앗 가게',seedShop:true,x:shopX,z:shopZ,st:[side,shopZ],fa:0,ty:.95,acts:()=>stallActs(G)},[stall,sg]);
     P.obs.push({x:shopX,z:shopZ,hx:.31,hz:.53,camHeight:1.42},{x:shopX,z:shopZ+.79,hx:.18,hz:.13});
     farmTools(P,s,()=>G);
+    P.work=FarmWork.create({
+      player:PX,beds:P.beds,field:P.field,gear:FarmGear.build(s,{x:7.44,y:.4,z:5.624},P.t),
+      obstacles:P.obs,scale:size,free:()=>developer,save,now:nowM,
+      sound:()=>SND.plop(),reward:()=>{
+        reqHit('harvest');pfxAt('s',.8,3);SND.happy()
+      },hud:hudPlace
+    });
     // Stand at the outer corner, not in a lane.
-    const sc=new THREE.Group();sc.position.set(-7.5,0,-4.06);sc.scale.setScalar(1.6);sc.rotation.y=.46;s.add(sc);
+    const sc=new THREE.Group();sc.position.set(-8.06,0,-6.34);sc.scale.setScalar(1.6);sc.rotation.y=.46;s.add(sc);
     pcy(sc,.015,.015,.75,'#7a5232',0,0,0);pbx(sc,.5,.03,.03,'#7a5232',0,.55,0);pbx(sc,.2,.22,.1,'#d9573f',0,.42,0);
     psp(sc,.08,'#f1dcae',0,.75,0);pcy(sc,.13,.13,.012,pmt('thatch',2,2),0,.8,0);pcy(sc,.06,.07,.08,pmt('thatch',2,1),0,.8,0);
     for(const sx of [-1,1]){
@@ -37734,44 +38767,52 @@ PLD.garden={n:'농지',fence:[8.5,6.7],bounds:[-8.19,8.19,-6.39,6.39],start:[0,5
     pbx(sc,.04,.008,.005,'#b5543b',0,.73,.078);pbx(sc,.06,.05,.004,'#f1c84a',.04,.46,.052,{rz:.2});
     P.obs.push({x:sc.position.x,z:sc.position.z,r:.24,camHeight:1.35});
     pscatter(P,s,{seed:21,area:[-9.4,9.4,-7.75,7.65],n:400,keep:(x,z)=>
-      (Math.abs(x)>8||z< -6.22||z>6.28&&Math.abs(x)>1)&&
+      (x< -8.29||x>8||z< -6.22||z>6.28&&Math.abs(x)>1)&&
       Math.abs(Math.abs(x)-edge)>.1&&Math.abs(Math.abs(z)-end)>.09});
     pflies(P,s,[[1.88,.24,'#fff3a8',.86,.68],[4.53,-1.75,'#ffffff',.72,.74]]);
     P.tick=dt=>{P.ft=(P.ft||0)+dt;if(P.ft>1){P.ft=0;farmTick(G)}};
-    P.draw=()=>{
+    P.draw=dt=>{
       for(const [i,b] of P.beds.entries())bedLook(b,G.plots[i]);
-      const at=P.obs.indexOf(field.block);
-      if(field.c&&at<0)P.obs.push(field.block);
-      else if(!field.c&&at>=0)P.obs.splice(at,1);
-      P.showWater()
+      P.showWater();
+      P.work.draw(dt||0)
     }
   },
   enter(P){
     const G=farm();P.bindFarm(G);farmTick(G);
     if(!G.met){
-      G.met=1;G.seed.basil+=2;G.can=Cultivation.canCapacity;
-      setTimeout(()=>{if(PX.on&&PX.P===P&&!MG.on&&!ovOn())note('바질 씨앗 2봉지와 물뿌리개를 받았어요.')},600)
+      G.met=1;G.seed.basil+=2;G.tank=Math.max(1,G.tank);
+      setTimeout(()=>{if(PX.on&&PX.P===P&&!MG.on&&!ovOn())note('바질 씨앗 2봉지와 물 한 동이를 받았어요. 왼쪽 공터에서 땅을 갈 수 있어요.')},600)
     }
-    P.draw()
+    P.work.enter(G);P.draw()
   },
+  leave(P){P.work.leave()},
   inv(){
-    const G=farm(),sum=bag=>Object.values(bag).reduce((n,v)=>n+v,0);
-    const seeds=sum(G.seed),goods=sum(G.crop);
-    return[`물통 ${G.tank}/10`,`물뿌리개 ${G.can}/3`,G.fert?`비료 ${G.fert}`:'',seeds?`씨앗 ${seeds}봉지`:'',goods?`수확물 ${goods}개`:'']
+    const G=pst('garden'),sum=bag=>Object.values(bag).reduce((n,v)=>n+v,0);
+    const goods=sum(G.crop);
+    return[`물탱크 ${FarmWork.volume(G)}/10`,G.fert?`비료 ${G.fert}`:'',goods?`수확물 ${goods}개`:'']
   },
   hello(){
-    const G=farm(),r=G.plots.filter(p=>p.c&&p.g>=1).length;
-    return r?`다 자란 작물이 ${r}개 있어요! 수확해 보세요.`:'왼쪽에는 곡물, 오른쪽에는 채소, 뒤쪽에는 과일을 키워요.'
+    const G=farm(),r=[...G.plots,...G.field].filter(p=>p.c&&!p.dead&&p.g>=1).length;
+    return r?`수확할 수 있는 곳이 ${r}곳 있어요.`:'왼쪽 공터에 들어가면 직접 땅을 갈 수 있어요.'
   }
 };
 function bedLook(B,p){
   const stg=stageOf(p);
-  if(stg!==B.stg||p.c!==B.c){
+  if(stg!==B.stg||p.c!==B.c||B.dead!==!!p.dead){
+    B.dead=!!p.dead;
     B.stg=stg;B.c=p.c;B.crop.clear();
     if(p.c||B.area==='orchard'){
-      const key=B.area+':'+p.c+':'+stg;
-      const model=B.area==='orchard'?orchardMesh:B.area==='field'?fieldMesh:cropMesh;
-      if(!plantModels.has(key))plantModels.set(key,model(p.c,stg));
+      const key=B.area+':'+p.c+':'+stg+(p.dead?':dead':'');
+      const model=B.area==='orchard'?orchardMesh:cropMesh;
+      if(!plantModels.has(key)){
+        const plant=model(p.c,p.dead?Math.max(1,stg):stg);
+        if(p.dead)plant.traverse(o=>{
+          if(!o.isMesh)return;
+          const m=o.material;
+          o.material=new THREE.MeshStandardMaterial({map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest,side:m.side,color:0x382930})
+        });
+        plantModels.set(key,plant)
+      }
       const base=plantModels.get(key);
       if(B.area==='bed'&&stg>0){
         for(const [x,z,a] of [[-.29,-.33,.9],[.29,-.33,2.7],[0,0,.15]]){
@@ -37780,20 +38821,18 @@ function bedLook(B,p){
       }else B.crop.add(base.clone())
     }
   }
-  B.wd.visible=!!(p.c&&p.weed);
+  B.wd.visible=!!(p.c&&p.weed&&!p.dead);
   const wet=Math.max(0,Math.min(1,(p.wet-nowM())/WET_MS));
   B.soilM.color.setRGB(1-wet*.45,1-wet*.48,1-wet*.5);
-  if(B.area==='field'){
-    B.soil.visible=!!p.c;B.water.visible=p.c==='rice'&&wet>0;
-    B.h.n=p.c==='rice'?'논':p.c==='wheat'?'밀밭':'곡물 공터'
-  }
 }
 const farmAreaName={bed:'텃밭',orchard:'과수원',field:'공터'};
 function bedDesc(p,area){
-  if(!p.c)return area==='orchard'?'배, 감, 귤, 참외를 키울 수 있어요.':area==='field'?'벼나 밀을 심어 경작할 수 있어요.':'씨앗을 심고 물을 주세요.';
-  const C=CROP[p.c],wet=p.wet>nowM();
-  if(p.g>=1)return `${C.n} ${Cultivation.yieldOf(p)}개 수확 가능`;
-  return `${C.n} · ${Math.floor(p.g*100)}% 자람${wet?'':' · 흙이 말랐어요. 물을 주세요.'}${p.f?' · 비료 줌':''}${p.weed?' · 잡초가 났어요':''}`
+  if(!p.c)return area==='orchard'?'배, 감, 귤, 참외를 키울 수 있어요.':'씨앗을 심고 물탱크에서 호스를 가져오세요.';
+  const C=CROP[p.c];
+  if(p.dead)return `${C.n} · 말라 죽었어요`;
+  const wet=Math.ceil(Cultivation.moisture(p,nowM())*100);
+  const state=p.g>=1?'수확 가능':`성장 ${Math.floor(p.g*100)}%`;
+  return `${C.n} · ${state} · 수분 ${wet}%${p.weed?' · 잡초':''}${p.f?' · 비료':''}`
 }
 function bedActs(G,i){const p=G.plots[i],A=[];
   if(!p.c){
@@ -37801,19 +38840,16 @@ function bedActs(G,i){const p=G.plots[i],A=[];
     if(!have.length)return [{t:'씨앗이 없어요',dis:`씨앗 가게에서 ${farmAreaName[area]}용 씨앗을 사 주세요.`}];
     for(const k of have)A.push({t:`${CROP[k].n} 심기`,crop:k,sub:developer?'∞':`${G.seed[k]}봉지`,an:'dig',cs:'sow',csArg:{col:CROP[k].col},d:1.5,say:'쏙쏙!',go:()=>{
       if(!Cultivation.sow(G,p,k,nowM(),developer))return;
-      SND.plop();hush(`${jo(CROP[k].n,'을','를')} 심었어요. ${p.wet>nowM()?'흙이 촉촉해요.':'물을 주면 자라요.'}`)
+      SND.plop()
     }});
     return A}
   const C=CROP[p.c];
+  if(p.dead)return [{t:'죽은 작물 치우기',go:()=>{Cultivation.clearDead(G,p);SND.plop();hush('다시 심을 수 있어요.')}}];
   if(p.g>=1)A.push({t:'수확하기',hi:1,an:'eat',cs:'harvest',csArg:{k:p.c,col:C.col},d:1.6,say:'영차!',go:()=>harvest(G,p)});
   else{
-    const wet=p.wet-nowM()>WET_MS*.5;
-    A.push({t:'물 주기',sub:developer?'∞':`${G.can}/3`,why:true,
-      dis:developer?'':wet?'흙이 아직 촉촉해요.':G.can>0?'':G.tank?'물통에서 물뿌리개를 채워 주세요.':'입구 옆 펌프에서 물을 길어 주세요.',
-      an:'nod',cs:'water',d:1.6,say:'쏴아~',go:()=>{
-        if(Cultivation.water(G,p,nowM(),developer))hush('물을 듬뿍 줬어요. 8시간 동안 촉촉해요.')
-      }});
-
+    A.push({t:'재배 상태',icon:'water',sub:`수분 ${Math.ceil(Cultivation.moisture(p,nowM())*100)}%`,go:()=>{
+      dismissPanel();note(bedDesc(p,C.area)+' · 물탱크에서 물 주기를 선택하세요.')
+    }});
     if(!p.f)A.push({t:'비료 주기',sub:developer?'∞':`${G.fert}봉지`,dis:!developer&&G.fert<=0?'비료가 없어요. 가게에서 사거나 퇴비통에서 가져와요.':'',an:'dig',cs:'fert',csArg:{col:'#b98a5a',in:'#5e4027'},d:1.3,go:()=>{if(!developer&&G.fert<=0)return;if(!developer)G.fert--;farmTick(G);p.f=1;pfxAt('#5e4027',.3,6,{g:1.4});hush('비료를 줬어요. 더 빨리 자라요.')}});
     if(developer){
       const test=(t,go)=>A.push({t,sub:'테스트',go:()=>{
@@ -37851,7 +38887,7 @@ $('growerBuy').onclick=()=>{
   SND.coin();closeAll();hudPlace();save();refreshPanel()
 };
 function stallActs(G){const A=[];
-  for(const k in CROP){const C=CROP[k];A.push({section:C.area,t:`${C.n} 씨앗`,crop:k,icon:'seed',sub:`${C.seed}코인 · ${G.seed[k]}봉`,dis:!canAfford(C.seed)?'코인이 모자라요.':'',go:()=>{if(ppay(C.seed))G.seed[k]++}})}
+  for(const k in CROP){const C=CROP[k];A.push({section:C.area,t:`${C.n} 씨앗`,crop:k,icon:'seed',sub:C.area==='field'?`${C.seed}코인 · ${Cultivation.grainsPerPacket}칸`:`${C.seed}코인 · ${G.seed[k]}봉`,dis:!canAfford(C.seed)?'코인이 모자라요.':'',go:()=>{if(ppay(C.seed))G.seed[k]++}})}
   A.push({section:'equipment',t:'비료',icon:'fert',sub:'4코인',dis:!canAfford(4)?'코인이 모자라요.':'',go:()=>{if(ppay(4))G.fert++}});
   const status=S.deco.grower?'설치됨':!RoomDecor.available(S,'grower')?'베란다 필요':'';
   A.push({section:'equipment',t:DECO.grower.n,icon:'grower',sub:status||DECO.grower.price+'코인',dis:status,go:showGrower});
@@ -37860,13 +38896,13 @@ function stallActs(G){const A=[];
     G.crop[k]=0;pearn(n*C.sell,`${C.n} ${n}개를 팔아 코인 ${n*C.sell}개를 받았어요.`)
   }})}
   return A}
-function barrelActs(G){
+function barrelActs(G,P){
   return [
-    {t:'물뿌리개 채우기',sub:'물통 −1',dis:!developer&&!G.tank?'옆 펌프에서 물을 길어 주세요.':G.can>=3?'물뿌리개가 가득 찼어요.':'',why:true,
-      an:'nod',cs:'fill',d:1.2,go:()=>{
-        if(Cultivation.refill(G,developer))hush('물뿌리개를 가득 채웠어요. 세 번 줄 수 있어요.')
-      }},
-    {t:'물 마시기',dis:!developer&&!G.tank?'물통이 비었어요.':'',an:'eat',cs:'drink',d:1.4,say:'시원해!',go:()=>pgain({mood:1},'water')}
+    {t:'물 긷기',icon:'pump',dis:G.tank>=Cultivation.tankCapacity?'가득 찼어요.':'',why:true,go:()=>mgOpen('pump',false,G)},
+    {t:'물 주기',icon:'hose',dis:!developer&&!G.tank?'펌프로 물을 먼저 길어 주세요.':'',why:true,go:()=>{
+      dismissPanel();P.work.connect()
+    }},
+    {t:'물 마시기',dis:!developer&&!G.tank?'물탱크가 비었어요.':'',an:'eat',cs:'drink',d:1.4,say:'시원해!',go:()=>pgain({mood:1},'water')}
   ]
 }
 function compostActs(G){const n=pday(G);return[{t:'퇴비 퍼 오기',dis:!developer&&n.comp?'오늘은 벌써 가져왔어요. 내일 또 와요.':'',an:'dig',cs:'compost',d:1.6,go:()=>{if(!developer)n.comp=1;G.fert++;hush('퇴비를 한 봉지 가져왔어요. 비료로 쓸 수 있어요.')}}]}
@@ -39988,7 +41024,7 @@ function mgClose(){if(!MG.on||MG.closing)return;MG.closing=true;clearTimeout(MG.
       P.bucket.visible=true;P.bucket.rotation.z=0;P.bucket.userData.water.visible=false;P.bucket.position.set(P.out.x,0,P.out.z);
       P.puddle.material.opacity=0;P.animatePump(0,0,0,0);
       PX.P.t.o.visible=true;$('phud').hidden=false;resetSteer();hudPlace();drawPlace(0,true);
-      if(MG.got)hush(`물통에 물을 ${MG.got}양동이 부었어요. (${tank}/10)`);
+      if(MG.got)hush(`물탱크에 물을 채웠어요. (${FarmWork.volume({tank})}/10)`);
       setTimeout(()=>fd.classList.remove('on'),60);return
     }
     try{gpuFree(P.scene)}catch(e){console.error(e)}
@@ -40016,7 +41052,7 @@ function mgHud(){
   const N=S.nur;
   $('mgn').textContent=MG.k==='chop'
     ? `통나무 ${Math.min(MG.n+1,MG.max)}/${MG.max} · 장작 ${N.wood}/${WOODMAX}`
-    : MG.reservoir?`농지 물통 ${MG.reservoir.tank}/${Cultivation.tankCapacity}`:MG.grower?'물동이 '+MG.got+'/1':`물동이 ${N.water}/${WATERMAX}`
+    : MG.reservoir?`농지 물탱크 ${FarmWork.volume(MG.reservoir)}/${Cultivation.tankCapacity}`:MG.grower?'물동이 '+MG.got+'/1':`물동이 ${N.water}/${WATERMAX}`
 }
 // Seconds from a press. The animation and the hit share the same clock.
 const CHOP={hit:.09,lift:.16,ready:.4};
@@ -40152,8 +41188,8 @@ function mgDraw(dt,snap){const P=MG.P;let lx,ly,lz,hw,yaw,pt;
 function mgResult(){const N=S.nur,ch=MG.k==='chop';$('mgrt').textContent=ch?'장작 패기 끝!':'물 긷기 끝!';
   $('mgrx').textContent=ch?`장작 ${MG.got}개를 얻었어요. (완벽 ${MG.res.p}번 · 좋음 ${MG.res.g}번 · 빗나감 ${MG.res.m}번)\n지금 장작 ${N.wood}/${WOODMAX}개`+(N.wood>=WOODMAX?' · 가득 찼어요!':''):`물동이 ${MG.got}개를 채웠어요.\n지금 물동이 ${N.water}/${WATERMAX}개`+(N.water>=WATERMAX?' · 모두 찼어요!':'');
   if(MG.reservoir){
-    $('mgrt').textContent='농지 물통이 가득 찼어요!';
-    $('mgrx').textContent='물통에서 물뿌리개를 채워 작물에 물을 줄 수 있어요.'
+    $('mgrt').textContent='농지 물탱크가 가득 찼어요!';
+    $('mgrx').textContent='물탱크에서 물 주기를 고른 뒤 호스를 끌고 이동하세요.'
   }else if(MG.grower){
     $('mgrt').textContent='상추 재배기에 물을 채웠어요!';
     $('mgrx').textContent=(MG.collected?'남은 상추 '+MG.collected+'장을 수확했어요. ':'')+
