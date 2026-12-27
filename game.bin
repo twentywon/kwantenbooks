@@ -1022,6 +1022,22 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 .eggActions button.tb{font-size:clamp(14px,4vw,16px);min-width:0;padding:5px}
 #epick h3{color:var(--hi)}
 #epick #epok:disabled{opacity:1;background:#455f57;color:#cbded6}
+#vReceipt{display:flex;align-items:center;justify-content:center;gap:9px;max-width:min(470px,calc(100vw - 140px));padding:9px 15px;
+  background:#12372ff2;color:var(--hi);border:1px solid var(--edge);border-radius:17px;box-shadow:0 4px 12px #09231e40;
+  font:16px/1.3 Jua,sans-serif;pointer-events:none;word-break:keep-all;overflow-wrap:anywhere}
+#vReceipt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:47%;font-weight:400;color:#ffdf93}
+#vReceipt span{min-width:0}
+#vbar .vdot{display:none}
+#vbar.lis .vdot{display:block}
+#vbar.prompt{max-width:min(372px,calc(100vw - 94px));padding:12px;flex-wrap:wrap;justify-content:center;gap:7px}
+#vbar.prompt #vtxt{flex:1 0 100%;max-width:100%;white-space:normal;text-align:center;word-break:keep-all;overflow-wrap:anywhere;line-height:1.32}
+#vbar.prompt button{min-height:38px;padding:0 13px}
+#vbar.prompt .go{background:#b8eeab;color:#12483a}
+@media(max-height:450px),(max-width:600px){
+  #vReceipt{font-size:14px;max-width:min(360px,calc(100vw - 116px));padding:7px 11px}
+  #vbar.prompt{font-size:15px;max-width:min(334px,calc(100vw - 94px));padding:9px;gap:6px}
+}
+@media(max-width:480px){#vbar.prompt button{padding:0 9px;font-size:14px}}
 #vrow{position:absolute;top:max(76px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));bottom:auto;flex-direction:column;align-items:flex-start;max-width:min(240px,calc(100vw - 110px));z-index:3}
 @media(max-height:570px){#vrow{top:58px}}
 @media(max-width:580px){#vbar{margin-right:64px;max-width:calc(100vw - 80px)}#vbar input{flex:1}}
@@ -1669,7 +1685,8 @@ body.cutting .bub{pointer-events:none}
 #showControls.remind #talentPrompt{background:#8d274f}
 #showControls.remind #showTime{background:#ffd461}
 #applause{left:var(--fx);top:calc(var(--showTop) + 51px);padding:7px 12px;color:#fff4c8;background:#71325be8;text-align:center;word-break:keep-all;max-width:26%}
-#showMic{right:var(--fx);top:calc(var(--showTop) + 49px);background:var(--panel);padding:8px 11px;display:grid;place-items:center;gap:2px;font-size:14px}
+#showHeard{position:absolute;right:var(--fx);top:calc(var(--showTop) + 48px);border-radius:12px;max-width:18%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 9px;background:var(--panel);color:var(--gold);font:15px/18px Jua,sans-serif}
+#showMic{right:var(--fx);top:calc(var(--showTop) + 81px);background:var(--panel);padding:8px 11px;display:grid;place-items:center;gap:2px;font-size:14px}
 #showMic svg{width:23px;height:23px}
 #showMic[aria-pressed=true]{background:#bf214c}
 #dancePad{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - var(--fx)*2),calc(128px*var(--columns)));display:flex;gap:8px 6px;flex-wrap:wrap;justify-content:center}
@@ -2746,9 +2763,13 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   </div>
   <div class="hudb" id="hudb">
     <div class="hvoice">
+      <div id="vReceipt" role="status" hidden><b></b><span></span></div>
       <div class="vbar" id="vbar" role="group" aria-label="거북이에게 말하기" hidden>
         <span class="vdot" aria-hidden="true"></span><span class="vtxt" id="vtxt" aria-live="polite"></span>
-        <input id="vin" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="거북이에게 할 말">
+        <button class="vbt go" id="vConfirm" hidden>맞아요</button>
+        <button class="vbt" id="vReject" hidden>아니에요</button>
+        <button class="vbt go" id="vRetry" hidden>다시 말하기</button>
+        <input id="vin" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="거북이에게 할 말">
         <button class="vbt go" id="vsend">말하기</button><button class="vbt" id="vkb">글로 적기</button><button class="vbt" id="vx" aria-label="말하기 닫기">닫기</button>
       </div>
     </div>
@@ -3107,6 +3128,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
           <div id="cueName"></div><span id="nextCue"></span><i id="showTime"></i>
         </div>
         <div id="applause" hidden></div>
+        <div id="showHeard" role="status" hidden></div>
         <div id="dancePad" role="group" aria-label="재주 지시"></div>
         <button id="showMic" aria-label="음성으로 동작 지시"><svg aria-hidden="true"><use href="#i-mic"/></svg><span>말하기</span></button>
       </div>
@@ -29383,6 +29405,428 @@ if(typeof module!=='undefined')module.exports=StatFeedback;
 
 </script>
 <script>
+// One short utterance per session. Only complete, final transcripts reach
+// the game. Never promote an interim fragment on timeout or disconnect.
+const SpeechInput=(()=>{
+  function alternatives(list){
+    const words=[];
+    for(const item of Array.from(list||[]).slice(0,5)){
+      const text=String(item?.transcript??item?.text??(typeof item==='string'?item:'')).trim();
+      if(!text||words.some(w=>w.text===text))continue;
+      const c=item.confidence;
+      words.push(Number.isFinite(c)&&c>0&&c<=1?{text,confidence:c}:{text})
+    }
+    return words
+  }
+  // SpeechRecognitionEvent.results is a snapshot. Every prior final is in
+  // it too. Rebuild instead of appending on each interim revision. Keep all
+  // 5 x 5 name / command pairs; bound longer phrases by recognizer rank.
+  function combine(segments){
+    let beam=[{text:'',rank:0,total:0,count:0}];
+    for(const part of segments){
+      const next=[];
+      for(const b of beam)part.forEach(({text,confidence},rank)=>{
+        next.push({text:b.text?b.text+' '+text:text,rank:b.rank+rank,
+          total:b.total+(confidence||0),count:b.count+Number(!!confidence)})
+      });
+      beam=next.sort((a,b)=>a.rank-b.rank).slice(0,25)
+    }
+    return beam.map(({text,total,count})=>count?{text,confidence:total/count}:{text})
+  }
+  function reason(code){
+    switch(code){
+      case 'NotAllowedError':case 'SecurityError':case 'not-allowed':return 'not_granted';
+      case 'NetworkError':return 'network';
+      case 'NotFoundError':case 'NotReadableError':return 'audio-capture';
+      case 'InvalidStateError':return 'rate_limited';
+      case 'service-not-allowed':case 'language-not-supported':case 'NotSupportedError':return 'unavailable';
+      case 'AbortError':case 'aborted':return 'error';
+      default:return code||'error'
+    }
+  }
+  function create(win){
+    const API=win.SpeechRecognition||win.webkitSpeechRecognition;
+    let native=null;
+    try{if(win.YumiSpeech?.available())native=win.YumiSpeech}catch{}
+    if(!native&&!API)return null;
+    let current=null,serial=0,partial=()=>{},final=()=>{},state=()=>{};
+    const doc=win.document;
+    function finish(s,why,release=false){
+      if(current!==s)return;
+      current=null;
+      clearTimeout(s.timer);
+      doc?.removeEventListener('visibilitychange',visibility);
+      win.removeEventListener?.('pagehide',abort);
+      if(native&&win.__yumiSpeech===s.bridge)win.__yumiSpeech=null;
+      if(release)try{s.cancel?.()}catch{}
+      try{
+        if(why==='stopped'&&s.candidates.length){
+          final({text:s.candidates[0].text,candidates:s.candidates})
+        }
+      }finally{
+        if(!current)state({state:'idle',reason:why})
+      }
+    }
+    function complete(s,release=false){
+      finish(s,s.candidates.length||s.stopping?'stopped':s.heard?'no-match':'no-speech',release)
+    }
+    function arm(s,ms,fn){
+      clearTimeout(s.timer);
+      s.timer=setTimeout(()=>{if(current===s)fn()},ms)
+    }
+    function listening(s){
+      if(current!==s||s.phase!=='starting')return;
+      if(doc?.hidden){abort();return}
+      s.phase='listening';
+      arm(s,25000,()=>finish(s,s.heard?'no-match':'no-speech',true));
+      state({state:s.phase})
+    }
+    function processing(s){
+      if(current!==s||s.phase==='processing')return;
+      s.phase='processing';
+      arm(s,5500,()=>finish(s,'timeout',true));
+      state({state:s.phase})
+    }
+    function accept(s,words){
+      s.candidates=words;
+      if(!words.length)return;
+      processing(s);
+      // Some engines keep the recorder open after a final. Allow a second
+      // segment to arrive, then release the recorder even without onend.
+      arm(s,750,()=>complete(s,true))
+    }
+    function webStart(s){
+      const rec=new API();
+      rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;
+      s.stop=()=>rec.stop();
+      s.cancel=()=>rec.abort?rec.abort():rec.stop();
+      rec.onstart=rec.onaudiostart=()=>listening(s);
+      rec.onspeechstart=()=>{if(current===s)s.heard=true};
+      rec.onspeechend=()=>processing(s);
+      rec.onnomatch=()=>finish(s,'no-match',true);
+      rec.onerror=e=>{
+        if(s.stopping&&(e.error==='aborted'||e.error==='no-speech'))complete(s,true);
+        else finish(s,reason(e.error),true)
+      };
+      rec.onend=()=>complete(s);
+      rec.onresult=e=>{
+        if(current!==s)return;
+        const results=Array.from(e.results||[]);
+        const parts=results.map(alternatives);
+        const text=parts.map(part=>part[0]?.text).filter(Boolean).join(' ');
+        if(text)s.heard=true;
+        if(text&&results.every((r,i)=>r.isFinal&&parts[i].length)){
+          accept(s,combine(parts));
+          return
+        }
+        // A partial continuation could reverse the command (e.g. "하지 마").
+        if(s.candidates.length)arm(s,5500,()=>finish(s,'no-match',true));
+        s.candidates=[];
+        partial({text})
+      };
+      rec.start()
+    }
+    function nativeStart(s){
+      const id=++serial;
+      s.stop=()=>native.stop();
+      s.cancel=()=>native.cancel?native.cancel(id):native.stop();
+      win.__yumiSpeech=s.bridge=(event,value,session)=>{
+        if(current!==s||session!=null&&session!==id)return;
+        if(event==='state'){
+          if(value==='listening')listening(s);
+          if(value==='processing')processing(s)
+        }else if(event==='partial'){
+          if(value)s.heard=true;
+          partial({text:value})
+        }else if(event==='options'||event==='final'){
+          try{accept(s,alternatives(event==='options'?JSON.parse(value):[value]))}
+          catch{finish(s,'no-match',true)}
+        }else if(event==='end'){
+          if(!value||value==='stopped')complete(s);
+          else finish(s,value==='aborted'?'aborted':reason(value))
+        }
+      };
+      if(native.startSession)native.startSession('ko-KR',id);
+      else native.start('ko-KR')
+    }
+    async function start(){
+      if(current)return;
+      const s=current={phase:'starting',heard:false,stopping:false,candidates:[]};
+      doc?.addEventListener('visibilitychange',visibility);
+      win.addEventListener?.('pagehide',abort);
+      arm(s,20000,()=>finish(s,'timeout',true));
+      state({state:s.phase});
+      if(current!==s)return;
+      if(doc?.hidden){abort();return}
+      try{if(native)nativeStart(s);else webStart(s)}
+      catch(e){finish(s,reason(e.name),true)}
+    }
+    async function stop(){
+      const s=current;
+      if(!s||s.stopping)return;
+      s.stopping=true;
+      processing(s);
+      arm(s,2200,()=>complete(s,true));
+      try{s.stop()}catch{complete(s,true)}
+    }
+    async function abort(){if(current)finish(current,'aborted',true)}
+    function visibility(){
+      // An OS permission prompt can temporarily cover the page during startup.
+      if(doc.hidden&&current?.phase!=='starting')abort()
+    }
+    return {start,stop,abort,active:()=>!!current,onPartial:f=>partial=f,onFinal:f=>final=f,onState:f=>state=f}
+  }
+  return {create}
+})();
+if(typeof module!=='undefined')module.exports=SpeechInput;
+
+</script>
+<script>
+// A recognizer supplies alternative transcripts, never instructions. Parse the
+// whole utterance before comparing candidates. A substring is not a command.
+const SpeechMatch=(()=>{
+  const tidy=s=>String(s??'').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const clean=s=>tidy(s).replace(/ /g,'').toLowerCase();
+  const forms={
+    손:['손줘','손주세요','손을줘','손을주세요','손내밀어','손을내밀어','손이야','쏜','송','숀'],
+    쏙:['쏙들어가','쏙숨어','속','쑥','쏙해','쏘옥','쏘','쏙이야','쏙들어','숨어','숨자'],
+    엎드려:['업드려','엎드려라','엎드리자'],
+    돌아:['한바퀴돌아','한바퀴만돌아','한번돌아','1바퀴돌아','빙글돌아','돌아라'],
+    일어서:['일어서라','일어나','일어나봐'],
+    뒤집어:['뒤집어라','뒤집어져'],
+    춤춰:['춤을춰','춤추자'],
+    굴러:['데굴데굴굴러','데굴굴러'],
+    도리도리:['도리도리해'],
+    물구나무:['물구나무서','물구나무서기','물구나무해'],
+    윈드밀:['윈드밀해']
+  };
+  const bye=new Set(['그만','잘가','가서놀아','이제가','들어가']);
+  const come=new Set(['이리와','이리와봐','이리와줘','여기와','이쪽으로와','와봐','와줘','나한테와']);
+  const ending=/(?:주세요|줄래요?|볼래요?|보세요|봐요?|줘요?|해줘요?|해봐요?|해주세요|해요?|요)$/;
+  const negated=s=>/(?:지마|지말|지않|지못|말아|말고|아니야|안돼|안해|안할|안해도|필요없|그만해|하지않|하지말)/.test(s)||
+    /^(?:안|못)(?:해|할|손|돌|엎|업드|뒤집|쏙|숨|일어|밀|춤|굴|도리|물구|윈드)/.test(s);
+  // Fold tense initials, vowels such as 애/에, and neutralized final sounds.
+  // Preserve syllable boundaries and compare whole words of equal length.
+  const first='ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ';
+  const vowel='ㅏㅔㅑㅖㅓㅔㅕㅖㅗㅘㅞㅞㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  const last='-ㄱㄱㄱㄴㄴㄴㄷㄹㄱㅁㄹㄹㄹㅂㄹㅁㅂㅂㄷㄷㅇㄷㄷㄱㄷㅂㄷ';
+  function phones(s){
+    if(!/^[가-힣]+$/.test(s))return '';
+    let out='';
+    for(const ch of s){
+      const n=ch.charCodeAt(0)-0xac00;
+      out+=first[Math.floor(n/588)]+vowel[Math.floor(n/28)%21]+last[n%28]
+    }
+    return out
+  }
+  function near(a,b){
+    if(!a||a.length!==b.length||a.length<6)return false;
+    let diff=0;
+    for(let i=0;i<a.length;i++)if(a[i]!==b[i]&&++diff>1)return false;
+    return diff===1
+  }
+  function namesOf(ctx){
+    const names=new Set((ctx.names||[]).map(clean).filter(Boolean));
+    const base=clean(ctx.names?.[0]);
+    if(/[가-힣]$/.test(base)){
+      names.add(base+((base.charCodeAt(base.length-1)-0xac00)%28?'아':'야'));
+      if(base.endsWith('이')&&base.length>1&&(base.charCodeAt(base.length-2)-0xac00)%28)names.add(base.slice(0,-1)+'아')
+    }
+    for(const v of ctx.aliases?.name||[])if(clean(v))names.add(clean(v));
+    return [...names].sort((a,b)=>b.length-a.length).map(word=>({word,sound:phones(word)}))
+  }
+  function lexicon(ctx){
+    const entries=[];
+    for(const [key,move] of Object.entries(ctx.tricks||{})){
+      const words=(move.words||[]).map(clean).filter(Boolean);
+      const label=clean(move.name),variants=forms[label]||[];
+      const learned=words.some(w=>{
+        const root=w.replace(ending,'');
+        return w===label||root===label||variants.includes(w)||variants.includes(root)
+      });
+      const add=(word,source,learned,rank,flexible=true)=>{
+        if(word)entries.push({key,word,source,learned,rank,sound:flexible?phones(word):''})
+      };
+      for(const w of words)add(w,'trained',true,10);
+      for(const w of ctx.aliases?.[key]||[])add(clean(w),'alias',true,9,false);
+      add(label,'default',learned,8);
+      for(const w of variants)add(w,'default',learned,7,false)
+    }
+    return entries
+  }
+  function commandMatch(s,lex){
+    const root=s.replace(ending,''),sound=phones(s);
+    let best=null;
+    for(const row of lex){
+      let rank=0,approx=false;
+      if(row.word===s)rank=row.rank;
+      else if(row.word===root&&s!=='손해')rank=row.rank-1;
+      else if(s.length>1&&sound&&row.sound===sound)rank=row.rank-2;
+      else if(near(sound,row.sound)){rank=row.rank-5;approx=true}
+      if(!rank)continue;
+      if(!best||rank>best.rank)best={...row,rank,approx,ambiguous:false};
+      else if(rank===best.rank&&best.key!==row.key)best.ambiguous=true
+    }
+    return best
+  }
+  function parse(text,ctx,names,lex){
+    const raw=tidy(text),s=clean(raw);
+    const result={text,key:null,call:false,negative:false,uncertain:false,ambiguous:false,approx:false,
+      bye:false,learned:false,source:'unknown',command:raw,nameText:''};
+    if(!s)return result;
+    if(negated(s))return {...result,negative:true};
+    const direct=commandMatch(s,lex);
+    const stage=Array.isArray(ctx.stage);
+    let hit=direct,spelling='';
+    // A whole taught phrase takes precedence over splitting off an accidental
+    // prefix, e.g. a turtle named 도리 and a trained 도리도리.
+    const exactName=names.find(n=>n.word===s);
+    if(exactName&&!stage){
+      if(direct&&!direct.approx&&!ctx.nameLesson&&direct.learned)result.ambiguous=true;
+      hit=null;spelling=s
+    }else if(!direct||direct.approx||direct.source!=='trained'){
+      for(const n of names){
+        if(!s.startsWith(n.word)||s===n.word)continue;
+        const tail=s.slice(n.word.length);
+        if(negated(tail))return {...result,negative:true};
+        const after=commandMatch(tail,lex);
+        if(after&&!after.approx||!direct&&(after||bye.has(tail)||come.has(tail)||ctx.training&&raw.toLowerCase().startsWith(n.word+' '))){
+          // One-syllable prefixes need a boundary or a true vocative.
+          if(n.word.length===1&&!raw.toLowerCase().startsWith(n.word+' '))continue;
+          spelling=n.word;hit=after;break
+        }
+      }
+      if(!spelling&&!stage&&(!direct||direct.approx)){
+        const sound=phones(s);
+        if(names.some(n=>near(sound,n.sound)||sound&&n.sound===sound)){
+          spelling=s;hit=null;result.approx=true
+        }
+      }
+    }
+    if(spelling){
+      let i=0,k=0;
+      while(k<spelling.length&&i<raw.length)if(raw[i++]!==' ')k++;
+      result.nameText=raw.slice(0,i);result.command=raw.slice(i).trim();
+      result.call=true;result.source='name'
+    }
+    if(hit){
+      if(stage&&!ctx.stage.includes(hit.key))return {...result,blocked:true};
+      result.key=hit.key;result.source=hit.source;result.learned=hit.learned;
+      result.approx||=hit.approx;result.ambiguous||=hit.ambiguous
+    }else if(!stage&&bye.has(clean(result.command))){
+      result.bye=true;result.source='bye'
+    }
+    result.uncertain=result.approx||result.ambiguous;
+    return result
+  }
+  function pick(candidates,ctx={}){
+    const names=namesOf(ctx),lex=lexicon(ctx),choices=[];
+    for(const item of (candidates||[]).slice(0,25)){
+      const text=String(typeof item==='string'?item:item?.text??item?.transcript??'').trim();
+      if(!clean(text))continue;
+      const result=parse(text,ctx,names,lex);
+      const c=item?.confidence;
+      const confidence=Number.isFinite(c)&&c>0&&c<=1?c:null;
+      if(confidence!==null&&confidence<.32)result.uncertain=true;
+      let score=0;
+      if(result.key){
+        score=result.learned?60:ctx.developer||ctx.stage?56:38;
+        if(result.source==='trained')score+=4;
+        if(result.call)score+=19;
+        if(result.key===ctx.training)score+=12
+      }else if(result.call)score=ctx.nameLesson?90:52;
+      else if(result.bye)score=48;
+      if(result.approx)score-=29;
+      if(result.uncertain&&!result.approx)score-=24;
+      score+=(confidence??.5)*20-Math.min(choices.length,7)*1.25;
+      choices.push({result,score,confidence})
+    }
+    if(!choices.length)return parse('',ctx,names,lex);
+    const top=choices[0].result;
+    // Never replace a refusal, an unavailable stage command, or a novel
+    // teaching word with a tempting different command further down the list.
+    if(top.negative||top.blocked)return top;
+    if(ctx.training&&!top.key&&!ctx.tricks?.[ctx.training]?.words?.length)return top;
+    choices.sort((a,b)=>b.score-a.score);
+    const {result,score,confidence}=choices[0];
+    if(result.key&&!result.uncertain){
+      // Don't salvage a lone syllable from a longer unrelated first
+      // transcript, such as 손 in 손님 or 속 in 물속.
+      const word=clean(result.command),firstText=clean(top.text);
+      if(!top.key&&!top.call&&!result.call&&word.length===1&&firstText.length>1&&
+          (firstText.includes(word)||phones(word)&&phones(firstText).includes(phones(word)))){
+        result.uncertain=true
+      }
+      // If the recognizer is similarly confident this was a refusal,
+      // ask again instead of changing a possible "don't" into "do".
+      if(choices.some(x=>x.result.negative&&(x.confidence??.5)>=(confidence??.5)-.1))result.uncertain=true;
+      const rival=choices.find(x=>x.result.key&&x.result.key!==result.key&&!x.result.uncertain);
+      if(rival&&score-rival.score<3){
+        result.ambiguous=result.uncertain=true
+      }
+    }
+    return result
+  }
+  return {pick,clean}
+})();
+if(typeof module!=='undefined')module.exports=SpeechMatch;
+
+</script>
+<script>
+// Local corrections belong to one resident in one installation. Portable
+// family saves retain taught words, never these extra pronunciations.
+const SpeechMemory=(()=>{
+  function create(prefix,read,write,clean){
+    const key=prefix+'turtle-pronunciations';
+    const approvals=new Map();
+    function load(){
+      try{
+        const saved=JSON.parse(read(key));
+        if(Array.isArray(saved))return saved.filter(row=>typeof row?.value==='string'&&
+          row.value.length<=16&&typeof row.owner==='string'&&typeof row.label==='string').slice(-160)
+      }catch{}
+      return []
+    }
+    function aliases(owner,labels){
+      const words={};
+      if(owner)for(const row of load()){
+        if(row.owner===owner&&Object.hasOwn(labels,row.id)&&labels[row.id]&&labels[row.id]===row.label){
+          (words[row.id]??=[]).push(row.value)
+        }
+      }
+      return words
+    }
+    function approve(owner,id,label,value){
+      const word=clean(value);
+      if(!owner||!label||!word||value.length>16||word===clean(label))return false;
+      const token=JSON.stringify([owner,id,label,word]);
+      // A single confirmation applies to this utterance only, in memory.
+      if(!approvals.has(token)){
+        if(approvals.size>=48)approvals.delete(approvals.keys().next().value);
+        approvals.set(token,{owner,id});return false
+      }
+      approvals.delete(token);
+      const rows=load().filter(r=>r.owner!==owner||clean(r.value)!==word);
+      const others=rows.filter(r=>r.owner!==owner||r.id!==id);
+      const same=rows.filter(r=>r.owner===owner&&r.id===id&&r.label===label).slice(-3);
+      try{
+        write(key,JSON.stringify([...others,...same,{owner,id,label,value}].slice(-160)));return true
+      }catch{return false}
+    }
+    function forget(owner,id){
+      if(!owner)return;
+      for(const [k,v] of approvals)if(v.owner===owner&&v.id===id)approvals.delete(k);
+      const rows=load(),keep=rows.filter(r=>r.owner!==owner||r.id!==id);
+      if(keep.length!==rows.length)try{write(key,JSON.stringify(keep))}catch{}
+    }
+    return {aliases,approve,forget}
+  }
+  return {create}
+})();
+if(typeof module!=='undefined')module.exports=SpeechMemory;
+
+</script>
+<script>
 {
 const $=id=>document.getElementById(id);
 // The HUD refreshes frequently. Avoid replacing text nodes and invalidating
@@ -29517,7 +29961,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   }
   function talk(text,seconds=2.2,times=null,offset=0){
     stopTalk();
-    if(!ok()||!text)return;
+    if(!ok()||!text||listening)return;
     const line=speech={gain:ac.createGain(),sources:new Set()};
     const start=ac.currentTime-offset;
     line.gain.gain.value=.75;line.gain.connect(out);
@@ -29579,7 +30023,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     if(!ac||ac.state==='closed'){
       try{
         const ctx=new C(),gain=ctx.createGain();
-        gain.gain.value=.8;gain.connect(ctx.destination);
+        gain.gain.value=listening?0:.8;gain.connect(ctx.destination);
         ac=ctx;out=gain;nb=rumble=null;
         speech=stove=hose=engine=swim=rain=crickets=leaves=null;nextStep=0;
         for(const k in last)delete last[k]
@@ -29720,7 +30164,17 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   const wipes=[.048,.352,.622,.924,1.24];
   let wipeIndex=0;
   return{wake,talk,stopTalk,fire,motion,farmHose,tractorDrive,ambience,
-    microphone(on){listening=on;if(on){ambience();tractorDrive(false);playback(false)}else restore()},
+    microphone(on){
+      if(listening===on)return;
+      listening=on;
+      if(on)silence();else restore();
+      if(out&&ac.state!=='closed'){
+        const t=ac.currentTime;
+        out.gain.cancelScheduledValues(t);
+        if(on)out.gain.setValueAtTime(0,t);
+        else out.gain.setTargetAtTime(S.snd?.8:0,t,.012)
+      }
+    },
     wipe(){smp('glassWipe',.68,1,{offset:wipes[wipeIndex++%wipes.length],dur:.17,gap:.22})},
     pause(){started=false;quiet()},
     close(){started=false;silence();if(ac)ac.close().catch(()=>{})},
@@ -29730,7 +30184,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     soundtrack(){return ok()?{ac,out,talk,stopTalk}:null},
     volume(){
       if(S.snd)wake();else silence();
-      if(out)out.gain.setTargetAtTime(S.snd?.8:0,ac.currentTime,.02)
+      if(out)out.gain.setTargetAtTime(S.snd&&!listening?.8:0,ac.currentTime,.02)
     },
     n:()=>Object.keys(BUF).length,
     snore(){
@@ -31455,7 +31909,7 @@ function endFace(auto){if(!FM.on)return;
   if(auto)hush(`${jo(NM(),'이','가')} 다시 방을 돌아다녀요.`)}
 
 /* ---------- voice: the turtle learns its name and spoken words by repetition ----------
-   The page never touches the microphone: the viewer's speech arrives as text (dictation), or is typed where dictation is not offered.
+   Dictation supplies text only. Corrections are separate from taught words and family saves.
    The name is taught by calling it. A trick is led by touch while the turtle is called; each time it has done one it has not learned yet, a button offers to say its word once.
    The word is known after enough of those, and the game never shows how many are left. Listening always ends after one name or word. */
 const VN=5,VNB=3,VNA=8;
@@ -31474,20 +31928,18 @@ const TRK={
   roll:{n:'굴러',lv:1,pre:'hide',dur:6,sayit:'데굴데굴~',go:'쏙 들어간 거북이를 튕기고',pl:'쏙 들어간 거북이를 튕겨',how:'쏙 상태에서 거북이를 튕기기',act:'튕긴 쪽으로 데굴데굴 굴러다녀요'},
   dance:{n:'춤춰',lv:1,pre:'stand',dur:3.6,sayit:'실룩실룩~',go:'일어선 거북이를 누른 채 위아래로 흔들고',pl:'일어선 거북이를 누른 채 위아래로 흔들어',how:'일어서 상태에서 누른 채 위아래로 흔들기',act:'실룩실룩 춤을 춰요'}};
 const vNeed=k=>TRK[k].lv?VNA:VNB,skOdds=k=>Math.min(.95,.25+.1*(S.voice.sk[k]||0));
-const VC={d:null,st:'idle',buf:'',part:'',ft:0,wait:0,idle:0,typed:false,koFail:false,denied:false,odd:'',lang:false,done:false};
+const VC={d:null,st:'idle',buf:'',part:'',idle:0,typed:false,error:'',pending:null,host:false,done:true,turn:0,flush:0};
 const TR={on:false,k:null,idle:0,offer:null,offT:0};
 const GT={tapT:0};
 const VJ=['ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅ ㅈㅈㅊㅋㅌㅍㅎ','ㅏㅔㅑㅖㅓㅔㅕㅖㅗㅘㅞㅞㅛㅜㅝㅞㅟㅠㅡㅢㅣ',['','ㄱ','ㄱ','ㄱ','ㄴ','ㄴ','ㄴ','ㄷ','ㄹ','ㄱ','ㅁ','ㄹ','ㄹ','ㄹ','ㅂ','ㄹ','ㅁ','ㅂ','ㅂ','ㄷ','ㄷ','ㅇ','ㄷ','ㄷ','ㄱ','ㄷ','ㅂ','ㄷ']];
 // what a phrase sounds like: Hangul split into sounds (tense and plain consonants, ㅐ and ㅔ, and final consonants that sound alike are folded together), other letters lower-cased, everything else dropped
 function vkey(s){let o='';for(const c of String(s||'').normalize('NFC').toLowerCase()){const k=c.charCodeAt(0);
     if(k>=0xAC00&&k<=0xD7A3){const i=k-0xAC00;o+=VJ[0][i/588|0].trim()+VJ[1][(i%588)/28|0]+VJ[2][i%28]}else if(/[\p{L}\p{N}]/u.test(c))o+=c}return o}
-// edit distance; with sub the pattern b may sit anywhere inside a
-function vlev(a,b,sub){const n=a.length,m=b.length;let p=[],q=[];for(let j=0;j<=n;j++)p[j]=sub?0:j;
+// Whole-word edit distance for detecting duplicate training labels.
+function vlev(a,b){const n=a.length,m=b.length;let p=[],q=[];for(let j=0;j<=n;j++)p[j]=j;
   for(let i=1;i<=m;i++){q[0]=i;for(let j=1;j<=n;j++)q[j]=Math.min(p[j-1]+(a[j-1]===b[i-1]?0:1),p[j]+1,q[j-1]+1);[p,q]=[q,p]}
-  return sub?Math.min(...p):p[n]}
+  return p[n]}
 const vsame=(a,b)=>!a||!b?0:1-vlev(a,b)/Math.max(a.length,b.length);
-const vfind=(h,p)=>!h||!p?0:Math.max(0,1-vlev(h,p,true)/p.length);
-const vhit=(h,p)=>{const f=vfind(h,p),L=p.length;return f>=(L<=3?1:L<=5?.8:.7)?f:0};
 function vEnsure(){let v=S.voice;if(!v||typeof v!=='object')v=S.voice={};const fix=(o,mx)=>{o=o&&typeof o==='object'?o:{};return{n:Math.max(0,Math.min(mx,Math.floor(+o.n||0))),w:(Array.isArray(o.w)?o.w:[]).map(x=>String(x).slice(0,16)).filter(x=>vkey(x)).slice(0,4)}};
   v.name=fix(v.name,VN);const t=v.tr&&typeof v.tr==='object'?v.tr:{};v.tr={};for(const k in TRK){const r=fix(t[k],vNeed(k));if(!r.w.length)r.n=0;if(r.n||r.w.length)v.tr[k]=r}
   const sk=v.sk&&typeof v.sk==='object'?v.sk:{};v.sk={};for(const k in TRK)if(TRK[k].lv){const n=Math.max(0,Math.min(99,Math.floor(+sk[k]||0)));if(n)v.sk[k]=n}}
@@ -31495,53 +31947,166 @@ const vName=()=>S.voice.name.n>=VN;
 const needsNameLesson=()=>!vName()&&(!developer||S.tut.st==='call');
 const nameKeys=()=>[...new Set([S.name,callName(S.name),...S.voice.name.w].map(vkey).filter(Boolean))];
 const wq=w=>`‘${w}’`,rago=w=>wq(w)+(bat(w)?'이라고':'라고');
-function vTrickHit(h,txt){
-  for(const k in S.voice.tr)if(S.voice.tr[k].n&&S.voice.tr[k].w.some(w=>vkey(w)===h))return k;
-  const short=trickWord(txt);
-  // Preview a trick by its default command without writing a learned word.
-  if(developer)for(const k in TRK)if(short===TRK[k].n)return k;
-  if(short==='손'||short==='쏙'){
-    for(const k in S.voice.tr)if(S.voice.tr[k].n&&S.voice.tr[k].w.some(w=>trickWord(w)===short))return k;
-    return null
+const pronunciation=SpeechMemory.create(storagePrefix,k=>localStorage.getItem(k),(k,v)=>localStorage.setItem(k,v),SpeechMatch.clean);
+const voiceOwner=()=>!playtest&&S.petId?JSON.stringify([S.petId,S.joined,S.order]):'';
+function voiceAliases(){
+  const labels={name:S.name};
+  for(const [key,r] of Object.entries(S.voice.tr))if(r.n)labels[key]=r.w[0];
+  return pronunciation.aliases(voiceOwner(),labels)
+}
+function speechContext(stage=null){
+  const tricks={};
+  for(const [key,d] of Object.entries(TRK)){
+    const r=S.voice.tr[key];
+    tricks[key]={name:d.n,words:r?.n?r.w:[]}
   }
-  let best=null;for(const k in S.voice.tr){const r=S.voice.tr[k];if(!r.n)continue;for(const w of r.w){const p=vkey(w),f=vhit(h,p);if(f&&(!best||f*p.length>best.s))best={k,s:f*p.length}}}return best&&best.k}
-const VBYE=['그만','잘가','가서놀아','이제가','들어가'].map(vkey);
+  return {names:S.name?[S.name,callName(S.name),...S.voice.name.w]:[],tricks,
+    aliases:voiceAliases(),training:!stage&&TR.on?TR.k:null,stage,developer,
+    nameLesson:!stage&&S.stage>=2&&needsNameLesson()}
+}
+function canHear(){
+  if(!ready||document.hidden||activity||NUR.hatch>=0||$('callb').disabled||RC.on||WK.on||pxOn()||ovOn())return false;
+  const allowed=lessonControls();
+  return !allowed||$('vin').matches(allowed)
+}
+function vHeard(text,candidates=null){
+  if(!canHear())return;
+  const txt=String(text||'').trim().slice(0,80);
+  if(!vkey(txt))return voiceFailure('no-match');
+  VC.typed=false;$('vin').blur();
+  // Free conversation with an egg and naming a new turtle don't have a
+  // vocabulary yet. Naming already has its own explicit confirmation.
+  if(!S.stage||!S.name){hear(txt);vbar();return}
+  const m=SpeechMatch.pick(candidates||[txt],speechContext());
+  if(m.negative)return voiceResponse(m.text,'동작을 하지 않을게요');
+  if(m.ambiguous)return voiceFailure('no-match',m.text);
+  const k=TR.on?TR.k:null,existing=k&&S.voice.tr[k]?.w[0];
+  if(k){
+    const phrase=m.command||m.text;
+    if(m.call&&!m.command)return voiceResponse(m.text,'이름 대신 동작에 붙일 말을 알려 주세요');
+    if(m.key===k&&m.learned&&!m.uncertain&&existing)return teachWord(m.text,existing);
+    if(m.uncertain&&m.key!==k)return voiceFailure('no-match',m.text);
+    if(existing&&m.key===k&&m.approx&&m.learned)
+      return askVoice(m,'“'+phrase+'”로 들렸어요. '+wq(existing)+' 맞나요?',k,phrase);
+    if(candidates){
+      return askVoice(m,wq(TRK[k].n)+' 동작에 “'+phrase+'”'+(bat(phrase)?'을':'를')+' 가르칠까요?',null,phrase)
+    }
+    return teachWord(m.text,phrase)
+  }
+  if(m.uncertain){
+    if(!m.approx)return voiceFailure('no-match',m.text);
+    if(m.call&&!m.key)return askVoice(m,'“'+m.text+'”로 들렸어요. '+jo(NM(),'을','를')+' 부른 건가요?','name',m.nameText);
+    if(m.key&&m.learned&&S.stage===3&&!needsNameLesson()){
+      const word=S.voice.tr[m.key]?.w[0];
+      if(word)return askVoice(m,'“'+m.text+'”로 들렸어요. '+wq(TRK[m.key].n)+' 동작이 맞나요?',m.key,m.command)
+    }
+    return voiceFailure('no-match',m.text)
+  }
+  hear(m.text,m)
+}
+function teachWord(raw,phrase){
+  const k=TR.k;
+  const error=trainHear(phrase,vkey(phrase));
+  showVoiceText(raw,error||wq(TRK[k].n)+' 훈련 · '+wq(S.voice.tr[k].w[0]));
+  vbar()
+}
+function voiceResponse(raw,message){
+  if(TR.on)trainEnd();
+  showVoiceText(raw,message);vbar()
+}
+function askVoice(match,question,id,value){
+  VC.pending={match,question,id,value,owner:voiceOwner(),training:TR.on?TR.k:null};
+  VC.typed=true;VC.idle=0;vbar()
+}
+function confirmVoice(){
+  const p=VC.pending;
+  if(!p||!canHear()||p.owner!==voiceOwner()||p.training!==(TR.on?TR.k:null))return cancelSpeech();
+  VC.pending=null;VC.typed=false;
+  const {match:m,id,value}=p;
+  if(id){
+    const word=id==='name'?S.name:S.voice.tr[id]?.w[0];
+    if(pronunciation.approve(p.owner,id,word,value))note('이 기기에서 '+jo(NM(),'이','가')+' 이 발음을 기억해요.')
+  }
+  if(p.training)return teachWord(m.text,id?S.voice.tr[id].w[0]:value);
+  hear(m.text,{...m,uncertain:false});vbar()
+}
 
 /* --- hearing --- */
-function hear(raw){const txt=String(raw||'').replace(/[\s\u200b]+/g,' ').replace(/^[\s.,!?~]+|[\s.,!?~]+$/g,'').slice(0,40),h=vkey(txt);if(!h||!ready||RC.on||WK.on||pxOn())return;VC.idle=0;FM.idle=0;TR.idle=0;
+function hear(raw,match){
+  const txt=String(raw||'').replace(/[\s\u200b]+/g,' ').replace(/^[\s.,!?~]+|[\s.,!?~]+$/g,'').slice(0,80);
+  if(!vkey(txt)||!ready||RC.on||WK.on||pxOn())return;
+  VC.idle=0;FM.idle=0;TR.idle=0;
   if(S.stage===0){
     if(S.egg&&NUR.egg&&NUR.hatch<0&&!NUR.anim&&!activity){
       const k=S.grow/HATCH;
-      EarlyLife.talk(S,now());NUR.wob=.7+.4*k;NUR.reply=1.85;NUR.eggT=3;NUR.cam='tank';
+      showVoiceText(txt,'인사했어요');EarlyLife.talk(S,now());NUR.wob=.7+.4*k;NUR.reply=1.85;NUR.eggT=3;NUR.cam='tank';
       puff('h',NUR.egg.position,1);SND.eggReply(k);lessonDone('helloEgg');
       note(k<.4?'목소리에 알이 살짝 흔들렸어요.':k<.8?'톡톡, 안에서 인사해요.':'톡톡톡! 얼른 만나고 싶대요.');save()
     }
     return
   }
   if(!S.name){nameHeard(txt);return}
-  if(S.stage===1){
-    if(nameKeys().some(p=>vhit(h,p))){
-      Mood.reward(S,'call',2,now());
-      NUR.called=16;NUR.near=false;NUR.cam='tank';resetPeek();ZM=1;
-      NUR.B.sleep=NUR.B.busy=0;setMode('pet',true);trst();SND.call();say('네!')
-    }else note('말하기로 '+NM()+' 이름을 불러 주세요.');
-    return
+  const m=match||SpeechMatch.pick([txt],speechContext());
+  if(m.negative||m.uncertain)return voiceResponse(txt,'다시 말해 주세요');
+  if(!m.call&&!m.key&&!m.bye){
+    if(S.stage===1||needsNameLesson())return voiceResponse(txt,wq(callName(S.name))+' 하고 불러 주세요');
+    T.nod=.3;if(T.sayT<=0)say('?');
+    return voiceResponse(txt,'아직 모르는 말이에요')
   }
-  if(TR.on){trainHear(txt,h);return}
-  if(needsNameLesson()){nameLesson(txt,h);return}
-  const tk=S.stage===3&&vTrickHit(h,txt),nm=nameKeys().some(p=>vhit(h,p));
-  if(!tk&&!nm&&FM.on&&VBYE.some(p=>vhit(h,p))){hush(`“${txt}” ${jo(NM(),'을','를')} 돌려보냈어요.`);say('또 불러요!');endFace(false);return}
-  if(nm){Mood.reward(S,'call',2,now());if(FM.on){T.nod=.5;if(!tk)say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}else{callTurtle();FM.q=tk||null;hush(`“${txt}” ${jo(NM(),'이','가')} 이름을 듣고 다가와요.`+(tk?'':' 오면 손으로 동작을 시켜 보세요.'));return}}
-  if(tk){voiceTrick(tk,txt);return}
-  if(!nm){T.nod=.3;if(T.sayT<=0)say('?');hush(`“${txt}” ${jo(NM(),'은','는')} 아직 모르는 말이에요.`)}}
-function voiceTrick(k,txt){const r=S.voice.tr[k],D=TRK[k],nd=vNeed(k);
-  if(T.hideT>0&&T.pose!=='hide'){hush(`${jo(NM(),'이','가')} 숨어 있어요. 등을 문질러 달래 주세요.`);return}
-  if(T.trick||T.chain)return;
-  if(!developer&&(!r||r.n<nd&&Math.random()>r.n/nd*.9)){T.nod=.35;say('??');hush(`“${txt}” ${jo(NM(),'이','가')} 고개를 갸웃해요. 아직 헷갈려해요.`);return}
-  const ok=`“${txt}” ${jo(NM(),'이','가')} 알아듣고 ${D.act}!`;
-  if(D.hold&&T.pose===D.hold){poseSet(D.hold);T.nod=.4;FM.idle=0;hush(`“${txt}” ${jo(NM(),'은','는')} 벌써 하고 있어요.`);return}
-  if(D.pre&&T.pose!==D.pre){if(doTrick(D.pre,{voice:true,pre:true})){T.chain=k;hush(ok)}return}   // an advanced trick by word: the turtle takes up the starting pose by itself first
-  if(doTrick(k,{voice:true}))hush(ok)}
+  if(S.stage===1){
+    if(!m.call)return voiceResponse(txt,'아직 아기예요. 이름을 불러 주세요');
+    Mood.reward(S,'call',2,now());
+    NUR.called=16;NUR.near=false;NUR.cam='tank';resetPeek();ZM=1;
+    NUR.B.sleep=NUR.B.busy=0;setMode('pet',true);trst();SND.call();say('네!');
+    return voiceResponse(txt,'이름을 알아들었어요')
+  }
+  if(needsNameLesson()){
+    if(!m.call)return voiceResponse(txt,'먼저 '+wq(callName(S.name))+' 하고 불러 주세요');
+    nameLesson();return voiceResponse(txt,vName()?'이름을 배웠어요':'이름을 익히고 있어요')
+  }
+  if(m.bye){
+    if(FM.on){say('또 불러요!');endFace(false)}
+    return voiceResponse(txt,'자유롭게 놀게요')
+  }
+  if(T.trick||T.chain||T.handFood||FM.q)return voiceResponse(txt,'지금은 다른 동작을 하고 있어요');
+  const k=m.key;
+  if(k&&S.stage<3)return voiceResponse(txt,'어른 거북이부터 훈련할 수 있어요');
+  if(k&&!developer&&!m.learned){
+    const taught=S.voice.tr[k]?.w[0];
+    return voiceResponse(txt,taught?rago(taught)+' 말해 주세요':wq(TRK[k].n)+' 동작을 아직 배우지 않았어요')
+  }
+  if(extensions.on){
+    extensions.cancelRecall();extensions.wake(S.petId);
+    if(!FM.on)extensions.watch({key:S.petId})
+  }
+  if(m.call){
+    Mood.reward(S,'call',2,now());
+    if(!FM.on)callTurtle();
+    else if(!k){T.nod=.5;say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}
+    if(!k)return voiceResponse(txt,FM.arr?'여기 있어요':'다가가고 있어요');
+    if(!FM.arr){
+      FM.q={key:k,text:txt};
+      return voiceResponse(txt,'다가온 뒤 '+wq(TRK[k].n)+' 동작을 할게요')
+    }
+  }
+  if(k)voiceTrick(k,txt)
+}
+function voiceTrick(k,txt){
+  const r=S.voice.tr[k],D=TRK[k],nd=vNeed(k);
+  if(T.hideT>0&&T.pose!=='hide')return voiceResponse(txt,'숨어 있어요. 등을 문질러 달래 주세요');
+  if(T.trick||T.chain||T.handFood)return voiceResponse(txt,'지금은 다른 동작을 하고 있어요');
+  if(!developer&&(!r||r.n<nd&&Math.random()>r.n/nd*.9)){
+    T.nod=.35;say('??');return voiceResponse(txt,wq(D.n)+' 동작을 아직 익히고 있어요')
+  }
+  if(D.hold&&T.pose===D.hold){
+    poseSet(D.hold);T.nod=.4;FM.idle=0;
+    return voiceResponse(txt,'이미 '+wq(D.n)+' 자세예요')
+  }
+  const pre=D.pre&&T.pose!==D.pre;
+  if(!doTrick(pre?D.pre:k,{voice:true,pre:!!pre}))return voiceResponse(txt,'지금은 그 동작을 할 수 없어요');
+  if(pre)T.chain=k;
+  voiceResponse(txt,D.act)
+}
 // where "I" am when the turtle is called. Following it closely, I stand at the very front of the room and it comes right up to the screen, in the middle;
 // looking at the whole room, the view stays as it is and the turtle comes to the floor under the middle of the screen
 function callSpot(){const z=size(),k=(cam.aspect<1?1.3:1)*z,cx=v=>Math.max(-1.7,Math.min(1.8,v)),cz=v=>Math.max(-1.5,Math.min(.82,v));
@@ -31565,17 +32130,14 @@ function callSpot(){const z=size(),k=(cam.aspect<1?1.3:1)*z,cx=v=>Math.max(-1.7,
   const goal={x:cx(cam.position.x),z:cz(1.88-.95*k)};
   const spot=roomPath().nearest(goal)||goal;
   return{tx:spot.x,tz:spot.z,ux:0,uz:1,wide:false}}
-function nameLesson(txt,h){const N=S.voice.name,keys=nameKeys(),m=Math.max(...keys.map(p=>Math.max(vsame(h,p),vfind(h,p))));let ok=m>=.6;
-  if(!ok){if(VC.odd&&vsame(h,VC.odd)>=.7&&h.length<=24)ok=true;else{VC.odd=h;T.nod=.3;if(T.sayT<=0)say('?');
-      note(`“${txt}”${bat(txt)?'으로':'로'} 들렸어요. ${wq(NM())} 이름을 또박또박 불러 주세요. 같은 소리로 한 번 더 들리면 그 소리를 이름으로 기억해요.`);return}}
-  VC.odd='';if(m<.999&&N.w.length<4&&txt.length<=16&&!N.w.some(w=>vkey(w)===h))N.w.push(txt);
+function nameLesson(){
+  const N=S.voice.name;
   N.n++;SND.call();const nm=S.name;
   if(N.n>=VN){N.n=VN;Mood.reward(S,'teachName',6,now());PetFamily.gainBond(S,2);SND.fanfare();callTurtle();puff('h',headPos(),5);reqHit('teach');
     note(`${jo(nm,'이','가')} 이름을 알아들었어요!`)}
-  else if(N.n===1){T.nod=.4;say('?');FREE.halt=1.8;FREE.micro='look';hush(`“${txt}” ${jo(nm,'이','가')} 소리에 귀를 쫑긋해요. 계속 불러 주세요.`)}
-  else if(N.n===2){T.face=2.4;say('??');hush(`“${txt}” ${jo(nm,'이','가')} 이쪽을 돌아봐요. 한 번 더!`)}
-  else{const b=callSpot(),f=N.n===3?.4:.75;T.tx=T.x+(b.tx-T.x)*f;T.tz=T.z+(b.tz-T.z)*f;T.idle=4.5;T.face=0;say(N.n===3?'나?':'나 부르는 거예요?');puff('h',headPos(),1);
-    hush(`“${txt}” ${jo(nm,'이','가')} ${N.n===3?'몇 걸음 다가와요':'가까이 다가와요'}. 조금만 더!`)}
+  else if(N.n===1){T.nod=.4;say('?');FREE.halt=1.8;FREE.micro='look'}
+  else if(N.n===2){T.face=2.4;say('??')}
+  else{const b=callSpot(),f=N.n===3?.4:.75;T.tx=T.x+(b.tx-T.x)*f;T.tz=T.z+(b.tz-T.z)*f;T.idle=4.5;T.face=0;say(N.n===3?'나?':'나 부르는 거예요?')}
   save();ui()}
 
 /* --- tricks --- */
@@ -31665,12 +32227,13 @@ function trainStart(k){if(S.stage<3)return;const D=TRK[k];if(!D||!FM.on)return;c
 // listening is over without a lesson: the offer stays a little longer, so the button can be pressed again
 function trainEnd(){if(!TR.on)return;TR.on=false;if(TR.offer)TR.offT=Math.max(TR.offT,7);trst();vbar()}
 function trainHear(txt,h){const k=TR.k,r=S.voice.tr[k];let bad='';
-  if(['paw','hide'].includes(k)&&trickWord(txt)===TRK[k].n){txt=TRK[k].n;h=vkey(txt)}
+  // Preserve the actual label the player approved, including short words.
+  // SpeechMatch recognizes natural variants of these labels at recall time.
   if(txt.length>12||h.length<2)bad=`“${txt}” 짧고 또렷한 한마디로 가르쳐 주세요.`;
   else if(nameKeys().some(p=>vsame(h,p)>=.75))bad=`“${txt}”${bat(txt)?'은':'는'} 이름이에요. 동작에는 다른 말을 붙여 주세요.`;
   else{for(const o in S.voice.tr)if(o!==k&&S.voice.tr[o].w.some(w=>vsame(h,vkey(w))>=.75)){bad=`“${txt}”${bat(txt)?'은':'는'} 이미 ${wq(TRK[o].n)}에 붙인 말이에요. 다른 말로 가르쳐 주세요.`;break}
     if(!bad&&r&&r.w.length&&Math.max(...r.w.map(w=>vsame(h,vkey(w))))<.6)bad=`아까는 ${wq(r.w[0])}였는데 이번엔 “${txt}”${bat(txt)?'으로':'로'} 들렸어요. 같은 말로 가르쳐 주세요.`}
-  if(bad){note(bad);T.nod=.3;trainEnd();return}
+  if(bad){note(bad);T.nod=.3;trainEnd();return '다른 말로 훈련해 주세요'}
   trainRep(txt,h)}
 function trainRep(txt,h){const k=TR.k,D=TRK[k];let r=S.voice.tr[k];if(!r)r=S.voice.tr[k]={n:0,w:[]};
   if(!r.w.some(w=>vkey(w)===h)&&r.w.length<4)r.w.push(txt);const first=r.n<vNeed(k);
@@ -31687,90 +32250,176 @@ let learnT=0;function learned(a,b){const m=$('learn');m.innerHTML='<b></b><span>
 // Training context sits below the stats. The action sits above the microphone.
 function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trainb'),st=$('trst');
   st.hidden=!TR.on;
-  if(TR.on){const D=TRK[TR.k],r=S.voice.tr[TR.k],w=r&&r.w[0];st.innerHTML=`<b>${wq(D.n)} 훈련</b><span>${w?rago(w)+' 말해요':'이 동작에 붙일 말을 말해요'}</span>`}
+  if(TR.on){const D=TRK[TR.k],r=S.voice.tr[TR.k],w=r&&r.w[0];st.replaceChildren(document.createElement('b'),document.createElement('span'));
+    st.firstChild.textContent=wq(D.n)+' 훈련';
+    st.lastChild.textContent=w?rago(w)+' 말해요':'이 동작에 붙일 말을 말해요'}
   const k=fm&&!TR.on?TR.offer:null;tb.hidden=!k;if(k){const r=S.voice.tr[k],t=`훈련 · ${wq(r&&r.w.length?r.w[0]:TRK[k].n)}`;if(tb.dataset.t!==t){tb.dataset.t=t;tb.innerHTML='<svg aria-hidden="true"><use href="#i-mic"/></svg><span></span>';tb.lastChild.textContent=t}}
   row.hidden=!fm||st.hidden;if(VC.typed&&VC.st==='idle'&&!$('vbar').hidden)$('vin').placeholder=vAsk()}
 
 /* --- the microphone (dictation) and the typed way --- */
 function vAsk(){if(S.stage===0)return '알에게 해 줄 말';if(TR.on){const r=S.voice.tr[TR.k];return r&&r.w.length?`${rago(r.w[0])} 말해요`:'붙일 말을 짧게'}return !S.name?'지어 줄 이름':needsNameLesson()?'이름 부르기':''}
-function vbar(){const b=$('vbar'),lis=VC.st!=='idle',on=(lis||VC.typed)&&!$('callb').disabled&&!RC.on&&!WK.on&&!pxOn();b.hidden=!on;$('callb').setAttribute('aria-pressed',on);$('callt').textContent=lis?'듣는 중':'말하기';if(!on)return;
-  $('vin').hidden=$('vsend').hidden=lis;$('vkb').hidden=!lis;$('vtxt').hidden=!lis;b.classList.toggle('lis',VC.st==='listening');
-  if(lis){const t=VC.part||VC.buf.trim();$('vtxt').textContent=VC.st==='starting'?'마이크를 여는 중…':t?`“${t}”`:`듣는 중… ${vAsk()}`.trimEnd()}else $('vin').placeholder=vAsk()}
-function vFlush(){const t=VC.buf;VC.buf='';VC.ft=0;VC.wait=0;if(t.trim()&&!VC.done)vHeard(t);vbar()}
-// one name or one word, and listening is over: the turtle stays called, only the microphone (or the typed bar) closes
-function vHeard(t){
-  if(activity||NUR.hatch>=0||$('callb').disabled)return;
-  const allowed=lessonControls();
-  if(allowed&&!$('vin').matches(allowed))return;
-  if(!vkey(t)||!ready||RC.on||WK.on||pxOn())return;VC.done=true;
-  if(extensions.on){
-    extensions.cancelRecall();extensions.wake(S.petId);
-    if(!FM.on)extensions.watch({key:S.petId})
+const micLabels={starting:'준비 중',listening:'듣는 중',processing:'인식 중'};
+const micMessages={
+  'no-speech':'목소리가 들리지 않았어요.',
+  'no-match':'잘 알아듣지 못했어요. 한 번 더 말해 주세요.',
+  network:'음성 인식 서비스에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.',
+  not_granted:'마이크 권한이 꺼져 있어요. 설정에서 허용한 뒤 다시 눌러 주세요.',
+  dismissed:'마이크를 허용하면 목소리로 말할 수 있어요.',
+  'audio-capture':'마이크를 열 수 없어요. 연결 상태를 확인해 주세요.',
+  rate_limited:'마이크가 사용 중이에요. 잠시 뒤 다시 눌러 주세요.',
+  timeout:'음성 인식 시간이 초과됐어요.',
+  unavailable:'이 기기에서 음성 인식을 시작할 수 없어요.',
+  error:'음성 인식이 중단됐어요. 다시 시도해 주세요.'
+};
+let receiptTimeout;
+function showVoiceText(text,message){
+  const receipt=$('vReceipt');
+  clearTimeout(receiptTimeout);
+  receipt.hidden=!text;
+  receipt.querySelector('b').textContent=text?'“'+text+'”':'';
+  receipt.querySelector('span').textContent=message||'';
+  if(text)receiptTimeout=setTimeout(()=>showVoiceText(''),3200)
+}
+function vbar(){
+  const b=$('vbar'),mic=VC.st!=='idle',check=!!VC.pending,error=!!VC.error;
+  const on=(mic||VC.typed||check||error)&&!$('callb').disabled&&!RC.on&&!WK.on&&!pxOn();
+  b.hidden=!on;
+  $('callb').setAttribute('aria-pressed',String(on));
+  $('callt').textContent=on&&mic?micLabels[VC.st]:'말하기';
+  if(!on)return;
+  b.classList.toggle('lis',VC.st==='listening');
+  b.classList.toggle('prompt',check||error);
+  $('vin').hidden=$('vsend').hidden=mic||error||check;
+  $('vkb').hidden=!mic&&!error;
+  $('vRetry').hidden=!error;
+  $('vConfirm').hidden=$('vReject').hidden=!check;
+  $('vx').hidden=check;
+  $('vtxt').hidden=!mic&&!check&&!error;
+  $('vtxt').textContent=check?VC.pending.question:error?VC.error:
+    VC.st==='starting'?'마이크 준비 중…':VC.st==='processing'?'인식 중…':
+    VC.part?'“'+VC.part+'”':('듣는 중 · '+(vAsk()||'지금 말해 주세요'));
+  if(!mic&&!check&&!error)$('vin').placeholder=vAsk()
+}
+function voiceFailure(code,raw=''){
+  VC.pending=null;VC.typed=true;VC.idle=0;
+  VC.error=(raw?'“'+raw.slice(0,24)+'” · ':'')+(micMessages[code]||micMessages.error);
+  vbar()
+}
+function vFocus(){
+  setTimeout(()=>{if(VC.typed&&!$('vin').hidden)try{$('vin').focus({preventScroll:true})}catch{}},60)
+}
+function cancelSpeech(keepLesson=false){
+  const active=VC.st!=='idle';
+  VC.turn++;VC.done=true;VC.st='idle';VC.pending=null;VC.typed=false;
+  VC.part=VC.error=VC.buf=$('vin').value='';
+  clearTimeout(VC.flush);
+  if(active){
+    SND.microphone(false);
+    try{(VC.d.abort?VC.d.abort():VC.d.stop())?.catch(()=>{})}catch{}
   }
-  hear(t);if(TR.on)trainEnd();VC.typed=false;try{$('vin').blur()}catch(e){}if(VC.st!=='idle')try{VC.d.stop().catch(()=>{})}catch(e){}vbar()}
-// in the Android app there is no window.claude: the app listens itself (YumiSpeech) and is wrapped here to look like the same dictation object
-function speechCandidate(words){
-  if(RC.mic)return words.find(stageWord)||words[0]||'';
-  const target=TR.on?TRK[TR.k].n:null;
-  const match=words.find(w=>target?trickWord(w)===target:
-    S.name&&(nameKeys().includes(vkey(w))||Object.values(S.voice.tr).some(r=>r.n&&r.w.some(t=>trickWord(t)===trickWord(w)))));
-  return match||words[0]||''
+  if(RC.mic){RC.mic=false;micLabel(false)}
+  if(!keepLesson&&TR.on)trainEnd();
+  $('vin').blur();showVoiceText('');vbar()
 }
-function vNative(){const N=window.YumiSpeech;let ok=false;try{ok=!!N&&N.available()}catch(e){}if(!ok)return null;let fp,ff,fs,act=false;
-  window.__yumiSpeech=(k,v)=>{if(k==='partial'){if(fp)fp({text:v})}else if(k==='options'){if(ff)ff({text:speechCandidate(JSON.parse(v))})}else if(k==='final'){if(ff)ff({text:v})}else if(k==='state'){act=true;if(fs)fs({state:v})}else if(k==='end'){act=false;if(fs)fs({state:'idle',reason:v})}};
-  return{start:o=>{act=true;N.start(o&&o.language||'');return Promise.resolve()},stop:()=>{N.stop();return Promise.resolve()},active:()=>act,onPartial:f=>{fp=f},onFinal:f=>{ff=f},onState:f=>{fs=f}}}
-// Web Speech in Edge and Chrome. Preserve the leading result for custom words.
-function browserSpeech(){
-  const API=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!API)return null;
-  let rec,partial,final,state,active=false;
-  return {onPartial:f=>partial=f,onFinal:f=>final=f,onState:f=>state=f,active:()=>active,
-    start(){
-      rec=new API();rec.lang='ko-KR';rec.interimResults=true;rec.maxAlternatives=5;
-      let reason='stopped';
-      rec.onstart=()=>state({state:'listening'});
-      rec.onresult=e=>{
-        const result=e.results[e.resultIndex],words=Array.from(result,a=>a.transcript.trim());
-        (result.isFinal?final:partial)({text:speechCandidate(words)})
-      };
-      rec.onerror=e=>{reason=e.error==='not-allowed'?'not_granted':e.error};
-      rec.onend=()=>{active=false;SND.microphone(false);state({state:'idle',reason})};
-      SND.microphone(true);
-      try{rec.start()}catch(e){SND.microphone(false);throw e}
-      active=true;return Promise.resolve()
-    },stop(){if(active)rec.stop();return Promise.resolve()}}
+function finishSpeech(reason){
+  if(VC.st==='idle')return;
+  clearTimeout(VC.flush);
+  VC.st='idle';VC.part='';
+  SND.microphone(false);
+  if(RC.mic)finishVoice(reason);
+  else if(!VC.done&&reason!=='aborted'&&reason!=='hidden'&&reason!=='viewer_stopped'){
+    if(VC.buf&&(!reason||reason==='stopped'||reason==='time_limit'))vHeard(VC.buf,[VC.buf]);
+    else if(reason&&reason!=='stopped'&&canHear())voiceFailure(reason)
+  }
+  VC.buf='';VC.done=true;vbar()
 }
-function vInit(){try{const c=window.claude,use=d=>{if(!d)return;VC.d=d;
-    d.onPartial(e=>{if(RC.mic){stageHeard(e.text,false);return}VC.part=VC.done?'':String(e&&e.text||'');if(VC.part)VC.idle=0;vbar()});
-    d.onFinal(e=>{if(RC.mic){stageHeard(e.text,true);return}const t=String(e&&e.text||'');if(!t.trim()||VC.done)return;VC.buf+=t;VC.ft=.6;VC.wait=0;VC.idle=0;vbar()});
-    d.onState(e=>{VC.st=e&&e.state||'idle';if(RC.mic){if(VC.st==='idle')finishVoice(e.reason);return}if(VC.st==='idle'){VC.part='';vFlush();const r=e.reason;if(r&&r!=='stopped'&&r!=='viewer_stopped'&&r!=='hidden'&&r!=='time_limit')micFail(r,VC.lang)}vbar()})};
-  if(!c||typeof c.use!=='function'){use(vNative()||browserSpeech());return}c.use('dictation').then(d=>use(d||browserSpeech())).catch(()=>use(browserSpeech()))}catch(e){}}
-function micFail(code,hadLang){VC.st=VC.d&&VC.d.active&&VC.d.active()?VC.st:'idle';
-  if($('callb').disabled)return;
-  if(code==='stopped'){}
-  else if(code==='unavailable'&&hadLang&&!VC.koFail){VC.koFail=true;note('한국어 듣기를 쓸 수 없어 기본 언어로 다시 해 볼게요. 말하기 버튼을 한 번 더 눌러 주세요.')}
-  else if(code==='unavailable'){VC.d=null;VC.typed=true;note('이 화면에서는 목소리 듣기를 쓸 수 없어요. 글로 적어서 말해요.')}
-  else if(code==='not_granted'){VC.denied=true;VC.typed=true;note('마이크 사용이 꺼져 있어요. 글로 적어서 말할 수 있어요.')}
-  else if(code==='dismissed')note('마이크 사용을 허용하면 목소리로 말할 수 있어요.')
-  else if(code==='rate_limited')note('지금은 목소리 듣기가 바빠요. 잠시 뒤에 다시 눌러 주세요.')
-  else{VC.typed=true;note('목소리 듣기에 문제가 생겼어요. 글로 적어서 말할 수 있어요.')}
-  vbar();if(VC.typed)vFocus()}
-function vFocus(){setTimeout(()=>{try{if(!$('vin').hidden)$('vin').focus({preventScroll:true})}catch(e){}},60)}
-// must run straight from a click: the first use asks the viewer for leave to listen
-function micOpen(keep){SND.wake();closeTrays();if(!ready||RC.on||WK.on||pxOn()||$('callb').disabled)return;const d=VC.d;
-  if(d&&!VC.denied&&!VC.typed){if(VC.st!=='idle'){if(!keep)try{d.stop().catch(()=>{})}catch(e){}return}
-    VC.buf='';VC.part='';VC.idle=0;VC.done=false;VC.lang=!VC.koFail;let p;try{p=d.start(VC.lang?{language:'ko'}:undefined)}catch(e){p=Promise.reject(e)}
-    VC.st='starting';vbar();const L=VC.lang;Promise.resolve(p).then(()=>{if(S.stage&&!S.voice.name.n&&!TR.on&&needsNameLesson())hush(`${wq(NM())} 하고 이름을 불러 주세요. 여러 번 불러야 알아들어요.`)}).catch(e=>micFail(e&&e.code,L));return}
-  if(VC.typed&&!keep){VC.typed=false;vbar();return}
-  VC.typed=true;VC.done=false;vbar();vFocus();if(S.stage&&!S.voice.name.n&&!TR.on&&needsNameLesson())hush(`${wq(NM())} 하고 이름을 적어 불러 주세요. 여러 번 불러야 알아들어요.`)}
+function vInit(){
+  function use(d,host=false){
+    if(!d)return;
+    VC.d=d;VC.host=host;
+    d.onPartial(e=>{
+      if(VC.done||VC.st==='idle')return;
+      VC.part=String(e?.text||'').trim().slice(0,80);
+      if(VC.part){VC.idle=0;clearTimeout(VC.flush)}
+      if(!RC.mic)vbar()
+    });
+    d.onFinal(e=>{
+      if(VC.done||VC.st==='idle'||document.hidden)return;
+      const text=String(e?.text||'').trim();
+      if(!text)return;
+      // The embedded dictation host streams individual final segments.
+      // Browser and native adapters emit one complete result per turn.
+      if(host&&!RC.mic){
+        VC.buf=(VC.buf+' '+text).trim();VC.part='';VC.st='processing';vbar();
+        clearTimeout(VC.flush);
+        VC.flush=setTimeout(()=>{if(VC.buf&&!VC.part)stopCapture()},650);
+        return
+      }
+      VC.done=true;
+      SND.microphone(false);
+      if(RC.mic)stageHeard(e.candidates||[text]);
+      else vHeard(text,e.candidates||[text]);
+      if(host)stopCapture()
+    });
+    d.onState(e=>{
+      if(VC.st==='idle')return;
+      if(!e?.state||e.state==='idle'){finishSpeech(e?.reason);return}
+      if(!micLabels[e.state]||VC.done)return;
+      VC.st=e.state;VC.idle=0;
+      if(RC.mic)micLabel(true);else vbar()
+    })
+  }
+  const standard=()=>use(SpeechInput.create(window));
+  const c=window.claude;
+  if(typeof c?.use!=='function')return standard();
+  try{c.use('dictation').then(d=>d?use(d,true):standard()).catch(standard)}catch{standard()}
+}
+function startCapture(){
+  const turn=++VC.turn;
+  VC.idle=0;VC.done=false;VC.pending=null;VC.typed=false;
+  VC.error=VC.buf=VC.part='';
+  VC.st='starting';showVoiceText('');
+  SND.wake();SND.microphone(true);
+  if(RC.mic)micLabel(true);else vbar();
+  const fail=e=>{if(turn===VC.turn)finishSpeech(e?.code||'error')};
+  try{Promise.resolve(VC.d.start({language:VC.host?'ko':'ko-KR'})).catch(fail)}catch(e){fail(e)}
+}
+function stopCapture(){
+  const turn=VC.turn;
+  const fail=()=>{if(turn===VC.turn)finishSpeech('error')};
+  try{Promise.resolve(VC.d.stop()).catch(fail)}catch{fail()}
+}
+function typeInstead(){
+  cancelSpeech(true);VC.typed=true;VC.idle=0;vbar();vFocus()
+}
+function micOpen(keep){
+  closeTrays();
+  if(!canHear())return;
+  if(VC.st!=='idle'){
+    if(!keep)stopCapture();
+    return
+  }
+  if(VC.typed&&!keep&&!VC.error){cancelSpeech();return}
+  if(VC.d)startCapture();
+  else typeInstead()
+}
 let vLast=0;
-function vTick(){const n=performance.now(),dt=Math.min(1,(n-vLast)/1000);vLast=n;   // real time: speech does not slow down with the frame rate
-  if(TR.on){if(!FM.on||(VC.st==='idle'&&!VC.typed))trainEnd()}
-  else if(TR.offT>0&&S.tut.st!=='tr3'){TR.offT-=dt;if(TR.offT<=0&&TR.offer){TR.offer=null;trst()}}
-  if(VC.st==='idle'||RC.mic)return;
-  if(RC.on||WK.on||pxOn()){try{VC.d.stop().catch(()=>{})}catch(e){}return}
-  if(VC.buf){if(VC.ft>0)VC.ft-=dt;else{VC.wait+=dt;if(!VC.part||VC.wait>2)vFlush()}}
-  if(VC.st==='listening'){VC.idle+=dt;if(VC.idle>25){VC.idle=0;try{VC.d.stop().catch(()=>{})}catch(e){}}}}
+function vTick(){
+  const n=performance.now(),dt=Math.min(1,(n-vLast)/1000);vLast=n;
+  if(TR.on){
+    if(!FM.on||(VC.st==='idle'&&!VC.typed))trainEnd()
+  }else if(TR.offT>0&&S.tut.st!=='tr3'){
+    TR.offT-=dt;if(TR.offT<=0&&TR.offer){TR.offer=null;trst()}
+  }
+  if((VC.typed||VC.st!=='idle')&&!RC.mic&&(RC.on||WK.on||pxOn()||ovOn()||activity||$('callb').disabled)){
+    cancelSpeech();return
+  }
+  if(VC.error||VC.pending){
+    if((VC.idle+=dt)>25||VC.pending&&VC.pending.training!==(TR.on?TR.k:null))cancelSpeech()
+  }else if(VC.host&&VC.st!=='idle'&&(VC.idle+=dt)>25){
+    cancelSpeech();if(!RC.on)voiceFailure('timeout')
+  }
+}
 const trainedTrick=k=>S.voice.tr[k]?.n>=vNeed(k);
 function vList(){
   const keys=Object.keys(TRK),learned=keys.filter(trainedTrick);
@@ -33391,7 +34040,7 @@ function step(dt,actor=null){
           }
           if(!Object.keys(S.voice.tr).length)hush('가까이 왔어요! 밀거나 톡톡 치거나 원을 그려 보세요. 방법은 훈련 수첩에 있어요.')
         }}}
-      else{turnTo(Math.atan2(-FM.dz,FM.dx),dt);if(FM.q){const k=FM.q;FM.q=null;voiceTrick(k,S.voice.tr[k]?.w[0]||TRK[k].n)}}}
+      else{turnTo(Math.atan2(-FM.dz,FM.dx),dt);if(FM.q){const q=FM.q;FM.q=null;voiceTrick(q.key,q.text)}}}
     if(FM.arr&&FM.idle>FMWAIT+6*Routines.close(S)&&!/^tr[23]$/.test(S.tut.st)&&!T.trick&&!T.pose&&!T.handFood&&!TR.on&&VC.st==='idle'&&!VC.typed&&!TU.open&&T.busy<=0){endFace(true);goPlay()}
     else if(FM.idle>75&&!/^tr[23]$/.test(S.tut.st))endFace(true)}
   else if(mode==='brush'){
@@ -34251,7 +34900,7 @@ function setMode(m,quiet){
   if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m])}}}
 function clock(){const d=worldDate(),h=d.getHours();$('ampm').textContent=h<12?'오전':'오후';$('time').textContent=`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;$('tod').setAttribute('href',dnNow()>.5?'#i-sun':'#i-moon');$('date').textContent=$('date2').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`}
 function setFood(k){sel=k;document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.food===k))}
-function show(id){arrival();exitWatch();closeTrays();$('ov-'+id).classList.add('on');syncLessonControls()}
+function show(id){if(VC.st!=='idle'||VC.typed)cancelSpeech();arrival();exitWatch();closeTrays();$('ov-'+id).classList.add('on');syncLessonControls()}
 
 /* Optional nursery activities share one overlay, the saved pet and the main
    renderer. Keep modal lifecycle and room input under the game's control. */
@@ -34296,11 +34945,7 @@ function earlyMenu(care){
     next?.classList.add('tutp');next?.scrollIntoView({block:'nearest'})
   }
 }
-function nurseryQuiet(){
-  VC.done=true;VC.typed=false;VC.part=VC.buf=$('vin').value='';
-  if(VC.st!=='idle')try{VC.d.stop().catch(()=>{})}catch(e){}
-  $('vin').blur();vbar()
-}
+function nurseryQuiet(){cancelSpeech()}
 function glassPane(){
   nurCam(0,true);
   return [[-1,1],[1,1],[1,0],[-1,0]].map(([side,top])=>{
@@ -34452,6 +35097,7 @@ function openFamily(){
 function changeTurtle(id){
   stopRare();
   if(!Object.hasOwn(S.family,id)||id===S.petId)return;
+  cancelSpeech();
   if(nurOn()&&S.family[id].stage<2&&NUR.ok&&!NUR.anim&&NUR.hatch<0){
     // A change of focus in one tank should not reconstruct the room or
     // discard a meal, a walking cycle or a sibling's current destination.
@@ -35278,7 +35924,7 @@ function startRace(ci){
 }
 function stopMeetInput(){
   resetSteer();
-  if(RC.mic){RC.mic=false;VC.done=true;micLabel(false);try{VC.d.stop().catch(()=>{})}catch(e){}}
+  if(RC.mic)cancelSpeech();
   if(stick.parentElement===$('courseControls'))moveControls('phud');
   SND.stopTalk()
 }
@@ -35353,7 +35999,8 @@ function prepareShow(ci){
     return b
   }));
   micLabel(false);
-  $('showMic').hidden=!g.moves.length||!VC.d||VC.denied;
+  $('showHeard').hidden=true;
+  $('showMic').hidden=!g.moves.length||!VC.d;
   $('showControls').dataset.mode=g.mode;
   $('showControls').classList.remove('remind')
 }
@@ -35398,11 +36045,11 @@ function updateShowHud(g){
   const notice=!between&&g.t<g.until;
   uiHidden($('applause'),!notice);
   if(notice)uiText($('applause'),g.feedback);
+  if(g.t>=RC.heardUntil)uiHidden($('showHeard'),true);
   const enabled=RC.phase==='run'&&(holding?g.remind:(g.mode==='ask'||g.mode==='free')&&!g.motion);
   // Discard late transcripts when a prompt expires or a tap supersedes speech.
   if(RC.mic&&!VC.done&&(!enabled||RC.listeningSince!==g.since)){
-    VC.done=true;
-    try{VC.d.stop().catch(()=>{})}catch(e){}
+    cancelSpeech()
   }
   uiDisabled($('showMic'),!enabled&&!RC.mic);
   for(const b of $('dancePad').children){
@@ -35421,39 +36068,38 @@ function showMove(k,voice=false){
   updateShowHud(g)
 }
 function micLabel(on){
-  $('showMic').setAttribute('aria-pressed',on);
-  $('showMic').lastElementChild.textContent=on?'듣는 중':'말하기'
+  $('showMic').setAttribute('aria-pressed',String(on));
+  $('showMic').lastElementChild.textContent=on?micLabels[VC.st]||'준비 중':'말하기'
 }
 function stageListen(){
   if(!RC.on||RC.phase!=='run'||RC.id!=='talent'||!VC.d||RC.game.mode==='miss')return;
-  if(RC.mic){try{VC.d.stop().catch(()=>{})}catch(e){}return}
+  if(RC.mic){stopCapture();return}
   if(VC.st!=='idle')return;
-  SND.stopTalk();
   RC.mic=true;RC.listeningSince=RC.game.since;
-  VC.st='starting';VC.done=false;VC.buf=VC.part='';micLabel(true);
-  const fail=()=>{if(RC.mic){VC.st='idle';finishVoice('unavailable')}};
-  try{Promise.resolve(VC.d.start({language:'ko'})).catch(fail)}catch(e){fail()}
+  $('showHeard').hidden=true;
+  startCapture()
 }
-function stageWord(txt){
-  const key=vkey(txt),word=trickWord(txt),moves=RC.game.moves;
-  const learned=vTrickHit(key,txt);
-  if(moves.includes(learned)&&S.voice.tr[learned]?.w.some(w=>vkey(w)===key))return learned;
-  return moves.find(k=>word===TRK[k].n||key===vkey(TRK[k].n))||moves.find(k=>k===learned)
-}
-function stageHeard(txt,final){
-  if(!RC.mic||VC.done||RC.phase!=='run')return;
-  const k=stageWord(txt);
-  if(!k&&!final)return;
-  VC.done=true;
-  if(k)showMove(k,true);
-  else{RC.game.feedback='다시 말해 주세요';RC.game.until=RC.game.t+1}
-  try{VC.d.stop().catch(()=>{})}catch(e){}
+function stageHeard(candidates){
+  const g=RC.game;
+  if(!RC.mic||RC.phase!=='run'||g.since!==RC.listeningSince)return;
+  const m=SpeechMatch.pick(candidates,speechContext(g.moves));
+  $('showHeard').textContent='“'+m.text+'”';
+  $('showHeard').hidden=!m.text;
+  RC.heardUntil=g.t+2.5;
+  if(m.key&&!m.negative&&!m.uncertain&&g.moves.includes(m.key)){
+    showMove(m.key,true)
+  }else{
+    g.feedback=m.blocked?'아직 배우지 않은 재주예요':m.negative?'동작을 하지 않을게요':'다시 말해 주세요';
+    g.until=g.t+1.7
+  }
 }
 function finishVoice(reason){
-  if(!RC.mic)return;
   RC.mic=false;micLabel(false);
-  if(reason&&['not_granted','unavailable','network','service-not-allowed','not-allowed'].includes(reason)){
-    $('showMic').hidden=true;RC.game.feedback='마이크 연결 실패 · 버튼으로 계속해요';RC.game.until=RC.game.t+2
+  if(!RC.game||RC.phase!=='run')return;
+  if(!VC.done&&reason&&reason!=='stopped'&&reason!=='aborted'&&reason!=='hidden'){
+    RC.game.feedback=micMessages[reason]||micMessages.error;
+    RC.game.until=RC.game.t+2.4;
+    $('showMic').lastElementChild.textContent='다시 말하기'
   }
 }
 $('showMic').onclick=stageListen;
@@ -36288,7 +36934,7 @@ $('nms').addEventListener('click',()=>{
   closeAll();
   if(!S.name){nameGive(name);return}
   if(!name||name===S.name){hush(`이름은 그대로 ${S.name}${bat(S.name)?'이에요':'예요'}.`);return}
-  S.name=name;S.voice.name={n:0,w:[]};VC.odd='';endFace(false);ui();save();
+  pronunciation.forget(voiceOwner(),'name');S.name=name;S.voice.name={n:0,w:[]};endFace(false);ui();save();
   if(S.stage>=2)nameStep();
   else hush(`이름을 ${rago(name)} 바꿨어요.`)
 });
@@ -36296,6 +36942,7 @@ $('nms').addEventListener('click',()=>{
 function nameStep(){hush(`이제 이름은 ${S.name}${bat(S.name)?'이에요':'예요'}. 새 이름을 불러서 가르쳐 주세요.`);if(VC.st==='idle'&&!(VC.typed&&!$('vbar').hidden))micOpen(true);else vbar()}
 $('nmi').addEventListener('keydown',e=>{if(e.key==='Enter')$('nms').click()});
 function resetScene(next,locations){
+  cancelSpeech();
   if(!locations&&(WK.on||PX.on))clearWalkScene();
   stopRare();
   Details.reset(W);relaxNeck(W);
@@ -37556,6 +38203,7 @@ function arrival(name){
 $('arrival').onanimationend=()=>arrival();
 function startWalk(){
   if(S.stage<2||WK.on)return;
+  cancelSpeech();
   cancelInstinct(T);T.welcome=null;
   closeAll();noteOff();SND.wake();
   if(TY.st==='held'){TY.st='free';handAt(0,0,false)}
@@ -38521,12 +39169,18 @@ $('devStages').onclick=e=>{
 $('sndb').addEventListener('click',()=>{S.snd=!S.snd;SND.volume();ui();save();hush(S.snd?'소리를 켰어요.':'소리를 껐어요.');if(S.snd)SND.boop()});
 
 $('callb').addEventListener('click',()=>micOpen(false));
-$('vx').addEventListener('click',()=>{VC.typed=false;if(VC.st!=='idle')try{VC.d.stop().catch(()=>{})}catch(e){}vbar()});
-$('vkb').addEventListener('click',()=>{VC.typed=true;if(VC.st!=='idle')try{VC.d.stop().catch(()=>{})}catch(e){}vbar();vFocus()});
-$('vsend').addEventListener('click',()=>{const v=$('vin').value;$('vin').value='';if(vkey(v)){VC.done=false;vHeard(v)}else vFocus();vbar()});
+$('vx').addEventListener('click',()=>cancelSpeech());
+$('vRetry').addEventListener('click',()=>micOpen(true));
+$('vkb').addEventListener('click',typeInstead);
+$('vReject').addEventListener('click',()=>cancelSpeech());
+$('vConfirm').addEventListener('click',confirmVoice);
+$('vsend').addEventListener('click',()=>{
+  if(!VC.typed||VC.pending||VC.error)return;
+  const v=$('vin').value;$('vin').value='';if(vkey(v))vHeard(v);else vFocus();vbar()
+});
 $('vin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('vsend').click()}});
 $('trainb').addEventListener('click',()=>{const k=TR.offer;if(!k)return;trainStart(k);micOpen(true)});
-$('vlist').addEventListener('click',e=>{const b=e.target.closest('[data-forget]');if(!b)return;const k=b.dataset.forget,r=S.voice.tr[k];if(!r)return;if(TR.on&&TR.k===k)trainEnd();if(TR.offer===k){TR.offer=null;trst()}delete S.voice.tr[k];vList();save();ui();hush(`${wq(TRK[k].n)}에 붙인 말을 잊었어요. 다시 가르칠 수 있어요.`)});
+$('vlist').addEventListener('click',e=>{const b=e.target.closest('[data-forget]');if(!b)return;const k=b.dataset.forget,r=S.voice.tr[k];if(!r)return;if(TR.on&&TR.k===k)trainEnd();if(TR.offer===k){TR.offer=null;trst()}pronunciation.forget(voiceOwner(),k);delete S.voice.tr[k];vList();save();ui();hush(`${wq(TRK[k].n)}에 붙인 말을 잊었어요. 다시 가르칠 수 있어요.`)});
 vInit();
 /* --- as an app --- installed from the Claude desktop app the game runs in a window of its own, with the turtle's face as its icon;
    anywhere else the menu offers the install where it can be made. (The phone app is another thing: it is built from android/.) */
@@ -38714,7 +39368,7 @@ function tutEvent(e){if(!S||!S.tut)return;const st=S.tut.st;
   else if(e==='play'&&st==='play')tutSet('wait');
   else if(e==='gest'&&st==='tr2')tutSet('tr3');else if(e==='word'&&st==='tr3')tutSet('tr4')}
 // what the guide says now. Each step is a pop-up message (id: one pop-up per id, shown once until asked for again); after it is closed the top prompt keeps the short version (c) and the control to press pulses (tg)
-function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.denied&&!VC.typed,via=s=>s,go=['알겠어요','go',1];
+function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.typed,via=s=>s,go=['알겠어요','go',1];
   const key=lessonKey();
   if(key)return lessonCard(key);
   switch(st){
@@ -38793,7 +39447,7 @@ function tutTick(){if(!S||!S.tut||!ready)return;const st=S.tut.st;
 function nameHeard(txt){const n=String(txt).replace(/[\s.,!?~"'“”‘’]/g,'').slice(0,8);if(!n){note('잘 못 들었어요. 한 번 더 말해 주세요.');return}
   if(!PetFamily.firstTurtle(S)){openName();$('nmi').value=n;return}
   TU.cand=n;SND.call();T.nod=.4;say('?');tutShow()}
-function nameGive(n){S.name=n;S.voice.name={n:0,w:[]};VC.odd='';TU.cand='';T.joy=1;T.nod=.5;SND.happy();say('좋아요!');puff('h',headPos(),4);note(`이제 이름은 ${n}${bat(n)?'이에요':'예요'}!`);if(S.tut.st==='name')tutSet(S.stage<2?'nfeed':'call');ui();save()}
+function nameGive(n){S.name=n;S.voice.name={n:0,w:[]};TU.cand='';T.joy=1;T.nod=.5;SND.happy();say('좋아요!');puff('h',headPos(),4);note(`이제 이름은 ${n}${bat(n)?'이에요':'예요'}!`);if(S.tut.st==='name')tutSet(S.stage<2?'nfeed':'call');ui();save()}
 $('tchip').addEventListener('click',()=>{SND.wake();TU.seen='';tutShow()});   // tap the prompt to reopen the lesson
 $('tutb').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b)return;const a=b.dataset.tu;SND.wake();if(TU.sp)TU.seen=TU.sp.id;
   if((a==='go'||a==='voice')&&TU.sp?.c){S.tut.seen=TU.seen;save()}
@@ -38836,10 +39490,7 @@ const webExit=(()=>{
     if(!started||dialog.open)return;
     watcher?.destroy();watcher=null;
     resetSteer();cancelGesture();
-    if(VC.st!=='idle'){
-      VC.done=true;
-      try{VC.d?.stop().catch(()=>{})}catch{}
-    }
+    cancelSpeech();
     SND.pause();
     $('exitText').textContent=playtest?'테스트 기록은 저장되지 않아요. 다시 열면 원래 가족으로 돌아와요.':RC.on||WK.on||MG.on
       ?'거북이의 기록을 이 기기에 저장해요. 진행 중인 활동은 저장되지 않아요.'
@@ -39084,8 +39735,10 @@ function resumeIdleHouse(away){
 }
 document.addEventListener('visibilitychange',()=>{
   if(webExit.finished)return;
-  if(document.hidden)save();
-  else if(S&&ready){
+  if(document.hidden){
+    if(VC.st!=='starting'||VC.host)cancelSpeech();
+    save()
+  }else if(S&&ready){
     const away=resumeCare();
     resumeIdleHouse(away);
     last=performance.now();reqEnsure();save();ui()
