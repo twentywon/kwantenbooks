@@ -1515,6 +1515,8 @@ body.cutting .bub{pointer-events:none}
 #nextCue{display:block;margin-top:3px;font-size:clamp(14px,2.05vmin,18px)}
 #showTime{position:absolute;bottom:0;left:0;right:0;height:5px;background:var(--gold);transform-origin:left}
 #showControls[data-mode=hold] #showTime{background:#89e7ce}
+#showControls[data-mode=miss] #talentPrompt{background:#513956}
+#showControls[data-mode=miss] #showTime{background:#e1b6e9}
 #showControls.remind #talentPrompt{background:#8d274f}
 #showControls.remind #showTime{background:#ffd461}
 #applause{left:var(--fx);top:calc(var(--showTop) + 51px);padding:7px 12px;color:#fff4c8;background:#71325be8;text-align:center;word-break:keep-all;max-width:26%}
@@ -2171,6 +2173,7 @@ body:has(#ov-howto.on) #phud{visibility:hidden}
 .howCard header span{gap:7px;color:#297461;font-size:17px}
 .howCard header span::before,.howCard header span::after{content:"";height:2px;width:38px;background:#cedfd0;margin:0 5px}
 #howTitle{margin:0;font:normal clamp(24px,4vw,34px)/1.18 Jua,sans-serif}
+#talentRules span{display:block;color:#924026;margin-top:2px}
 #fishAllowance,#talentRules{margin:6px 0 0;color:#326751;font-size:clamp(13px,2vw,17px);word-break:keep-all}
 #ov-howto:not([data-kind=fishing]) #fishAllowance,#ov-howto:not([data-kind=talent]) #talentRules{display:none}
 @media(max-width:480px){#ov-howto[data-kind=talent] header{flex-direction:column;gap:3px}#ov-howto[data-kind=talent] header span{border:0;padding:0}}
@@ -12329,7 +12332,7 @@ const Favors=(()=>{
     if(k==='fetch')return Object.values(s.toys).some(Boolean);
     if(k==='shine')return (s.shampoo>0||ctx.washing)&&s.clean<100;
     if(k==='outfit')return ctx.dress;
-    if(k==='trick'||k==='talent')return ctx.trained;
+    if(k==='trick')return ctx.trained;
     if(k==='harvest'){
       const g=s.place?.garden,ripe=p=>p?.c&&!p.dead&&p.g>=1;
       return !!(g?.plots?.some(ripe)||g?.field?.some(ripe))
@@ -14286,10 +14289,9 @@ const Tournament=(()=>{
     if(-g.z>=length){g.done=true;g.z=-length;g.v=0}
   }
 
-  // Both the program and the controls use this turtle's completed lessons.
+  // The cup sets the program. Lessons only determine the commands the entrant can give.
   const basic=['paw','down','hide','spin','flip','stand','shake'];
   const advanced=['hstand','wmill','roll','dance'];
-  const poses=['paw','down','hide','flip','stand','hstand'];
   const durations={paw:1.42,down:1.15,hide:1.28,spin:1.52,flip:1.72,stand:1.6,shake:1.38,
     hstand:2.36,wmill:2.22,roll:1.92,dance:2.45};
   const targets=[58,73,85];
@@ -14300,32 +14302,17 @@ const Tournament=(()=>{
   ];
   function talent(tier,skills={},bond=0,random=Math.random){
     const rules=showRules[tier],moves=basic.concat(advanced).filter(k=>skills[k]>=1);
-    if(!moves.length)return null;
-    const available=options=>options.filter(k=>moves.includes(k));
-    const basics=available(basic),experts=available(advanced),still=available(poses);
-    // Prefer the cup's usual tricks. Exhaust the learned repertoire before
-    // repeating anything, even if the turtle has learned only a single trick.
-    function sample(count,...groups){
-      const seq=[];
-      for(const options of [...groups,moves]){
-        const pool=options.filter(k=>!seq.includes(k));
-        while(seq.length<count&&pool.length)
-          seq.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
-        if(seq.length===count)return seq
-      }
-      while(seq.length<count){
-        const pool=moves.length===1?moves:moves.filter(k=>k!==seq[seq.length-1]);
-        seq.push(pool[Math.floor(random()*pool.length)])
-      }
+    const pick=pool=>pool[Math.floor(random()*pool.length)];
+    function sample(options,count){
+      const pool=options.slice(),seq=[];
+      while(seq.length<count)seq.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
       return seq
     }
-    const demo=sample(rules.demo,available(basic.slice(0,[3,5,7][tier])),basics);
-    const [pose]=sample(1,available([['down','hide','paw'],['paw','flip','stand'],['flip','stand']][tier]),still);
-    const tricky=sample(Math.min(tier,experts.length),experts);
-    const chain=sample(rules.chain,tricky,basics.filter(k=>k!==pose),basics).reverse();
-    const preferred=tier===0?['down','paw','hide']:['stand','flip','paw'];
-    const [lastPose]=sample(1,tier===2?available(['hstand']):[],
-      available(preferred).filter(k=>k!==pose),still.filter(k=>k!==pose),still);
+    const demo=sample(basic.slice(0,[3,5,7][tier]),rules.demo);
+    const pose=pick([['down','hide','paw'],['paw','flip','stand'],['flip','stand']][tier]);
+    const chain=sample(basic.filter(k=>k!==pose),rules.chain-tier).concat(sample(advanced,tier));
+    const lastPose=tier===2?'hstand':
+      pick((tier===0?['down','paw','hide']:['stand','flip','paw']).filter(k=>k!==pose));
     const rounds=[
       {kind:'demo',name:'지정 연기',seq:demo},
       {kind:'hold',name:'자세 버티기',seq:[pose],seconds:rules.hold},
@@ -14346,19 +14333,28 @@ const Tournament=(()=>{
     const part=g.rounds[g.round];
     g.motion=null;g.remind=false;g.feedback='';g.until=0;
     g.target=part.seq?.[g.index]||null;
-    if(part.kind==='free')mode(g,'free',part.seconds);
+    // Leave an unavailable cue on screen just long enough to read it.
+    // It stays in the scoring denominator, with no extra wrong-input penalty.
+    if(g.target?!g.moves.includes(g.target):!g.moves.length)mode(g,'miss',2.1);
+    else if(part.kind==='free')mode(g,'free',part.seconds);
     else mode(g,'ask',g.rules.limit-(part.kind==='chain'?1:0))
   }
   function respond(g,text,seconds=1.1){
     g.feedback=text;g.until=g.t+seconds
   }
+  function advanceRound(g){
+    if(g.round+1===g.rounds.length){
+      g.done=true;g.mode='done';g.motion=null
+    }else{g.round++;g.index=0;ask(g)}
+  }
   function nextMove(g,message){
     g.motion=null;g.remind=false;
-    if(++g.index<g.rounds[g.round].seq.length){
+    if(g.target&&++g.index<g.rounds[g.round].seq.length){
       ask(g);
-      if(message)respond(g,message);
+      if(message&&g.mode!=='miss')respond(g,message);
       return
     }
+    if(g.mode==='miss')return advanceRound(g);
     mode(g,'break',1.55);
     respond(g,message||'성공!',1.55)
   }
@@ -14386,12 +14382,8 @@ const Tournament=(()=>{
       respond(g,'다른 재주예요. 다시!',.8);
       return 0
     }
-    const part=g.rounds[g.round],hold=part.kind==='hold';
-    // With only moving tricks, keep performing the learned movement for
-    // the full interval. Fit a whole number of cycles into the allotted time.
-    const loop=hold&&!poses.includes(k);
-    const duration=loop?part.seconds/Math.round(part.seconds/durations[k]):durations[k];
-    g.motion={k,t:g.t,duration,hold,loop};
+    const hold=g.rounds[g.round].kind==='hold';
+    g.motion={k,t:g.t,duration:durations[k],hold};
     // One reaction per assigned command, plus the start of the freestyle.
     // Speaking and recognition take longer than touching a button.
     if(!free||!g.freeMoves.length){
@@ -14433,14 +14425,12 @@ const Tournament=(()=>{
       if(g.t<until)break;
       if(g.mode==='ask')nextMove(g,'시간이 다 됐어요');
       else if(g.mode==='hold')finishHold(g,!check);
-      else if(g.mode==='break'){g.round++;g.index=0;ask(g)}
-      else if(g.mode==='act')nextMove(g);
+      else if(g.mode==='break')advanceRound(g);
+      else if(g.mode==='act'||g.mode==='miss')nextMove(g);
       else if(g.mode==='free'&&g.motion){
         // Close entries on time, but let the audience see the last trick.
         mode(g,'finale',g.motion.t+g.motion.duration-g.t)
-      }else if(g.mode==='free'||g.mode==='finale'){
-        g.done=true;g.mode='done';g.motion=null
-      }
+      }else if(g.mode==='free'||g.mode==='finale')advanceRound(g)
     }
   }
   function score(g){
@@ -15285,13 +15275,12 @@ const Arenas=(()=>{
   function showTrick(r,motion,t,release,sh){
     const o=r.o,h=r.head,legs=r.legs,k=motion?.k;
     const age=motion?Math.max(0,t-motion.t):0;
-    const phase=age/(motion?.duration||1);
-    const u=motion?.loop?phase%1:Math.min(1,phase);
+    const u=Math.min(1,age/(motion?.duration||1));
     const ramp=(a,b)=>smooth((u-a)/(b-a));
     // Keep the core of the pose for the whole requested interval. Only
     // animate breathing, balance and the free limbs until the judge releases it.
     const invert=k==='flip'||k==='hstand';
-    const f=motion?.hold&&!motion.loop?smooth(age/(invert?.57:.35))*release:
+    const f=motion?.hold?smooth(age/(invert?.57:.35))*release:
       ramp(0,invert?.30:.21)*(1-ramp(.76,1));
     const breathe=Math.sin(t*3.1);
     const wave=Math.sin(age*9),side=i=>i%2?1:-1;
@@ -15424,7 +15413,7 @@ const Arenas=(()=>{
       bulbs.forEach((m,i)=>m.material=(i+Math.floor(time*3))%4?lamp:ice);
       if(r.o.parent!==scene)scene.add(r.o);
       r.o.visible=true;
-      if(g.motion){pose.held=g.motion.hold&&!g.motion.loop?g.motion:null;pose.released=g.t}
+      if(g.motion){pose.held=g.motion.hold?g.motion:null;pose.released=g.t}
       const release=1-smooth((g.t-pose.released)/.36);
       if(!release)pose.held=null;
       showTrick(r,g.motion||pose.held,time,release,sh);
@@ -33450,7 +33439,6 @@ function cupEmblem(i){
 // Developer trials don't need to change progression to unlock a cup.
 const tooHungryToRace=()=>!developer&&Math.round(S.hunger)<Activities.entryCost;
 const cupLocked=(book,i)=>!developer&&i>book.cup;
-const showTrainingTip='집에서 재주 한 가지를 끝까지 훈련해 주세요.';
 const showTricks=()=>Object.keys(TRK).filter(k=>developer||trainedTrick(k));
 function raceAllowance(){
   if(developer||RC.practice)return;
@@ -33461,17 +33449,16 @@ function selectSport(id){
   if(RC.practice||!Object.hasOwn(Tournament.sports,id))return;
   sport=id;
   const book=Tournament.book(S,id),hungry=tooHungryToRace();
-  const untrained=id==='talent'&&!showTricks().length;
   for(const btn of $('sports').children)btn.setAttribute('aria-pressed',btn.dataset.sport===id);
   $('cups').innerHTML=CUPS.map((cup,i)=>{
     const lock=cupLocked(book,i);
     const best=book.best[i]?'최고 기록 '+Tournament.sec(id,book.best[i]):'기록 없음';
     return `<div class="cup${lock?' lock':''}">${cupEmblem(i)}
       <div><b>${cup.n}</b><span class="meta">${best}</span></div>
-      <button class="tb" data-cup="${i}" ${lock||hungry||untrained?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
+      <button class="tb" data-cup="${i}" ${lock||hungry?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
   }).join('');
   $('rinfo').hidden=false;
-  $('rinfo').textContent=untrained?showTrainingTip:developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / '+Activities.entryCost:
+  $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / '+Activities.entryCost:
     '배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost;
   raceAllowance();
   $('rfit').hidden=id!=='swim';fitnessRing()
@@ -33578,7 +33565,6 @@ function atPracticeStart(){
 }
 function startRace(ci){
   const practice=RC.practice,c=CUPS[ci];
-  let talent;
   if(S.stage<3||!WK.on)return;
   if(practice){
     if(ci!==null||RC.on||PX.training!==sport||!atPracticeStart())return;
@@ -33586,12 +33572,6 @@ function startRace(ci){
   }else{
     if(gymStation()!=='competition'||(RC.on?RC.phase!=='res':!$('ov-race').classList.contains('on')))return;
     if(!c||cupLocked(Tournament.book(S,sport),ci))return;
-    if(sport==='talent'){
-      // Recheck the actual entrant before charging satiety, including retries.
-      const skills=Object.fromEntries(showTricks().map(k=>[k,1]));
-      talent=Tournament.talent(ci,skills,S.bond);
-      if(!talent){note(showTrainingTip);return}
-    }
     if(tooHungryToRace()){note(jo(NM(),'이','가')+' 배가 고파요. 먹이를 먼저 주세요.');return}
   }
   noteOff();
@@ -33633,7 +33613,7 @@ function startRace(ci){
   if(course){
     RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S),S.stage);
     moveControls('courseControls');
-  }else if(talent)prepareShow(talent);
+  }else if(!swim)prepareShow(ci);
   if(!practice){cam.position.set(0,8,6);RC.look.set(0,0,0)}
   document.body.classList.add('racing');
   $('rhud').classList.remove('podium');$('rhud').classList.toggle('solo',practice);$('rhud').dataset.sport=sport;
@@ -33717,10 +33697,11 @@ function actionPress(){
 // Stage buttons and recognized phrases issue the same commands. A trained
 // word may differ from the label, so always match it against this turtle.
 const showKeys=['1','2','3','4','5','6','7','8','9','0','-'];
-function prepareShow(g){
-  RC.game=g;
+function prepareShow(ci){
+  const skills=Object.fromEntries(showTricks().map(k=>[k,1]));
+  const g=RC.game=Tournament.talent(ci,skills,S.bond);
   const pad=$('dancePad');
-  pad.style.setProperty('--columns',g.moves.length<=4?g.moves.length:Math.ceil(g.moves.length/2));
+  pad.style.setProperty('--columns',g.moves.length<=4?Math.max(1,g.moves.length):Math.ceil(g.moves.length/2));
   pad.replaceChildren(...g.moves.map((k,i)=>{
     const b=document.createElement('button'),key=document.createElement('small');
     b.type='button';b.dataset.move=k;key.textContent=showKeys[i];
@@ -33730,13 +33711,13 @@ function prepareShow(g){
     return b
   }));
   micLabel(false);
-  $('showMic').hidden=!VC.d||VC.denied;
-  $('showControls').dataset.mode='ask';
+  $('showMic').hidden=!g.moves.length||!VC.d||VC.denied;
+  $('showControls').dataset.mode=g.mode;
   $('showControls').classList.remove('remind')
 }
 function updateShowHud(g){
   const part=g.rounds[g.round],free=part.kind==='free',holding=g.mode==='hold';
-  const between=g.mode==='break',acting=g.mode==='act'||g.mode==='finale';
+  const missed=g.mode==='miss',between=g.mode==='break',acting=g.mode==='act'||g.mode==='finale';
   const current=TRK[g.target]?.n;
   const controls=$('showControls');
   uiAttr(controls,'data-mode',g.mode);
@@ -33744,9 +33725,12 @@ function updateShowHud(g){
   uiText($('roundLabel'),(g.round+1)+' / 5');
   uiText($('roundStat'),part.name);
   const left=Math.max(0,g.deadline-g.t);
-  uiText($('roundTime'),between?'종료':acting?'시범 중':Math.ceil(left)+'초');
+  uiText($('roundTime'),missed?'0점':between?'종료':acting?'시범 중':Math.ceil(left)+'초');
   let name,tip;
-  if(between){
+  if(missed){
+    name=free?'배운 재주가 없어요':current;
+    tip=free?'집에서 훈련하고 다시 도전해요':'아직 배우지 않아 넘어가요'
+  }else if(between){
     name=g.feedback;
     tip='다음  '+g.rounds[g.round+1].name
   }else if(free){
@@ -33758,7 +33742,7 @@ function updateShowHud(g){
       ' · 고급 '+g.expert+(g.expert>=g.tier?'':' / '+g.tier)+'종':' · 고급 재주는 집에서 배워요'
   }else if(holding){
     name=g.remind?current+' 한 번 더!':current+' 유지 중';
-    tip=g.remind?'같은 명령을 다시 해 주세요':(g.motion.loop?'동작을 이어 가요':'자세를 유지해요')+' · '+part.seconds+'초'
+    tip=g.remind?'같은 명령을 다시 해 주세요':'자세를 유지해요 · '+part.seconds+'초'
   }else{
     name=current;
     const next=part.seq.slice(g.index+1).map(k=>TRK[k].n);
@@ -33772,7 +33756,7 @@ function updateShowHud(g){
   const notice=!between&&g.t<g.until;
   uiHidden($('applause'),!notice);
   if(notice)uiText($('applause'),g.feedback);
-  const enabled=RC.phase==='run'&&(holding?g.remind:!between&&!g.motion);
+  const enabled=RC.phase==='run'&&(holding?g.remind:(g.mode==='ask'||g.mode==='free')&&!g.motion);
   // Discard late transcripts when a prompt expires or a tap supersedes speech.
   if(RC.mic&&!VC.done&&(!enabled||RC.listeningSince!==g.since)){
     VC.done=true;
@@ -33799,7 +33783,7 @@ function micLabel(on){
   $('showMic').lastElementChild.textContent=on?'듣는 중':'말하기'
 }
 function stageListen(){
-  if(!RC.on||RC.phase!=='run'||RC.id!=='talent'||!VC.d)return;
+  if(!RC.on||RC.phase!=='run'||RC.id!=='talent'||!VC.d||RC.game.mode==='miss')return;
   if(RC.mic){try{VC.d.stop().catch(()=>{})}catch(e){}return}
   if(VC.st!=='idle')return;
   SND.stopTalk();
@@ -34037,7 +34021,11 @@ function results(){
   }
   $('detail').textContent=talent?'버티기 '+g.held+'/2 · 자유 연기 '+g.unique.size+'종 · 평균 '+me.fin.toFixed(1)+'점':
     swim?'23 m 수영 · 한 바퀴':g.course.length+' m · '+g.t.toFixed(2)+'초 + 벌점 '+g.penalty+'초 · 깃발 '+g.passed+' / '+g.course.flags;
-  $('again').disabled=tooHungryToRace()||talent&&!showTricks().length;
+  if(talent){
+    const missing=new Set(g.rounds.flatMap(r=>r.seq||[]).filter(k=>!g.moves.includes(k)));
+    if(missing.size)$('detail').append(document.createElement('br'),'아직 못 배운 재주 · '+[...missing].map(k=>TRK[k].n).join(', '))
+  }
+  $('again').disabled=tooHungryToRace();
   $('prize').hidden=false;
   $('prize').textContent=(rank<4?Tournament.medals[rank]+'메달':'4위')+' · '+result.prize+'코인'+
     (result.paid===Tournament.dailyLimit?' · 오늘 상금 한도 도달':'')+
@@ -38989,7 +38977,13 @@ function showHowTo(kind){
   if(kind==='talent'){
     const ci=+$('ov-howto').dataset.cup,r=Tournament.showRules[ci];
     $('howTitle').textContent+=' · '+CUPS[ci].n;
-    uiText($('talentRules'),'버티기 '+r.hold+'초 · '+(r.hold+5)+'초　자유 연기 '+r.free+'초')
+    const rules=$('talentRules'),learned=showTricks();
+    rules.textContent='버티기 '+r.hold+'초 · '+(r.hold+5)+'초　자유 연기 '+r.free+'초';
+    if(learned.length<Object.keys(TRK).length){
+      const hint=document.createElement('span');
+      hint.textContent=learned.length?'배우지 않은 재주는 점수 없이 넘어가요.':'아직 배운 재주가 없어 점수를 얻을 수 없어요.';
+      rules.append(hint)
+    }
   }
   if(kind==='stone')$('howTitle').textContent+=' · 최고 기록 '+(pst('pond').bestSkip||0)+'번';
   show('howto');
