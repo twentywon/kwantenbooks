@@ -699,6 +699,13 @@ button.hcard:hover{background:var(--glass2)}
 .hg.low{--c:#ff6f59}.hg.low b{animation:hgl 1.2s ease-in-out infinite}
 @keyframes hgl{50%{background:rgba(255,111,89,.5)}}
 .clock{padding:6px 14px 6px 12px;gap:8px}
+#homeWeather{display:flex;flex:none;filter:drop-shadow(0 1px 1px #07292280)}
+#homeWeather svg{pointer-events:none}
+#homeWeather[data-sky=clear] .cloud,
+#homeWeather:not([data-sky=rain]) .drops,#homeWeather:not([data-sky=snow]) .flakes,
+#homeWeather:not([data-sky=fog]) .fog,#homeWeather:not([data-sky=storm]) .bolt{display:none}
+#homeWeather:not([data-sky=clear]) #tod{transform:translate(0,-.5px) scale(.62)}
+#homeWeather[data-sky=cloudy] .cloud{transform:translateY(4px)}
 .hcoin{display:inline-flex;align-items:center;gap:5px}
 .hsep{width:1px;height:24px;background:var(--edge)}
 .ck{justify-items:start}
@@ -936,7 +943,8 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #journal .ico{width:34px;height:34px;color:#ffe597}
 #journal .ico svg{width:65%;height:65%}
 #journal #bookb .ico{color:#b6eedc}
-#journal #workb .ico{color:#c6ee92}
+#journal #workb .ico{color:#c6ee92;position:relative}
+#workb.harvestReady .ico::after{content:"";position:absolute;right:-2px;top:-2px;width:9px;height:9px;border:2px solid #183f35;background:#ffce54;box-shadow:inset 0 0 0 1px #fff1a8;border-radius:50%}
 #journal .fb:enabled:is(:hover,:focus-visible){background:#ffffff20}
 #journal .fb:enabled:active{transform:translateY(1px)}
 #journal::before,#journal::after{content:"";order:1;height:26px;border-left:1px solid var(--edge)}
@@ -1155,7 +1163,7 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #settingsb{position:absolute;right:100%;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border:none;cursor:pointer;color:white;touch-action:manipulation}
 #settingsb svg{width:26px;height:26px;filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 1px #000)}
 #settingsb:active svg{transform:rotate(25deg)}
-@media(max-width:540px){.clock{gap:5px;padding:6px 9px}.clock>svg,.clock .ampm{display:none}.hcoin{gap:2px}.hname{max-width:75px;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:540px){.clock{gap:5px;padding:6px 9px}.clock .ampm{display:none}.hcoin{gap:2px}.hname{max-width:75px;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:430px){.clock .ck small{display:none}.clock{height:44px}.tag{gap:4px;padding-right:7px}.hname{max-width:68px}}
 @media(max-width:372px){.tag .hav{display:none}.clock{font-size:14px}.tag{left:6px}.clock{right:6px}}
 .emptyCloset{grid-column:1/-1;text-align:center;line-height:1.8;color:var(--soft);margin:auto;padding:25px 8px}
@@ -1524,6 +1532,14 @@ body.cutting .bub{pointer-events:none}
 #ov-work #workShed+button{margin-left:0}
 #ov-work .sheet{width:min(510px,100%);padding:0 14px 14px;font-family:Jua,sans-serif}
 #ov-work .sh{position:sticky;top:0;z-index:1;background:var(--cream);padding:9px 2px}
+#workCare:not([hidden]){display:flex;gap:7px;margin-bottom:8px}
+#workCare>span,.workNeeds span{background:#e0f2fb;color:#145d83;border-radius:12px}
+#workCare>span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 2px;font-size:clamp(14px,3.6vw,17px)}
+#workCare svg{width:19px;height:19px;fill:currentColor}
+#workCare b{font-weight:normal}
+#workCare .weed,.workNeeds .weed{background:#f8edcd;color:#755117}
+.workNeeds{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.workNeeds span{font-size:14px;padding:2px 8px}
 #workList{display:grid;gap:7px;word-break:keep-all}
 @media(min-width:800px){
   #ov-work .sheet:has(.workRow:nth-child(5)){width:min(880px,100%)}
@@ -2176,9 +2192,15 @@ html.nur #careRail{bottom:100px}
  :is(#nmb,#walkPet) .hrow{gap:3px}
  #nmb .hname{max-width:78px;overflow:hidden;text-overflow:ellipsis}
 }
+@media(max-width:540px){
+ #nmb .hg b{width:14px}
+}
+@media(max-width:515px){
+ #nmb .hav{display:none}
+}
 @media(max-width:485px){
- :is(#nmb,#walkPet) .hav{display:none}
- :is(#nmb,#walkPet) .hg b{width:14px}
+ #walkPet .hav{display:none}
+ #walkPet .hg b{width:14px}
 }
 #roster #petInfo[hidden],#housemates[hidden],body:is(.walking,.racing) #housemates,html.mg #roster,html.pick #roster{display:none}
 #nmb[aria-expanded]{border-color:#f5d88b}
@@ -2388,6 +2410,12 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
 @media(max-width:745px){
  .clock [data-memory-open]{right:calc(100% + 43px)}
  .clock .ck small{display:none}
+}
+@media(max-width:639px){
+ .clock{gap:4px;padding-inline:6px;font-size:14px}
+ .clock .hcoin{gap:2px}
+ .clock .ampm,.clock .hsep{display:none}
+ #homeWeather svg{width:20px;height:20px}
 }
 @media(max-width:575px){
  .clock .ck{display:none}
@@ -2664,7 +2692,14 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <path fill="#ffd4d6" d="M29 20Q32 14 35 20L32 42Z"/>
 </symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#ffc23d" stroke="#d38a00" stroke-width="2"/></symbol>
-<symbol id="i-moon" viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 12A7 7 0 0 1 15 3z" fill="#ffe27a" stroke="#b78a1c" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="skySun" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="6.5" fill="#ffca49"/>
+  <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6m12.8 12.8L20 20M4 20l1.6-1.6M18.4 5.6L20 4" stroke="#ffe399" stroke-width="2.3" stroke-linecap="round"/>
+</symbol>
+<symbol id="skyMoon" viewBox="0 0 24 24">
+  <path d="M11 2a10 10 0 1 0 11 13A9 9 0 0 1 11 2" fill="#ffe27a"/>
+  <path d="M18 2l1.2 3.1L22 6.5l-2.8 1.3L18 11l-1.3-3.2L14 6.5l2.7-1.4Z" fill="#fff7d5"/>
+</symbol>
 <symbol id="i-hand" viewBox="0 0 48 48"><g stroke="#173a33" stroke-width="2.6" stroke-linejoin="round" fill="#ffd9b8"><rect x="17" y="3" width="8" height="22" rx="4"/><rect x="25" y="9" width="8" height="18" rx="4"/><rect x="33" y="13" width="7.5" height="16" rx="3.75"/><path d="M9 22c-3-3 1-8 5-5l3 3V18h23.5v12c0 9-6 15-14 15-6 0-9-3-12-8z"/></g><path d="M25 24v-4M33 26v-3" stroke="#173a33" stroke-width="2" stroke-linecap="round"/></symbol>
 </defs></svg>
 
@@ -2746,7 +2781,16 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <svg aria-hidden="true"><use href="#i-vendor"/></svg><span>판매원</span>
   </button>
   <div id="supplyHint" aria-hidden="true" hidden></div>
-  <div class="hcard clock" aria-label="쉘과 현재 시각"><button data-memory-open aria-label="추억 앨범" title="추억 앨범"><svg aria-hidden="true"><use href="#i-cam"/></svg></button><button id="settingsb" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3.55 3.52" stroke-width="4"/></g></svg></button><span class="hcoin"><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg><span id="coin">0</span></span><span class="hsep"></span><svg width="22" height="22" aria-hidden="true"><use id="tod" href="#i-sun"/></svg><span class="ck"><span><span class="ampm" id="ampm"></span> <span id="time"></span></span><small id="date2"></small></span></div>
+  <div class="hcard clock" aria-label="쉘과 날씨, 현재 시각"><button data-memory-open aria-label="추억 앨범" title="추억 앨범"><svg aria-hidden="true"><use href="#i-cam"/></svg></button><button id="settingsb" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3.55 3.52" stroke-width="4"/></g></svg></button><span class="hcoin"><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg><span id="coin">0</span></span><span class="hsep"></span><span id="homeWeather" role="img" data-sky="clear">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke-linecap="round">
+      <use id="tod" href="#skySun"/>
+      <path class="cloud" d="M7 15a3.8 3.8 0 1 1 1.6-7.2 5.6 5.6 0 0 1 10.8.5A3.4 3.4 0 1 1 20 15Z" fill="#f6fcff" stroke="#b8dee6" stroke-width="1.2"/>
+      <path class="drops" d="M8 18l-1 2.7M14 18l-1.6 4M20 18l-1 2.7" stroke="#80dfff" stroke-width="2.4"/>
+      <path class="flakes" d="M7 19h.1M13 22h.1M19 19h.1" stroke="#e8fbff" stroke-width="3.4"/>
+      <path class="fog" d="M3 18h14M8 22h14" stroke="#c7e7ef" stroke-width="2"/>
+      <path class="bolt" d="M13 12h5l-4 5h3l-8 7 2.5-6H8Z" fill="#ffda50" stroke="#865319" stroke-width=".75" stroke-linejoin="round"/>
+    </svg>
+  </span><span class="ck"><span><span class="ampm" id="ampm"></span> <span id="time"></span></span><small id="date2"></small></span></div>
   <div class="date" id="date" hidden></div>
   <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="tchipt"></span></button>
   <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b></div><p id="tutx"></p><div class="tutb" id="tutb"></div></div></div>
@@ -3523,6 +3567,10 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 
 <div class="ov" id="ov-work" role="dialog" aria-modal="true" aria-labelledby="workTitle"><div class="sheet">
   <div class="sh"><h2 id="workTitle">현재 작업</h2><button class="x" id="workShed" aria-haspopup="dialog" aria-controls="ov-shed">수확물 창고</button><button class="x" data-close>닫기</button></div>
+  <div id="workCare" hidden>
+    <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 1C10 5 4 11 4 15a8 8 0 0 0 16 0C20 11 14 5 12 1Z"/><path d="M8 15q0 3 3 4" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>물 주기 <b id="workDry"></b></span>
+    <span class="weed"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 19Q6 13 1 8Q8 10 10 16Q11 8 18 3Q14 9 14 16Q16 11 23 10Q18 14 18 19Z"/><path d="M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>잡초 베기 <b id="workWeeds"></b></span>
+  </div>
   <div id="workList"></div>
 </div></div>
 
@@ -19039,6 +19087,61 @@ const CareAlerts=(()=>{
     }
     return events.sort((a,b)=>a.at-b.at)
   }
+  // Use the existing three-second game tick for retries. Rebuild the due list
+  // each time so that a meal or bath can resolve a failed reminder.
+  function webDelivery(env,key,{enabled,due,onError,now=Date.now}){
+    const sentKey=key+'-sent',growth=new Map();
+    let sending=false,delay=0,retryAt=0,revision=0;
+    function reset(){
+      revision++;growth.clear();delay=retryAt=0
+    }
+    function pending(){
+      const items=new Map(due().map(e=>[e.id,e]));
+      for(const [id,e] of growth){
+        if(e.valid())items.set(id,e);
+        else growth.delete(id)
+      }
+      let sent=[];
+      try{
+        const old=JSON.parse(env.localStorage.getItem(sentKey)||'[]');
+        sent=old.filter(id=>items.has(id));
+        if(sent.length!==old.length)env.localStorage.setItem(sentKey,JSON.stringify(sent))
+      }catch{}
+      return {sent,fresh:[...items.values()].filter(e=>!sent.includes(e.id))}
+    }
+    async function notify(event){
+      if(!enabled()){reset();return}
+      if(event)growth.set(event.id,event);
+      if(sending)return;
+      if(!pending().fresh.length){delay=retryAt=0;return}
+      if(now()<retryAt)return;
+      const turn=revision;
+      sending=true;
+      try{
+        const reg=await env.navigator.serviceWorker?.getRegistration();
+        if(turn!==revision||!enabled())return;
+        const {sent,fresh}=pending();
+        if(!fresh.length)return;
+        const body=fresh.slice(0,3).map(e=>e.text).join(' ')+(fresh.length>3?' 외 '+(fresh.length-3)+'건':'');
+        const tag=fresh.length===1&&fresh[0].tag||'care';
+        const options={body,tag:'turtle-'+tag,lang:'ko',icon:new URL('./icon-192.png',env.location.href).href};
+        if(reg?.active&&reg.showNotification)await reg.showNotification('거북이 키우기',options);
+        else await new Promise((resolve,reject)=>{
+          const notice=new env.Notification('거북이 키우기',options);
+          notice.onshow=resolve;notice.onerror=reject
+        });
+        if(turn!==revision||!enabled())return;
+        delay=retryAt=0;
+        try{env.localStorage.setItem(sentKey,JSON.stringify(sent.concat(fresh.map(e=>e.id))))}catch{}
+      }catch{
+        if(turn!==revision||!enabled())return;
+        if(!delay)onError();
+        delay=Math.min(delay*2||3000,60000);
+        retryAt=now()+delay
+      }finally{sending=false}
+    }
+    return {notify,reset}
+  }
   function controls(env,key){
     const app=env.YumiAlerts;
     let active=false,lastPlan;
@@ -19083,7 +19186,7 @@ const CareAlerts=(()=>{
     refresh();
     return {refresh,toggle,sync,get active(){return active}}
   }
-  return {plan,controls}
+  return {plan,controls,webDelivery}
 })();
 if(typeof module!=='undefined')module.exports=CareAlerts;
 
@@ -24010,6 +24113,27 @@ const Cultivation=(()=>{
     const span=duration(p);
     return (span-remainingMs(p,now))/span
   }
+  // Checking from home must not advance the simulation or roll for weeds.
+  function hasHarvest(g,now){
+    const ripe=p=>p.c&&!p.dead&&!remainingMs(p,now);
+    return !!(g?.plots?.some(ripe)||g?.field?.some(ripe))
+  }
+  function workSummary(g,now){
+    const byCrop=new Map();
+    let dry=0,weeds=0;
+    for(const plots of [g.plots,g.field])for(const p of plots){
+      if(!p.c||p.dead)continue;
+      if(!byCrop.has(p.c))byCrop.set(p.c,{ready:0,growing:0,dry:0,weeds:0,next:null});
+      const group=byCrop.get(p.c),left=remainingMs(p,now);
+      // Ripe grain is harvested with any weeds. It no longer needs tending.
+      if(!left){group.ready++;continue}
+      group.growing++;
+      if(!moisture(p,now)){group.dry++;dry++}
+      if(p.weed&&plots===g.field){group.weeds++;weeds++}
+      if(!group.next||left<group.left){group.next=p;group.left=left}
+    }
+    return {byCrop,dry,weeds}
+  }
   function timeLeft(p,now){
     const total=Math.ceil(remainingMs(p,now)/6e4),h=Math.floor(total/60),m=total%60;
     return !total?'수확 가능':(h?h+'시간 ':'')+(m?m+'분 ':'')+'남음'
@@ -24271,7 +24395,7 @@ const Cultivation=(()=>{
     clear(p);
     return n
   }
-  return {crops,groups,areaOf,isSapling,progress,remainingMs,timeLeft,careHint,prepare,sow,remaining,till,clearDead,yieldOf,harvest,fillTank,fertilize,spray,
+  return {crops,groups,areaOf,isSapling,progress,remainingMs,hasHarvest,workSummary,timeLeft,careHint,prepare,sow,remaining,till,clearDead,yieldOf,harvest,fillTank,fertilize,spray,
     cutWeed,compostStatus,collect,compostMs,moisture,tick,rain,wetMs,tankCapacity,grainsPerPacket,side}
 })();
 if(typeof module!=='undefined')module.exports=Cultivation;
@@ -34764,7 +34888,7 @@ function drawStatus(){
 function ui(){syncTipsyScreen();tutTick();stageUI();updateRoster();roomShelf();syncHouseFloor();
   if($('ov-snail').classList.contains('on'))tankInfo();
   if($('ov-stat').classList.contains('on'))drawStatus();
-  if($('ov-work').classList.contains('on'))drawWork();
+  updateWork($('ov-work').classList.contains('on'));
   uiText($('coin'),coinBalance());
   for(const k in FOODS)uiText($('c-'+k),S.food[k]);
   vendorUI();settingsUI();uiText($('bathCount'),bathPaid?'사용 중':S.shampoo+'개')
@@ -34889,7 +35013,18 @@ function setMode(m,quiet){
     if(!TY.g){FT.st='';FT.cool=0;spawnToy(ownedToys()[0])}
   }
   if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m])}}}
-function clock(){const d=worldDate(),h=d.getHours();$('ampm').textContent=h<12?'오전':'오후';$('time').textContent=`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;$('tod').setAttribute('href',dnNow()>.5?'#i-sun':'#i-moon');$('date').textContent=$('date2').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`}
+function clock(){
+  const d=worldDate(),h=d.getHours(),w=Climate.at(d),night=(DN.force??w.daylight)<.4;
+  uiText($('ampm'),h<12?'오전':'오후');
+  uiText($('time'),`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`);
+  const date=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`;
+  uiText($('date'),date);uiText($('date2'),date);
+  const icon=$('homeWeather'),label=(night?'밤':'낮')+' · '+LocalWeather.labels[w.weather]+(w.live&&w.wind>=.8?' · 강풍':'');
+  uiAttr(icon,'data-sky',w.weather);
+  uiAttr(icon,'aria-label',label);
+  uiAttr(icon,'title',label);
+  uiAttr($('tod'),'href',night?'#skyMoon':'#skySun')
+}
 function setFood(k){sel=k;document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.food===k))}
 function show(id){if(VC.st!=='idle'||VC.typed)cancelSpeech();arrival();closeTrays();$('ov-'+id).classList.add('on');syncLessonControls()}
 
@@ -35285,30 +35420,18 @@ function syncReminders(){
 function carePlan(time=now()){
   return CareAlerts.plan(S,time,{names:PetFamily.names,rate:growthRate(),climate:NurseryClimate})
 }
-async function sendCare(text,tag){
-  if(!alerts.active)return;
-  const options={body:text,tag:'turtle-'+tag,lang:'ko',icon:new URL('./icon-192.png',location.href).href};
-  try{
-    const reg=await navigator.serviceWorker?.getRegistration();
-    if(reg?.active&&reg.showNotification)await reg.showNotification('거북이 키우기',options);
-    else new Notification('거북이 키우기',options)
-  }catch{
-    alertError('기기의 알림 권한과 브라우저 설정을 확인해 주세요.')
-  }
-}
-function notifyCare(){
-  if(window.YumiAlerts||!ready||playtest||TU.intro||!alerts.refresh())return;
-  const time=now(),due=carePlan(time).filter(e=>e.at<=time);
-  let sent=[];
-  try{sent=JSON.parse(localStorage.getItem(alertKey+'-sent')||'[]')}catch{}
-  const fresh=due.filter(e=>!sent.includes(e.id));
-  if(fresh.length){
-    const text=fresh.slice(0,3).map(e=>e.text).join(' ')+(fresh.length>3?' 외 '+(fresh.length-3)+'건':'');
-    sendCare(text,'care')
-  }
-  if(fresh.length||due.length!==sent.length){
-    try{localStorage.setItem(alertKey+'-sent',JSON.stringify(due.map(e=>e.id)))}catch{}
-  }
+const webCare=CareAlerts.webDelivery(window,alertKey,{
+  enabled:()=>!window.YumiAlerts&&ready&&!playtest&&!TU.intro&&alerts.refresh(),
+  due(){const time=now();return carePlan(time).filter(e=>e.at<=time)},
+  onError:()=>alertError('기기의 알림 권한과 브라우저 설정을 확인해 주세요.')
+});
+function notifyCare(){return webCare.notify()}
+function sendGrowth(text,n){
+  // An actual growth event replaces the corresponding readiness reminder.
+  const {petId,joined}=S,until=now()+300000;
+  return webCare.notify({id:'stage-'+petId+'-'+(n-1),text,tag:'growth-'+petId,
+    valid:()=>now()<until&&PetFamily.members(S).some(p=>
+      p.petId===petId&&p.joined===joined&&(p.stage===n-1||p.stage===n))})
 }
 let alertTimeout;
 function alertError(message){
@@ -35323,6 +35446,7 @@ $('alertsSettings').onclick=async()=>{
   $('alertError').textContent='';
   try{
     const result=await alerts.toggle();
+    if(!alerts.active)webCare.reset();
     if(result==='unsupported')alertError('이 브라우저에서는 알림을 지원하지 않아요.');
     else if(result==='denied')alertError('기기 설정에서 알림을 허용해 주세요.');
     else if(alerts.active){
@@ -39566,51 +39690,51 @@ $('workShed').onclick=()=>{
   openHarvestStore()
 };
 $('workb').addEventListener('click',()=>{
-  drawWork();show('work');
+  updateWork(true);show('work');
   $('ov-work').querySelector('.sheet').scrollTop=0
 });
 // Read the same clocks as the garden and the house. Checking a job from
 // home must not roll for weeds, collect compost or change the harvest.
 let lastWork='';
-function drawWork(){
-  const time=nowM(),garden=S.place?.garden,rows=[];
+function updateWork(open){
+  const time=now(),garden=S.place?.garden,lettuce=HomeWings.cropState(S,time);
+  const button=$('workb'),ready=!!lettuce.ready||Cultivation.hasHarvest(garden,time);
+  button.classList.toggle('harvestReady',ready);
+  uiAttr(button,'aria-label',ready?'현재 작업, 수확 가능':'현재 작업');
+  uiAttr(button,'title',ready?'현재 작업 보기 · 수확 가능':'현재 작업 보기');
+  if(!open)return;
+  const rows=[];
   const icon=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`;
-  function row(art,area,name,ready,status,action,left,fraction){
+  function row(art,area,name,ready,status,action,left,fraction,care=''){
     const wait=left<60000?Math.ceil(left/1000)+'초':cropWait(left);
     const percent=Math.floor(fraction*100);
     rows.push(`<div class="workRow">${art}<div>
       <h3><small>${area}</small>${name}${ready?'<em>'+ready+'</em>':''}</h3>
       ${left>0?`<div class="workInfo"><span>${status} · ${percent}%</span><span>${action}까지 ${wait}</span></div>
         <span class="workMeter" aria-hidden="true"><i style="width:${percent}%"></i></span>`:''}
+      ${care}
     </div></div>`)
   }
-  if(garden?.plots){
-    // Many field tiles can ripen together. Show the nearest harvest per
-    // kind, counting ripe tiles separately so they never hide later work.
-    const groups=new Map();
-    for(const p of [...garden.plots,...garden.field]){
-      if(!p.c||p.dead)continue;
-      if(!groups.has(p.c))groups.set(p.c,{ready:0,growing:0,next:null});
-      const group=groups.get(p.c),left=Cultivation.remainingMs(p,time);
-      if(!left)group.ready++;
-      else{
-        group.growing++;
-        if(!group.next||left<group.left){group.next=p;group.left=left}
-      }
-    }
-    for(const [key,{ready,growing,next,left}] of groups){
+  const summary=garden?.plots?Cultivation.workSummary(garden,time):null;
+  uiHidden($('workCare'),!summary||!(summary.dry||summary.weeds));
+  if(summary){
+    uiText($('workDry'),summary.dry+'곳');
+    uiText($('workWeeds'),summary.weeds+'칸');
+    for(const [key,{ready,growing,next,left,dry,weeds}] of summary.byCrop){
       const crop=CROP[key],unit=Cultivation.isSapling(key)?'그루':'칸';
+      const water=dry?`<span>물 주기 ${dry}${unit}</span>`:'';
+      const weed=weeds?`<span class="weed">잡초 베기 ${weeds}칸</span>`:'';
       row(bagSupply(key),farmAreaName[crop.area],crop.n,ready?ready+unit+' 수확 가능':'',
-        growing+unit+' 재배 중',growing>1||ready?'다음 수확':'수확',left,next?Cultivation.progress(next,time):1)
+        growing+unit+' 재배 중',growing>1||ready?'다음 수확':'수확',left,next?Cultivation.progress(next,time):1,
+        water||weed?`<div class="workNeeds">${water}${weed}</div>`:'')
     }
     const bin=garden.compost;
     const {ready,pending,left}=Cultivation.compostStatus({compost:{ready:bin.ready,pending:bin.pending.slice()}},time);
     if(ready||pending)row(bagSupply('fert'),'농지','퇴비통',ready?ready+'봉지 수거 가능':'',
       pending+'묶음 발효 중','다음 완성',left,1-left/Cultivation.compostMs)
   }
-  const crop=HomeWings.cropState(S,time);
-  if(crop.running||crop.ready)row(icon('s-leaf'),'베란다','상추 재배기',crop.ready?crop.ready+'장 수확 가능':'',
-    '재배 중','다음 수확',crop.next,crop.progress);
+  if(lettuce.running||lettuce.ready)row(icon('s-leaf'),'베란다','상추 재배기',lettuce.ready?lettuce.ready+'장 수확 가능':'',
+    '재배 중','다음 수확',lettuce.next,lettuce.progress);
   const fuel=S.nur.fuel;
   if(fuel>0)row(icon('i-stove'),'집','난로','','장작 잔량','불이 꺼질 때',fuel*BURN*1000,fuel/FUELMAX);
   const html=rows.join('')||`<div class="workEmpty">${icon('s-leaf')}<h3>진행 중인 작업이 없어요.</h3>
@@ -44376,7 +44500,7 @@ function evoShow(n){NUR.evo=true;const nm=petLabel(S),i=$('evi');i.className='ev
   }
   else if(n===2){$('evt').textContent=`${jo(nm,'이','가')} 자랐어요!`;$('evx').textContent='난황을 다 흡수했어요. 이제 수조 밖에서 지내고 거북상점까지 산책할 수 있어요.';$('evb').textContent='수조 밖으로 꺼내 주기'}
   else{$('evt').textContent=`${jo(nm,'이','가')} 다 자랐어요!`;$('evx').textContent='이제 마을 전체를 산책하고 대회, 훈련, 꾸미기를 즐길 수 있어요.';$('evb').textContent='좋아요'}
-  sendCare(n===1?PetFamily.names[S.egg]+' · 알이 깨어났어요!':$('evt').textContent,'growth-'+S.petId);
+  sendGrowth(n===1?PetFamily.names[S.egg]+' · 알이 깨어났어요!':$('evt').textContent,n);
   NUR.evoN=n;NUR.evoLeft=n===1?8:6;evoCountdown();show('evo');SND.fanfare()}
 function evoDone(){const n=NUR.evoN;if(!n)return;NUR.evoN=0;closeAll();
   if(n===1){
