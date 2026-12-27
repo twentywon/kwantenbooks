@@ -1027,6 +1027,8 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
   font:16px/1.3 Jua,sans-serif;pointer-events:none;word-break:keep-all;overflow-wrap:anywhere}
 #vReceipt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:47%;font-weight:400;color:#ffdf93}
 #vReceipt span{min-width:0}
+#vbar :is(#vkb,#vx){width:38px;height:38px;display:grid;place-items:center;padding:0}
+#vbar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #vbar .vdot{display:none}
 #vbar.lis .vdot{display:block}
 #vbar.prompt{max-width:min(372px,calc(100vw - 94px));padding:12px;flex-wrap:wrap;justify-content:center;gap:7px}
@@ -1820,10 +1822,12 @@ body.exited .insub{opacity:1}
 #ov-settings .prefs button{width:100%;height:57px;padding:0 14px;background:transparent;font-size:18px}
 #ov-settings .prefs button+button{border-top:1px solid #e6ecdf}
 .prefs svg{color:#237762}
-.prefValue,#soundValue{margin-left:auto;color:#26634f;font-size:16px}
+#alertError:empty{display:none}
+#alertError{color:#a4402f;text-align:center;margin-top:8px;font-size:15px;word-break:keep-all}
+.prefValue,#soundValue,#alertValue{margin-left:auto;color:#26634f;font-size:16px}
 .prefValue{display:flex;align-items:center;gap:10px;background:#e5f2e7;border-radius:11px;padding:7px 12px}
 button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
-#soundValue{font-size:14px}
+#soundValue,#alertValue{font-size:14px}
 .prefSwitch{width:46px;padding:3px;border-radius:24px;background:#a0aea8;transition:background .14s}
 .prefSwitch::before{content:"";display:block;width:22px;height:22px;background:white;box-shadow:0 1px 3px #17443740;border-radius:50%;transition:transform .16s}
 [aria-checked=true] .prefSwitch{background:#21815d}
@@ -1928,13 +1932,6 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
 .petAction:disabled{background:#e5eee6;color:#547063;box-shadow:none;cursor:default}
 .petAction:enabled:hover{filter:brightness(1.1)}
 .petAction.confirm{background:#ffcf61;color:#583916;box-shadow:0 3px #cc8b3b}
-#ov-alerts .sheet{width:min(410px,100%);font-family:Jua,sans-serif}
-#ov-alerts p{margin:8px 0 16px;color:#446457;font:15px/1.4 Jua,sans-serif;word-break:keep-all}
-.alertToggle,.calendarHead,#agenda li{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.alertToggle{background:#e5f2e7;border:0;padding:12px;width:100%;border-radius:16px;color:var(--ink);font:18px Jua,sans-serif;cursor:pointer}
-#agenda{list-style:none;padding:0;margin:0}
-#agenda li{font:15px/1.3 Jua,sans-serif;word-break:keep-all;border-top:1px solid #dce6d8;padding:9px 0}
-#agenda time{white-space:nowrap;color:#27705b}
 .sheet.careNotice{width:min(368px,100%);text-align:center;word-break:keep-all;padding:20px 24px}
 .careNotice svg{width:50px;height:50px}
 .careNotice h2{margin:5px auto;font:24px Jua,sans-serif}
@@ -2792,12 +2789,14 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <button class="vbt" id="vReject" hidden>아니에요</button>
         <button class="vbt go" id="vRetry" hidden>다시 말하기</button>
         <input id="vin" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="거북이에게 할 말">
-        <button class="vbt go" id="vsend">말하기</button><button class="vbt" id="vkb">글로 적기</button><button class="vbt" id="vx" aria-label="말하기 닫기">닫기</button>
+        <button class="vbt go" id="vsend">말하기</button>
+        <button class="vbt" id="vkb" aria-label="글로 적기" title="글로 적기"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg></button>
+        <button class="vbt" id="vx" aria-label="말하기 닫기" title="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
       </div>
     </div>
     <button class="wa wl" id="trainb" hidden></button>
     <div class="dock">
-      <button class="callb" id="callb" aria-pressed="false" title="거북이에게 말해요. 이름을 부르면 다가와요"><svg aria-hidden="true"><use href="#i-mic"/></svg><span id="callt">말하기</span></button>
+      <button class="callb" id="callb" aria-label="말하기" aria-pressed="false" title="거북이에게 말해요. 이름을 부르면 다가와요"><svg aria-hidden="true"><use href="#i-mic"/></svg><span id="callt" aria-live="polite">말하기</span></button>
       <button class="callb" id="roomBack" aria-label="집 전체 보기" title="집 전체 보기"><svg aria-hidden="true"><use href="#s-home"/></svg><span id="roomBackText">집 전체</span></button>
     </div>
   </div>
@@ -3181,10 +3180,11 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   </div>
   <div class="prefs">
     <button id="sndb" role="switch" aria-label="소리" aria-checked="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>소리<span id="soundValue"></span><span class="prefSwitch" aria-hidden="true"></span></button>
-    <button id="alertsSettings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 0 1 12 0q0 5 2 8ZM10 20q2 3 4 0M12 1v2"/></svg>돌봄 알림<span class="prefValue" id="alertValue">설정</span></button>
+    <button id="alertsSettings" role="switch" aria-label="돌봄 알림" aria-checked="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 0 1 12 0q0 5 2 8ZM10 20q2 3 4 0M12 1v2"/></svg>돌봄 알림<span id="alertValue">꺼짐</span><span class="prefSwitch" aria-hidden="true"></span></button>
     <button id="weatherSettings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 11a5 5 0 1 1 8-5M8 1v1M1 8h1m1-5 1 1m10-1-1 1M8 20a4 4 0 1 1 1-8 5.6 5.6 0 0 1 11 1 3.6 3.6 0 0 1-1 7Z"/></svg>날씨<span class="prefValue" id="weatherValue">게임 날씨</span></button>
     <button id="gfxb"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="14" rx="2.5"/><path d="M8 21h8m-4-3v3M3 14l5-5 4 4 3-3 6 5"/><circle cx="15" cy="7" r=".65"/></svg>그래픽<span class="prefValue" id="gfxValue"></span></button>
   </div>
+  <div id="alertError" role="status"></div>
   <div id="profileActions">
     <button id="codeb"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v6h9V3M7 21v-7h10v7"/></svg>저장 코드</button>
     <button id="newGame"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1.6 8"/></svg>새로 시작</button>
@@ -3482,19 +3482,11 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <button type="button" id="weatherReload" aria-label="날씨 새로고침" title="날씨 새로고침" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M20 6v6h-6m5.6 0a8 8 0 1 0-1.7 5"/></svg></button>
   </div>
   <div class="weatherModes" role="group" aria-label="날씨 기준">
-    <button id="wxGame" aria-pressed="true">게임 날씨</button>
-    <button id="wxHere" aria-pressed="false">현재 위치</button>
+    <button id="wxGame" aria-pressed="false">게임 날씨</button>
+    <button id="wxHere" aria-pressed="true">현재 위치</button>
   </div>
   <p id="weatherStatus" role="status"></p>
-  <div class="weatherFoot">실제 날씨는 30분마다 갱신돼요. 기온과 습도는 그대로예요.<br>현재 위치를 선택하면 반올림한 좌표를 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>에 보내요.</div>
-</div></div>
-<div class="ov" id="ov-alerts" role="dialog" aria-modal="true" aria-labelledby="alertsHeading"><div class="sheet">
-  <div class="sh"><h2 id="alertsHeading">돌봄 알림</h2><button class="x" id="alertsBack">닫기</button></div>
-  <button class="alertToggle" id="allowNotices" role="switch" aria-checked="false">게임 실행 중 기기 알림<span class="prefSwitch" aria-hidden="true"></span></button>
-  <p id="alertHelp" role="status"></p>
-  <div class="calendarHead"><b>다음 돌봄 일정</b><button id="addCalendar" class="petAction">캘린더에 추가</button></div>
-  <p>저장한 일정은 게임을 닫아도 캘린더에서 알려 줘요. 돌본 뒤 달라진 시간은 자동으로 바뀌지 않아요.</p>
-  <ul id="agenda"></ul>
+  <div class="weatherFoot">실제 날씨는 30분마다 갱신돼요. 기온과 습도는 그대로예요.<br>위치 권한을 허용하면 반올림한 좌표를 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>에 보내요.</div>
 </div></div>
 <div class="ov" id="ov-observe" role="dialog" aria-modal="true" aria-labelledby="observeTitle"><div class="sheet careNotice">
   <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 20C4 6 19 5 24 15C31 5 44 7 44 20Q44 28 24 42Q4 28 4 20" fill="#ef836d"/><path d="M8 23h10l4-7 5 13 4-6h9" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>
@@ -9201,7 +9193,7 @@ const Outing=(()=>{
     ['발소리가 안 나서 깜짝 놀랐어.','살금살금 걸어왔지.','무궁화 꽃이 피었습니다, 해 볼까?','좋아! 네가 먼저 술래야.']
   ];
   const conversations={
-    snack:['맛있는 냄새가 나는데?','반씩 나눠 먹자.','같이 먹으니까 더 달다!'],
+
     gift:['그 꽃은 누구 줄 거야?','널 위해 가져왔어.','고마워. 창가에 놓을게!'],
     freeze:['내가 벽을 보고 외칠게. 무궁화 꽃이 피었습니다!','그동안 살금살금 다가가면 되지?','응! 내가 돌아보면 그 자리에서 멈춰야 해.'],
     tag:['온 마을을 누비며 술래잡기 할까?','풀밭으로 가로질러도 돼?','그럼! 누가 술래를 할지 네가 골라 봐.']
@@ -18990,8 +18982,7 @@ if(typeof module!=='undefined')module.exports=Farewell;
 
 </script>
 <script>
-// All calculations and opt-in state stay on this device. A Pages PWA cannot
-// run a timer after iOS suspends it. Export the next known deadlines as alarms.
+// Forecast deadlines on this device. Android owns the alarms once scheduled.
 const CareAlerts=(()=>{
   const hour=3600000,day=24*hour;
   const growth=typeof module==='undefined'?Growth:require('./growth.js');
@@ -19047,31 +19038,51 @@ const CareAlerts=(()=>{
     }
     return events.sort((a,b)=>a.at-b.at)
   }
-  function calendar(events,time){
-    const stamp=ts=>new Date(ts).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z');
-    const escape=s=>s.replace(/([\\;,])/g,'\\$1').replace(/[\r\n]+/g,'\\n');
-    // RFC 5545 lines are limited by octets, including Korean syllables.
-    const fold=line=>{
-      let n=0,out='';
-      for(const ch of line){
-        const length=new TextEncoder().encode(ch).length;
-        if(n+length>75){out+='\r\n ';n=1}
-        out+=ch;n+=length
-      }
-      return out
-    };
-    const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Turtle Keeper//Care//KO','CALSCALE:GREGORIAN'];
-    for(const e of events){
-      if(e.at<=time)continue;
-      const title='거북이 키우기 · '+escape(e.text);
-      lines.push('BEGIN:VEVENT','UID:care-'+e.id+'@twentywon.github.io','DTSTAMP:'+stamp(time),
-        'DTSTART:'+stamp(e.at),'DTEND:'+stamp(e.at+300000),'SUMMARY:'+title,'TRANSP:TRANSPARENT',
-        'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+title,'END:VALARM','END:VEVENT')
+  function controls(env,key){
+    const app=env.YumiAlerts;
+    let active=false,lastPlan;
+    function permission(){
+      return app?app.enabled():env.Notification?.permission==='granted'
     }
-    lines.push('END:VCALENDAR','');
-    return lines.map(fold).join('\r\n')
+    function refresh(){
+      try{active=env.localStorage.getItem(key)==='yes'&&permission()}
+      catch{active=false}
+      return active
+    }
+    function sync(getPlan){
+      if(!app)return;
+      const events=active?getPlan():[];
+      // Ignore sub-second simulation drift on autosaves. Send the actual
+      // timestamps, and always distinguish a newly due or rescheduled task.
+      const now=Date.now();
+      const signature=JSON.stringify(events.map(e=>[e.id,e.text,e.at<=now?0:Math.ceil(e.at/1000)]));
+      if(lastPlan===signature)return;
+      app.update(JSON.stringify(events));
+      lastPlan=signature
+    }
+    async function toggle(){
+      if(refresh()){
+        env.localStorage.removeItem(key);
+        env.localStorage.removeItem(key+'-sent');
+        active=false;
+        sync();
+        return
+      }
+      if(!app&&(!env.isSecureContext||!env.Notification?.requestPermission))return 'unsupported';
+      if(!permission()){
+        const allowed=app?await new Promise(resolve=>{
+          env.__yumiAlerts=resolve;
+          app.request()
+        }).finally(()=>{delete env.__yumiAlerts}):await env.Notification.requestPermission()==='granted';
+        if(!allowed)return 'denied'
+      }
+      env.localStorage.setItem(key,'yes');
+      active=true
+    }
+    refresh();
+    return {refresh,toggle,sync,get active(){return active}}
   }
-  return {plan,calendar}
+  return {plan,controls}
 })();
 if(typeof module!=='undefined')module.exports=CareAlerts;
 
@@ -23471,7 +23482,7 @@ const LocalWeather=(()=>{
     return {lat:+lat.toFixed(2),lon:+lon.toFixed(2)}
   }
   function preference(value){
-    return {mode:value?.mode==='location'?'location':'game'}
+    return {mode:value==null||value.mode==='location'?'location':'game'}
   }
   function forecastURL(point){
     const {lat,lon}=coords(point.lat,point.lon);
@@ -23509,12 +23520,15 @@ const LocalWeather=(()=>{
     if(!r.ok)throw Error('weather request');
     return r.json()
   }
-  async function locate(manual){
+  async function locate(mayPrompt){
     if(!navigator.geolocation)throw Error('permission');
-    // A saved preference must not open a permission prompt on launch.
-    if(!manual){
+    // Once the initial prompt has been shown, only ask again on an explicit tap.
+    if(!mayPrompt){
       let allowed=false;
-      try{allowed=(await navigator.permissions.query({name:'geolocation'})).state==='granted'}catch{}
+      try{
+        allowed=globalThis.YumiWeather?YumiWeather.hasPermission():
+          (await navigator.permissions.query({name:'geolocation'})).state==='granted'
+      }catch{}
       if(!allowed)throw Error('permission')
     }
     const {coords:c}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(
@@ -23523,13 +23537,18 @@ const LocalWeather=(()=>{
     return coords(c.latitude,c.longitude)
   }
   function create({key,change,request=json,position=locate,now=Date.now}){
-    let pref={mode:'game'},current=null,status='game',stamp=0,task=null,next=0,timerId;
+    let pref=preference(null),first=true,current=null,status='game',stamp=0,task=null,next=0,timerId;
     try{
-      const saved=JSON.parse(localStorage.getItem(key));
+      const saved=JSON.parse(localStorage.getItem(key)||'null');
+      first=saved==null;
       pref=preference(saved);
       // Retire saved cities without interpreting them as geolocation consent.
       if(saved?.mode==='city')localStorage.setItem(key,JSON.stringify(pref))
     }catch{}
+    function remember(){
+      first=false;
+      try{localStorage.setItem(key,JSON.stringify(pref))}catch{}
+    }
     const state=()=>({pref,current,status,stamp});
     function update(value,why){
       status=why;current=value;
@@ -23541,13 +23560,17 @@ const LocalWeather=(()=>{
     async function refresh(manual=false){
       cancel();
       if(pref.mode==='game')return update(null,'game');
-      if(navigator.onLine===false)return update(null,'offline');
+      const mayPrompt=first||manual;
+      if(first)remember();
+      if(!mayPrompt&&navigator.onLine===false)return update(null,'offline');
       const work=task=new AbortController();
-      const timer=setTimeout(()=>{if(task===work){cancel();update(null,'failure')}},18000);
+      let timer;
       status='loading';change(state());
       try{
-        const point=await position(manual);
+        const point=await position(mayPrompt);
         if(task!==work)return;
+        if(navigator.onLine===false)return update(null,'offline');
+        timer=setTimeout(()=>{if(task===work){cancel();update(null,'failure')}},18000);
         const data=await request(forecastURL(point),work.signal);
         if(task===work)update(parse(data,now()),'live')
       }catch(error){
@@ -23559,7 +23582,7 @@ const LocalWeather=(()=>{
     }
     function select(mode){
       pref=preference({mode});
-      try{localStorage.setItem(key,JSON.stringify(pref))}catch{}
+      remember();
       current=null;stamp=0;
       return refresh(true)
     }
@@ -23618,7 +23641,7 @@ function weatherPanel(root,service,{open,back}){
     const hints={
       game:'현재 위치를 선택하면 지금 있는 곳의 날씨가 반영돼요.',
       loading:'실제 날씨를 확인하고 있어요.',
-      permission:'위치 권한이 필요해요. 브라우저에서 위치를 허용한 뒤 현재 위치를 다시 눌러 주세요.',
+      permission:'게임 날씨를 사용 중이에요. 위치 권한을 허용한 뒤 현재 위치를 다시 눌러 주세요.',
       location:'위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.',
       failure:'날씨를 불러오지 못해 게임 날씨로 전환했어요. 잠시 후 다시 시도할게요.',
       offline:'오프라인이라 게임 날씨를 사용해요. 연결되면 자동으로 다시 확인할게요.',
@@ -29116,7 +29139,7 @@ const PlayGuide=(()=>{
         line('M0-16Q-30-32-14-33Q-6-33 0-16Q10-43 19-31Q22-23 0-16',red,4);
       const note=line('M-8 6V-13L11-17V2',ink,5)+oval(-14,7,9,6,ink)+oval(5,3,9,6,ink);
       return field+penguin(71,95,.91)+'<g transform="translate(142 82) scale(-1 1)">'+turtle(0,0,.89)+'</g>'+
-        g(117,38,.85,key==='snack'?cropArt('berry'):key==='gift'?gift:key==='freeze'?note:heart,6)
+        g(117,38,.85,key==='gift'?gift:key==='freeze'?note:heart,6)
     }
     switch(key){
       case 'scratch':return field+shape('M47 0H100Q79 70 114 99H38Q64 69 47 0','#885337')+
@@ -29857,6 +29880,7 @@ function saveScope(){
   return root
 }
 const storagePrefix=saveScope();
+const alertKey=storagePrefix+'care-alerts',alerts=CareAlerts.controls(window,alertKey);
 const A='assets/',KEY=storagePrefix+'turtle-pet-1',LM_SCALE=4;
 // Fixed furniture shares the same coordinates for rendering, walking and toys.
 const PLANT={x:-3.46,z:-2.04},CUSHION={x:3.10,z:-1.30,scale:1.20},LAMP_BASE={x:-2.66,z:-1.5};
@@ -30943,7 +30967,7 @@ function roomLiveDraw(){Footing.tick(scene,tm);RL.t.value=tm;const lv=QS.lv;for(
   if(RL.glow){const k=roomMats.length?roomMats[0].uniforms.lampK.value:0;RL.glow.material.opacity=k*.5*(.94+.06*Math.sin(tm*2.3));RL.glow.visible=k>.02&&W.bulb?.visible!==false}
   if(RL.lily)for(const l of RL.lily){l.o.position.set(l.p.x+Math.sin(tm*.5+l.ph)*.004,l.p.y+Math.sin(tm*1.2+l.ph)*.0012,l.p.z+Math.cos(tm*.43+l.ph)*.004)}}
 
-// One strawberry for the floor, hand, thumbnails, garden harvest and snack scenes.
+// One strawberry for the floor, hand, thumbnails and garden harvest.
 // Work in millimetres. The seed positions also carve the dimples in the skin.
 function strawberry(small=false){
   const root=new THREE.Group(),random=rng(381),tau=Math.PI*2;
@@ -31089,6 +31113,7 @@ function save(){
     if(!writeFailed)note('기기에 저장할 공간이 부족하거나 저장이 차단됐어요. 설정에서 파일로 백업해 주세요.');
     writeFailed=true
   }
+  if(!writeFailed&&window.YumiAlerts)syncReminders()
 }
 function boot(hot,switching=false){
   let src=hot&&(hot.name||hot.stage!=null)?hot:null;
@@ -31959,8 +31984,7 @@ function vHeard(text,candidates=null){
   const m=SpeechMatch.pick(candidates||[txt],speechContext());
   if(TR.on){
     if(m.key!==TR.k||m.uncertain)return voiceFailure('training',m.text);
-    trainRep();
-    return voiceResponse(m.text,'훈련을 한 번 마쳤어요')
+    return trainRep()
   }
   if(m.negative)return voiceResponse(m.text,'동작을 하지 않을게요');
   if(m.uncertain){
@@ -32055,22 +32079,26 @@ function voiceTrick(k,txt){
   if(pre)T.chain=k;
   voiceResponse(txt,D.act)
 }
-// where "I" am when the turtle is called. Following it closely, I stand at the very front of the room and it comes right up to the screen, in the middle;
-// looking at the whole room, the view stays as it is and the turtle comes to the floor under the middle of the screen
+// Every room's close-up looks back along world Z, like the lounge. The
+// pool's local Z is reversed, so keep both the turtle and camera in world space.
+const callReach=z=>(cam.aspect<1?1.55:stage.clientHeight<570?1.48:1.32)*z;
 function callSpot(){const z=size(),k=(cam.aspect<1?1.3:1)*z,cx=v=>Math.max(-1.7,Math.min(1.8,v)),cz=v=>Math.max(-1.5,Math.min(.82,v));
   if(extensions.on){
-    const actor=extensions.actor();
-    // Find an unobstructed line between the turtle and the close camera.
-    // In particular, keep the slide and the tunnel out of the foreground.
-    const clear=q=>HomeWings.zone(q)===HomeWings.zone(actor)&&actor.nav.free(q)&&actor.nav.clear(actor,q)&&
+    const actor=extensions.actor(),room=HomeWings.zone(actor),reach=callReach(z);
+    const clear=q=>HomeWings.zone(q)===room&&actor.nav.free(q)&&actor.nav.clear(actor,q)&&
       extensions.session.actors.every(p=>p===actor||!GroundPath.blocked(actor,q,{...p,r:.24*(p.size+z)}));
-    const reach=(cam.aspect<1?1.55:stage.clientHeight<570?1.48:1.32)*z;
-    for(const dz of [.63,.34,0,-.36])for(const dx of [0,-.49,.49]){
-      const q={x:actor.x+dx,z:actor.z+dz};
-      if(!clear(q))continue;
-      for(const angle of [0,.79,-.79,1.57,-1.57,2.36,-2.36,Math.PI]){
-        const ux=Math.sin(angle),uz=Math.cos(angle),eye={x:q.x+ux*reach,z:q.z+uz*reach};
-        if(actor.nav.clear(q,eye)&&actor.nav.free(eye))return {tx:q.x,tz:q.z,ux,uz,wide:false}
+    // Move the meeting point around furniture, never the viewing angle.
+    // Try nearby spots first. In tight corners the lens can extend past
+    // the cutaway wall, but the turtle must still stay in its own room.
+    const {north,south}=HomeWings.layout;
+    const front=room==='hall'?south:room==='pool'||room==='home'?north:Infinity;
+    for(const wide of [false,true]){
+      const limit=wide?front-.09-.19*z:Infinity;
+      const offsets=wide?[0,-.49,.49,-.98,.98,-1.47,1.47,-1.96,1.96,-2.45,2.45]:[0,-.49,.49,-.98,.98];
+      for(const dz of [.63,.34,.16,0,-.36,-.72,-1.08,-1.44])for(const dx of offsets){
+        const q={x:actor.x+dx,z:actor.z+dz};
+        const eye={x:q.x,z:Math.max(q.z,Math.min(q.z+reach,limit))};
+        if(clear(q)&&actor.nav.clear(q,eye))return {tx:q.x,tz:q.z,ux:0,uz:1,wide:false}
       }
     }
     return {tx:actor.x,tz:actor.z,ux:0,uz:1,wide:false}
@@ -32216,7 +32244,8 @@ function vAsk(){
   if(TR.on)return wq(TRK[TR.k].n)+'만 말해요';
   return !S.name?'지어 줄 이름':needsNameLesson()?'이름 부르기':''
 }
-const micLabels={starting:'준비 중',listening:'듣는 중',processing:'인식 중'};
+// Wait for the microphone before inviting a short, one-syllable command.
+const micLabels={starting:'',listening:'듣는 중',processing:'듣는 중'};
 const micMessages={
   'no-speech':'목소리가 들리지 않았어요.',
   'no-match':'잘 알아듣지 못했어요. 한 번 더 말해 주세요.',
@@ -32242,6 +32271,7 @@ function vbar(){
   const b=$('vbar'),mic=VC.st!=='idle',check=!!VC.pending,error=!!VC.error;
   const on=(mic||VC.typed||check||error)&&!$('callb').disabled&&!RC.on&&!WK.on&&!pxOn();
   b.hidden=!on;
+  $('trst').hidden=!TR.on||mic;
   $('callb').setAttribute('aria-pressed',String(on));
   $('callt').textContent=on&&mic?micLabels[VC.st]:'말하기';
   if(!on)return;
@@ -32252,10 +32282,8 @@ function vbar(){
   $('vRetry').hidden=!error||!VC.d;
   $('vConfirm').hidden=$('vReject').hidden=!check;
   $('vx').hidden=check;
-  $('vtxt').hidden=!mic&&!check&&!error;
-  $('vtxt').textContent=check?VC.pending.question:error?VC.error:
-    VC.st==='starting'?'마이크 준비 중…':VC.st==='processing'?'인식 중…':
-    VC.part?'“'+VC.part+'”':('듣는 중 · '+(vAsk()||'지금 말해 주세요'));
+  $('vtxt').hidden=!check&&!error;
+  $('vtxt').textContent=check?VC.pending.question:error?VC.error:'';
   if(!mic&&!check&&!error)$('vin').placeholder=vAsk()
 }
 function voiceFailure(code,raw=''){
@@ -32304,7 +32332,6 @@ function vInit(){
       if(VC.done||VC.st==='idle')return;
       VC.part=String(e?.text||'').trim().slice(0,80);
       if(VC.part){VC.idle=0;clearTimeout(VC.flush)}
-      if(!RC.mic)vbar()
     });
     d.onFinal(e=>{
       if(VC.done||VC.st==='idle'||document.hidden)return;
@@ -32326,7 +32353,7 @@ function vInit(){
     d.onState(e=>{
       if(VC.st==='idle')return;
       if(!e?.state||e.state==='idle'){finishSpeech(e?.reason);return}
-      if(!micLabels[e.state]||VC.done)return;
+      if(!Object.hasOwn(micLabels,e.state)||VC.done)return;
       VC.st=e.state;VC.idle=0;
       if(RC.mic)micLabel(true);else vbar()
     })
@@ -34004,7 +34031,10 @@ function step(dt,actor=null){
   else if(FM.on){FM.idle+=dt;
     if(T.handFood){if(FM.arr)handFeedStep(dt)}
     else if(FM.react>0){FM.react-=dt;if(FM.react<=0){say('!');T.nod=.4}}
-    else if(can){if(!FM.arr){const r=steer(FM.tx,FM.tz,.02,dt,sp*1.1,false);if(r.arr&&Math.hypot(T.x-FM.tx,T.z-FM.tz)<.05){FM.arr=true;FM.idle=0;FM.tx=T.x;FM.tz=T.z;trst();
+    else if(can){if(!FM.arr){const r=steer(FM.tx,FM.tz,.02,dt,sp*1.1,false);
+      // Finish the turn after a detour before greeting or starting a queued trick.
+      if(r.arr&&Math.hypot(T.x-FM.tx,T.z-FM.tz)<.05&&(!actor||turnTo(Math.atan2(-FM.dz,FM.dx),dt)<=6*dt)){
+        FM.arr=true;FM.idle=0;FM.tx=T.x;FM.tz=T.z;trst();
         if(FM.spontaneous)arriveForCompany()
         else if(!FM.q){
           say('불렀어? 나 왔어.');
@@ -34354,7 +34384,7 @@ function careCamera(dt,z){
   if(FM.on&&!FM.wide){
     // Keep the aim in step with the camera throughout the approach. Leave
     // more room below the face for the two buttons on short screens.
-    const short=stage.clientHeight<570,k=(cam.aspect<1?1.55:short?1.48:1.32)*z;
+    const short=stage.clientHeight<570,k=callReach(z);
     const st=sm01(T.tall||0),speed=Math.min(1,dt*9);
     if(!FM.arr){
       camLook.lerp(tmp.set(T.x,T.y+.06*z,T.z),speed);
@@ -34812,7 +34842,8 @@ $('vendorGoods').onclick=e=>{
 
 function closeTrays(){uiHidden($('tray'),true);uiHidden($('ttray'),true)}
 function settingsUI(){
-  uiText($('alertValue'),alertsEnabled()?'켜짐':'설정');
+  uiText($('alertValue'),alerts.active?'켜짐':'꺼짐');
+  uiAttr($('alertsSettings'),'aria-checked',alerts.active);
   uiText($('soundValue'),S.snd?'켜짐':'꺼짐');
   uiAttr($('sndb'),'aria-checked',S.snd);
   gfxLabel();
@@ -35241,29 +35272,28 @@ $('familyList').onclick=e=>{
   }
   familyCards()
 };
-const alertKey=storagePrefix+'care-alerts';
 let alertCheck=0;
-function alertsEnabled(){
-  if(playtest)return false;
-  try{return localStorage.getItem(alertKey)==='yes'&&window.Notification?.permission==='granted'}
-  catch{return false}
+function syncReminders(){
+  if(playtest)return;
+  try{alerts.sync(carePlan)}
+  catch{alertError('기기에서 알림을 예약할 수 없어요.')}
 }
 function carePlan(time=now()){
   return CareAlerts.plan(S,time,{names:PetFamily.names,rate:growthRate(),climate:NurseryClimate})
 }
 async function sendCare(text,tag){
-  if(!alertsEnabled())return;
+  if(!alerts.active)return;
   const options={body:text,tag:'turtle-'+tag,lang:'ko',icon:new URL('./icon-192.png',location.href).href};
   try{
     const reg=await navigator.serviceWorker?.getRegistration();
     if(reg?.active&&reg.showNotification)await reg.showNotification('거북이 키우기',options);
     else new Notification('거북이 키우기',options)
   }catch{
-    $('alertHelp').textContent='기기의 알림 권한과 브라우저 설정을 확인해 주세요.'
+    alertError('기기의 알림 권한과 브라우저 설정을 확인해 주세요.')
   }
 }
 function notifyCare(){
-  if(!ready||TU.intro||!alertsEnabled())return;
+  if(window.YumiAlerts||!ready||playtest||TU.intro||!alerts.refresh())return;
   const time=now(),due=carePlan(time).filter(e=>e.at<=time);
   let sent=[];
   try{sent=JSON.parse(localStorage.getItem(alertKey+'-sent')||'[]')}catch{}
@@ -35276,23 +35306,28 @@ function notifyCare(){
     try{localStorage.setItem(alertKey+'-sent',JSON.stringify(due.map(e=>e.id)))}catch{}
   }
 }
-function alertPanel(){
-  const on=alertsEnabled(),b=$('allowNotices');
-  b.setAttribute('aria-checked',on);
-  const supported=!!window.Notification?.requestPermission&&isSecureContext;
-  b.disabled=!supported||Notification.permission==='denied';
-  $('alertHelp').textContent=!supported?'이 브라우저에서는 알림을 지원하지 않아요. iPhone과 iPad는 iOS 16.4 이상에서 홈 화면에 추가한 앱으로 열어 주세요.':
-    b.disabled?'기기 설정에서 이 앱의 알림을 허용해 주세요.':'게임을 실행하는 동안 배고픔, 수조 관리, 성장과 방생 소식을 받아요.';
-  const time=now(),tasks=carePlan(time).filter(e=>e.at>time);
-  $('agenda').replaceChildren();$('addCalendar').disabled=!tasks.length;
-  for(const task of tasks){
-    const item=document.createElement('li'),stamp=document.createElement('time');
-    stamp.dateTime=new Date(task.at).toISOString();
-    stamp.textContent=new Date(task.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-    item.append(task.text,stamp);$('agenda').append(item)
-  }
-  if(!tasks.length)$('agenda').textContent='아직 예정된 돌봄이 없어요.'
+let alertTimeout;
+function alertError(message){
+  const error=$('alertError');
+  error.textContent=message;
+  clearTimeout(alertTimeout);
+  alertTimeout=setTimeout(()=>{error.textContent=''},4000)
 }
+$('alertsSettings').onclick=async()=>{
+  const button=$('alertsSettings');
+  button.disabled=true;
+  $('alertError').textContent='';
+  try{
+    const result=await alerts.toggle();
+    if(result==='unsupported')alertError('이 브라우저에서는 알림을 지원하지 않아요.');
+    else if(result==='denied')alertError('기기 설정에서 알림을 허용해 주세요.');
+    else if(alerts.active){
+      if(window.YumiAlerts)syncReminders();
+      else notifyCare()
+    }
+  }catch{alertError('기기에서 알림을 설정할 수 없어요.')}
+  finally{button.disabled=false;settingsUI()}
+};
 // Real weather only affects the environment. The stove and the tank keep
 // their own heat and humidity model, including during offline catch-up.
 const townWeather=LocalWeather.create({
@@ -35308,30 +35343,6 @@ const weatherView=weatherPanel(document,townWeather,{
   open(){closeAll();show('weather')},
   back(){closeAll();settingsUI();show('settings');$('weatherSettings').focus()}
 });
-$('alertsSettings').onclick=()=>{closeAll();alertPanel();show('alerts')};
-$('alertsBack').onclick=()=>{closeAll();settingsUI();show('settings')};
-$('allowNotices').onclick=async()=>{
-  const b=$('allowNotices');b.disabled=true;
-  try{
-    if(alertsEnabled()){
-      localStorage.removeItem(alertKey);localStorage.removeItem(alertKey+'-sent')
-    }else if(await Notification.requestPermission()==='granted'){
-      localStorage.setItem(alertKey,'yes');
-      sendCare('돌봄 알림을 켰어요.','start')
-    }
-    alertPanel();settingsUI()
-  }catch{b.disabled=false;$('alertHelp').textContent='기기에서 알림을 켤 수 없어요. 캘린더를 이용해 주세요.'}
-};
-$('addCalendar').onclick=async()=>{
-  const time=now(),events=carePlan(time).filter(e=>e.at>time);
-  if(!events.length){alertPanel();return}
-  const file=new File([CareAlerts.calendar(events,time)],'turtle-care.ics',{type:'text/calendar'});
-  try{
-    if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}
-  }catch(e){if(e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-};
 let remembering=false;
 function checkFarewell(){
   if(!S.release.id||remembering||extensions.on||WK.on||MG.on||MG.opening||PX.on||RC.on||ovOn()||TU.intro||TU.open||drag||NUR.anim||
@@ -36025,7 +36036,7 @@ function showMove(k,voice=false){
 }
 function micLabel(on){
   $('showMic').setAttribute('aria-pressed',String(on));
-  $('showMic').lastElementChild.textContent=on?micLabels[VC.st]||'준비 중':'말하기'
+  $('showMic').lastElementChild.textContent=on?micLabels[VC.st]:'말하기'
 }
 function stageListen(){
   if(!RC.on||RC.phase!=='run'||RC.id!=='talent'||!VC.d||RC.game.mode==='miss')return;
@@ -38994,6 +39005,7 @@ $('settingsb').onclick=()=>{
     if(ovOn()||RC.on||PX.leaving||PX.mini||CUT.on)return;
     stopWalkInput()
   }
+  alerts.refresh();$('alertError').textContent='';
   settingsTaps=0;settingsUI();weatherView.render();show('settings')
 };
 function developerPanel(){
@@ -39048,7 +39060,7 @@ function switchTestHouse(data){
   homePets.pair=homePets.reunion=null;
   residentFocus=0;TU.open=false;TU.allowed=undefined;
   const testing=!!playtest?.id;
-  uiDisabled($('newGame'),testing);uiDisabled($('codeb'),testing);
+  uiDisabled($('newGame'),testing);uiDisabled($('codeb'),testing);uiDisabled($('alertsSettings'),testing);
   memories.setPreview(testing);
   Climate.setPreview(playtest?.sky||null);
   RL.weather=null;RL.nextWeather=0;
@@ -39353,7 +39365,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),mic=!!VC.d&&!VC.typed,via=s=>s,go=[
     case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 제법 친해졌어요! ‘쓰다듬기’ 상태에서 ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:mode!=='pet'?'훈련 · 오른쪽에서 ‘쓰다듬기’':'훈련 · 이름을 불러요',tg:mode!=='pet'?via('[data-mode="pet"]'):'#callb',b:[go]};
     case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go]};
     case 'tr3':return{id:'tr3',t:'엎드려 훈련',x:'‘말하기’ 위의 훈련 버튼을 누르고 “엎드려”라고만 말해 주세요. 글로 적을 때도 “엎드려”라고 입력해요.',c:TR.on?'훈련 · “엎드려”라고 말해요':'‘말하기’ 위의 ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
-    case 'tr4':return{id:'tr4',t:'훈련 한 번 완료!',x:`손으로 엎드리게 한 뒤 “엎드려”라고 말하는 연습을 총 ${VNB}번 하면, 말만 해도 엎드려요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 완료',tg:'#bookb',b:[['알겠어요','end',1]]}}
+    case 'tr4':return{id:'tr4',t:'동작을 익히는 법',x:`손으로 엎드리게 한 뒤 “엎드려”라고 말하는 연습을 총 ${VNB}번 하면, 말만 해도 엎드려요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 수첩',tg:'#bookb',b:[['알겠어요','end',1]]}}
   return null}
 function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||!!ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0||(S.stage===0&&!S.egg),sp=hide?null:tutSpec();
   // A required control must be in view before input is restricted to it.
@@ -39506,7 +39518,7 @@ const webExit=(()=>{
 {const el=$('intro');if(el){TU.intro=true;let ok=false;
   // WebKit can allow audio during touchend before it dispatches the click.
   el.addEventListener('touchend',e=>{if(ok&&e.isTrusted)SND.wake()},{passive:true});
-  const go=()=>{if(!ok)return;ok=false;SND.wake();SND.happy();webExit.enter();el.classList.add('out');setTimeout(()=>{el.remove();TU.intro=false;ui()},520)};
+  const go=()=>{if(!ok)return;ok=false;SND.wake();SND.happy();webExit.enter();townWeather.start();el.classList.add('out');setTimeout(()=>{el.remove();TU.intro=false;ui()},520)};
   el.addEventListener('click',go);document.addEventListener('keydown',e=>{if(TU.intro&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go()}});
   TU.arm=()=>requestAnimationFrame(()=>{
     warmHome();
@@ -39688,6 +39700,7 @@ document.addEventListener('visibilitychange',()=>{
     if(VC.st!=='starting'||VC.host)cancelSpeech();
     save()
   }else if(S&&ready){
+    alerts.refresh();
     const away=resumeCare();
     resumeIdleHouse(away);
     last=performance.now();reqEnsure();save();ui()
@@ -41098,14 +41111,14 @@ function sceneSpeech(P,b){
   b.feathers=i%2===0;
   b.speech=sm01(q*6)*sm01((1-q)*5)*(.52+.48*Math.sin(b.elapsed*16));
   f.t.speech=b.feathers?b.speech:0;
-  f.t.gesture=b.feathers&&b.talk!=='snack'?sm01(q*4)*sm01((1-q)*4):0;
+  f.t.gesture=b.feathers?sm01(q*4)*sm01((1-q)*4):0;
   if(!first)return;
   T.sayT=0;b.line=i;
   const el=$('chatSub');el.hidden=false;el.classList.toggle('friend',b.feathers);
   $('chatWho').textContent=b.feathers?'페더스':NM();
   $('chatLine').textContent=b.lines[i];
   if(!b.skipped)SND.talk(b.lines[i],(i+1)*b.seconds/b.lines.length-b.elapsed);
-  f.an=b.talk==='snack'&&i===1?'eat':'nod';f.at=0;f.anT=f.an==='eat'?1.8:.98
+  f.an='nod';f.at=0;f.anT=.98
 }
 // Compose the menu and dialogue around both faces, then gently favor the speaker.
 function sceneCamera(P,b,dt,snap){
@@ -43230,18 +43243,13 @@ function friendStep(P,dt){if(PX.mini?.kind==='freeze')return;const f=P.fr;f.at+=
       else if(!PX.steer&&f.wt<=0){f.wt=3+Math.random()*4;const a=Math.random()*6.283,r=Math.random()*.4;f.go=[Math.max(-.8,Math.min(.8,.3+Math.cos(a)*r)),Math.max(-.2,Math.min(.6,.15+Math.sin(a)*r))];f.fast=false}}}
   f.cyc+=dt*(f.v>.03?gaitHz(f.v,.95):0)}
 function friendActs(P,F){
-  const n=pday(F),snack=S.food.lettuce>0?'lettuce':S.food.berry>0?'berry':null;
+  const n=pday(F);
   const acts=[
     {t:'인사하기',talk:'hi',cs:'hello',d:3.7,go:()=>{
       if(!n.hi){n.hi=1;F.f=(+F.f||0)+1}
       reqHit('greet');
       pgain({mood:2},'friend:greet');pfx('h',P.fr.x,.29,P.fr.z,3)
-    }},
-    {t:'간식 나눠 먹기',talk:'snack',sub:snack?(snack==='lettuce'?'상추 1':'딸기 1'):'',
-      dis:snack?'':'집에 상추나 딸기가 없어요.',an:'eat',csArg:{k:snack},d:3.9,
-      go:()=>{if(!snack||S.food[snack]<=0)return;S.food[snack]--;
-        if(!n.snack){n.snack=1;F.f=(+F.f||0)+3}pgain({mood:5,hunger:5},'friend:snack')
-      }}
+    }}
   ];
   // A bouquet bought before the florist closed can still be given away.
   if(F.bq>0)acts.push({t:'꽃다발 선물',talk:'gift',sub:F.bq+'개',cs:'give',d:3.8,go:()=>{
@@ -45212,7 +45220,7 @@ function startHome(away){
   if(away>=Routines.moveAfter)roamTank();
   stageUI();ui();save();saveTimer=setInterval(()=>{if(document.hidden||webExit.paused)return;reqEnsure();if(localApp||(!RC.on&&!WK.on))save()},3000);ready=true;$('load').remove();S.tip.intro=1;if(TU.arm)TU.arm();trst();vbar();
   window.claude?.hot?.snapshot?.(()=>{rememberPositions();return S});
-  townWeather.start();
+  if(!TU.arm)townWeather.start();
   requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame)});
 }
 }
