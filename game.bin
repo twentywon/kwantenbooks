@@ -1030,7 +1030,8 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #vbar :is(#vkb,#vx){width:38px;height:38px;display:grid;place-items:center;padding:0}
 #vbar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #vbar .vdot{display:none}
-#vbar.lis .vdot{display:block}
+#vbar.lis .vdot{display:block;margin-right:4px}
+#vbar.lis #vtxt{font-size:20px;line-height:1.2;margin-right:6px;flex:none}
 #vbar.prompt{max-width:min(372px,calc(100vw - 94px));padding:12px;flex-wrap:wrap;justify-content:center;gap:7px}
 #vbar.prompt #vtxt{flex:1 0 100%;max-width:100%;white-space:normal;text-align:center;word-break:keep-all;overflow-wrap:anywhere;line-height:1.32}
 #vbar.prompt button{min-height:38px;padding:0 13px}
@@ -1713,7 +1714,7 @@ body.cutting .bub{pointer-events:none}
 #showHeard{position:absolute;right:var(--fx);top:calc(var(--showTop) + 48px);border-radius:12px;max-width:18%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 9px;background:var(--panel);color:var(--gold);font:15px/18px Jua,sans-serif}
 #showMic{right:var(--fx);top:calc(var(--showTop) + 81px);background:var(--panel);padding:8px 11px;display:grid;place-items:center;gap:2px;font-size:14px}
 #showMic svg{width:23px;height:23px}
-#showMic[aria-pressed=true]{background:#bf214c}
+#showMic[aria-pressed=true]{background:#bf214c;font-size:17px}
 #dancePad{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - var(--fx)*2),calc(128px*var(--columns)));display:flex;gap:8px 6px;flex-wrap:wrap;justify-content:center}
 #dancePad button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 calc(100% / var(--columns) - 6px);
  background:linear-gradient(#fffbef,#ffedc8);color:#412640;min-height:48px;white-space:nowrap;padding:4px;
@@ -2796,7 +2797,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     </div>
     <button class="wa wl" id="trainb" hidden></button>
     <div class="dock">
-      <button class="callb" id="callb" aria-label="말하기" aria-pressed="false" title="거북이에게 말해요. 이름을 부르면 다가와요"><svg aria-hidden="true"><use href="#i-mic"/></svg><span id="callt" aria-live="polite">말하기</span></button>
+      <button class="callb" id="callb" aria-label="말하기" aria-pressed="false" title="거북이에게 말해요. 이름을 부르면 다가와요"><svg aria-hidden="true"><use href="#i-mic"/></svg><span id="callt">말하기</span></button>
       <button class="callb" id="roomBack" aria-label="집 전체 보기" title="집 전체 보기"><svg aria-hidden="true"><use href="#s-home"/></svg><span id="roomBackText">집 전체</span></button>
     </div>
   </div>
@@ -3151,7 +3152,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <div id="applause" hidden></div>
         <div id="showHeard" role="status" hidden></div>
         <div id="dancePad" role="group" aria-label="재주 지시"></div>
-        <button id="showMic" aria-label="음성으로 동작 지시"><svg aria-hidden="true"><use href="#i-mic"/></svg><span>말하기</span></button>
+        <button id="showMic" aria-label="음성으로 동작 지시"><svg aria-hidden="true"><use href="#i-mic"/></svg><span aria-live="polite">말하기</span></button>
       </div>
     </div>
     <div id="liveLine" hidden aria-live="polite"><b></b><span></span></div>
@@ -32273,17 +32274,18 @@ function vbar(){
   b.hidden=!on;
   $('trst').hidden=!TR.on||mic;
   $('callb').setAttribute('aria-pressed',String(on));
-  $('callt').textContent=on&&mic?micLabels[VC.st]:'말하기';
-  if(!on)return;
-  b.classList.toggle('lis',VC.st==='listening');
+  $('callt').hidden=on&&mic;
+  const label=on&&mic?micLabels[VC.st]:'';
+  b.classList.toggle('lis',!!label);
   b.classList.toggle('prompt',check||error);
+  $('vtxt').hidden=!on||!(check||error||label);
+  uiText($('vtxt'),check?VC.pending.question:error?VC.error:label);
+  if(!on)return;
   $('vin').hidden=$('vsend').hidden=mic||error||check;
   $('vkb').hidden=!mic&&!error;
   $('vRetry').hidden=!error||!VC.d;
   $('vConfirm').hidden=$('vReject').hidden=!check;
   $('vx').hidden=check;
-  $('vtxt').hidden=!check&&!error;
-  $('vtxt').textContent=check?VC.pending.question:error?VC.error:'';
   if(!mic&&!check&&!error)$('vin').placeholder=vAsk()
 }
 function voiceFailure(code,raw=''){
@@ -32328,10 +32330,18 @@ function vInit(){
   function use(d,host=false){
     if(!d)return;
     VC.d=d;VC.host=host;
+    function captureState(state){
+      VC.st=state;VC.idle=0;
+      if(RC.mic)micLabel(true);else vbar()
+    }
     d.onPartial(e=>{
       if(VC.done||VC.st==='idle')return;
       VC.part=String(e?.text||'').trim().slice(0,80);
-      if(VC.part){VC.idle=0;clearTimeout(VC.flush)}
+      if(VC.part){
+        VC.idle=0;clearTimeout(VC.flush);
+        // Some input services send speech before the microphone-ready event.
+        if(VC.st==='starting')captureState('listening')
+      }
     });
     d.onFinal(e=>{
       if(VC.done||VC.st==='idle'||document.hidden)return;
@@ -32354,8 +32364,7 @@ function vInit(){
       if(VC.st==='idle')return;
       if(!e?.state||e.state==='idle'){finishSpeech(e?.reason);return}
       if(!Object.hasOwn(micLabels,e.state)||VC.done)return;
-      VC.st=e.state;VC.idle=0;
-      if(RC.mic)micLabel(true);else vbar()
+      captureState(e.state)
     })
   }
   const standard=()=>use(SpeechInput.create(window));
