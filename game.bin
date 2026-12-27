@@ -1074,10 +1074,6 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #fileActions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 #fileActions button{font-size:16px;padding:9px 4px;min-height:44px}
 #fileActions{margin-top:15px;border-top:1px solid #c5d8c5;padding-top:15px}
-#stage #watchExit{position:absolute;inset:0;z-index:66;width:100%;background:none;border:0;box-shadow:none;transform:none;touch-action:none}
-#watchExit span{position:absolute;bottom:8%;left:50%;white-space:nowrap;transform:translateX(-50%);color:white;background:#163e34c7;border-radius:30px;padding:10px 18px;font:17px Jua,sans-serif;animation:watchFade 2.7s ease both}
-@keyframes watchFade{0%,75%{opacity:1}100%{opacity:0}}
-body.watchOnly #stage>:not(canvas):not(#watchExit){visibility:hidden!important}
 #historyOpen{margin-left:auto;flex:none;font-size:16px;padding:8px 13px;min-height:40px}
 #historyRows{display:grid;gap:9px}
 #historyRows article{display:flex;align-items:center;gap:10px;padding:10px 13px;background:#edf3e2;border-radius:15px;color:#17493b}
@@ -1568,13 +1564,11 @@ body.cutting .bub{pointer-events:none}
 #vlist h3 svg{width:22px;height:22px;color:var(--accent)}
 #vlist h3 span{margin-left:auto;font-size:17px;color:var(--accent);white-space:nowrap}
 #vlist ul{margin:0;padding:0;list-style:none;border:1px solid var(--rule);border-top:0;border-radius:0 0 14px 14px;background:var(--paper)}
-#vlist li{display:flex;align-items:center;justify-content:space-between;padding:9px 11px 9px 15px;gap:5px}
+#vlist li{padding:9px 15px}
 #vlist li+li{border-top:1px solid var(--rule)}
 #vlist li.unknown{padding-block:7px;color:var(--muted);font-size:19px;line-height:1.35;letter-spacing:2px}
 #vlist b{font:20px/1.18 Jua,sans-serif;color:var(--cover)}
 #vlist p{font-size:15px;line-height:1.3;margin:1px 0 0;color:#425854;word-break:keep-all}
-.forgetWord{display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;background:#fffdf6;flex:none;width:40px;height:40px;cursor:pointer}
-.forgetWord svg{width:18px;fill:none;stroke:var(--cover);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 @media(max-height:540px){
  #ov-book .sheet{padding:7px 11px 10px;gap:7px;max-height:calc(100dvh - 32px)}
  #ov-book .sh h2{font-size:22px}
@@ -1582,7 +1576,7 @@ body.cutting .bub{pointer-events:none}
  #vlist{gap:10px}
  #vlist h3{padding:6px 11px;font-size:18px}
  #vlist h3 svg{width:19px;height:19px}
- #vlist li{padding:3px 7px 3px 12px}
+ #vlist li{padding:3px 12px}
  #vlist li.unknown{padding-block:4px;font-size:17px}
  #vlist b{font-size:18px}
  #vlist p{font-size:14px}
@@ -1847,9 +1841,9 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
   #ov-settings .sheet{width:min(596px,100%);padding:8px 12px 10px}
   #ov-settings .sh{margin-bottom:6px}
   #ov-settings .prefs{display:grid;grid-template-columns:1fr 1fr}
-  #ov-settings .prefs #sndb{grid-column:span 2}
   #ov-settings .prefs button{height:clamp(44px,12.4dvh,54px);padding:0 12px}
-  #ov-settings .prefs button:nth-child(odd):not(#sndb){border-left:1px solid #e6ecdf}
+  #ov-settings .prefs button:nth-child(2){border-top:0}
+  #ov-settings .prefs button:nth-child(even){border-left:1px solid #e6ecdf}
   #ov-settings #profileActions button{padding:10px 0;flex-direction:row;gap:6px}
   #profileActions{margin-top:8px}
   #appStatus:not([hidden]){margin-top:9px;padding-top:4px}
@@ -2730,7 +2724,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   </section>
 </dialog>
 <div class="stage" id="stage" role="region" aria-label="거북이가 사는 3D 거실">
-  <button id="watchExit" aria-label="감상 모드 끝내기" hidden><span>화면을 누르면 메뉴가 돌아와요</span></button>
   <div class="load" id="load">방을 꾸미는 중이에요...</div>
   <div class="bub" id="bub"></div>
   <div class="bub on" id="snailHunger" hidden>배고파요!</div>
@@ -3190,7 +3183,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <button id="sndb" role="switch" aria-label="소리" aria-checked="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>소리<span id="soundValue"></span><span class="prefSwitch" aria-hidden="true"></span></button>
     <button id="alertsSettings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17q2-3 2-8a6 6 0 0 1 12 0q0 5 2 8ZM10 20q2 3 4 0M12 1v2"/></svg>돌봄 알림<span class="prefValue" id="alertValue">설정</span></button>
     <button id="weatherSettings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 11a5 5 0 1 1 8-5M8 1v1M1 8h1m1-5 1 1m10-1-1 1M8 20a4 4 0 1 1 1-8 5.6 5.6 0 0 1 11 1 3.6 3.6 0 0 1-1 7Z"/></svg>날씨<span class="prefValue" id="weatherValue">게임 날씨</span></button>
-    <button id="watchHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></svg>감상 모드<span class="prefValue">시작</span></button>
     <button id="gfxb"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="14" rx="2.5"/><path d="M8 21h8m-4-3v3M3 14l5-5 4 4 3-3 6 5"/><circle cx="15" cy="7" r=".65"/></svg>그래픽<span class="prefValue" id="gfxValue"></span></button>
   </div>
   <div id="profileActions">
@@ -32359,8 +32351,7 @@ function vList(){
         return li
       }
       const d=TRK[k];
-      li.innerHTML=`<div><b>${d.n}</b><p>${d.how}</p></div>
-        <button class="forgetWord" data-forget="${k}" aria-label="${d.n} 잊기" title="잊기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 1 1 .9 8M4 3v6h6"/></svg></button>`;
+      li.innerHTML=`<b>${d.n}</b><p>${d.how}</p>`;
       return li
     }))
   }
@@ -34545,7 +34536,7 @@ function drawStatFeedback(t){
   if(!statFeedback.active)return;
   const palm=activity?.mod===PalmTime;
   const covered=MG.on||TU.intro||RC.on&&RC.phase==='intro'||(!palm&&ovOn())||
-    document.body.classList.contains('watchOnly')||$('pfade').classList.contains('on');
+    $('pfade').classList.contains('on');
   statFeedback.paint(t,covered?null:palm?$('ov-activity'):stage,statAnchor,statActionOngoing)
 }
 
@@ -34699,7 +34690,7 @@ let greetedVisit,displayedVisit;
 function vendorAvailable(){
   return ready&&S.egg&&!TU.intro&&!TU.open&&!lessonControls()&&!activity&&!NUR.anim&&!NUR.evo&&
     NUR.hatch<0&&!MG.on&&!WK.on&&!RC.on&&!PX.on&&!T.handFood&&!drag&&!FM.on&&!NUR.called&&
-    VC.st==='idle'&&!VC.typed&&(mode==='pet'||mode==='feed')&&$('watchExit').hidden
+    VC.st==='idle'&&!VC.typed&&(mode==='pet'||mode==='feed')
 }
 function vendorUI(){
   const open=vendorSheet.classList.contains('on');
@@ -34767,25 +34758,7 @@ $('vendorGoods').onclick=e=>{
 };
 
 function closeTrays(){uiHidden($('tray'),true);uiHidden($('ttray'),true)}
-function exitWatch(){
-  if($('watchExit').hidden)return;
-  $('watchExit').hidden=true;
-  document.body.classList.remove('watchOnly');
-  lastInput=performance.now()
-}
-$('watchHome').onclick=()=>{
-  closeAll();closeTrays();cancelGesture();
-  if(mode!=='pet')setMode('pet',true);
-  $('watchExit').hidden=false;
-  document.body.classList.add('watchOnly');
-  $('watchExit').focus({preventScroll:true})
-};
-$('watchExit').onclick=exitWatch;
-window.addEventListener('keydown',e=>{
-  if(!$('watchExit').hidden){e.preventDefault();e.stopImmediatePropagation();exitWatch()}
-},true);
 function settingsUI(){
-  uiDisabled($('watchHome'),!S.egg||!!NUR.anim||TU.intro||!!lessonControls());
   uiText($('alertValue'),alertsEnabled()?'켜짐':'설정');
   uiText($('soundValue'),S.snd?'켜짐':'꺼짐');
   uiAttr($('sndb'),'aria-checked',S.snd);
@@ -34830,7 +34803,7 @@ function setMode(m,quiet){
   if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m])}}}
 function clock(){const d=worldDate(),h=d.getHours();$('ampm').textContent=h<12?'오전':'오후';$('time').textContent=`${(h%12)||12}:${String(d.getMinutes()).padStart(2,'0')}`;$('tod').setAttribute('href',dnNow()>.5?'#i-sun':'#i-moon');$('date').textContent=$('date2').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}`}
 function setFood(k){sel=k;document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.food===k))}
-function show(id){if(VC.st!=='idle'||VC.typed)cancelSpeech();arrival();exitWatch();closeTrays();$('ov-'+id).classList.add('on');syncLessonControls()}
+function show(id){if(VC.st!=='idle'||VC.typed)cancelSpeech();arrival();closeTrays();$('ov-'+id).classList.add('on');syncLessonControls()}
 
 /* Optional nursery activities share one overlay, the saved pet and the main
    renderer. Keep modal lifecycle and room input under the game's control. */
@@ -39110,7 +39083,6 @@ $('vsend').addEventListener('click',()=>{
 });
 $('vin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('vsend').click()}});
 $('trainb').addEventListener('click',()=>{const k=TR.offer;if(!k)return;trainStart(k);micOpen(true)});
-$('vlist').addEventListener('click',e=>{const b=e.target.closest('[data-forget]');if(!b)return;const k=b.dataset.forget,r=S.voice.tr[k];if(!r)return;if(TR.on&&TR.k===k)trainEnd();if(TR.offer===k){TR.offer=null;trst()}delete S.voice.tr[k];vList();save();ui();hush(`${wq(TRK[k].n)} 훈련을 처음부터 다시 할 수 있어요.`)});
 vInit();
 /* --- as an app --- installed from the Claude desktop app the game runs in a window of its own, with the turtle's face as its icon;
    anywhere else the menu offers the install where it can be made. (The phone app is another thing: it is built from android/.) */
@@ -39404,10 +39376,7 @@ const webExit=(()=>{
     if((installedApp()||history.length===1)&&window.CloseWatcher){
       try{
         watcher=new CloseWatcher();
-        watcher.onclose=()=>{
-          if($('watchExit').hidden){ask();return}
-          watcher=null;exitWatch();enter()
-        };
+        watcher.onclose=ask;
         return
       }catch{} // Fall through to the title/play history pair.
     }
@@ -39473,10 +39442,7 @@ const webExit=(()=>{
     dialog.onkeydown=e=>e.stopPropagation();
     window.addEventListener('popstate',e=>{
       if(!started)return;
-      if(e.state?.turtlePage==='title'){
-        if(!$('watchExit').hidden){exitWatch();history.pushState({turtlePage:'play'},'',location.href);return}
-        ask()
-      }
+      if(e.state?.turtlePage==='title')ask();
       if(atPlay()&&dialog.open)resume()
     })
   }
@@ -39766,7 +39732,6 @@ function frame(n){
   vTick();
   homeProjection(dt);
   growTick(elapsed);homeComfort(Math.min(.25,elapsed));WaterFX.tick(dt);
-  if(!$('watchExit').hidden&&(TU.open||NUR.hatch>=0||lessonControls()||ovOn()))exitWatch();
   if(residentFocus>0&&!ovOn()&&!extensions.on&&!homePets.surprise){
     if(mode!=='pet'||FM.on||WK.on||RC.on||MG.on||!!activity)residentFocus=0;
     else if((residentFocus-=elapsed)<=0&&(camMode==='close'||nurOn()&&NUR.cam==='tank'))wholeRoom()
