@@ -29945,7 +29945,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   }
   function talk(text,seconds=2.2,times=null,offset=0){
     stopTalk();
-    if(!ok()||!text||listening)return;
+    if(!ok()||!text)return;
     const line=speech={gain:ac.createGain(),sources:new Set()};
     const start=ac.currentTime-offset;
     line.gain.gain.value=.75;line.gain.connect(out);
@@ -29983,17 +29983,21 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
       }catch{} // Keep the synthesized fallback for any unsupported sample.
     }
   }
-  // iOS can route Web Audio as ambient sound, silenced by the ring switch.
-  // Request media playback before opening the output, and give the session
-  // back to Safari for dictation, mute and backgrounding.
-  let session=null,listening=false,started=false,away=false;
+  // Safari can route playback and capture through the same audio session.
+  // Only manage a session we took over from auto. Never change the mix for dictation.
+  let session=null,recording=false,started=false,away=false;
   function playback(on){
     try{
-      if(on&&!listening){
-        const s=navigator.audioSession;
-        if(s?.type==='auto'){s.type='playback';session=s}
+      const s=navigator.audioSession;
+      if(!s)return;
+      if(on){
+        if(s.type==='auto'||s===session&&(s.type==='playback'||s.type==='play-and-record')){
+          const type=recording?'play-and-record':'playback';
+          if(s.type!==type)s.type=type;
+          session=s
+        }
       }else if(session){
-        if(session.type==='playback')session.type='auto';
+        if(session.type==='playback'||session.type==='play-and-record')session.type='auto';
         session=null
       }
     }catch{} // Older WebKit and embedded browsers may deny session changes.
@@ -30007,7 +30011,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     if(!ac||ac.state==='closed'){
       try{
         const ctx=new C(),gain=ctx.createGain();
-        gain.gain.value=listening?0:.8;gain.connect(ctx.destination);
+        gain.gain.value=.8;gain.connect(ctx.destination);
         ac=ctx;out=gain;nb=rumble=null;
         speech=stove=hose=engine=swim=rain=crickets=leaves=null;nextStep=0;
         for(const k in last)delete last[k]
@@ -30080,7 +30084,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   function farmHose(on){hose=steadyLoop(hose,on,BUF.farmHose,.12,3,.35,.018)}
   function tractorDrive(on){
     // Skip the encoder delay and the first 120 ms of wraparound audio.
-    engine=steadyLoop(engine,on&&!listening,BUF.tractorDrive,6865/48000,3,.24,.055)
+    engine=steadyLoop(engine,on,BUF.tractorDrive,6865/48000,3,.24,.055)
   }
   // Quiet loops follow the visible weather. Use one source per layer,
   // with independent gains so the clock and weather can change mid-loop.
@@ -30110,7 +30114,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     rumble=src;src.start(t,Math.random()*.6);src.stop(t+2.7)
   }
   function ambience(w,day,outdoors){
-    const mix=w&&ok()&&started&&!listening&&!away?Foley.weatherMix(w,day,outdoors):null;
+    const mix=w&&ok()&&started&&!away?Foley.weatherMix(w,day,outdoors):null;
     thunder(mix&&w.storm,outdoors);
     rain=steadyLoop(rain,mix?.rain,BUF.rainWindow,.12,7.5,mix?.rain,.32);
     crickets=steadyLoop(crickets,mix?.night,BUF.crickets,.12,7.5,mix?.night,.4);
@@ -30149,15 +30153,9 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   let wipeIndex=0;
   return{wake,talk,stopTalk,fire,motion,farmHose,tractorDrive,ambience,
     microphone(on){
-      if(listening===on)return;
-      listening=on;
-      if(on)silence();else restore();
-      if(out&&ac.state!=='closed'){
-        const t=ac.currentTime;
-        out.gain.cancelScheduledValues(t);
-        if(on)out.gain.setValueAtTime(0,t);
-        else out.gain.setTargetAtTime(S.snd?.8:0,t,.012)
-      }
+      if(recording===on)return;
+      recording=on;
+      if(on)wake();else restore()
     },
     wipe(){smp('glassWipe',.68,1,{offset:wipes[wipeIndex++%wipes.length],dur:.17,gap:.22})},
     pause(){started=false;quiet()},
@@ -30168,7 +30166,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     soundtrack(){return ok()?{ac,out,talk,stopTalk}:null},
     volume(){
       if(S.snd)wake();else silence();
-      if(out)out.gain.setTargetAtTime(S.snd&&!listening?.8:0,ac.currentTime,.02)
+      if(out)out.gain.setTargetAtTime(S.snd?.8:0,ac.currentTime,.02)
     },
     n:()=>Object.keys(BUF).length,
     snore(){
@@ -32321,7 +32319,6 @@ function vInit(){
         return
       }
       VC.done=true;
-      SND.microphone(false);
       if(RC.mic)stageHeard(e.candidates||[text]);
       else vHeard(text,e.candidates||[text]);
       if(host)stopCapture()
@@ -32344,7 +32341,7 @@ function startCapture(){
   VC.idle=0;VC.done=false;VC.pending=null;VC.typed=false;
   VC.error=VC.buf=VC.part='';
   VC.st='starting';showVoiceText('');
-  SND.wake();SND.microphone(true);
+  SND.microphone(true);
   if(RC.mic)micLabel(true);else vbar();
   const fail=e=>{if(turn===VC.turn)finishSpeech(e?.code||'error')};
   const options={language:VC.host?'ko':'ko-KR'};
@@ -35913,7 +35910,7 @@ function report(text,analyst=false){
   line.classList.toggle('analyst',analyst);
   line.firstElementChild.textContent=analyst?'그로밋':'두리';
   line.lastElementChild.textContent=text;RC.lineAt=RC.tr+2.45;
-  if(!RC.mic)SND.talk(text,2.3)
+  SND.talk(text,2.3)
 }
 function matchComment(){
   const g=RC.game;
