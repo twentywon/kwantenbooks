@@ -1483,39 +1483,79 @@ body.cutting .bub{pointer-events:none}
 #rhud.broadcasting #rquit{display:none}
 #tvTitle{font-size:clamp(36px,min(11vmin,14vw),96px)}
 #tvVenue{font-weight:400}
-#liveLine,#aim,#gameTape,#rhythm,#timeLoss,#applause,#showMic{position:absolute;font:clamp(16px,2.6vmin,21px)/1.28 Jua,sans-serif;color:white;background:#0a2648ee;border-radius:14px}
+#liveLine,#aim,#gameTape,#timeLoss,#applause,#showMic{position:absolute;font:clamp(16px,2.6vmin,21px)/1.28 Jua,sans-serif;color:white;background:#0a2648ee;border-radius:14px}
 #liveLine{left:50%;transform:translateX(-50%);bottom:18px;display:flex;align-items:center;max-width:60%;width:max-content;overflow:hidden;box-shadow:0 3px 10px #06123352;font-size:clamp(15px,2.15vmin,19px)}
 #liveLine b{display:grid;place-items:center;align-self:stretch;background:#ffcf60;color:#12364e;white-space:nowrap;padding:7px 10px;font-weight:400}
 #liveLine span{padding:8px 13px;word-break:keep-all}
 #liveLine.analyst b{background:#66e1cb}
 #rhud[data-sport=swim] #liveLine{bottom:17px;left:14px;transform:none;max-width:calc(50% - 92px)}
-#rhud[data-sport=talent] #liveLine{bottom:100px}
+
 #gameTape{top:12px;left:12px;display:flex;align-items:center;text-align:center;overflow:hidden;max-width:calc(100% - 110px);min-height:41px;font-size:17px}
 #gameTape>*{padding:10px 13px;font-weight:400}
 #rhud[data-sport=agility] #gameTape::after{content:'';position:absolute;left:0;bottom:0;height:4px;background:#58efa8;width:var(--progress,0%)}
 #roundLabel{background:#125576}#gameTape strong{background:#ffe596;color:#2f3052;font-variant-numeric:tabular-nums}
-#aim,#timeLoss,#rhythm,#applause{top:68px;left:50%;transform:translateX(-50%);padding:8px 16px;white-space:nowrap}
+#aim,#timeLoss{top:68px;left:50%;transform:translateX(-50%);padding:8px 16px;white-space:nowrap}
 #aim{display:flex;align-items:center;gap:10px;background:#0b433de0}
 #compass{font:26px/1 system-ui;color:#ffe181}
 #timeLoss{top:120px;background:#922b22}
 #stunt,#dancePad button,#showMic,#podNext{pointer-events:auto;touch-action:none;cursor:pointer;font-family:Jua,sans-serif;border:0}
 #stunt{position:absolute;bottom:20px;right:20px;width:94px;height:94px;border-radius:50%;color:#072b4a;font-size:21px;background:radial-gradient(circle at 43% 32%,#fffad2,#ffc947 74%);border:4px solid #fff9c6;box-shadow:0 5px #bd732b,0 5px 21px #30243275}
 #stunt:disabled{background:#1d364bcf;color:white;border-color:#ffffff96;box-shadow:0 4px #102c3d85;font-size:17px;cursor:default}
-#stunt:enabled:active,#dancePad button:active{transform:translateY(3px)}
-#rhythm{width:min(442px,72%);padding:8px 15px 11px;text-align:center;background:#211844ef;border:1px solid #ffffff4a}
-#cueName{color:#ffe580;font-size:25px}
-#nextCue{position:absolute;top:13px;right:12px;font-size:15px;color:#fcd1f3}
-#meterBeat{height:12px;margin-top:9px;position:relative;background:linear-gradient(90deg,#5e5284 23%,#3fc6b7 23% 43%,#f7d67b 43% 57%,#3fc6b7 57% 77%,#5e5284 77%);border-radius:9px}
-#meterBeat::after{content:'';position:absolute;top:-4px;bottom:-4px;left:50%;width:2px;background:white}
-#meterBeat b{position:absolute;z-index:1;top:50%;transform:translate(-50%,-50%);font-size:27px;color:#ffdf59;-webkit-text-stroke:1px #702a38}
-#dancePad{position:absolute;bottom:max(17px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(480px,96%);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#dancePad button{display:grid;place-items:center;background:#fff5d9;color:#282344;padding:7px 0 9px;border-radius:17px;box-shadow:0 4px #ba9c88;font-size:20px}
-#dancePad button small{font-size:14px;opacity:.78}
-#dancePad button.on{background:#ffcf53;box-shadow:0 4px #c17b35,0 0 21px #ffdf6291}
-#showMic{top:68px;right:12px;padding:7px 10px;display:grid;place-items:center;font-size:14px}
+#stunt:enabled:active,#dancePad button:enabled:active{transform:translateY(3px)}
+/* The stage stays clear between the requested pose and the command pad. */
+#rhud[data-sport=talent]{--showTop:max(8px,env(safe-area-inset-top));--panel:#281936f2;--gold:#ffdc86}
+#rhud[data-sport=talent] #gameTape{left:var(--fx);top:var(--showTop);background:var(--panel);min-height:0;white-space:nowrap}
+#rhud[data-sport=talent] #roundLabel{background:#7d345d}
+#rhud[data-sport=talent] #roundTime{background:var(--gold);color:#422a2d;min-width:60px}
+#rhud[data-sport=talent] #rquit{top:var(--showTop);right:var(--fx);background:var(--panel)}
+#talentPrompt{position:absolute;top:var(--showTop);left:50%;transform:translateX(-50%);text-align:center;
+ width:min(362px,37%);padding:8px 12px 12px;background:var(--panel);color:#fff6ee;overflow:hidden;
+ border-radius:19px;box-shadow:inset 0 0 0 1px #ffe9bc54,0 4px 16px #1f042637;word-break:keep-all}
+#cueName{color:var(--gold);font-size:clamp(21px,3.3vmin,29px);line-height:1.13}
+#nextCue{display:block;margin-top:3px;font-size:clamp(14px,2.05vmin,18px)}
+#showTime{position:absolute;bottom:0;left:0;right:0;height:5px;background:var(--gold);transform-origin:left}
+#showControls[data-mode=hold] #showTime{background:#89e7ce}
+#showControls.remind #talentPrompt{background:#8d274f}
+#showControls.remind #showTime{background:#ffd461}
+#applause{left:var(--fx);top:calc(var(--showTop) + 51px);padding:7px 12px;color:#fff4c8;background:#71325be8;text-align:center;word-break:keep-all;max-width:26%}
+#showMic{right:var(--fx);top:calc(var(--showTop) + 49px);background:var(--panel);padding:8px 11px;display:grid;place-items:center;gap:2px;font-size:14px}
 #showMic svg{width:23px;height:23px}
-#showMic[aria-pressed=true]{background:#c72d52}
-#applause{top:147px;color:#fff8c6;background:#842d67de}
+#showMic[aria-pressed=true]{background:#bf214c}
+#dancePad{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(calc(100% - var(--fx)*2),calc(128px*var(--columns)));display:flex;gap:8px 6px;flex-wrap:wrap;justify-content:center}
+#dancePad button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 calc(100% / var(--columns) - 6px);
+ background:linear-gradient(#fffbef,#ffedc8);color:#412640;min-height:48px;white-space:nowrap;padding:4px;
+ border-radius:15px;box-shadow:0 4px #aa795d,0 5px 9px #200d2d63;font-size:18px;opacity:1}
+#dancePad button small{background:#5c364823;min-width:18px;color:#765062;font-size:13px;padding:3px;border-radius:5px}
+#dancePad button.master{background:linear-gradient(#ffeff8,#f1cef7);box-shadow:0 4px #a970a3,0 5px 9px #200d2d63;color:#6a2059}
+#dancePad button:disabled{filter:saturate(.57) brightness(.9);cursor:default}
+#dancePad button.used::after{content:'✓';position:absolute;top:-3px;right:-2px;color:white;background:#117759;width:17px;height:17px;border-radius:50%;font:700 13px/17px system-ui}
+#dancePad button.playing,#dancePad button.on{filter:none;background:#ffcf59;box-shadow:0 4px #bf752b,0 0 13px #ffdf62a6}
+#dancePad button.on{outline:3px solid white}
+@media(max-height:540px),(max-width:930px){
+ #rhud[data-sport=talent] #gameTape>*{padding:10px 7px;font-size:14px}
+ #rhud[data-sport=talent] #roundTime{min-width:49px}
+ #applause{font-size:14px;top:calc(var(--showTop) + 44px)}
+ #dancePad button{min-height:40px;font-size:16px;border-radius:12px}
+ #dancePad{bottom:max(9px,env(safe-area-inset-bottom))}
+ #talentPrompt{padding:6px 6px 10px}
+}
+@media(max-width:830px){
+ #dancePad button small{display:none}
+ #talentPrompt{width:39%;left:55%}
+}
+@media(max-width:720px){
+ #talentPrompt{width:40%;left:58%}
+ #cueName{font-size:19px}#nextCue{font-size:13px}
+}
+@media(max-width:549px),(orientation:portrait){
+ #talentPrompt{left:var(--fx);top:calc(var(--showTop) + 50px);transform:none;width:calc(100% - 2 * var(--fx) - 76px)}
+ #showControls:has(#showMic[hidden]) #talentPrompt{width:calc(100% - 2 * var(--fx))}
+ #applause{top:calc(var(--showTop) + 118px);left:50%;transform:translateX(-50%);max-width:92%;white-space:nowrap}
+ #dancePad{--columns:4!important;width:min(490px,calc(100% - 2 * var(--fx)))}
+ #dancePad button{min-height:44px}
+ #dancePad button small{display:none}
+}
+@media(max-width:359px){#dancePad button{font-size:14px}}
 #awardHud header,#podNames,#podNext{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
 #awardHud header{top:5%;color:white;white-space:nowrap;font:clamp(28px,6vmin,56px)/1.28 Jua,sans-serif;text-shadow:0 3px 5px #141035}
 #podCup{font-size:.46em;color:#ffe182}
@@ -1525,8 +1565,8 @@ body.cutting .bub{pointer-events:none}
 #podNext{bottom:3%;background:#ffdf7d;color:#153249;min-width:130px}
 @media(max-width:620px){
  #gameTape>*{padding:11px 7px;font-size:14px}
- #rhythm{width:calc(100% - 104px);left:12px;transform:none}
- #cueName{text-align:left;font-size:20px}#nextCue{font-size:13px}
+
+
  #rhud[data-sport=agility] #liveLine{bottom:134px;max-width:91%}
  @media(orientation:portrait){
   #rhud[data-sport=swim] #liveLine{top:184px;left:50%;transform:translateX(-50%);bottom:auto;max-width:92%}
@@ -1534,18 +1574,18 @@ body.cutting .bub{pointer-events:none}
  @media(orientation:landscape){
   #rhud[data-sport=swim] #raceDist{left:50%;transform:translateX(-50%)}
  }
- #rhud[data-sport=talent] #liveLine{max-width:94%}
- #dancePad button{font-size:17px}
+
+
  #podNames span{min-width:27%;padding:7px 6px}#podNames span b{display:block;margin:0}
 }
 @media(max-height:540px){
  #gameTape,#rhud:not([data-sport=swim]) #rquit{top:5px;font-size:14px;min-height:36px}
- #aim,#timeLoss,#applause{top:50px;font-size:14px;padding:5px 9px}
- #timeLoss{top:96px}#rhythm{top:6px;width:33%;left:60%;padding:4px 8px 8px}
- #cueName{font-size:18px;text-align:left}#nextCue{font-size:12px;top:7px}
- #applause{top:64px}#showMic{top:50px}
- #dancePad{bottom:10px;width:48%}#dancePad button{font-size:15px;padding:4px 0}
- #liveLine{font-size:13px;max-width:56%}#rhud[data-sport=talent] #liveLine{left:6px;bottom:8px;max-width:24%;transform:none}
+ #aim,#timeLoss{top:50px;font-size:14px;padding:5px 9px}
+ #timeLoss{top:96px}
+
+
+
+ #liveLine{font-size:13px;max-width:56%}
  #podNames{bottom:17%}#podNames span{font-size:14px}#awardHud header{top:2%}
 }
 #scoreReveal{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(174vh,94%);text-align:center;color:#fff4c9}
@@ -1555,28 +1595,10 @@ body.cutting .bub{pointer-events:none}
 #judgeCards div.wait{opacity:0;transform:translateY(24px)}
 #judgeCards b{display:block;font:clamp(32px,6vmin,52px) Jua,sans-serif;color:#ffdd81}
 #winLine{position:absolute;top:19%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%}
-@media(min-width:650px) and (min-height:541px){
-  #rhud[data-sport=talent] #liveLine{left:11px;bottom:14px;transform:none;max-width:calc(50% - 252px)}
-}
-@media(min-width:621px) and (max-width:817px) and (min-height:541px){
-  #rhud[data-sport=talent] #liveLine{left:50%;bottom:95px;transform:translateX(-50%);max-width:80%}
-}
 @media(max-width:415px){
  #judges div,#judgeCards div{font-size:clamp(11px,3.45vw,14px);padding-inline:0;white-space:nowrap}
 }
 @media(max-height:540px){#winLine{top:22%}#scoreReveal{bottom:2%}#judgeCards div{padding:3px 0}}
-@media(min-width:621px) and (min-height:541px){
- #rhythm{top:12px;width:min(410px,37vw)}
-}
-@media(min-width:621px) and (max-width:930px){
- #rhud[data-sport=talent] #gameTape>*{padding:10px 7px;font-size:14px}
- #rhythm{left:57%;width:39vw}
- #cueName{font-size:19px;text-align:left}
- #nextCue{font-size:13px}
-}
-@media(min-width:621px){
- #applause{left:12px;top:60px;transform:none}
-}
 .eggActions,#ov-name .row{grid-template-columns:1fr}
 #exitPrompt{position:fixed;inset:0;margin:auto;width:min(370px,calc(100% - 32px));max-height:90vh;max-height:90dvh;overflow:auto;background:var(--cream);color:var(--ink);border:2px solid var(--line);border-radius:26px;text-align:center;padding:24px 20px 20px;box-shadow:0 12px 38px #061e1b44;z-index:40}
 #exitPrompt:not([open]){display:none}
@@ -2149,8 +2171,9 @@ body:has(#ov-howto.on) #phud{visibility:hidden}
 .howCard header span{gap:7px;color:#297461;font-size:17px}
 .howCard header span::before,.howCard header span::after{content:"";height:2px;width:38px;background:#cedfd0;margin:0 5px}
 #howTitle{margin:0;font:normal clamp(24px,4vw,34px)/1.18 Jua,sans-serif}
-#fishAllowance{margin:6px 0 0;color:#326751;font-size:clamp(13px,2vw,17px);word-break:keep-all}
-#ov-howto:not([data-kind=fishing]) #fishAllowance{display:none}
+#fishAllowance,#talentRules{margin:6px 0 0;color:#326751;font-size:clamp(13px,2vw,17px);word-break:keep-all}
+#ov-howto:not([data-kind=fishing]) #fishAllowance,#ov-howto:not([data-kind=talent]) #talentRules{display:none}
+@media(max-width:480px){#ov-howto[data-kind=talent] header{flex-direction:column;gap:3px}#ov-howto[data-kind=talent] header span{border:0;padding:0}}
 #howSteps{list-style:none;margin:19px 0 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.65vw,18px);padding:0}
 #howSteps li{position:relative;word-break:keep-all}
 #howSteps svg{display:block;border-radius:17px;width:100%;margin-bottom:13px;box-shadow:0 1px 0 1px #193b3217}
@@ -2856,9 +2879,11 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <button id="stunt" type="button"></button>
       </div>
       <div id="showControls" hidden>
-        <div id="rhythm"><div id="cueName"></div><div id="meterBeat"><b>★</b></div><span id="nextCue"></span></div>
-        <div id="applause"></div>
-        <div id="dancePad"></div>
+        <div id="talentPrompt" role="status">
+          <div id="cueName"></div><span id="nextCue"></span><i id="showTime"></i>
+        </div>
+        <div id="applause" hidden></div>
+        <div id="dancePad" role="group" aria-label="재주 지시"></div>
         <button id="showMic" aria-label="음성으로 동작 지시"><svg aria-hidden="true"><use href="#i-mic"/></svg><span>말하기</span></button>
       </div>
     </div>
@@ -3026,6 +3051,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
       <h2 id="howTitle"></h2>
     </header>
     <p id="fishAllowance"></p>
+    <p id="talentRules"></p>
     <ol id="howSteps"></ol>
     <footer>
       <button id="howCancel">돌아가기</button>
@@ -14260,52 +14286,157 @@ const Tournament=(()=>{
     if(-g.z>=length){g.done=true;g.z=-length;g.v=0}
   }
 
-  // The four cue buttons use the turtle's own trained tricks first.
-  const basics=['paw','hide','spin','dance'];
-  const bpm=[96,108,120],beats=[8,10,12],targets=[58,73,85];
-  function talent(tier,skills,costume,random=Math.random){
-    const moves=[...new Set([...Object.keys(skills).filter(k=>skills[k]>0)
-      .sort((a,b)=>skills[b]-skills[a]),...basics])].slice(0,4);
-    const seq=[];
-    for(let i=0;i<beats[tier];i++){
-      const choice=moves.filter(k=>k!==seq.at(-1));
-      seq.push(choice[Math.floor(random()*choice.length)])
-    }
-    return {tier,skills,costume,moves,seq,t:0,beat:60/bpm[tier],i:0,combo:0,streak:0,
-      hits:0,accuracy:0,art:0,feedback:'',motion:null,done:false,hit:false}
+  // Basic gestures are available by hand. Only completed lessons open the
+  // advanced commands. A cue must always have a corresponding button.
+  const basic=['paw','down','hide','spin','flip','stand','shake'];
+  const advanced=['hstand','wmill','roll','dance'];
+  const durations={paw:1.42,down:1.15,hide:1.28,spin:1.52,flip:1.72,stand:1.6,shake:1.38,
+    hstand:2.36,wmill:2.22,roll:1.92,dance:2.45};
+  const targets=[58,73,85];
+  const showRules=[
+    {demo:1,chain:2,hold:5, free:15,limit:7,goal:4},
+    {demo:2,chain:3,hold:10,free:20,limit:6,goal:5},
+    {demo:2,chain:3,hold:20,free:25,limit:5,goal:6}
+  ];
+  function talent(tier,skills={},bond=0,random=Math.random){
+    const rules=showRules[tier],trained=advanced.filter(k=>skills[k]>=1);
+    const moves=basic.concat(trained);
+    const pick=options=>options[Math.floor(random()*options.length)];
+    const sample=(options,count)=>{
+      const pool=options.slice(),seq=[];
+      while(seq.length<count)seq.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
+      return seq
+    };
+    const demo=sample(tier===0?basic.slice(0,3):tier===1?basic.slice(0,5):basic,rules.demo);
+    const pose=pick(tier===0?['down','hide','paw']:tier===1?['paw','flip','stand']:['flip','stand']);
+    const tricky=tier===0?[]:sample(trained,Math.min(tier,trained.length));
+    const chain=sample(basic.filter(k=>k!==pose),rules.chain-tricky.length).concat(tricky);
+    const lastPose=tier===2&&trained.includes('hstand')?'hstand':
+      pick((tier===0?['down','paw','hide']:['stand','flip','paw']).filter(k=>k!==pose));
+    const rounds=[
+      {kind:'demo',name:'지정 연기',seq:demo},
+      {kind:'hold',name:'자세 버티기',seq:[pose],seconds:rules.hold},
+      {kind:'chain',name:'연속 연기',seq:chain},
+      {kind:'hold',name:'자세 버티기',seq:[lastPose],seconds:rules.hold+5},
+      {kind:'free',name:'자유 연기',seconds:rules.free}
+    ];
+    const g={tier,skills,bond:Math.max(0,Math.min(100,bond))/100,moves,rules,rounds,
+      t:0,round:0,index:0,hits:0,errors:0,held:0,freeMoves:[],unique:new Set(),expert:0,
+      speed:0,precision:0,feedback:'',until:0,done:false};
+    ask(g);
+    return g
   }
-  const cue=g=>(g.i*4+3)*g.beat;
-  const windowFor=g=>g.beat*(1.43-g.tier*.13);
+  function mode(g,state,seconds){
+    g.mode=state;g.since=g.t;g.deadline=g.t+seconds
+  }
+  function ask(g){
+    const part=g.rounds[g.round];
+    g.motion=null;g.remind=false;g.feedback='';g.until=0;
+    g.target=part.seq?.[g.index]||null;
+    if(part.kind==='free')mode(g,'free',part.seconds);
+    else mode(g,'ask',g.rules.limit-(part.kind==='chain'?1:0))
+  }
+  function respond(g,text,seconds=1.1){
+    g.feedback=text;g.until=g.t+seconds
+  }
+  function nextMove(g,message){
+    g.motion=null;g.remind=false;
+    if(++g.index<g.rounds[g.round].seq.length){
+      ask(g);
+      if(message)respond(g,message);
+      return
+    }
+    mode(g,'break',1.55);
+    respond(g,message||'성공!',1.55)
+  }
+  function finishHold(g,full){
+    const elapsed=g.t-g.since;
+    const fraction=full?1:elapsed/g.rounds[g.round].seconds;
+    g.precision+=g.form*fraction;
+    if(full){g.hits++;g.held++}
+    nextMove(g,full?'자세 유지 성공!':Math.floor(elapsed)+'초 만에 자세가 풀렸어요')
+  }
   function perform(g,k,voice=false){
-    if(g.hit||g.done||!g.moves.includes(k))return;
-    const diff=g.t-cue(g),w=windowFor(g);
-    if(diff< -w*(voice?2:1)){g.feedback='조금 더 기다려요';return}
-    const skill=g.skills[k]||0;
-    const offset=Math.max(0,Math.abs(diff)-(voice?.44:0));
-    const match=k===g.seq[g.i],quality=match?Math.max(0,1-Math.max(0,offset/w-.25-.14*skill)):0;
-    g.hit=true;
-    g.motion={k,t:g.t,skill};
-    if(quality>0){
-      g.combo++;g.hits++;g.accuracy+=quality;
-      g.art+=.77+.23*skill;g.streak=Math.max(g.streak,g.combo)
-    }else g.combo=0;
-    g.feedback=!match?'다른 동작':quality>.97?'완벽!':quality>.61?'좋아요!':'아쉬워요';
-    return quality
+    if(g.done||!g.moves.includes(k))return;
+    if(g.mode==='hold'){
+      if(!g.remind)return;
+      if(k!==g.target){finishHold(g,false);return 0}
+      // Refresh concentration without restarting the pose or the hold clock.
+      g.remind=false;g.check+=g.focus;
+      respond(g,'잘 버티고 있어요');return 1
+    }
+    if(g.motion||!['ask','free'].includes(g.mode))return;
+    const free=g.mode==='free',skill=Math.min(1,Math.max(0,g.skills[k]||0));
+    if(!free&&k!==g.target){
+      g.errors++;
+      g.motion={k,t:g.t,skill,duration:.75,hold:false};
+      respond(g,'다른 재주예요. 다시!',.8);
+      return 0
+    }
+    const hold=g.rounds[g.round].kind==='hold';
+    g.motion={k,t:g.t,skill,duration:durations[k],hold};
+    // One reaction per assigned command, plus the start of the freestyle.
+    // Speaking and recognition take longer than touching a button.
+    if(!free||!g.freeMoves.length){
+      const delay=Math.max(0,g.t-g.since-1.25-(voice?1:0));
+      g.speed+=Math.max(0,1-delay/g.rules.limit)
+    }
+    if(free){
+      const repeat=g.unique.has(k);
+      g.freeMoves.push(k);g.unique.add(k);
+      if(!repeat&&advanced.includes(k))g.expert++;
+      respond(g,repeat?'다른 재주도 보여 주세요':advanced.includes(k)?'고급 재주 성공!':'멋져요!');
+      return 1
+    }
+    g.form=.78+.14*skill+.08*g.bond;
+    if(hold){
+      mode(g,'hold',g.rounds[g.round].seconds);
+      g.focus=6+skill*2+g.bond*2;
+      g.check=g.t+g.focus;
+      respond(g,'그대로 버텨요')
+    }else{
+      g.hits++;g.precision+=g.form;
+      mode(g,'act',g.motion.duration);
+      respond(g,'좋아요!')
+    }
+    return 1
   }
   function stepShow(g,dt){
-    if(g.done)return;
-    g.t+=dt;
-    if(g.t>cue(g)+windowFor(g)){
-      if(!g.hit){g.combo=0;g.feedback='놓쳤어요'}
-      g.i++;g.hit=false;
-      if(g.i>=g.seq.length)g.done=true
+    if(g.done||dt<=0)return;
+    const end=g.t+dt;
+    // Process boundaries in order so a slow frame cannot skip a pose failure
+    // or charge time spent showing the previous animation to the next command.
+    while(!g.done&&g.t<end){
+      const check=g.mode==='hold'&&g.check<g.deadline-.5;
+      const until=check?g.check:g.deadline;
+      g.t=Math.min(end,until);
+      if(g.mode==='hold')g.remind=check&&g.t>=g.check-3;
+      else if(g.motion&&g.t>=g.motion.t+g.motion.duration)g.motion=null;
+      if(g.t<until)break;
+      if(g.mode==='ask')nextMove(g,'시간이 다 됐어요');
+      else if(g.mode==='hold')finishHold(g,!check);
+      else if(g.mode==='break'){g.round++;g.index=0;ask(g)}
+      else if(g.mode==='act')nextMove(g);
+      else if(g.mode==='free'&&g.motion){
+        // Close entries on time, but let the audience see the last trick.
+        mode(g,'finale',g.motion.t+g.motion.duration-g.t)
+      }else if(g.mode==='free'||g.mode==='finale'){
+        g.done=true;g.mode='done';g.motion=null
+      }
     }
   }
   function score(g){
-    const n=g.seq.length;
-    const judges=[Math.round(100*g.accuracy/n),Math.round((91*g.art+9*g.costume*g.hits)/n),
-      Math.round((60*g.hits+40*g.streak)/n)];
-    return {judges,total:Math.round(judges.reduce((a,b)=>a+b,0)*10/3)/10}
+    const required=g.rules.demo+g.rules.chain+2;
+    const speed=Math.round(100*g.speed/(required+1));
+    const accuracy=Math.round(100*Math.max(0,g.precision-.35*g.errors)/required);
+    const variety=g.unique.size;
+    // Only distinct freestyle tricks earn variety. Upper cups reserve part
+    // of the score for the advanced repertoire taught at home.
+    const weight=[0,15,35][g.tier];
+    const diversity=Math.round((100-weight)*Math.min(1,variety/g.rules.goal)+
+      weight*Math.min(1,g.expert/Math.max(1,g.tier)));
+    const judges=[speed,accuracy,diversity];
+    return {judges,total:Math.round((speed+accuracy+diversity)*10/3)/10}
   }
   function rivals(id,tier,random=Math.random){
     const stage=id==='talent';
@@ -14315,7 +14446,7 @@ const Tournament=(()=>{
   }
   return {sports,medals,sec,book,trophies,normalize,dailyLimit,daily,award,agility,courses,practiceCourse,gate,stone,ballX,windSpeed,jumpDuration,
     action,prepare,act,ahead,target,comment,jumpLength,
-    stepCourse,talent,perform,stepShow,cue,windowFor,bpm,targets,score,rivals}
+    stepCourse,talent,perform,stepShow,showRules,advanced,targets,score,rivals}
 })();
 if(typeof module!=='undefined')module.exports=Tournament;
 
@@ -14325,7 +14456,7 @@ if(typeof module!=='undefined')module.exports=Tournament;
 // desktop, +Z faces the stage. Only the small articulated groups animate.
 const TalentJudges=(()=>{
   const names=['숀','징징이','김수한무'];
-  const criteria=['박자','표현','호응'];
+  const criteria=['민첩성','정확성','다양성'];
   const T=THREE,pi=Math.PI;
   const color=hex=>new T.Color(hex).convertSRGBToLinear();
   function group(p,x=0,y=0,z=0){
@@ -15110,6 +15241,106 @@ const Arenas=(()=>{
     }}
   }
 
+  // The same athlete can stand on its feet, forelegs or the dome of its
+  // shell. Project the rig onto the floor normal so a roll never floats
+  // or sinks. Ignore accessories (a hat should not lift the athlete).
+  function stageFloor(r){
+    if(!r.soleMeshes){
+      r.soleMeshes=[];
+      r.o.traverse(m=>{
+        if(m.isMesh&&/^t_(shell|plastron|skull|neck|tail|leg[FB][LR]_m)$/.test(m.name))r.soleMeshes.push(m)
+      })
+    }
+    r.o.updateMatrixWorld(true);
+    let low=Infinity;
+    for(const m of r.soleMeshes){
+      const a=m.geometry.attributes.position.array,e=m.matrixWorld.elements;
+      const x=e[1],y=e[5],z=e[9],offset=e[13];
+      for(let i=0;i<a.length;i+=3){
+        const h=x*a[i]+y*a[i+1]+z*a[i+2]+offset;
+        if(h<low)low=h
+      }
+    }
+    return Number.isFinite(low)?low:0
+  }
+  function smooth(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+  function showTrick(r,motion,t,release,sh){
+    const o=r.o,h=r.head,legs=r.legs,k=motion?.k;
+    const age=motion?Math.max(0,t-motion.t):0;
+    const u=Math.min(1,age/(motion?.duration||1));
+    const ramp=(a,b)=>smooth((u-a)/(b-a));
+    // Keep the core of the pose for the whole requested interval. Only
+    // animate breathing, balance and the free limbs until the judge releases it.
+    const invert=k==='flip'||k==='hstand';
+    const f=motion?.hold?smooth(age/(invert?.57:.35))*release:
+      ramp(0,invert?.30:.21)*(1-ramp(.76,1));
+    const breathe=Math.sin(t*3.1),wobble=(1-(motion?.skill||0))*.06;
+    const wave=Math.sin(age*9),side=i=>i%2?1:-1;
+    const leg=(i,lift,swing)=>legs[i].rotation.set(-side(i)*lift*f,side(i)*swing*f,0);
+    let hop=0;
+    o.scale.setScalar(2.96);
+    o.position.set(0,0,0);o.rotation.set(0,-pi/2+.055*Math.sin(t*1.7),0,'YXZ');
+    r.body.rotation.set(.018*breathe*(1-f),0,0);
+    h.scale.setScalar(1);
+    h.rotation.set(0,.14*Math.sin(t*2.5)*(1-f),.23+.047*breathe);
+    legs.forEach((l,j)=>{l.rotation.set(0,.115*Math.sin(t*3+j)*(1-f),0);l.scale.setScalar(1)});
+    if(k==='paw'){
+      leg(0,2.07+.36*wave,.14+.25*wave);leg(1,-.33,.08);
+      o.rotation.z=.035*f;o.rotation.x=.14*f;h.rotation.y+=.28*f;h.rotation.z+=.18*f
+    }else if(k==='down'){
+      for(let i=0;i<4;i++)leg(i,.64,i<2?.76:-.76);
+      o.rotation.z=-.085*f;h.rotation.z-=.24*f;
+      o.scale.y*=1-.19*f
+    }else if(k==='hide'||k==='roll'){
+      h.scale.setScalar(1-.98*f);legs.forEach(l=>l.scale.setScalar(1-.96*f));
+      if(k==='roll'){
+        const turn=ramp(.18,.82);
+        o.rotation.x=tau*turn;
+        o.position.x=.62*(ramp(0,.18)-2*turn+ramp(.82,1));
+        hop=.08*Math.sin(pi*turn)
+      }
+    }else if(k==='spin'){
+      const turn=ramp(.05,.95);
+      o.rotation.y+=tau*turn;
+      for(let i=0;i<4;i++)leg(i,.25+.3*Math.sin(3*tau*u+i),.48*Math.cos(3*tau*u+i));
+      hop=.085*Math.sin(pi*turn)
+    }else if(k==='flip'||k==='wmill'){
+      const mill=k==='wmill';
+      o.rotation.x=pi*f;
+      if(mill)o.rotation.y+=tau*2*ramp(.19,.81);
+      for(let i=0;i<4;i++)leg(i,.36+.23*Math.sin(age*6+i),mill?(i<2?.45:-.45):.42*Math.sin(age*7+i*2));
+      h.rotation.z-=.42*f;h.rotation.y+=.3*wave*f;
+      hop=.10*Math.sin(pi*f)
+    }else if(k==='shake'){
+      h.rotation.y=.91*wave*f;o.rotation.y-=.09*wave*f
+    }else if(k==='hstand'){
+      const roll=motion.hold?0:ramp(.58,.95);
+      const balance=f*(1-roll);
+      o.rotation.z=-1.58*balance-tau*roll;
+      o.rotation.x=(.034+wobble)*Math.sin(age*4.3)*balance;
+      // Turn a little past profile so the face and both planted flippers
+      // remain visible throughout the handstand.
+      o.rotation.y+=2.55*balance;
+      const tuck=o.userData.species==='giant'?2.62:o.userData.species==='slider'?2.06:1.89;
+      h.rotation.z-=tuck*balance;h.scale.setScalar(1-.32*f);
+      for(let i=0;i<2;i++){leg(i,-.14,1.18);legs[i].scale.z+=.44*balance}
+      for(let i=2;i<4;i++)leg(i,.36+.27*Math.sin(age*7+i),-.2+.53*Math.sin(age*6+i*3));
+      hop=.085*Math.sin(pi*roll)
+    }else if(k==='stand'||k==='dance'){
+      const dancing=k==='dance',sway=Math.sin(age*8);
+      o.position.z=.235*f;o.rotation.z=1.17*f;o.rotation.x=f*sway*(dancing?.29:.034+wobble);
+      o.rotation.y+=Math.sin(age*4)*f*(dancing?.46:.19);
+      h.rotation.z-=1.03*f;h.rotation.x-=.21*sway*f;
+      for(let i=0;i<2;i++)leg(i,-.35+side(i)*sway*(dancing?.84:.12),-.24);
+      for(let i=2;i<4;i++)leg(i,.17,-1.08);
+      if(dancing)hop=Math.abs(sway)*.063*f
+    }
+    o.position.y=.004-stageFloor(r)+hop;
+    sh.position.x=o.position.x;
+    sh.scale.x=.51-.16*hop-.12*Math.abs(Math.sin(o.rotation.z));
+    sh.scale.z=.38-.16*Math.abs(Math.sin(o.rotation.z))
+  }
+
   // The judges sit behind the circular stage so the performance and their
   // reactions are visible together, even on a vertical screen.
   function theatre(env){
@@ -15164,44 +15395,23 @@ const Arenas=(()=>{
     const sh=shadow(scene,0,.011,.07,.53,.32);
     bake();
     return {scene,draw(cam,r,g,t,intro){
-      const beat=g.t/g.beat,pulse=Math.sin(beat*tau);
+      const pose=r.stagePose??={held:null,released:0,hits:0,cheer:0};
+      const time=intro?t:g.t,pulse=Math.sin(time*4);
       const scoreTime=g.resultsAt===undefined?null:g.t-g.resultsAt;
-      animateJudges(intro?t:g.t,pulse,g.combo,scoreTime);
-      beams.forEach((o,i)=>{o.rotation.z=(i?-.53:.53)+Math.sin((intro?t:g.t)*1.72+i)*.23});
-      bulbs.forEach((m,i)=>m.material=(i+Math.floor(beat*2))%4?lamp:ice);
-      const motion=g.motion,k=motion?.k;
-      const u=motion?Math.min(1,(g.t-motion.t)/(g.beat*2.98)):0;
-      const a=u*u*(3-2*u),f=Math.sin(pi*u),sway=Math.sin(u*3*tau);
-      const bob=.025*(1+pulse)*(1-f);
-      const finesse=motion?.skill||0;
-      const o=r.o;if(o.parent!==scene)scene.add(o);o.visible=true;o.scale.setScalar(2.96);
-      o.position.set(0,.012+bob,0);o.rotation.set(0,-pi/2+.085*pulse,0,'YXZ');
-      r.head.rotation.set(0,.17*Math.sin(t*2.5),.17+.07*pulse);
-      r.head.scale.setScalar(1);
-      r.body.rotation.set(.036*pulse,0,0);
-      r.legs.forEach((l,j)=>{l.rotation.set(0,.16*Math.sin(t*6+j),0);l.scale.setScalar(1)});
-      if(k==='paw'){
-        r.legs[0].rotation.x=(-1.49+sway*.31)*f;
-        o.rotation.z=.28*f;o.rotation.x=-.21*f;o.position.y+=.085*f;r.head.rotation.z+=.16*f
-      }else if(k==='hide'||k==='roll'){
-        r.head.scale.setScalar(1-.97*f);r.legs.forEach(l=>l.scale.setScalar(1-.94*f));
-        if(k==='roll'){o.rotation.x=tau*a;o.position.y+=.45*f;o.position.x+=Math.sin(tau*u)*.31}
-      }else if(k==='spin'||k==='wmill'){
-        o.rotation.y+=tau*a;o.position.y+=.165*f;
-        if(k==='wmill'){o.rotation.x=pi*f;o.rotation.y+=tau*a;o.position.y+=.407*f}
-      }else if(k==='shake')r.head.rotation.y=.86*sway*f;
-      else if(k==='flip'){o.rotation.x=tau*a;o.position.y+=.58*f}
-      else if(k==='down'){o.scale.y*=1-.41*f;r.head.rotation.z-=.42*f}
-      else if(k==='hstand'){o.rotation.z=-tau*a;o.position.y+=.73*f}
-      else if(k==='stand'||k==='dance'){
-        o.rotation.z=1.09*f;o.position.y+=.328*f;o.rotation.x=f*sway*(k==='dance'?.39:.057);
-        o.rotation.y+=.43*sway*f;r.head.rotation.z-=.85*f;
-        for(let i=0;i<2;i++)r.legs[i].rotation.x=f*(1.13+.48*sway)*(i?-1:1)
-      }
-      o.rotation.y+=Math.sin(u*11*pi)*f*(1-finesse)*.085;
-      sh.scale.x=.55-.18*f;
-      const d=Math.max(2.97,2.55/cam.aspect)+(intro?1.22+.36*Math.cos(t):0);
-      const x=intro?1.33*Math.sin(t*.6):.22*Math.sin(g.t*.76),y=cam.aspect<1?.63:.652;
+      const hits=g.hits+(g.unique?.size||0);
+      if(hits>pose.hits){pose.hits=hits;pose.cheer=g.t+.76}
+      animateJudges(time,pulse,g.t<pose.cheer,scoreTime);
+      beams.forEach((o,i)=>{o.rotation.z=(i?-.53:.53)+Math.sin(time*1.72+i)*.23});
+      bulbs.forEach((m,i)=>m.material=(i+Math.floor(time*3))%4?lamp:ice);
+      if(r.o.parent!==scene)scene.add(r.o);
+      r.o.visible=true;
+      if(g.motion){pose.held=g.motion.hold?g.motion:null;pose.released=g.t}
+      const release=1-smooth((g.t-pose.released)/.36);
+      if(!release)pose.held=null;
+      showTrick(r,g.motion||pose.held,time,release,sh);
+      const tall=r.o.userData.species==='giant';
+      const d=Math.max(tall?4.10:3.23,2.48/cam.aspect)+(intro?1.22+.36*Math.cos(t):0);
+      const x=intro?1.33*Math.sin(t*.6):.22*Math.sin(g.t*.76),y=cam.aspect<1?.56:tall?.525:.41;
       // Dolly in for the score reveal, keeping all three judges above the cards.
       const q=Math.min(1,(scoreTime||0)/.63),ease=q*q*(3-2*q);
       const span=Math.max(3.72,cam.aspect*1.97);
@@ -27150,6 +27360,31 @@ const PlayGuide=(()=>{
       [lake()+g(0,-6,1,fish)+g(0,15,1,meter(140))+hit(174,45)+twinkle(61,18,.62),'게이지가 다 줄기 전에','<strong>100%</strong>를 채우면 성공!']
     ]
   }
+  function talent(){
+    const curtain=shape('M0 0H43Q42 34 17 60Q27 68 28 98H0Z','#d53a69')+
+      line('M25 0Q24 29 10 54M8 64Q14 75 12 98','#9e214e',9)+
+      line('M0 60L18 57',sun,6);
+    const stage=grad('stage','#251949','#7552a7')+rect(0,0,220,120,0,paint('stage'))+
+      shape('M81 0H139L190 96H30Z','#ffedab29')+curtain+'<g transform="translate(220) scale(-1 1)">'+curtain+'</g>'+
+      oval(110,103,103,22,'#382464')+oval(110,99,102,20,'#df477a')+oval(110,96,94,16,'#fff3da')+
+      [28,48,72,97,123,148,172,192].map(x=>dot(x,115-(x-110)**2/850,2.5,'#ffef94')).join('');
+    const voice=rect(63,9,68,32,15,white)+shape('M92 38L102 49 105 37Z',white)+
+      line('M78 22v6m9-10v14m9-19v24m9-18v12m9-10v8',mint,4);
+    const timer=rect(147,8,18,8,3,sun)+dot(156,39,25,sun)+dot(156,39,21,white)+
+      shape('M156 39V21A18 18 0 0 1 173 45Z','#8ee1b6')+
+      line('M156 26V39L165 43',ink,3.5)+dot(156,39,3.5,ink);
+    return [
+      [stage+voice+shadow(84,96,43)+turtle(82,74,.91,-5)+button(162,69,.88),
+        '<strong>지정·연속 연기</strong>는 빠르게!','순서대로 말하거나 눌러요.'],
+      [stage+timer+shadow(88,96,28)+turtle(86,60,.91,-55)+
+        line('M132 69Q156 91 180 67m-13 2 13-2 1 12',white,4)+twinkle(50,40,.81,sun),
+        '버티기 중 <strong style="white-space:nowrap">‘한 번 더’가</strong> 뜨면','같은 명령을 다시 해요.'],
+      [stage+shadow(110,96,36)+turtle(110,57,.92,-157)+
+        line('M52 62C36 34 103 3 153 23M143 13L154 23 141 28',sun,4)+
+        twinkle(48,76,.83)+twinkle(166,49,1.2)+twinkle(186,70,.68,sun)+twinkle(114,12,.58),
+        '<strong>자유 연기</strong>는 여러 재주로!','배운 고급 재주도 좋아요.']
+    ]
+  }
   function freeze(){
     const tracks=line('M11 73h16m-10 13h15m2-28H19',white,4);
     const note=shape('M-2 0V-21L17-25V-4H13V-18L2-15V0Z',ink)+oval(-6,0,8,5,ink)+oval(10,-4,8,5,ink);
@@ -27325,7 +27560,7 @@ const PlayGuide=(()=>{
     ]
   }
   const games={
-    freeze:['무궁화 꽃이 피었습니다',freeze],tag:['술래잡기',tag],
+    freeze:['무궁화 꽃이 피었습니다',freeze],tag:['술래잡기',tag],talent:['장기자랑',talent],
     stone:['물수제비',stone],fishing:['낚시',fishing],swing:['그네 타기',swing],
     sandFree:['자유롭게 모래성 쌓기',()=>sand(false)],sandQuiz:['모래성 퀴즈',()=>sand(true)],
     omok:['오목',omok],chop:['장작 패기',chop],pump:['물 긷기',pump]
@@ -28027,19 +28262,6 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
       if(out)out.gain.setTargetAtTime(S.snd?.8:0,ac.currentTime,.02)
     },
     n:()=>Object.keys(BUF).length,
-    stageBeat(k,b){
-      // A four-bar dance phrase. The last beat is the player's cue.
-      const root=[261.63,220,174.61,196][Math.floor(k/4)%4],j=k%4;
-      const chord=[1,Math.floor(k/4)%4===1?1.1892:1.2599,1.4983,2];
-      tone(root/2,root/2,b*.84,'triangle',.17);
-      tone(142,49,.145,'sine',.22);
-      if(j%2)hiss(.13,4200,890,.076,.01,1);
-      hiss(.054,8050,5400,.034,b*.5,1);
-      for(const v of chord)tone(root*v,root*v,b*.43,'triangle',.046,b*.46);
-      const lead=root*chord[[2,1,0,3,1,2,1,3][k%8]]*2;
-      tone(lead,lead,b*.59,'sine',j===3?.17:.097);
-      if(j===3)tone(lead*1.5,lead*1.5,b*.36,'sine',.051,b*.27)
-    },
     snore(){
       if(!ok()||last.snore>ac.currentTime-2.35)return;
       last.snore=ac.currentTime;
@@ -33381,14 +33603,7 @@ function startRace(ci){
   if(course){
     RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S),S.stage);
     moveControls('courseControls');
-  }else if(!swim){
-    const skills={};
-    for(const k in TRK)skills[k]=Math.min(1,(S.voice.tr[k]?.n||0)/vNeed(k)+(S.voice.sk[k]||0)*.09);
-    RC.game=Tournament.talent(ci,skills,Math.min(1,Object.keys(S.wear).length/2));
-    $('dancePad').innerHTML=RC.game.moves.map((k,i)=>'<button data-move="'+k+'"><small>'+(i+1)+'</small>'+TRK[k].n+'</button>').join('');
-    $('showMic').hidden=!VC.d||VC.denied;
-    micLabel(false)
-  }
+  }else if(!swim)prepareShow(ci);
   if(!practice){cam.position.set(0,8,6);RC.look.set(0,0,0)}
   document.body.classList.add('racing');
   $('rhud').classList.remove('podium');$('rhud').classList.toggle('solo',practice);$('rhud').dataset.sport=sport;
@@ -33411,7 +33626,7 @@ function startRace(ci){
 }
 function stopMeetInput(){
   resetSteer();
-  if(RC.mic){RC.mic=false;VC.done=true;try{VC.d.stop().catch(()=>{})}catch(e){}}
+  if(RC.mic){RC.mic=false;VC.done=true;micLabel(false);try{VC.d.stop().catch(()=>{})}catch(e){}}
   if(stick.parentElement===$('courseControls'))moveControls('phud');
   SND.stopTalk()
 }
@@ -33456,10 +33671,6 @@ function matchComment(){
     const st=Tournament.ahead(g);
     cue=g.course.stations.indexOf(st);
     msg=Tournament.comment(st)
-  }else{
-    cue=Math.floor(g.i/2);
-    msg=!cue?'첫 동작을 기다립니다!':g.combo>=2?g.combo+'연속 성공! 관객이 환호해요.':
-      g.i>=g.seq.length-2?'마지막 두 동작입니다!':'다음 동작이 기대되네요!'
   }
   if(cue!==RC.report&&RC.tr>=RC.lineAt){
     RC.report=cue;if(msg)report(msg,!!(cue%2))
@@ -33473,11 +33684,89 @@ function actionPress(){
   const a=Tournament.act(RC.game);
   if(a==='점프')SND.whoosh();else if(a==='쏙')SND.hide();
 }
+// Stage buttons and recognized phrases issue the same commands. A trained
+// word may differ from the label, so always match it against this turtle.
+const showKeys=['1','2','3','4','5','6','7','8','9','0','-'];
+function prepareShow(ci){
+  const skills={};
+  for(const k in TRK){
+    const lessons=S.voice.tr[k]?.n||0;
+    skills[k]=developer||lessons>=vNeed(k)?1:lessons/vNeed(k)
+  }
+  const g=RC.game=Tournament.talent(ci,skills,S.bond);
+  const pad=$('dancePad');
+  pad.style.setProperty('--columns',Math.ceil(g.moves.length/2));
+  pad.replaceChildren(...g.moves.map((k,i)=>{
+    const b=document.createElement('button'),key=document.createElement('small');
+    b.type='button';b.dataset.move=k;key.textContent=showKeys[i];
+    b.setAttribute('aria-keyshortcuts',showKeys[i]);
+    b.classList.toggle('master',!!TRK[k].lv);
+    b.append(key,TRK[k].n);
+    return b
+  }));
+  micLabel(false);
+  $('showMic').hidden=!VC.d||VC.denied;
+  $('showControls').dataset.mode='ask';
+  $('showControls').classList.remove('remind')
+}
+function updateShowHud(g){
+  const part=g.rounds[g.round],free=part.kind==='free',holding=g.mode==='hold';
+  const between=g.mode==='break',acting=g.mode==='act'||g.mode==='finale';
+  const current=TRK[g.target]?.n;
+  const controls=$('showControls');
+  uiAttr(controls,'data-mode',g.mode);
+  controls.classList.toggle('remind',g.remind);
+  uiText($('roundLabel'),(g.round+1)+' / 5');
+  uiText($('roundStat'),part.name);
+  const left=Math.max(0,g.deadline-g.t);
+  uiText($('roundTime'),between?'종료':acting?'시범 중':Math.ceil(left)+'초');
+  let name,tip;
+  if(between){
+    name=g.feedback;
+    tip='다음  '+g.rounds[g.round+1].name
+  }else if(free){
+    const enough=g.unique.size>=g.rules.goal;
+    name=acting?'마지막 재주':enough&&g.expert>=g.tier?'다양성 만점!':'자유롭게 지시해요';
+    tip='재주 '+g.unique.size+(enough?'':' / '+g.rules.goal)+'종';
+    if(g.tier)tip+=g.expert>=g.tier||g.moves.some(k=>TRK[k].lv&&!g.unique.has(k))?
+      ' · 고급 '+g.expert+(g.expert>=g.tier?'':' / '+g.tier)+'종':' · 고급 재주는 집에서 배워요'
+  }else if(holding){
+    name=g.remind?current+' 한 번 더!':current+' 유지 중';
+    tip=g.remind?'같은 명령을 다시 해 주세요':'자세를 유지해요 · '+part.seconds+'초'
+  }else{
+    name=current;
+    const next=part.seq.slice(g.index+1).map(k=>TRK[k].n);
+    tip=part.kind==='hold'?part.seconds+'초 버틸 자세를 지시해요':
+      next.length?'다음  '+next.join(' → '):acting?'잘했어요!':'지금 명령해 주세요'
+  }
+  uiText($('cueName'),name);
+  uiText($('nextCue'),tip);
+  const progress=g.remind?(g.check-g.t)/3:left/(g.deadline-g.since);
+  $('showTime').style.transform='scaleX('+Math.max(0,Math.min(1,progress))+')';
+  const notice=!between&&g.t<g.until;
+  uiHidden($('applause'),!notice);
+  if(notice)uiText($('applause'),g.feedback);
+  const enabled=RC.phase==='run'&&(holding?g.remind:!between&&!g.motion);
+  // Discard late transcripts when a prompt expires or a tap supersedes speech.
+  if(RC.mic&&!VC.done&&(!enabled||RC.listeningSince!==g.since)){
+    VC.done=true;
+    try{VC.d.stop().catch(()=>{})}catch(e){}
+  }
+  uiDisabled($('showMic'),!enabled&&!RC.mic);
+  for(const b of $('dancePad').children){
+    const k=b.dataset.move;
+    b.classList.toggle('on',g.remind&&k===g.target);
+    b.classList.toggle('used',free&&g.unique.has(k));
+    b.classList.toggle('playing',k===g.motion?.k);
+    uiDisabled(b,!enabled)
+  }
+}
 function showMove(k,voice=false){
   if(!RC.on||RC.id!=='talent'||RC.phase!=='run')return;
   const g=RC.game,q=Tournament.perform(g,k,voice);
-  if(q>.6)SND.boop();
-  if(g.feedback)g.until=g.t+.78
+  if(q===undefined)return;
+  if(q)SND.boop();else SND.beep(false);
+  updateShowHud(g)
 }
 function micLabel(on){
   $('showMic').setAttribute('aria-pressed',on);
@@ -33488,13 +33777,16 @@ function stageListen(){
   if(RC.mic){try{VC.d.stop().catch(()=>{})}catch(e){}return}
   if(VC.st!=='idle')return;
   SND.stopTalk();
-  RC.mic=true;VC.st='starting';VC.done=false;VC.buf=VC.part='';micLabel(true);
+  RC.mic=true;RC.listeningSince=RC.game.since;
+  VC.st='starting';VC.done=false;VC.buf=VC.part='';micLabel(true);
   const fail=()=>{if(RC.mic){VC.st='idle';finishVoice('unavailable')}};
   try{Promise.resolve(VC.d.start({language:'ko'})).catch(fail)}catch(e){fail()}
 }
 function stageWord(txt){
-  const learned=vTrickHit(vkey(txt),txt);
-  return RC.game.moves.find(k=>k===learned)||RC.game.moves.find(k=>trickWord(txt)===TRK[k].n||vkey(txt)===vkey(TRK[k].n))
+  const key=vkey(txt),word=trickWord(txt),moves=RC.game.moves;
+  const learned=vTrickHit(key,txt);
+  if(moves.includes(learned)&&S.voice.tr[learned]?.w.some(w=>vkey(w)===key))return learned;
+  return moves.find(k=>word===TRK[k].n||key===vkey(TRK[k].n))||moves.find(k=>k===learned)
 }
 function stageHeard(txt,final){
   if(!RC.mic||VC.done||RC.phase!=='run')return;
@@ -33515,7 +33807,15 @@ function finishVoice(reason){
 $('showMic').onclick=stageListen;
 $('stunt').onpointerdown=e=>{if(e.button===0)actionPress()};
 $('stunt').onclick=e=>{if(!e.detail)actionPress()};
-$('dancePad').onclick=e=>{const b=e.target.closest('button');if(b)showMove(b.dataset.move)};
+function stagePress(e){
+  const b=e.target.closest('[data-move]');
+  if(b&&!b.disabled)showMove(b.dataset.move)
+}
+$('dancePad').onpointerdown=e=>{
+  if(e.button!==0||e.isPrimary===false)return;
+  e.preventDefault();stagePress(e)
+};
+$('dancePad').onclick=e=>{if(!e.detail)stagePress(e)};
 
 function judge(q){const e=$('rjudge');e.textContent={p:'완벽!',g:'좋아',m:'아쉬워',x:'너무 빨라!'}[q];e.className='rjudge '+(q==='x'?'m':q);void e.offsetWidth;e.classList.add('on')}
 function rsplash(x,z,n,big){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:i%2?TEX.w:TEX.b,transparent:true,depthWrite:false}));const sc=(big?.05:.03)*(.6+Math.random()*.8);s.scale.set(sc,sc,1);
@@ -33630,29 +33930,28 @@ function stepEvent(dt){
       if(!wet&&g.wet)SND.splash(.1);
       if(g.penalty>penalty)SND.beep(false);
     }else{
-      const previous=g.i;
+      const reminding=g.remind,stage=g.round;
       Tournament.stepShow(g,dt);
-      const k=Math.floor(g.t/g.beat);
-      if(k!==RC.bi){RC.bi=k;SND.stageBeat(k,g.beat)}
-      if(previous!==g.i&&!g.combo)g.until=g.t+.66
+      if(!reminding&&g.remind)SND.tick();
+      if(stage!==g.round)SND.boop()
     }
-    if(!RC.practice)matchComment();
+    if(!RC.practice&&RC.id==='agility')matchComment();
     if(g.done){
       RC.phase='fin';RC.endT=RC.tr;
       RC.rs[0].fin=RC.id==='agility'?g.t+g.penalty:Tournament.score(g).total;
       stopMeetInput();$('liveLine').hidden=$('matchHud').hidden=true;
-      count(RC.id==='agility'?'골인!':'공연 끝!')
+      if(RC.id==='talent')results();
+      else count('골인!')
     }
   }else if(RC.phase==='fin'){
     RC.tr+=dt;
-    if(RC.id==='talent')g.t+=dt;
     if(RC.tr-RC.endT>1.18)results()
   }
 }
 function updateEventHud(){
   const g=RC.game;
-  uiText($('roundLabel'),RC.practice?RC.drillRun.comparison:RC.cup.n);
   if(RC.id==='agility'){
+    uiText($('roundLabel'),RC.practice?RC.drillRun.comparison:RC.cup.n);
     uiText($('roundStat'),'벌점 +'+g.penalty+'초');
     uiText($('roundTime'),g.t.toFixed(1)+'초');
     const st=Tournament.target(g);
@@ -33665,17 +33964,7 @@ function updateEventHud(){
     uiHidden(b,!a);uiText(b,a);
     uiDisabled(b,!['점프','쏙','헤엄'].includes(a));
     uiHidden($('timeLoss'),g.t>=g.until);uiText($('timeLoss'),g.notice);
-  }else{
-    const current=g.seq[g.i],next=g.seq[g.i+1],w=Tournament.windowFor(g);
-    uiText($('roundStat'),(g.i+1)+' / '+g.seq.length);
-    uiText($('roundTime'),g.combo+' 콤보');
-    uiText($('cueName'),TRK[current].n);
-    uiText($('nextCue'),next?'다음  '+TRK[next].n:'마지막!');
-    const x=(g.t-Tournament.cue(g))/w;
-    $('meterBeat').firstElementChild.style.left=Math.max(0,Math.min(100,50+x*27))+'%';
-    for(const b of $('dancePad').children)b.classList.toggle('on',!g.hit&&b.dataset.move===current);
-    uiHidden($('applause'),!(g.t<g.until));uiText($('applause'),g.feedback)
-  }
+  }else updateShowHud(g)
 }
 function results(){
   if(RC.phase!=='fin')return;
@@ -33720,7 +34009,7 @@ function results(){
     const {judges}=Tournament.score(g);
     $('judges').innerHTML=judges.map((n,i)=>'<div>'+TalentJudges.names[i]+' · '+TalentJudges.criteria[i]+'<b>'+n+'</b></div>').join('');
   }
-  $('detail').textContent=talent?'동작 '+g.hits+' / '+g.seq.length+' 성공 · 최고 '+g.streak+'콤보 · 세 점수 평균':
+  $('detail').textContent=talent?'버티기 '+g.held+'/2 · 자유 연기 '+g.unique.size+'종 · 평균 '+me.fin.toFixed(1)+'점':
     swim?'23 m 수영 · 한 바퀴':g.course.length+' m · '+g.t.toFixed(2)+'초 + 벌점 '+g.penalty+'초 · 깃발 '+g.passed+' / '+g.course.flags;
   $('again').disabled=tooHungryToRace();
   $('prize').hidden=false;
@@ -33942,7 +34231,13 @@ function drawSwim(dt){
 $('cups').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(RC.practice&&b.dataset.practice)requestPractice(b.dataset.practice);
-  else if(b.hasAttribute('data-cup'))startRace(+b.dataset.cup)
+  else if(b.hasAttribute('data-cup')){
+    const ci=+b.dataset.cup;
+    if(sport!=='talent'){startRace(ci);return}
+    $('ov-race').classList.remove('on');
+    $('ov-howto').dataset.cup=ci;
+    showHowTo('talent')
+  }
 });
 $('rbtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.button===0)stroke()});
 $('rbtn').addEventListener('click',e=>{if(!e.detail)stroke()});
@@ -37012,8 +37307,10 @@ document.addEventListener('keydown',e=>{
   if($('ov-howto').classList.contains('on'))return howKeys(e);
   if(RC.on&&!ovOn()){
     if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat)actionPress();return}
-    if(RC.id==='talent'&&/^(Digit|Numpad)[1-4]$/.test(e.code)&&!e.repeat){
-      e.preventDefault();showMove(RC.game.moves[Number(e.code.slice(-1))-1]);return
+    if(RC.id==='talent'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+      const key=e.code==='Minus'||e.code==='NumpadSubtract'?'-':/^(Digit|Numpad)[0-9]$/.test(e.code)?e.code.slice(-1):'';
+      const move=RC.game.moves[showKeys.indexOf(key)];
+      if(move){e.preventDefault();if(!e.repeat)showMove(move);return}
     }
   }
   if(MG.reservoir&&MG.on&&e.key==='Escape'&&!ovOn()){e.preventDefault();mgClose();return}
@@ -38663,6 +38960,11 @@ function showHowTo(kind){
     uiText($('fishAllowance'),'오늘 일반 낚시 '+daily.normal+'/'+Fishing.normalLimit+'코인 · '+
       (daily.rescued?'친구 구출 완료':'친구 구출 1회 가능')+' · 새벽 5시 초기화')
   }
+  if(kind==='talent'){
+    const ci=+$('ov-howto').dataset.cup,r=Tournament.showRules[ci];
+    $('howTitle').textContent+=' · '+CUPS[ci].n;
+    uiText($('talentRules'),'버티기 '+r.hold+'초 · '+(r.hold+5)+'초　자유 연기 '+r.free+'초')
+  }
   if(kind==='stone')$('howTitle').textContent+=' · 최고 기록 '+(pst('pond').bestSkip||0)+'번';
   show('howto');
   $(kind==='tag'?'tagFeathers':'howStart').focus({preventScroll:true})
@@ -38671,6 +38973,14 @@ function leaveHowTo(play,choice){
   const guide=$('ov-howto'),kind=guide.dataset.kind;
   if(!guide.classList.contains('on'))return;
   guide.classList.remove('on');syncLessonControls();
+  if(kind==='talent'){
+    if(sport!=='talent'||gymStation()!=='competition')return;
+    const ci=+guide.dataset.cup;
+    raceMenu(false);
+    if(play)startRace(ci);
+    else $('cups').querySelector('[data-cup="'+ci+'"]')?.focus({preventScroll:true});
+    return
+  }
   if(kind==='chop'||kind==='pump'){
     if(!MG.on||!MG.opening||MG.closing||MG.k!==kind)return;
     if(!play){mgClose();return}
