@@ -29472,10 +29472,19 @@ const SpeechInput=(()=>{
     if(!native&&!API)return null;
     let current=null,serial=0,partial=()=>{},final=()=>{},state=()=>{};
     const doc=win.document;
+    let hintsUnsupported=false,localKorean=false;
+    // Some browsers support hints only on device. Use a Korean pack if it
+    // already exists. Never download one or wait on the check when recording.
+    if(!native&&win.SpeechRecognitionPhrase&&typeof API.available==='function'){
+      try{
+        API.available({langs:['ko-KR'],processLocally:true})
+          .then(status=>{localKorean=status==='available'}).catch(()=>{})
+      }catch{}
+    }
     function finish(s,why,release=false){
       if(current!==s)return;
       current=null;
-      clearTimeout(s.timer);
+      clearTimeout(s.timer);clearTimeout(s.readyTimer);
       doc?.removeEventListener('visibilitychange',visibility);
       win.removeEventListener?.('pagehide',abort);
       if(native&&win.__yumiSpeech===s.bridge)win.__yumiSpeech=null;
@@ -29516,22 +29525,53 @@ const SpeechInput=(()=>{
       // segment to arrive, then release the recorder even without onend.
       arm(s,750,()=>complete(s,true))
     }
-    function webStart(s){
-      const rec=new API();
+    function webStart(s,hint){
+      const rec=s.rec=new API();
+      const active=()=>current===s&&s.rec===rec;
+      let biased=false;
+      if(hint&&!hintsUnsupported&&'phrases' in rec&&win.SpeechRecognitionPhrase){
+        try{
+          rec.phrases=[new win.SpeechRecognitionPhrase(hint,4)];
+          if(localKorean&&'processLocally' in rec)rec.processLocally=true;
+          biased=true
+        }catch{hintsUnsupported=true}
+      }
+      // Some browsers expose phrases even when their default service rejects
+      // them. Retry once without the hint, before audio, in the same turn.
+      function withoutHint(){
+        if(!biased||!active()||s.stopping||s.heard||s.phase!=='starting')return false;
+        hintsUnsupported=true;
+        s.rec=null;
+        clearTimeout(s.readyTimer);
+        try{s.cancel()}catch{}
+        if(doc?.hidden){abort();return true}
+        try{webStart(s)}catch(e){finish(s,reason(e.name),true)}
+        return true
+      }
       rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;
       s.stop=()=>rec.stop();
       s.cancel=()=>rec.abort?rec.abort():rec.stop();
-      rec.onstart=rec.onaudiostart=()=>listening(s);
-      rec.onspeechstart=()=>{if(current===s)s.heard=true};
-      rec.onspeechend=()=>processing(s);
-      rec.onnomatch=()=>finish(s,'no-match',true);
+      // onstart can precede capture. Short words are easily lost in that gap.
+      const waitForAudio='onaudiostart' in rec;
+      const ready=()=>{if(active()){clearTimeout(s.readyTimer);listening(s)}};
+      rec.onstart=()=>{
+        if(!active()||s.phase!=='starting')return;
+        if(waitForAudio)s.readyTimer=setTimeout(ready,600);
+        else ready()
+      };
+      rec.onaudiostart=ready;
+      rec.onspeechstart=()=>{if(active()){s.heard=true;ready()}};
+      rec.onspeechend=()=>{if(active())processing(s)};
+      rec.onnomatch=()=>{if(active())finish(s,'no-match',true)};
       rec.onerror=e=>{
+        if(!active())return;
+        if((e.error==='phrases-not-supported'||e.error==='language-not-supported')&&withoutHint())return;
         if(s.stopping&&(e.error==='aborted'||e.error==='no-speech'))complete(s,true);
         else finish(s,reason(e.error),true)
       };
-      rec.onend=()=>complete(s);
+      rec.onend=()=>{if(active())complete(s)};
       rec.onresult=e=>{
-        if(current!==s)return;
+        if(!active())return;
         const results=Array.from(e.results||[]);
         const parts=results.map(alternatives);
         const text=parts.map(part=>part[0]?.text).filter(Boolean).join(' ');
@@ -29545,7 +29585,9 @@ const SpeechInput=(()=>{
         s.candidates=[];
         partial({text})
       };
-      rec.start()
+      try{rec.start()}catch(e){
+        if(e.name!=='NotSupportedError'||!withoutHint())throw e
+      }
     }
     function nativeStart(s){
       const id=++serial;
@@ -29570,7 +29612,7 @@ const SpeechInput=(()=>{
       if(native.startSession)native.startSession('ko-KR',id);
       else native.start('ko-KR')
     }
-    async function start(){
+    async function start({hint}={}){
       if(current)return;
       const s=current={phase:'starting',heard:false,stopping:false,candidates:[]};
       doc?.addEventListener('visibilitychange',visibility);
@@ -29579,7 +29621,7 @@ const SpeechInput=(()=>{
       state({state:s.phase});
       if(current!==s)return;
       if(doc?.hidden){abort();return}
-      try{if(native)nativeStart(s);else webStart(s)}
+      try{if(native)nativeStart(s);else webStart(s,hint)}
       catch(e){finish(s,reason(e.name),true)}
     }
     async function stop(){
@@ -29642,6 +29684,7 @@ const SpeechMatch=(()=>{
     for(const v of ctx.nameAliases||[])if(clean(v))names.add(clean(v));
     return [...names].sort((a,b)=>b.length-a.length).map(word=>({word,sound:phones(word)}))
   }
+  const literal=text=>text.normalize('NFC').replace(/[\s\p{P}]/gu,'').toLowerCase();
   function parse(text,ctx,names,moves){
     const raw=tidy(text),s=clean(raw),stage=Array.isArray(ctx.stage);
     const result={text,key:null,call:false,negative:false,uncertain:false,ambiguous:false,approx:false,
@@ -29650,8 +29693,7 @@ const SpeechMatch=(()=>{
     if(negated(s))return {...result,negative:true};
     // Ignore punctuation and spacing supplied by dictation. Symbols, extra
     // words, similar spellings and user-saved labels never substitute for a move.
-    const literal=text.normalize('NFC').replace(/[\s\p{P}]/gu,'').toLowerCase();
-    const direct=moves.get(literal);
+    const command=literal(text),direct=moves.get(command);
     if(ctx.training){
       if(direct===ctx.training)result.key=direct;
       return result
@@ -29666,9 +29708,9 @@ const SpeechMatch=(()=>{
     if(direct&&(stage||!named||!ctx.nameLesson&&ctx.tricks[direct].learned))return move(direct);
     if(!stage&&named)return {...result,call:true,nameText:raw};
     for(const {word} of names){
-      if(!literal.startsWith(word)||literal===word)continue;
+      if(!command.startsWith(word)||command===word)continue;
       if(word.length===1&&!raw.toLowerCase().startsWith(word+' '))continue;
-      const tail=literal.slice(word.length);
+      const tail=command.slice(word.length);
       if(negated(tail))return {...result,negative:true};
       const key=moves.get(tail);
       if(key){result.call=true;return move(key)}
@@ -29692,17 +29734,21 @@ const SpeechMatch=(()=>{
       const result=parse(text,ctx,names,moves);
       const c=item?.confidence;
       const confidence=Number.isFinite(c)&&c>0&&c<=1?c:.5;
-      if(confidence<.32)result.uncertain=true;
-      choices.push({result,confidence})
+      // A single spoken syllable often gets a lower dictation score. Only the
+      // literal target of a guided lesson qualifies for the smaller margin.
+      const shortLesson=ctx.training&&result.key===ctx.training&&ctx.tricks[result.key].name.length===1;
+      if(confidence<(shortLesson ? .16 : .32))result.uncertain=true;
+      choices.push({result,confidence,shortLesson})
     }
     if(!choices.length)return parse('',ctx,names,moves);
-    const {result:top,confidence}=choices[0];
+    const {result:top,confidence,shortLesson}=choices[0];
     // Only the first complete transcript may initiate a trick or earn a
     // lesson. Lower alternatives can veto an ambiguous command, never add one.
     if(top.key){
       for(const alt of choices.slice(1)){
         if(alt.result.negative&&alt.confidence>=confidence-.1)top.uncertain=true;
-        if(alt.result.key&&alt.result.key!==top.key&&alt.confidence>=confidence-.08)
+        const other=alt.result.key||(shortLesson&&moves.get(literal(alt.result.text)));
+        if(other&&other!==top.key&&alt.confidence>=confidence-.08)
           top.ambiguous=top.uncertain=true
       }
       return top
@@ -32150,7 +32196,7 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
   if(TR.on){
     st.replaceChildren(document.createElement('b'),document.createElement('span'));
     st.firstChild.textContent=wq(TRK[TR.k].n)+' 훈련';
-    st.lastChild.textContent='동작 이름만 말해 주세요'
+    st.lastChild.textContent=shortLessonWord()?'‘듣는 중’이 뜨면 한 번만 말해요':'동작 이름만 말해 주세요'
   }
   const k=fm&&!TR.on?TR.offer:null;
   tb.hidden=!k;
@@ -32163,6 +32209,10 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
   row.hidden=!fm||st.hidden;if(VC.typed&&VC.st==='idle'&&!$('vbar').hidden)$('vin').placeholder=vAsk()}
 
 /* --- the microphone (dictation) and the typed way --- */
+function shortLessonWord(){
+  const word=TR.on?TRK[TR.k].n:'';
+  return word.length===1?word:''
+}
 function vAsk(){
   if(S.stage===0)return '알에게 해 줄 말';
   if(TR.on)return wq(TRK[TR.k].n)+'만 말해요';
@@ -32212,7 +32262,10 @@ function vbar(){
 }
 function voiceFailure(code,raw=''){
   VC.pending=null;VC.typed=true;VC.idle=0;
-  const message=code==='training'?wq(TRK[TR.k].n)+'만 말해 주세요.':micMessages[code]||micMessages.error;
+  const word=shortLessonWord();
+  const message=word&&['training','no-match','no-speech'].includes(code)
+    ?'‘듣는 중’이 뜨면 '+wq(word)+'의 모음을 살짝 길게 말해 보세요.'
+    :code==='training'?wq(TRK[TR.k].n)+'만 말해 주세요.':micMessages[code]||micMessages.error;
   VC.error=(raw?'“'+raw.slice(0,24)+'” · ':'')+message;
   vbar()
 }
@@ -32240,6 +32293,7 @@ function finishSpeech(reason){
   if(RC.mic)finishVoice(reason);
   else if(!VC.done&&reason!=='aborted'&&reason!=='hidden'&&reason!=='viewer_stopped'){
     if(VC.buf&&(!reason||reason==='stopped'||reason==='time_limit'))vHeard(VC.buf,[VC.buf]);
+    else if(reason==='stopped'&&shortLessonWord()&&canHear())voiceFailure('no-match');
     else if(reason&&reason!=='stopped'&&canHear())voiceFailure(reason)
   }
   VC.buf='';VC.done=true;vbar()
@@ -32293,7 +32347,9 @@ function startCapture(){
   SND.wake();SND.microphone(true);
   if(RC.mic)micLabel(true);else vbar();
   const fail=e=>{if(turn===VC.turn)finishSpeech(e?.code||'error')};
-  try{Promise.resolve(VC.d.start({language:VC.host?'ko':'ko-KR'})).catch(fail)}catch(e){fail(e)}
+  const options={language:VC.host?'ko':'ko-KR'};
+  if(!VC.host&&!RC.mic)options.hint=shortLessonWord();
+  try{Promise.resolve(VC.d.start(options)).catch(fail)}catch(e){fail(e)}
 }
 function stopCapture(){
   const turn=VC.turn;
