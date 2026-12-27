@@ -12329,7 +12329,7 @@ const Favors=(()=>{
     if(k==='fetch')return Object.values(s.toys).some(Boolean);
     if(k==='shine')return (s.shampoo>0||ctx.washing)&&s.clean<100;
     if(k==='outfit')return ctx.dress;
-    if(k==='trick')return ctx.trained;
+    if(k==='trick'||k==='talent')return ctx.trained;
     if(k==='harvest'){
       const g=s.place?.garden,ripe=p=>p?.c&&!p.dead&&p.g>=1;
       return !!(g?.plots?.some(ripe)||g?.field?.some(ripe))
@@ -14286,10 +14286,10 @@ const Tournament=(()=>{
     if(-g.z>=length){g.done=true;g.z=-length;g.v=0}
   }
 
-  // Basic gestures are available by hand. Only completed lessons open the
-  // advanced commands. A cue must always have a corresponding button.
+  // Both the program and the controls use this turtle's completed lessons.
   const basic=['paw','down','hide','spin','flip','stand','shake'];
   const advanced=['hstand','wmill','roll','dance'];
+  const poses=['paw','down','hide','flip','stand','hstand'];
   const durations={paw:1.42,down:1.15,hide:1.28,spin:1.52,flip:1.72,stand:1.6,shake:1.38,
     hstand:2.36,wmill:2.22,roll:1.92,dance:2.45};
   const targets=[58,73,85];
@@ -14299,20 +14299,33 @@ const Tournament=(()=>{
     {demo:2,chain:3,hold:20,free:25,limit:5,goal:6}
   ];
   function talent(tier,skills={},bond=0,random=Math.random){
-    const rules=showRules[tier],trained=advanced.filter(k=>skills[k]>=1);
-    const moves=basic.concat(trained);
-    const pick=options=>options[Math.floor(random()*options.length)];
-    const sample=(options,count)=>{
-      const pool=options.slice(),seq=[];
-      while(seq.length<count)seq.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
+    const rules=showRules[tier],moves=basic.concat(advanced).filter(k=>skills[k]>=1);
+    if(!moves.length)return null;
+    const available=options=>options.filter(k=>moves.includes(k));
+    const basics=available(basic),experts=available(advanced),still=available(poses);
+    // Prefer the cup's usual tricks. Exhaust the learned repertoire before
+    // repeating anything, even if the turtle has learned only a single trick.
+    function sample(count,...groups){
+      const seq=[];
+      for(const options of [...groups,moves]){
+        const pool=options.filter(k=>!seq.includes(k));
+        while(seq.length<count&&pool.length)
+          seq.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
+        if(seq.length===count)return seq
+      }
+      while(seq.length<count){
+        const pool=moves.length===1?moves:moves.filter(k=>k!==seq[seq.length-1]);
+        seq.push(pool[Math.floor(random()*pool.length)])
+      }
       return seq
-    };
-    const demo=sample(tier===0?basic.slice(0,3):tier===1?basic.slice(0,5):basic,rules.demo);
-    const pose=pick(tier===0?['down','hide','paw']:tier===1?['paw','flip','stand']:['flip','stand']);
-    const tricky=tier===0?[]:sample(trained,Math.min(tier,trained.length));
-    const chain=sample(basic.filter(k=>k!==pose),rules.chain-tricky.length).concat(tricky);
-    const lastPose=tier===2&&trained.includes('hstand')?'hstand':
-      pick((tier===0?['down','paw','hide']:['stand','flip','paw']).filter(k=>k!==pose));
+    }
+    const demo=sample(rules.demo,available(basic.slice(0,[3,5,7][tier])),basics);
+    const [pose]=sample(1,available([['down','hide','paw'],['paw','flip','stand'],['flip','stand']][tier]),still);
+    const tricky=sample(Math.min(tier,experts.length),experts);
+    const chain=sample(rules.chain,tricky,basics.filter(k=>k!==pose),basics).reverse();
+    const preferred=tier===0?['down','paw','hide']:['stand','flip','paw'];
+    const [lastPose]=sample(1,tier===2?available(['hstand']):[],
+      available(preferred).filter(k=>k!==pose),still.filter(k=>k!==pose),still);
     const rounds=[
       {kind:'demo',name:'지정 연기',seq:demo},
       {kind:'hold',name:'자세 버티기',seq:[pose],seconds:rules.hold},
@@ -14320,7 +14333,7 @@ const Tournament=(()=>{
       {kind:'hold',name:'자세 버티기',seq:[lastPose],seconds:rules.hold+5},
       {kind:'free',name:'자유 연기',seconds:rules.free}
     ];
-    const g={tier,skills,bond:Math.max(0,Math.min(100,bond))/100,moves,rules,rounds,
+    const g={tier,bond:Math.max(0,Math.min(100,bond))/100,moves,rules,rounds,
       t:0,round:0,index:0,hits:0,errors:0,held:0,freeMoves:[],unique:new Set(),expert:0,
       speed:0,precision:0,feedback:'',until:0,done:false};
     ask(g);
@@ -14366,15 +14379,19 @@ const Tournament=(()=>{
       respond(g,'잘 버티고 있어요');return 1
     }
     if(g.motion||!['ask','free'].includes(g.mode))return;
-    const free=g.mode==='free',skill=Math.min(1,Math.max(0,g.skills[k]||0));
+    const free=g.mode==='free';
     if(!free&&k!==g.target){
       g.errors++;
-      g.motion={k,t:g.t,skill,duration:.75,hold:false};
+      g.motion={k,t:g.t,duration:.75,hold:false};
       respond(g,'다른 재주예요. 다시!',.8);
       return 0
     }
-    const hold=g.rounds[g.round].kind==='hold';
-    g.motion={k,t:g.t,skill,duration:durations[k],hold};
+    const part=g.rounds[g.round],hold=part.kind==='hold';
+    // With only moving tricks, keep performing the learned movement for
+    // the full interval. Fit a whole number of cycles into the allotted time.
+    const loop=hold&&!poses.includes(k);
+    const duration=loop?part.seconds/Math.round(part.seconds/durations[k]):durations[k];
+    g.motion={k,t:g.t,duration,hold,loop};
     // One reaction per assigned command, plus the start of the freestyle.
     // Speaking and recognition take longer than touching a button.
     if(!free||!g.freeMoves.length){
@@ -14385,13 +14402,14 @@ const Tournament=(()=>{
       const repeat=g.unique.has(k);
       g.freeMoves.push(k);g.unique.add(k);
       if(!repeat&&advanced.includes(k))g.expert++;
-      respond(g,repeat?'다른 재주도 보여 주세요':advanced.includes(k)?'고급 재주 성공!':'멋져요!');
+      if(repeat&&g.unique.size<g.moves.length)respond(g,'다른 재주도 보여 주세요');
+      else respond(g,advanced.includes(k)?'고급 재주 성공!':'멋져요!');
       return 1
     }
-    g.form=.78+.14*skill+.08*g.bond;
+    g.form=.92+.08*g.bond;
     if(hold){
       mode(g,'hold',g.rounds[g.round].seconds);
-      g.focus=6+skill*2+g.bond*2;
+      g.focus=8+g.bond*2;
       g.check=g.t+g.focus;
       respond(g,'그대로 버텨요')
     }else{
@@ -15267,14 +15285,15 @@ const Arenas=(()=>{
   function showTrick(r,motion,t,release,sh){
     const o=r.o,h=r.head,legs=r.legs,k=motion?.k;
     const age=motion?Math.max(0,t-motion.t):0;
-    const u=Math.min(1,age/(motion?.duration||1));
+    const phase=age/(motion?.duration||1);
+    const u=motion?.loop?phase%1:Math.min(1,phase);
     const ramp=(a,b)=>smooth((u-a)/(b-a));
     // Keep the core of the pose for the whole requested interval. Only
     // animate breathing, balance and the free limbs until the judge releases it.
     const invert=k==='flip'||k==='hstand';
-    const f=motion?.hold?smooth(age/(invert?.57:.35))*release:
+    const f=motion?.hold&&!motion.loop?smooth(age/(invert?.57:.35))*release:
       ramp(0,invert?.30:.21)*(1-ramp(.76,1));
-    const breathe=Math.sin(t*3.1),wobble=(1-(motion?.skill||0))*.06;
+    const breathe=Math.sin(t*3.1);
     const wave=Math.sin(age*9),side=i=>i%2?1:-1;
     const leg=(i,lift,swing)=>legs[i].rotation.set(-side(i)*lift*f,side(i)*swing*f,0);
     let hop=0;
@@ -15317,7 +15336,7 @@ const Arenas=(()=>{
       const roll=motion.hold?0:ramp(.58,.95);
       const balance=f*(1-roll);
       o.rotation.z=-1.58*balance-tau*roll;
-      o.rotation.x=(.034+wobble)*Math.sin(age*4.3)*balance;
+      o.rotation.x=.034*Math.sin(age*4.3)*balance;
       // Turn a little past profile so the face and both planted flippers
       // remain visible throughout the handstand.
       o.rotation.y+=2.55*balance;
@@ -15328,7 +15347,7 @@ const Arenas=(()=>{
       hop=.085*Math.sin(pi*roll)
     }else if(k==='stand'||k==='dance'){
       const dancing=k==='dance',sway=Math.sin(age*8);
-      o.position.z=.235*f;o.rotation.z=1.17*f;o.rotation.x=f*sway*(dancing?.29:.034+wobble);
+      o.position.z=.235*f;o.rotation.z=1.17*f;o.rotation.x=f*sway*(dancing?.29:.034);
       o.rotation.y+=Math.sin(age*4)*f*(dancing?.46:.19);
       h.rotation.z-=1.03*f;h.rotation.x-=.21*sway*f;
       for(let i=0;i<2;i++)leg(i,-.35+side(i)*sway*(dancing?.84:.12),-.24);
@@ -15405,7 +15424,7 @@ const Arenas=(()=>{
       bulbs.forEach((m,i)=>m.material=(i+Math.floor(time*3))%4?lamp:ice);
       if(r.o.parent!==scene)scene.add(r.o);
       r.o.visible=true;
-      if(g.motion){pose.held=g.motion.hold?g.motion:null;pose.released=g.t}
+      if(g.motion){pose.held=g.motion.hold&&!g.motion.loop?g.motion:null;pose.released=g.t}
       const release=1-smooth((g.t-pose.released)/.36);
       if(!release)pose.held=null;
       showTrick(r,g.motion||pose.held,time,release,sh);
@@ -30208,8 +30227,9 @@ function vTick(){const n=performance.now(),dt=Math.min(1,(n-vLast)/1000);vLast=n
   if(RC.on||WK.on||pxOn()){try{VC.d.stop().catch(()=>{})}catch(e){}return}
   if(VC.buf){if(VC.ft>0)VC.ft-=dt;else{VC.wait+=dt;if(!VC.part||VC.wait>2)vFlush()}}
   if(VC.st==='listening'){VC.idle+=dt;if(VC.idle>25){VC.idle=0;try{VC.d.stop().catch(()=>{})}catch(e){}}}}
+const trainedTrick=k=>S.voice.tr[k]?.n>=vNeed(k);
 function vList(){
-  const keys=Object.keys(TRK),learned=keys.filter(k=>S.voice.tr[k]?.n>=vNeed(k));
+  const keys=Object.keys(TRK),learned=keys.filter(trainedTrick);
   $('bookb').classList.toggle('all',learned.length===keys.length);
   $('learnedCount').textContent=learned.length;
   $('trickTotal').textContent=keys.length;
@@ -33430,6 +33450,8 @@ function cupEmblem(i){
 // Developer trials don't need to change progression to unlock a cup.
 const tooHungryToRace=()=>!developer&&Math.round(S.hunger)<Activities.entryCost;
 const cupLocked=(book,i)=>!developer&&i>book.cup;
+const showTrainingTip='집에서 재주 한 가지를 끝까지 훈련해 주세요.';
+const showTricks=()=>Object.keys(TRK).filter(k=>developer||trainedTrick(k));
 function raceAllowance(){
   if(developer||RC.practice)return;
   const {paid}=Tournament.daily(S,now());
@@ -33439,16 +33461,17 @@ function selectSport(id){
   if(RC.practice||!Object.hasOwn(Tournament.sports,id))return;
   sport=id;
   const book=Tournament.book(S,id),hungry=tooHungryToRace();
+  const untrained=id==='talent'&&!showTricks().length;
   for(const btn of $('sports').children)btn.setAttribute('aria-pressed',btn.dataset.sport===id);
   $('cups').innerHTML=CUPS.map((cup,i)=>{
     const lock=cupLocked(book,i);
     const best=book.best[i]?'최고 기록 '+Tournament.sec(id,book.best[i]):'기록 없음';
     return `<div class="cup${lock?' lock':''}">${cupEmblem(i)}
       <div><b>${cup.n}</b><span class="meta">${best}</span></div>
-      <button class="tb" data-cup="${i}" ${lock||hungry?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
+      <button class="tb" data-cup="${i}" ${lock||hungry||untrained?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
   }).join('');
   $('rinfo').hidden=false;
-  $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / '+Activities.entryCost:
+  $('rinfo').textContent=untrained?showTrainingTip:developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / '+Activities.entryCost:
     '배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost;
   raceAllowance();
   $('rfit').hidden=id!=='swim';fitnessRing()
@@ -33555,6 +33578,7 @@ function atPracticeStart(){
 }
 function startRace(ci){
   const practice=RC.practice,c=CUPS[ci];
+  let talent;
   if(S.stage<3||!WK.on)return;
   if(practice){
     if(ci!==null||RC.on||PX.training!==sport||!atPracticeStart())return;
@@ -33562,6 +33586,12 @@ function startRace(ci){
   }else{
     if(gymStation()!=='competition'||(RC.on?RC.phase!=='res':!$('ov-race').classList.contains('on')))return;
     if(!c||cupLocked(Tournament.book(S,sport),ci))return;
+    if(sport==='talent'){
+      // Recheck the actual entrant before charging satiety, including retries.
+      const skills=Object.fromEntries(showTricks().map(k=>[k,1]));
+      talent=Tournament.talent(ci,skills,S.bond);
+      if(!talent){note(showTrainingTip);return}
+    }
     if(tooHungryToRace()){note(jo(NM(),'이','가')+' 배가 고파요. 먹이를 먼저 주세요.');return}
   }
   noteOff();
@@ -33603,7 +33633,7 @@ function startRace(ci){
   if(course){
     RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S),S.stage);
     moveControls('courseControls');
-  }else if(!swim)prepareShow(ci);
+  }else if(talent)prepareShow(talent);
   if(!practice){cam.position.set(0,8,6);RC.look.set(0,0,0)}
   document.body.classList.add('racing');
   $('rhud').classList.remove('podium');$('rhud').classList.toggle('solo',practice);$('rhud').dataset.sport=sport;
@@ -33687,15 +33717,10 @@ function actionPress(){
 // Stage buttons and recognized phrases issue the same commands. A trained
 // word may differ from the label, so always match it against this turtle.
 const showKeys=['1','2','3','4','5','6','7','8','9','0','-'];
-function prepareShow(ci){
-  const skills={};
-  for(const k in TRK){
-    const lessons=S.voice.tr[k]?.n||0;
-    skills[k]=developer||lessons>=vNeed(k)?1:lessons/vNeed(k)
-  }
-  const g=RC.game=Tournament.talent(ci,skills,S.bond);
+function prepareShow(g){
+  RC.game=g;
   const pad=$('dancePad');
-  pad.style.setProperty('--columns',Math.ceil(g.moves.length/2));
+  pad.style.setProperty('--columns',g.moves.length<=4?g.moves.length:Math.ceil(g.moves.length/2));
   pad.replaceChildren(...g.moves.map((k,i)=>{
     const b=document.createElement('button'),key=document.createElement('small');
     b.type='button';b.dataset.move=k;key.textContent=showKeys[i];
@@ -33726,17 +33751,18 @@ function updateShowHud(g){
     tip='다음  '+g.rounds[g.round+1].name
   }else if(free){
     const enough=g.unique.size>=g.rules.goal;
-    name=acting?'마지막 재주':enough&&g.expert>=g.tier?'다양성 만점!':'자유롭게 지시해요';
+    name=acting?'마지막 재주':enough&&g.expert>=g.tier?'다양성 만점!':
+      g.unique.size===g.moves.length?'배운 재주 모두 성공!':'자유롭게 지시해요';
     tip='재주 '+g.unique.size+(enough?'':' / '+g.rules.goal)+'종';
     if(g.tier)tip+=g.expert>=g.tier||g.moves.some(k=>TRK[k].lv&&!g.unique.has(k))?
       ' · 고급 '+g.expert+(g.expert>=g.tier?'':' / '+g.tier)+'종':' · 고급 재주는 집에서 배워요'
   }else if(holding){
     name=g.remind?current+' 한 번 더!':current+' 유지 중';
-    tip=g.remind?'같은 명령을 다시 해 주세요':'자세를 유지해요 · '+part.seconds+'초'
+    tip=g.remind?'같은 명령을 다시 해 주세요':(g.motion.loop?'동작을 이어 가요':'자세를 유지해요')+' · '+part.seconds+'초'
   }else{
     name=current;
     const next=part.seq.slice(g.index+1).map(k=>TRK[k].n);
-    tip=part.kind==='hold'?part.seconds+'초 버틸 자세를 지시해요':
+    tip=part.kind==='hold'?part.seconds+'초 동안 할 재주를 지시해요':
       next.length?'다음  '+next.join(' → '):acting?'잘했어요!':'지금 명령해 주세요'
   }
   uiText($('cueName'),name);
@@ -34011,7 +34037,7 @@ function results(){
   }
   $('detail').textContent=talent?'버티기 '+g.held+'/2 · 자유 연기 '+g.unique.size+'종 · 평균 '+me.fin.toFixed(1)+'점':
     swim?'23 m 수영 · 한 바퀴':g.course.length+' m · '+g.t.toFixed(2)+'초 + 벌점 '+g.penalty+'초 · 깃발 '+g.passed+' / '+g.course.flags;
-  $('again').disabled=tooHungryToRace();
+  $('again').disabled=tooHungryToRace()||talent&&!showTricks().length;
   $('prize').hidden=false;
   $('prize').textContent=(rank<4?Tournament.medals[rank]+'메달':'4위')+' · '+result.prize+'코인'+
     (result.paid===Tournament.dailyLimit?' · 오늘 상금 한도 도달':'')+
@@ -34822,7 +34848,7 @@ function reqEnsure(quiet){
   S.req=Favors.daily(REQD,S,day,r,{
     serving:!!(T.handFood||F.length||S.bowls.includes(BOWLN)),washing:bathPaid,
     dress:!!Wardrobe.items(S.closet,false).length,
-    trained:Object.keys(TRK).some(k=>S.voice.tr[k]?.n>=vNeed(k))
+    trained:Object.keys(TRK).some(trainedTrick)
   });
   if(!quiet&&old&&old!==day){hush('오늘의 부탁이 새로 왔어요!');SND.boop()}
   reqUI()
