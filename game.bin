@@ -1434,7 +1434,9 @@ body.cutting .bub{pointer-events:none}
 #sports button[aria-pressed=true]{color:white;background:#116653;box-shadow:0 3px 4px #00242330}
 #sports svg{width:25px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 #sports button[aria-pressed=true] svg{color:#ffdf8e}
-#rinfo{font:16px Jua,sans-serif;margin-bottom:3px;color:#156251}
+.raceTerms{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 10px}
+#rinfo,#raceAllowance{font:16px Jua,sans-serif;margin:0;color:#156251}
+#raceAllowance{font-size:15px;color:#415f57;word-break:keep-all}
 #cups .cup{grid-template-columns:38px minmax(0,1fr) auto;gap:9px;padding:10px 0}
 .cup .emblem{width:38px;color:var(--c);filter:drop-shadow(0 2px 0 #45270728)}
 .cup.lock .emblem{filter:saturate(.35);opacity:.72}
@@ -2981,7 +2983,10 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   </div>
   <div id="cupMenu">
   <div id="rfit"><span class="fitRing" role="meter" aria-label="심폐지구력" aria-valuemin="0" aria-valuemax="100" id="raceEndurance"><span></span><small>/ 100</small></span><div>내 심폐지구력</div></div>
-  <p class="sub" id="rinfo"></p>
+  <div class="raceTerms">
+    <p class="sub" id="rinfo"></p>
+    <p id="raceAllowance" hidden></p>
+  </div>
   <div id="cups"></div></div>
 </div></div>
 <dialog id="postcard" aria-label="우승 기념사진">
@@ -13956,6 +13961,8 @@ if(typeof module!=='undefined')module.exports=WaterFX;
 // Rules shared by the three competitions. Keep the existing swim save fields.
 const Tournament=(()=>{
   const {stagePace,glide}=typeof module==='undefined'?Swim:require('./swim.js');
+  const {gameDay}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
+  const dailyLimit=200;
   const sports={
     swim:{name:'수영 경주',venue:'거북마을 수영장'},
     agility:{name:'어질리티',venue:'햇살 잔디 경기장'},
@@ -13996,7 +14003,18 @@ const Tournament=(()=>{
       b.display=b.medals[b.display]===1?Number(b.display):b.medals.lastIndexOf(1)
     }
   }
-  function award(s,id,ci,rank,value,cups){
+  // The gym is shared even when the selected turtle changes. Use the same
+  // local 05:00 boundary as favors and fishing, independently of their rewards.
+  function daily(s,at=Date.now()){
+    const day=gameDay(at);
+    const gym=(s.place??={}).gym??={};
+    const record=gym.prizes;
+    if(record?.day!==day||!Number.isInteger(record.paid)||record.paid<0||record.paid>dailyLimit){
+      gym.prizes={day,paid:0}
+    }
+    return gym.prizes
+  }
+  function award(s,id,ci,rank,value,cups,at){
     const b=book(s,id),score=Number(value.toFixed(id==='talent'?1:2));
     const old=b.best[ci],record=score>0&&(!old||(id==='talent'?score>old:score<old));
     if(record)b.best[ci]=score;
@@ -14004,9 +14022,11 @@ const Tournament=(()=>{
     const unlock=rank===1&&ci===b.cup&&ci<cups.length-1;
     if(unlock)b.cup++;
     if(rank===1)b.display=ci;
-    const prize=cups[ci].prize[rank-1];
+    const budget=daily(s,at);
+    const prize=Math.min(cups[ci].prize[rank-1],dailyLimit-budget.paid);
+    budget.paid+=prize;
     s.coins+=prize;
-    return {record,prize,unlock,rank}
+    return {record,prize,unlock,rank,paid:budget.paid}
   }
 
   // All distances are metres from the start toward negative world Z. Both the
@@ -14293,7 +14313,7 @@ const Tournament=(()=>{
       Math.round((targets[tier]-7*(2-i)+random()*4-2)*10)/10:
       courses[tier].limit+(2-i)*(1.7-.18*tier)+(random()-.5)*.6)
   }
-  return {sports,medals,sec,book,trophies,normalize,award,agility,courses,practiceCourse,gate,stone,ballX,windSpeed,jumpDuration,
+  return {sports,medals,sec,book,trophies,normalize,dailyLimit,daily,award,agility,courses,practiceCourse,gate,stone,ballX,windSpeed,jumpDuration,
     action,prepare,act,ahead,target,comment,jumpLength,
     stepCourse,talent,perform,stepShow,cue,windowFor,bpm,targets,score,rivals}
 })();
@@ -33160,6 +33180,7 @@ function raceMenu(practice){
   $('ov-race').classList.toggle('practice',RC.practice);
   show('race');
   $('sports').hidden=RC.practice;
+  $('raceAllowance').hidden=RC.practice||developer;
   if(RC.practice){
     // Practice happens in the hall itself. There are no cups or locked drills.
     $('rinfo').hidden=true;$('rfit').hidden=false;fitnessRing();
@@ -33187,6 +33208,11 @@ function cupEmblem(i){
 // Developer trials don't need to change progression to unlock a cup.
 const tooHungryToRace=()=>!developer&&Math.round(S.hunger)<Activities.entryCost;
 const cupLocked=(book,i)=>!developer&&i>book.cup;
+function raceAllowance(){
+  if(developer||RC.practice)return;
+  const {paid}=Tournament.daily(S,now());
+  uiText($('raceAllowance'),'오늘 상금 '+paid+'/'+Tournament.dailyLimit+'코인 · 새벽 5시 초기화')
+}
 function selectSport(id){
   if(RC.practice||!Object.hasOwn(Tournament.sports,id))return;
   sport=id;
@@ -33202,6 +33228,7 @@ function selectSport(id){
   $('rinfo').hidden=false;
   $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / '+Activities.entryCost:
     '배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost;
+  raceAllowance();
   $('rfit').hidden=id!=='swim';fitnessRing()
 }
 function trophyList(p=S){
@@ -33658,7 +33685,8 @@ function results(){
   const order=[...RC.rs].sort((a,b)=>(talent?-1:1)*(score(a)-score(b)));
   const me=RC.rs[0],rank=order.indexOf(me)+1;
   RC.order=order;
-  const result=Tournament.award(S,id,ci,rank,me.fin,CUPS);
+  const result=Tournament.award(S,id,ci,rank,me.fin,CUPS,now());
+  recordWalkGain('coins',result.prize);
   Rivals.record(S,order);
   const crown=Wardrobe.unlockCrown(S);
   $('meetPhoto').hidden=rank!==1;
@@ -33697,6 +33725,7 @@ function results(){
   $('again').disabled=tooHungryToRace();
   $('prize').hidden=false;
   $('prize').textContent=(rank<4?Tournament.medals[rank]+'메달':'4위')+' · '+result.prize+'코인'+
+    (result.paid===Tournament.dailyLimit?' · 오늘 상금 한도 도달':'')+
     (result.record?' · 개인 신기록!':'')+(rank===1?' 우승 트로피를 방에 전시했어요.':'')+
     (result.unlock?' '+jo(CUPS[ci+1].n,'이','가')+' 열렸어요!':'')+
     (crown?' 세 종목의 왕관을 받았어요! 꾸미기에서 착용해 보세요.':'');
@@ -34494,6 +34523,7 @@ function reqEnsure(quiet){
   if(S.place){delete S.place.bridge;delete S.place.flower}
   if(S.stage<2)return;
   const day=reqDay(),old=S.req?.day,r=rng(parseInt(hash5(day+'|'+S.born),36));
+  if(old!==day&&$('ov-race').classList.contains('on'))raceAllowance();
   S.req=Favors.daily(REQD,S,day,r,{
     serving:!!(T.handFood||F.length||S.bowls.includes(BOWLN)),washing:bathPaid,
     dress:!!Wardrobe.items(S.closet,false).length,
