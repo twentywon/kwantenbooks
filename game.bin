@@ -1828,19 +1828,11 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
 #weatherReload{margin-left:auto;border:none;color:#1f614f;border-radius:50%;background:#fffc;width:42px;height:42px;flex:none;cursor:pointer}
 #weatherReload svg{width:24px;height:24px;vertical-align:middle}
 #weatherReload:disabled{opacity:.45}
-.weatherModes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#e6ede3;padding:4px;border-radius:15px}
-.weatherModes button,#weatherResults button{font:clamp(14px,3.7vw,17px)/1.2 Jua,sans-serif;color:#235949;min-height:42px;border:none;padding:5px;background:none;border-radius:12px;cursor:pointer;word-break:keep-all}
-.weatherModes:has(#wxCity[aria-expanded=true]) #wxCity,.weatherModes:not(:has(#wxCity[aria-expanded=true])) button[aria-pressed=true],#weatherResults button[aria-pressed=true]{background:#217455;color:white;box-shadow:0 2px 0 #105238}
-#weatherStatus,#weatherHint{font:15px/1.36 Jua,sans-serif;color:#47685b;margin:10px 2px;word-break:keep-all}
+.weatherModes{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:#e6ede3;padding:4px;border-radius:15px}
+.weatherModes button{font:clamp(14px,3.7vw,17px)/1.2 Jua,sans-serif;color:#235949;min-height:42px;border:none;padding:5px;background:none;border-radius:12px;cursor:pointer;word-break:keep-all}
+.weatherModes button[aria-pressed=true]{background:#217455;color:white;box-shadow:0 2px 0 #105238}
+#weatherStatus{font:15px/1.36 Jua,sans-serif;color:#47685b;margin:10px 2px;word-break:keep-all}
 #weatherStatus.warn{color:#9b4828}
-#weatherSearch{display:flex;gap:6px;margin:8px 0}
-#weatherSearch input{flex:1;min-width:0;border:2px solid #a2c4b1;border-radius:14px;padding:0 12px;color:var(--ink);font:16px Jua,sans-serif;background:#fff}
-#weatherSearch .tb{padding-inline:20px}
-#weatherResults{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-height:142px;overflow:auto;overscroll-behavior:contain;padding-bottom:3px}
-#weatherResults button{border:1px solid #cbdecd;background:#fffef8;min-height:40px;overflow-wrap:anywhere}
-#weatherResults.found{grid-template-columns:1fr}
-#weatherResults.found button{text-align:left;padding:9px 14px}
-#weatherHint:empty{display:none}
 .weatherFoot{border-top:1px solid #cedfcc;padding:9px 2px 0;font:13px/1.45 system-ui,sans-serif;color:#52695c;word-break:keep-all}
 .weatherFoot a{font-weight:700;color:#12644f;text-decoration:underline}
 @media(max-height:465px){
@@ -1849,9 +1841,7 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
   .weatherCard{margin:5px 0 8px;padding-block:5px}
   #weatherStatus{margin:7px 2px}
   #weatherNow{font-size:21px}
-  #ov-weather .sheet:has(#wxCity[aria-expanded=true]) :is(.weatherCard,#weatherStatus){display:none}
   #ov-weather .sh{margin-bottom:5px}
-  #weatherResults{max-height:clamp(90px,calc(100dvh - 255px),133px)}
   .weatherFoot{font-size:12px;padding-top:6px}
 }
 #stageGuide,#devShortcut,#devOff{width:100%;margin-top:14px}
@@ -3451,18 +3441,9 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <div class="weatherModes" role="group" aria-label="날씨 기준">
     <button id="wxGame" aria-pressed="true">게임 날씨</button>
     <button id="wxHere" aria-pressed="false">현재 위치</button>
-    <button id="wxCity" aria-pressed="false" aria-expanded="false" aria-controls="weatherCities">지역 선택</button>
   </div>
   <p id="weatherStatus" role="status"></p>
-  <div id="weatherCities" hidden>
-    <form id="weatherSearch">
-      <input id="weatherQuery" type="text" autocomplete="off" enterkeyhint="search" maxlength="56" placeholder="도시 이름 입력" aria-label="도시 이름"/>
-      <button class="tb" type="submit">검색</button>
-    </form>
-    <div id="weatherResults" aria-label="지역 목록"></div>
-    <div id="weatherHint" role="status"></div>
-  </div>
-  <div class="weatherFoot">실제 날씨는 30분마다 갱신돼요. 기온과 습도는 그대로예요.<br>반올림한 좌표나 도시 검색어를 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>에 보내요.</div>
+  <div class="weatherFoot">실제 날씨는 30분마다 갱신돼요. 기온과 습도는 그대로예요.<br>현재 위치를 선택하면 반올림한 좌표를 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>에 보내요.</div>
 </div></div>
 <div class="ov" id="ov-alerts" role="dialog" aria-modal="true" aria-labelledby="alertsHeading"><div class="sheet">
   <div class="sh"><h2 id="alertsHeading">돌봄 알림</h2><button class="x" id="alertsBack">닫기</button></div>
@@ -23442,25 +23423,12 @@ const LocalWeather=(()=>{
   const interval=30*60*1000,retry=5*60*1000;
   const labels={clear:'맑음',cloudy:'흐림',rain:'비',storm:'뇌우',fog:'안개',snow:'눈'};
   const finite=Number.isFinite;
-  const places=[
-    ['서울',37.57,126.98],['부산',35.18,129.08],['인천',37.46,126.71],['대구',35.87,128.6],
-    ['대전',36.35,127.38],['광주',35.16,126.85],['울산',35.54,129.31],['세종',36.48,127.29],
-    ['수원',37.26,127.03],['고양',37.66,126.83],['성남',37.42,127.13],['용인',37.24,127.18],
-    ['춘천',37.88,127.73],['강릉',37.75,128.88],['원주',37.34,127.92],['청주',36.64,127.49],
-    ['천안',36.82,127.11],['전주',35.82,127.15],['목포',34.81,126.39],['여수',34.76,127.66],
-    ['안동',36.57,128.73],['포항',36.02,129.34],['창원',35.23,128.68],['제주',33.5,126.53],
-    ['서귀포',33.25,126.56]
-  ].map(([name,lat,lon])=>({name,lat,lon}));
   function coords(lat,lon){
     if(!finite(lat)||Math.abs(lat)>90||!finite(lon)||Math.abs(lon)>180)throw Error('coordinates');
     return {lat:+lat.toFixed(2),lon:+lon.toFixed(2)}
   }
   function preference(value){
-    if(value?.mode==='location')return {mode:'location'};
-    if(value?.mode==='city'&&typeof value.name==='string'&&value.name.trim()){
-      try{return {mode:'city',name:value.name.slice(0,80),...coords(value.lat,value.lon)}}catch{}
-    }
-    return {mode:'game'}
+    return {mode:value?.mode==='location'?'location':'game'}
   }
   function forecastURL(point){
     const {lat,lon}=coords(point.lat,point.lon);
@@ -23498,21 +23466,6 @@ const LocalWeather=(()=>{
     if(!r.ok)throw Error('weather request');
     return r.json()
   }
-  async function search(query,signal){
-    const q=query.trim();
-    if(q.length<2)return [];
-    const data=await json('https://geocoding-api.open-meteo.com/v1/search?'+
-      new URLSearchParams({name:q,count:8,language:'ko',format:'json'}),signal);
-    const results=[];
-    for(const city of data.results||[]){
-      if(!city?.name)continue;
-      try{
-        const name=[...new Set([city.name,city.admin1,city.country].filter(Boolean))].join(' · ');
-        results.push({name,...coords(city.latitude,city.longitude)})
-      }catch{}
-    }
-    return results
-  }
   async function locate(manual){
     if(!navigator.geolocation)throw Error('permission');
     // A saved preference must not open a permission prompt on launch.
@@ -23528,7 +23481,12 @@ const LocalWeather=(()=>{
   }
   function create({key,change,request=json,position=locate,now=Date.now}){
     let pref={mode:'game'},current=null,status='game',stamp=0,task=null,next=0,timerId;
-    try{pref=preference(JSON.parse(localStorage.getItem(key)))}catch{}
+    try{
+      const saved=JSON.parse(localStorage.getItem(key));
+      pref=preference(saved);
+      // Retire saved cities without interpreting them as geolocation consent.
+      if(saved?.mode==='city')localStorage.setItem(key,JSON.stringify(pref))
+    }catch{}
     const state=()=>({pref,current,status,stamp});
     function update(value,why){
       status=why;current=value;
@@ -23545,7 +23503,7 @@ const LocalWeather=(()=>{
       const timer=setTimeout(()=>{if(task===work){cancel();update(null,'failure')}},18000);
       status='loading';change(state());
       try{
-        const point=pref.mode==='location'?await position(manual):pref;
+        const point=await position(manual);
         if(task!==work)return;
         const data=await request(forecastURL(point),work.signal);
         if(task===work)update(parse(data,now()),'live')
@@ -23556,8 +23514,8 @@ const LocalWeather=(()=>{
         if(task===work)task=null
       }
     }
-    function select(mode,city){
-      pref=preference({mode,name:city?.name,lat:city?.lat,lon:city?.lon});
+    function select(mode){
+      pref=preference({mode});
       try{localStorage.setItem(key,JSON.stringify(pref))}catch{}
       current=null;stamp=0;
       return refresh(true)
@@ -23587,16 +23545,13 @@ const LocalWeather=(()=>{
     }
     return {start,stop,select,check,refresh,state}
   }
-  return {labels,places,create,parse,preference,forecastURL,search,interval}
+  return {labels,create,parse,preference,forecastURL,interval}
 })();
 if(typeof module!=='undefined')module.exports=LocalWeather;
 
-// Keep the search draft separate from the applied region. Closing a search or
-// getting no results leaves the active forecast and the game untouched.
 function weatherPanel(root,service,{open,back}){
   const $=id=>root.getElementById(id);
-  const panel=$('ov-weather'),cities=$('weatherCities'),results=$('weatherResults'),query=$('weatherQuery');
-  let searching=null;
+  const sheet=$('ov-weather').querySelector('.sheet');
   const format=(date,zone)=>new Intl.DateTimeFormat('ko-KR',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);
   function sunText(w){
     const pair=w.sun?.[0];
@@ -23605,7 +23560,7 @@ function weatherPanel(root,service,{open,back}){
   }
   function render(){
     const {pref,current,status,stamp}=service.state(),game=pref.mode==='game';
-    const title=game?'게임 날씨':pref.mode==='location'?'현재 위치':pref.name;
+    const title=game?'게임 날씨':'현재 위치';
     const w=Climate.at();
     const sky=LocalWeather.labels[w.weather]+(w.wind>=.8&&w.live?' · 강풍':'');
     $('weatherValue').textContent=game?title:current?sky:status==='loading'?'확인 중':'게임 날씨';
@@ -23618,90 +23573,28 @@ function weatherPanel(root,service,{open,back}){
     $('weatherReload').hidden=game;
     $('weatherReload').disabled=status==='loading';
     const hints={
-      game:'현재 위치나 도시를 선택하면 그곳의 실제 날씨를 볼 수 있어요.',
+      game:'현재 위치를 선택하면 지금 있는 곳의 날씨가 반영돼요.',
       loading:'실제 날씨를 확인하고 있어요.',
-      permission:'위치 권한이 필요해요. 현재 위치를 다시 누르거나 지역을 선택해 주세요.',
-      location:'위치를 찾지 못했어요. 잠시 후 다시 시도하거나 지역을 선택해 주세요.',
+      permission:'위치 권한이 필요해요. 브라우저에서 위치를 허용한 뒤 현재 위치를 다시 눌러 주세요.',
+      location:'위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.',
       failure:'날씨를 불러오지 못해 게임 날씨로 전환했어요. 잠시 후 다시 시도할게요.',
       offline:'오프라인이라 게임 날씨를 사용해요. 연결되면 자동으로 다시 확인할게요.',
       live:stamp?format(stamp)+' 갱신 · '+(w.rain?'비가 농지에 물을 주고 있어요.':'실제 날씨를 반영하고 있어요.'):''
     };
     $('weatherStatus').textContent=current&&!w.live?'기능 테스트 중에는 선택한 장면의 날씨를 사용해요.':hints[status];
     $('weatherStatus').classList.toggle('warn',!game&&!current&&status!=='loading');
-    for(const [id,mode] of [['wxHere','location'],['wxGame','game'],['wxCity','city']]){
-      $(id).setAttribute('aria-pressed',String(pref.mode===mode))
-    }
-  }
-  function stopSearch(){
-    searching?.abort();searching=null;
-    cities.hidden=true;
-    $('wxCity').setAttribute('aria-expanded','false')
-  }
-  function choose(mode,point){
-    stopSearch();
-    query.value='';
-    panel.querySelector('.sheet').scrollTop=0;
-    service.select(mode,point)
-  }
-  function list(items,found){
-    results.replaceChildren();results.classList.toggle('found',found);
-    results.scrollTop=0;
-    const {pref}=service.state();
-    for(const point of items){
-      const b=root.createElement('button');
-      b.textContent=point.name;
-      b.setAttribute('aria-pressed',String(pref.mode==='city'&&point.lat===pref.lat&&point.lon===pref.lon));
-      b.onclick=()=>choose('city',point);
-      results.append(b)
-    }
-  }
-  function presets(){
-    list(LocalWeather.places,false);
-    $('weatherHint').textContent=''
+    $('wxGame').setAttribute('aria-pressed',String(game));
+    $('wxHere').setAttribute('aria-pressed',String(!game))
   }
   $('weatherSettings').onclick=()=>{
-    stopSearch();query.value='';
-    open();panel.querySelector('.sheet').scrollTop=0;
+    open();sheet.scrollTop=0;
     service.check();render()
   };
-  $('weatherBack').onclick=()=>{stopSearch();back()};
-  $('wxGame').onclick=()=>choose('game');
-  $('wxHere').onclick=()=>choose('location');
-  $('wxCity').onclick=()=>{
-    if(!cities.hidden){stopSearch();return}
-    cities.hidden=false;query.value='';presets();
-    $('wxCity').setAttribute('aria-expanded','true');
-    panel.querySelector('.sheet').scrollTop=0
-  };
+  $('weatherBack').onclick=back;
+  $('wxGame').onclick=()=>service.select('game');
+  $('wxHere').onclick=()=>service.select('location');
   $('weatherReload').onclick=()=>service.refresh(true);
-  query.onkeydown=e=>{if(e.key!=='Escape')e.stopPropagation()};
-  query.oninput=()=>{
-    searching?.abort();searching=null;presets()
-  };
-  $('weatherSearch').onsubmit=async e=>{
-    e.preventDefault();
-    const q=query.value.trim(),hint=$('weatherHint');
-    if(q.length<2){hint.textContent='도시 이름을 두 글자 이상 입력해 주세요.';return}
-    query.blur();
-    const local=LocalWeather.places.filter(p=>q===p.name||q===p.name+'시');
-    if(local.length){list(local,true);hint.textContent='지역을 눌러 적용해 주세요.';return}
-    searching?.abort();
-    const pending=searching=new AbortController();
-    const timer=setTimeout(()=>pending.abort(),9000);
-    hint.textContent='도시를 찾고 있어요…';
-    try{
-      const items=await LocalWeather.search(q,pending.signal);
-      if(searching!==pending)return;
-      list(items,true);
-      hint.textContent=items.length?'지역을 눌러 적용해 주세요.':'검색 결과가 없어요. 다른 도시 이름으로 검색해 주세요.'
-    }catch{
-      if(searching===pending)hint.textContent='검색에 실패했어요. 목록에서 지역을 선택하거나 다시 시도해 주세요.'
-    }finally{
-      clearTimeout(timer);
-      if(searching===pending){searching=null;hint.scrollIntoView({block:'nearest'})}
-    }
-  };
-  return {render,stopSearch}
+  return {render}
 }
 
 </script>
@@ -34506,7 +34399,6 @@ $('activityExit').onclick=leaveActivity;
 let pavilionGame;
 function closeAll(){
   pavilionGame?.close();
-  if($('ov-weather').classList.contains('on'))weatherView.stopSearch();
   setRosterOpen(false);
   if(activity)stopActivity();
   if($('roster').parentNode===$('ov-snail'))$('supplyHint').before($('roster'));
