@@ -2583,9 +2583,13 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 #restaurant{--top:max(10px,env(safe-area-inset-top));--base:max(13px,env(safe-area-inset-bottom));font:19px/1.1 Jua,sans-serif}
 #restaurant button{cursor:pointer;font:inherit;pointer-events:auto;border:2px solid #194d43;color:#153e35;background:#fffbef;min-height:42px;padding:5px 18px;border-radius:18px;box-shadow:0 3px 0 #123d36}
 #restaurant button:active{transform:translateY(2px);box-shadow:none}
-#chefLobby,#chefKitchen,#chefOrder,#chefWait{position:absolute;bottom:var(--base);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:12px}
-#restaurant #chefExit{position:absolute;right:calc(max(10px,env(safe-area-inset-right)) + 102px);top:var(--top);min-height:40px;font-size:16px;padding:5px 13px;border-radius:14px}
-#restaurant #chefOpen,#chefKitchen button{color:white;background:#dc4b31;border-color:#963a25;box-shadow:0 3px 0 #843422;min-width:138px;min-height:46px}
+#chefLobby,#chefOrder,#chefWait{position:absolute;bottom:var(--base);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:12px}
+#chefControls{position:absolute;display:flex;gap:7px;right:calc(max(10px,env(safe-area-inset-right)) + 102px);top:var(--top)}
+#restaurant #chefControls button{min-height:40px;font-size:16px;padding:5px 13px;border-radius:14px}
+#restaurant #chefClose{background:#15655a;color:white}
+#restaurant #chefOpen:disabled{background:#716958;border-color:#5f5849;box-shadow:0 3px #44382c;cursor:default}
+#phud:has(#chefKitchen:not([hidden])) .wcoin{display:none}
+#restaurant #chefOpen{color:white;background:#dc4b31;border-color:#963a25;box-shadow:0 3px 0 #843422;min-width:138px;min-height:46px}
 #chefOpen svg{width:25px;height:25px;vertical-align:middle;margin-right:6px}
 #chefLobby #chefStock,#chefLobby #chefPractice{min-height:46px}
 @media(max-width:490px){
@@ -2601,14 +2605,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 #cookStock .stockNote{font-size:15px;color:#5e706a;margin:7px 0}
 #ov-kitchen:has(#cookScene:not([hidden])){background:transparent;padding:0}
 body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility:hidden!important}
-#chefKitchen button:disabled{cursor:default;color:#5c4b2f;background:#ffcf71}
-#chefSlip{position:absolute}
-#chefSlip:before{content:'';position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:39px;height:8px;border-radius:4px;border:1px solid #865d35;background:linear-gradient(#fff4c8,#efad3f)}
-#chefSlip small{display:block;margin-block:1px}
-#chefSlip small:last-child{color:#477265}
-#chefKitchen{position:static;transform:none}
-#chefKitchen button{position:absolute;bottom:var(--base);left:50%;transform:translateX(-50%)}
-#restaurant #chefKitchen button:active{transform:translate(-50%,2px)}
 #chefWait{font-size:17px;max-width:98%;padding:10px 16px;color:#fff9ec;background:#113f36eb;border-radius:24px}
 #chefWait:has(button){padding:4px 5px 4px 14px}
 #chefWait button{min-height:36px;font-size:16px;padding:3px 12px;box-shadow:none}
@@ -2647,7 +2643,8 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   #chefOrder .dishArt{width:38px}
 }
 @media(max-width:660px){
-  #restaurant #chefExit{right:max(12px,env(safe-area-inset-right));top:calc(var(--top) + 52px);min-height:36px}
+  #chefControls{right:calc(max(8px,env(safe-area-inset-right)) + 97px);gap:4px}
+  #restaurant #chefControls button{min-height:36px;padding-inline:9px;font-size:14px}
   #chefOrder{gap:6px}
   #chefOrder button{position:relative;min-width:0;flex:1;white-space:normal;text-align:center;padding:6px;flex-direction:column;gap:0;font-size:16px}
   #chefOrder button::before{position:absolute;left:6px;top:6px}
@@ -2661,8 +2658,7 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   #chefOrder small{font-size:14px;margin:0}
   #chefOrder .dishArt{width:37px}
   #tableMarks button{width:32px;min-height:32px;font-size:17px}
-  #chefKitchen,#chefLobby{--base:max(9px,env(safe-area-inset-bottom))}
-  #chefKitchen button{min-height:40px}
+  #chefLobby{--base:max(9px,env(safe-area-inset-bottom))}
 }
 @media(max-height:500px) and (max-width:660px){
   #chefOrder button{min-height:40px;flex-direction:row;gap:5px;padding:4px;font-size:15px;white-space:normal}
@@ -2676,28 +2672,36 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   #chefLobby{gap:6px}
   #chefLobby button{font-size:17px;padding-inline:12px}
 }
-/* The guest's paper ticket remains in the kitchen while the chef moves. */
-#restaurant #chefSlip{left:max(14px,env(safe-area-inset-left));top:calc(var(--top) + 49px);transform:none;display:block;
-  width:clamp(155px,23.2vw,304px);max-height:calc(100dvh - var(--top) - 68px);
-  background:linear-gradient(100deg,#fff9e6,#fffef6 62%,#faf1d9);border:1px solid #c59960;
-  border-radius:6px 6px 14px 6px;box-shadow:2px 4px 0 #dbbc86,2px 8px 12px #371e164d;
-  padding:.58em .75em .66em;color:#24453c;white-space:normal;font-size:clamp(15px,2.6vh,21px)}
-#chefSlip header{display:flex;gap:.42em;align-items:center;padding-bottom:.3em}
-#chefSlip header>span{flex:1}
-#chefSlip header small{font-size:.76em;line-height:1.25;color:#a94420}
-#chefSlip .dishArt{width:2.8em}
-#chefSlip .recipeRow{display:grid;grid-template-columns:1.32em 1fr auto;align-items:center;gap:.46em;
-  line-height:1.2;padding:.37em 0;border-top:1px dashed #d4bd91;font-size:.95em}
-#chefSlip .recipeRow i{display:grid;place-items:center;aspect-ratio:1;background:#eee3ce;color:#73532c;font-style:normal;border-radius:50%}
-#chefSlip .recipeRow[aria-current] i{background:#166558;color:white}
-#chefSlip .recipeRow[aria-current]{color:#006d5c}
-#chefSlip .recipeRow em{font-size:.88em;color:#26634c;font-style:normal}
-#chefSlip .recipeRow:not([aria-current]):not(.done){color:#68563d}
-#chefSlip .recipeRow.done{color:#6d826a}
+/* The paper order hangs above the board. Only the next task accepts input. */
+#chefSlip{position:absolute;top:max(11px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:clamp(147px,22vw,302px);
+  border:1px solid #967442;border-radius:6px 6px 12px 6px;box-shadow:2px 3px 0 #dabc86,3px 6px 12px #36190852;
+  background:linear-gradient(102deg,#fff7df,#fffdf4 51%,#fff6dc);color:#214c40;font-size:clamp(14px,3.3vh,21px);
+  padding:clamp(4px,1.15vh,10px) clamp(6px,1vw,12px);transition:opacity .14s,transform .2s}
+#chefKitchen.zooming #chefSlip{opacity:0;transform:translateY(-18px)}
+#chefSlip:before{content:'';position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:26%;height:8px;border-radius:4px;border:1px solid #865d35;background:linear-gradient(#fff4c8,#efad3f)}
+#chefSlip header{display:flex;gap:.38em;align-items:center;padding-block:2px 4px;line-height:1.1}
+#chefSlip header small{display:block;font-size:.78em;line-height:1.22;color:#975022}
+#chefSlip .dishArt{width:2.48em;height:min(2.09em,8vh)}
+#restaurant #chefSlip .recipeRow{width:100%;display:grid;grid-template-columns:1.3em 1fr auto;align-items:center;gap:.4em;
+  min-height:clamp(20px,5.55vh,42px);background:none;border-radius:0;border:0;border-top:1px dashed #d9c096;
+  color:#61472f;font-size:.97em;padding:0 3px;box-shadow:none;text-align:left;cursor:default;white-space:nowrap}
+#chefSlip .recipeRow i{display:grid;place-items:center;aspect-ratio:1;background:#f1e3c8;border-radius:50%;font:inherit;font-size:.9em}
+#restaurant #chefSlip .recipeRow[aria-current]{border:none;border-radius:7px;min-height:clamp(32px,7.45vh,54px);
+  background:#126659;color:#fffef5;box-shadow:0 2px #094a41;cursor:pointer;padding-right:.48em}
+#restaurant #chefSlip .recipeRow[aria-current]:hover{background:#087869}
+#restaurant #chefSlip .recipeRow:disabled{pointer-events:none;opacity:1}
+#chefSlip .recipeRow[aria-current] i{background:#ffde8c;color:#603109}
+#chefSlip .recipeRow[aria-current]+button{border-top-color:transparent}
+#chefSlip .recipeRow em{font-size:.91em;color:#26634c;font-style:normal}
+#chefSlip em b{font-weight:400;color:#ffebaf}
+#chefSlip em b:after{content:'';display:inline-block;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);width:.37em;height:.37em;vertical-align:.12em}
+#restaurant #chefSlip .recipeRow.done{color:#538075}
 #chefSlip .recipeRow.done i{color:#217549;background:#d8ead7}
-#chefSlip .recipeFoot{display:flex;justify-content:space-between;gap:.4em;color:#82532d;
-  border-top:2px solid #c9ad79;font-size:.81em;padding-top:.42em;line-height:1.22}
-#chefSlip .recipeFoot b{white-space:nowrap;font-weight:400}
+@media(max-height:365px){
+  #chefSlip{padding:3px 5px;top:max(7px,env(safe-area-inset-top));font-size:13px}
+  #chefSlip header{padding:1px 2px 2px}
+  #chefSlip header small{display:none}
+}
 #chefReview,.cookGrade{border:2px solid #155948;padding:.55em .85em;border-radius:15px;background:#fffbed;color:#13473b;
   box-shadow:0 3px 0 #13372e,0 6px 14px #502c1438;text-align:center;font-size:clamp(16px,2.7vh,21px);line-height:1.3;word-break:keep-all}
 #chefReview{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);width:max-content;max-width:48%;pointer-events:none}
@@ -2705,26 +2709,13 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 .gradeHead .rating{color:#a95212;letter-spacing:.06em;font-size:1.06em}
 #chefReview .remark,.cookGrade .remark{font-size:.94em;margin-top:.16em}
 .cookGrade{margin:0 0 12px;box-shadow:0 2px 0 #c4d9ca;background:#f5f8ea}
-@media(max-height:430px){
-  #restaurant #chefSlip{font-size:15px;padding:.46em .62em;top:calc(var(--top) + 42px)}
-  #chefSlip .recipeRow{padding:.22em 0;line-height:1.08}
-  #chefSlip header{padding-bottom:.12em}
-  #chefSlip .recipeFoot{padding-top:.24em}
-  #chefReview{padding:.32em .65em}
-}
-@media(max-height:340px){
-  #restaurant #chefSlip{font-size:13px}
-  #chefSlip .recipeRow{padding:.13em 0}
-  #chefSlip .dishArt{width:2.35em}
-}
-@media(max-width:745px){
-  #restaurant #chefSlip{width:clamp(160px,25vw,186px);font-size:14px;padding:.48em .54em}
-  #chefSlip .recipeFoot{font-size:.76em}
+@media(max-height:430px){#chefReview{padding:.32em .65em}}
+@media(max-width:948px){
   #chefReview{top:calc(var(--top) + 48px);max-width:79%}
 }
 @media(orientation:portrait){
-  #restaurant #chefSlip{width:min(76vw,298px);font-size:16px;top:calc(var(--top) + 57px)}
-  #chefReview{top:calc(var(--top) + 96px);max-width:92%}
+  #chefSlip{width:min(65vw,245px);font-size:16px;top:calc(var(--top) + 53px)}
+  #chefReview{top:calc(var(--top) + 70px);max-width:92%}
 }
 </style>
 </head>
@@ -3079,11 +3070,11 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
     <div id="pstick" role="group" aria-label="이동 조이스틱 · 위로 전진, 아래로 후진, 좌우로 회전 · 방향키 또는 WASD 사용 가능"><i></i></div>
     <button id="pinteract" hidden aria-keyshortcuts="E"><small></small><span>상호작용</span></button>
     <div id="restaurant" hidden>
-      <button id="chefExit">나가기</button>
+      <div id="chefControls"><button id="chefClose" hidden>가게 닫기</button><button id="chefExit">나가기</button></div>
       <div id="chefLobby">
         <button id="chefStock">식재료와 메뉴</button>
         <button id="chefPractice">조리 연습</button>
-        <button id="chefOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-restaurant"/></svg>가게 열기</button>
+        <button id="chefOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-restaurant"/></svg><span>가게 열기</span></button>
       </div>
       <div id="tableMarks" hidden>
         <button id="chefTable0">1</button><button id="chefTable1">2</button>
@@ -3094,8 +3085,7 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
       <div id="chefWait" role="status" hidden></div>
       <div id="chefReview" role="status" hidden></div>
       <div id="chefKitchen" hidden>
-        <div id="chefSlip"></div>
-        <button id="cookGo" hidden>요리 시작</button>
+        <div id="chefSlip" role="group" aria-label="레시피"></div>
       </div>
     </div>
     <div id="farmWork" hidden>
@@ -31280,6 +31270,8 @@ if(typeof module!=='undefined')module.exports=SpeechMemory;
 const Cooking=(()=>{
   const farm=typeof module==='undefined'?Cultivation:require('./cultivation.js');
   const pond=typeof module==='undefined'?Fishing:require('./fishing.js');
+  // Keep the board and the skillet in sync throughout the pasta recipe.
+  const garlic=Object.freeze({cloves:3,slices:10});
   const fish=['minnow','crucian','carp','crayfish'];
   const names=Object.fromEntries(Object.entries(farm.crops).map(([id,c])=>[id,c.n]));
   for(const {id,name} of pond.species)if(fish.includes(id))names[id]=name;
@@ -31446,16 +31438,30 @@ const Cooking=(()=>{
       }
       return null
     }
+    const closing=()=>!open&&tables.some(t=>t.phase!=='away');
+    function endService(){
+      if(!open||active)return false;
+      open=false;
+      for(const t of tables){
+        if(t.phase==='wait')move(t,'leave');
+        else if(t.phase==='arrive'){
+          // Reverse the existing path from the guest's actual position.
+          const elapsed=t.time;
+          move(t,'leave');t.time=duration.leave*(1-elapsed/duration.arrive)
+        }
+      }
+      return true
+    }
     function start(){
-      if(open)return false;
+      if(open||closing())return false;
       open=true;move(tables[0],'arrive');tables[1].time=.45;
       return true
     }
     function tick(dt){
-      if(!open||!Number.isFinite(dt)||dt<=0)return false;
+      if(!Number.isFinite(dt)||dt<=0)return false;
       let changed=false;
       for(const t of tables){
-        if(t.phase==='wait')continue;
+        if(t.phase==='wait'||(!open&&t.phase==='away'))continue;
         t.time+=dt;
         if(t.time+1e-7<duration[t.phase])continue;
         move(t,next[t.phase]);
@@ -31469,7 +31475,7 @@ const Cooking=(()=>{
       if(!open||active||t?.phase!=='wait')return null;
       const p=plan(S,t.dish);
       if(!p)return null;
-      return active={side,dish:t.dish,...p,pressed:false,results:[]}
+      return active={side,dish:t.dish,...p,step:0,pressed:false,results:[]}
     }
     function press(ticket){
       if(!active||active!==ticket||!active.press||active.pressed)return false;
@@ -31496,7 +31502,8 @@ const Cooking=(()=>{
       if(!active||active!==ticket)return false;
       active=null;return true
     }
-    return {start,tick,take,press,finish,cancel,tables,
+    return {start,endService,tick,take,press,finish,cancel,tables,
+      get closing(){return closing()},
       progress:t=>Math.min(1,t.time/duration[t.phase]),
       get open(){return open},get active(){return active}}
   }
@@ -31506,7 +31513,7 @@ const Cooking=(()=>{
     stock(S)[id]--;
     return row.price
   }
-  return {names,fish,recipes,dishes,archived,sequence,assess,review,heatZone,count,land,can,make,orders,serve,plan,service}
+  return {names,fish,garlic,recipes,dishes,archived,sequence,assess,review,heatZone,count,land,can,make,orders,serve,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
 
@@ -32000,7 +32007,13 @@ function restaurantGarden(P,{ptex,pmk,group,pmerge,pcy,snowDepth,passZ}){
 // Positions along the pass, in metres. The overhead camera works in larger
 // units, but uses the same neighbouring modules, finishes and surface pattern.
 const KitchenLine={
-  prep:-.831,stove:-.263,spacing:.323,fry:[.244,.594],grill:[.957,1.307],storage:-1.426,
+  prep:-1.207,stove:-.597,spacing:.323,fry:[-.091,.259],grill:[.622,.972],noodles:1.394,storage:-1.426,
+  // A shared focus on the centre of the same tool in both camera views.
+  target(kind){
+    const key=this.station(kind);
+    if(key==='stove')return this.stove+(kind==='toss'?.5:-.5)*this.spacing;
+    return Array.isArray(this[key])?this[key][0]:this[key]
+  },
   paint(c,w,h){
     let seed=351;
     function roll(){return (seed=seed*16807%2147483647)/2147483647}
@@ -32018,6 +32031,7 @@ const KitchenLine={
     }
   },
   station(kind){
+    if(kind==='press')return 'noodles';
     if(kind==='fry'||kind==='grill')return kind;
     return ['toss','stir','steam','simmer'].includes(kind)?'stove':'prep'
   }
@@ -32268,6 +32282,7 @@ function buildRestaurant({snowDepth,shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,
     pmerge(hat);
     P.enterKitchen=()=>{
       P.businessOpen=false;
+      P.zoom=0;P.focusKind='';
       for(const guest of guests)guest.set('away');
       floor.door(false,0);
       time=simmer=0;
@@ -32350,32 +32365,82 @@ function buildRestaurant({snowDepth,shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,
     pbx(bench,3.21,.037,.062,wood,0,.4,-.269);
     P.obs.push({x:0,z:.803,hx:1.68,hz:.28,camHeight:.93});
 
-    // Keep the sink on the return behind the prep counter.
-    const sink=group(bench,line.storage,top,-.41);
-    prb(sink,.493,.061,.351,.036,tile,0,-.065,0);
-    prb(sink,.431,.011,.317,.062,stainless,0,0,0);
-    prb(sink,.381,.01,.269,.048,iron,0,.007,0);
-    pipe(sink,[[0,0,-.144],[0,.177,-.144],[0,.222,-.094],[0,.177,-.011]],.012,stainless);
-    // Salt and pepper on a folded runner at the edge of the cutting board.
-    const cloth=group(bench,-1.284,top,.022);
-    cloth.rotation.y=-.072;
-    const linen=fabric('#186d5c');
-    prb(cloth,.235,.012,.383,.01,linen,0,0,0);
-    for(const sign of [-1,1])for(const dx of [.094,.103]){
-      pbx(cloth,.004,.001,.374,tile,sign*dx,.012,0)
-    }
-    for(const sign of [-1,1]){
-      const bowl=group(cloth,0,.013,sign*.088);
-      pcy(bowl,.071,.046,.039,tile,0,0,0,null,24);
-      ring(bowl,0,.039,0,.07,.002,brass);
-      const seasoning=sign>0?oak:tile;
-      detail(bowl,.062,seasoning,0,.038,0,{s:[1,.28,1]});
-      for(let i=0;i<51;i++){
-        const r=.059*Math.sqrt(i/51);
-        detail(bowl,.004+roll()*.004,sign>0&&i%4===0?dark:seasoning,
-          r*Math.cos(2.4*i),.056-.015*i/51,r*Math.sin(2.4*i))
+    // The worktop faces an inset oak serving window in a tiled partition.
+    const trim=shopArt.finish('#774127'),teal=pm('#116350',.38);
+    const cladding=pm('#dce7ce',.48),mortar=pm('#96a791',.81);
+    const hatch=group(kitchen,0,0,.208);
+    const border=1.363;
+    function wallSection(q,x,w){
+      pbx(q,w,3.22,.091,mortar,x,0,0);
+      pbx(q,w,.382,.046,blue,x,0,.061);
+      pbx(q,w,.033,.071,trim,x,.315,.076);
+      const celadon=[cladding,pm('#c9dfcc',.33),pm('#d3e1c6',.32)];
+      for(let r=0;r<20;r++){
+        const left=x-w/2,right=x+w/2;
+        for(let col=0;col<=Math.ceil(w/.258);col++){
+          const u=left+col*.258-.129*(r%2),lo=Math.max(left,u),hi=Math.min(right,u+.258);
+          if(hi-lo>.01)pbx(q,hi-lo-.005,.124,.018,celadon[(r*3+col+Math.floor(r/2))%3],(hi+lo)/2,.356+.129*r,.056)
+        }
       }
     }
+    pbx(hatch,4.966,.482,.114,blue,0,0,0);
+    pbx(hatch,4.966,1.84,.114,clay,0,1.787,0);
+    for(const sign of [-1,1]){
+      const x=sign*border;
+      wallSection(hatch,x+sign*.61,1.22);
+      const side=group(hatch,sign*2.448,0,1.549);
+      side.rotation.y=-sign*pi/2;
+      wallSection(side,0,3.1);
+      pbx(hatch,.093,1.496,.141,trim,x,.409,.079);
+      pbx(hatch,.067,1.375,.01,wood,x,.481,.151);
+      pbx(hatch,.009,1.368,.012,brass,x-sign*.027,.492,.156);
+      for(const y of [.456,1.724]){
+        pbx(hatch,.156,.061,.189,oak,x,y,.087);
+        pbx(hatch,.153,.012,.195,brass,x,y+.041,.089)
+      }
+      for(let j=0;j<4;j++)pbx(hatch,.012,.936,.031,oak,sign*(1.455+.283*j),1.804,.072)
+    }
+    pbx(hatch,4.88,.114,.225,trim,0,1.786,.064);
+    pbx(hatch,4.88,.016,.224,brass,0,1.814,.072);
+    // Main sill, fluted skirt, low amber lamp and a brass bell at the pass.
+    prb(hatch,3.763,.071,.468,.028,wood,0,.426,.057);
+    pbx(hatch,3.75,.018,.034,trim,0,.427,.293);
+    pbx(hatch,3.742,.006,.011,brass,0,.462,.291);
+    const panel=group(hatch,0,.07,.129);
+    for(let j=-29;j<=29;j++)pbx(panel,.055,.35,.047,blue,j*.061,0,0);
+    const bell=group(hatch,-.939,.498,.114);
+    pcy(bell,.084,.091,.023,trim,0,0,0);
+    pcy(bell,.078,.082,.018,brass,0,.018,0);
+    psp(bell,.073,brass,0,.027,0,{s:[1,.9,1]});
+    ring(bell,0,.039,0,.074,.004,iron);
+    pcy(bell,.009,.009,.025,iron,0,.088,0);
+    detail(bell,.022,brass,0,.114,0,{s:[1,.47,1]});
+    herb(hatch,1.523,.497,.139,.912,false);
+    for(let i=0;i<4;i++)plate(hatch,.995,.498+i*.019,.049,.137);
+    const curtain=group(hatch,0,1.774,.141);
+    const canvas=fabric('#076958');
+    for(let i=-3;i<=3;i++){
+      const h=.155+.014*Math.cos(i*2.5);
+      const q=group(curtain,i*.377,-h,0);
+      pbx(q,.37,h,.019,canvas,0,0,0);
+      for(const y of [.016,.026])pbx(q,.36,.004,.002,cream,0,y,.011);
+      if(i%2===0){
+        detail(q,.051,cream,0,.091,.011,{s:[1,.75,.16]});
+        detail(q,.018,cream,.061,.091,.011,{s:[1,.87,.25]});
+        for(const side of [-1,1])for(const sy of [-1,1])detail(q,.015,cream,.036*side,.091+.03*sy,.011,{s:[1,.54,.2],rz:side*sy*.7});
+        detail(q,.031,canvas,0,.091,.019,{s:[1,.78,.16]})
+      }else for(let d=-1;d<=1;d++){
+        pmk(q,new T.TorusGeometry(.042,.004,4,12,pi),cream,.083*d,.069,.012)
+      }
+    }
+
+    // Place the sink in the return beside the cutting board.
+    const sink=group(bench,-1.754,top,-.136);
+    pbx(sink,.423,.377,.364,blue,0,-.424,0);
+    prb(sink,.467,.04,.401,.028,tile,0,-.047,0);
+    prb(sink,.431,.041,.334,.047,stainless,0,-.007,0);
+    prb(sink,.381,.01,.269,.048,iron,0,.031,0);
+    pipe(sink,[[0,0,-.144],[0,.177,-.144],[0,.222,-.094],[0,.177,-.011]],.012,stainless);
     const board=group(pass,line.prep,top,.843);
     prb(board,.52,.026,.346,.028,wood,0,0,0);
     const maple=shopArt.finish('#dea66a');
@@ -32438,9 +32503,40 @@ function buildRestaurant({snowDepth,shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,
         return unit
       })
     }
+    // Brass die, enamel guards, rollers and offset crank agree with the
+    // close-up. Leave a tray on its left for the flattened dough.
+    const press=group(pass,line.noodles,top,.809);
+    const body=group(press,-.023,0,0);
+    prb(body,.214,.014,.261,.018,iron,0,0,.038);
+    prb(body,.216,.014,.261,.018,teal,0,.011,.038);
+    prb(body,.174,.009,.131,.014,stainless,0,.025,.101);
+    for(const side of [-1,1]){
+      prb(body,.034,.122,.138,.009,teal,side*.088,.019,-.026);
+      pbx(body,.024,.005,.111,brass,side*.088,.14,-.026);
+      detail(body,.009,brass,side*.088,.103,.047,{s:[1,1,.31]});
+      pcy(body,.021,.021,.147,stainless,0,.086,-.038+side*.023,{rz:pi/2})
+    }
+    pbx(body,.162,.048,.039,teal,0,.082,.024);
+    pbx(body,.139,.019,.012,brass,0,.081,.049);
+    prb(body,.158,.006,.027,.004,brass,0,.131,.017);
+    for(let j=-6;j<=6;j++)pbx(body,.005,.009,.009,iron,j*.01,.082,.055);
+    for(let j=-2;j<=2;j++)detail(body,.006,brass,.008*j,.114,.045,{s:[.62,1.29,.32],rz:-j*.247});
+    prb(press,.095,.042,.081,.009,teal,.112,.043,.034);
+    pcy(press,.017,.017,.039,iron,.14,.084,.058);
+    pcy(press,.025,.022,.013,brass,.14,.111,.058);
+    pbx(press,.076,.009,.016,brass,.173,.12,.058);
+    pcy(press,.007,.009,.031,stainless,.203,.128,.058);
+    detail(press,.018,enamel,.203,.169,.058,{s:[1,1.28,1]});
+    pcy(press,.006,.006,.004,brass,.203,.189,.058);
+    for(let j=0;j<10;j++){
+      const x=-.074+j*.011;
+      pipe(press,[[x,.085,.054],[x,.081,.069],[x,.04,.083],[x,.039,.119],
+        [x+.005,.037,.133+.012*Math.sin(j)]],.0038,pm('#ffe196',.6))
+    }
+    appliances.noodles=[press];
     for(const [key,name,x] of [['prep','도마',line.prep],['stove','화구',line.stove],
-        ['fry','튀김기',line.fry[0]],['grill','그릴',line.grill[0]]]){
-      station(key,name,x,1.082,[Math.max(-1.35,x),1.327],.606)
+        ['fry','튀김기',line.fry[0]],['grill','그릴',line.grill[0]],['noodles','제면기',line.noodles]]){
+      station(key,name,x,1.082,[x,1.327],.606)
     }
 
     // Both guests face the pass. Their faces, paws and portions animate
@@ -32576,7 +32672,7 @@ function buildRestaurant({snowDepth,shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,
     P.guest=(side,phase,progress)=>guests[side]?.set(phase,progress);
     P.serve=(side,color)=>guests[side]?.serve(color);
 
-    const stations=[board,...hobs,...appliances.fry,...appliances.grill];
+    const stations=[board,...hobs,...appliances.fry,...appliances.grill,press];
     for(const section of [kitchen,...stations])pmerge(section);
     pmerge(burners,false);
     // Borrow the same counter without reparenting the live room or owning
@@ -32585,9 +32681,9 @@ function buildRestaurant({snowDepth,shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,
     P.worktop=kind=>{
       const key=line.station(kind),pan=kind==='grill'||kind==='toss';
       const focus=key==='stove'?hobs[kind==='toss'?1:0]:key==='prep'?board:appliances[key][0];
-      const scale=key==='prep'?16.6:20.6;
+      const scale=key==='prep'?16.6:key==='noodles'?18.8:20.6;
       const view=new T.Group(),pivot=focus.position;
-      const offset=key==='prep'?.19:pan?.30:kind==='fry'?.54:.74;
+      const offset=key==='prep'?.19:key==='noodles'?.1:pan?.30:kind==='fry'?.54:.74;
       view.scale.setScalar(scale);
       view.position.set(-pivot.x*scale-(pan?.44:0),-top*scale-.009,offset-pivot.z*scale);
       pass.updateWorldMatrix(true,false);
@@ -32669,23 +32765,28 @@ function buildRestaurant({snowDepth,shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,
   }
   function camera(PX,cam){
     PX.P.showHall=!!PX.hall;
+    // In the kitchen we look out over the counter from the cook’s side.
+    PX.P.t.o.visible=false;
     const tan=Math.tan(cam.fov*Math.PI/360);
-    // Preserve enough vertical room for the bottom action strip. Follow the
-    // cook along the counter when the screen only fits part of the kitchen.
     if(PX.hall){
       PX.P.hallCamera(PX,cam,tan)
     }else{
-      // Sightline across the worktop to the two tables. Pull back on
-      // narrow screens, then track the chef for the edges of the counter.
-      const dist=Math.max(.965/tan,Math.min(4.15,1.99/(tan*cam.aspect)));
-      // Pan around the chef on narrower displays so the left-hand order
-      // ticket doesn't hide the guest. Preserve sight of the door at the back.
-      const narrow=Math.min(1,Math.max(0,(2.08-cam.aspect)/.36));
-      const pitch=.80*Math.atan(tan),yaw=.041+.072*narrow;
+      const kind=PX.P.focusKind||'slice';
+      const t=Math.min(1,Math.max(0,PX.P.zoom||0)),u=t*t*(3-2*t);
+      const span=tan*cam.aspect;
+      const near=Math.max(.186/tan,.278/span);
+      const far=Math.max(.856/tan,1.93/span);
+      const tablet=Math.min(1,Math.max(0,(1.93-cam.aspect)/.56));
+      const angle=.408-.125*tablet;
+      const pitch=angle+(.995-angle)*u;
+      const yaw=(.078-.017*tablet)*(1-u);
+      const dist=far*Math.pow(near/far,u);
+      const x=KitchenLine.target(kind)*u-.041*(1-u);
+      const y=.461+(.41+.115*tablet)*(1-u);
+      const z=passZ+.794;
       const back=dist*Math.cos(pitch);
-      const x=PX.x*Math.min(.87,Math.max(0,1.99-dist*tan*cam.aspect))-.274;
-      PX.cp.set(x+back*Math.sin(yaw),.642+dist*Math.sin(pitch),passZ+.996+back*Math.cos(yaw));
-      PX.look.set(x,.642,passZ+.996)
+      PX.cp.set(x+Math.sin(yaw)*back,y+dist*Math.sin(pitch),z+back*Math.cos(yaw));
+      PX.look.set(x,y,z)
     }
   }
   return {n:'거북식당',bounds:[-1.4,1.4,1.30,1.68],start:[0,1.648,pi/2],
@@ -32976,10 +33077,17 @@ function cookCut(c,kind,dish){
   }
   herb(-2.56,-1.09,.6,1.05);
   if(kind==='grate')return grater();
-  const surface=group(root,0,boardY,saw?.46:pepper?.5:.63);
-  const cuts=saw||corn?[-1.2,0,1.2]:pepper?[-2,-1.2,-.4,.4,1.2,2]:lemon?[-1.6,-.8,0,.8,1.6]:
-    garlic?[-1.2,-.4,.4,1.2]:[-1.35,-.45,.45,1.35];
-  const extent=garlic?2.1:radish?2.25:corn?2.4:2.46,rounds=garlic?3:1;
+  // Keep finger hit areas in screen space. The physical cuts get closer
+  // together on small vegetables without narrowing the touch tolerance.
+  const size=garlic?.3:pepper?.62:lemon?.4:radish?.69:1;
+  const centerV=saw?.025:garlic?.09:0;
+  const surface=group(root,0,boardY,c.plane(centerV,boardY+(saw?.35:pepper?.46:lemon?1.77:radish?.74:corn?.78:.81)*size));
+  surface.scale.setScalar(size);
+  const extent=garlic?2.1:radish?2.25:corn?2.4:2.46,rounds=garlic?Cooking.garlic.cloves:1;
+  const cuts=saw||corn?[-1.2,0,1.2]:pepper?[-1.19,-.85,-.51,-.17,.17,.51,.85,1.19]:
+    lemon?[-.72,-.48,-.24,0,.24,.48,.72]:garlic?
+      Array.from({length:Cooking.garlic.slices-1},(_,i)=>extent*size*(2*(i+1)/Cooking.garlic.slices-1)):
+      [-1.15,-.575,0,.575,1.15];
   const slices=cuts.length*rounds+(radish?1:0),slope=pepper?.4/1.4:0;
   // A tougher loin takes five return trips per seam. Even softer fish
   // fillets need four, with the most resistance at the thicker centre.
@@ -33029,7 +33137,13 @@ function cookCut(c,kind,dish){
         g.lineWidth=.8;g.strokeStyle='#9455334b';g.beginPath();
         for(let x=0;x<=w;x++)g.lineTo(x,y+4*sin(x*.01+y));g.stroke()
       }
-    }else if(!lemon){
+    }else if(lemon){
+      for(let i=0;i<5100;i++){
+        const x=rand()*w,y=rand()*h,r=.37+rand()*1.35;
+        g.fillStyle='#d1700059';g.beginPath();g.arc(x,y,r,0,pi*2);g.fill();
+        g.fillStyle='#ffff9e7b';g.fillRect(x,y-.49,r,.59)
+      }
+    }else{
       for(let i=0;i<125;i++){
         g.strokeStyle=i%2?'#fffaea64':'#78321955';g.lineWidth=.5+rand()*1.3;
         const x=rand()*w,y=rand()*h;
@@ -33060,7 +33174,7 @@ function cookCut(c,kind,dish){
       g.rotate(.12);g.fillStyle='#ffead627';g.fillRect(0,25+rand()*40,.8,50)
     }
     if(garlic){
-      circle(0,0,52,'#ffe391',34);circle(0,0,39,'#ffefd7',24)
+      circle(-6,2,49,'#dcb55f',27);circle(-6,2,38,'#e9cc7c',22);circle(-13,3,21,'#ddd893',11)
     }
     if(corn)for(let i=0;i<16;i++){
       g.rotate(pi/8);
@@ -33072,7 +33186,7 @@ function cookCut(c,kind,dish){
   })});
   // Build actual sections of one continuous skin. Cut faces remain inside
   // the ingredient until the knife frees that part, irrespective of order.
-  const pieces=[],edges=[-extent,...cuts,extent];
+  const pieces=[],edges=[-extent,...cuts.map(x=>x/size),extent];
   function profile(x){
     const u=x/extent;
     if(loin){
@@ -33084,16 +33198,17 @@ function cookCut(c,kind,dish){
       return [.35*taper,1.13*taper,.34*taper,-.16*x*x/5]
     }
     if(garlic){
-      const r=.76*Math.sqrt(Math.max(.0001,1-u*u))*(1-.45*u);
-      return [.65-.16*u,r,.83*r,.36*u*u+.14*u]
+      const r=.94*Math.sqrt(Math.max(.0001,1-u*u))*(1-.47*u);
+      const curl=.47*Math.max(0,u)**3;
+      return [.81-.16*u+curl,r,.83*r,.32*u*u+.122*u]
     }
     if(lemon){
-      const r=.97*Math.sqrt(Math.max(.001,1-u**4))*(1-.16*u*u);
-      return [.96,r,r,0]
+      const r=1.77*Math.sqrt(Math.max(.001,1-u*u))*(1-.15*u**6)+.104*Math.exp(-((Math.abs(u)-.93)**2)*240);
+      return [1.77,r,r,0]
     }
     if(pepper){
-      const r=.47*(1-.21*u-.46*Math.max(0,u)**4-.15*u**6);
-      return [.46-.07*u,r,r,.17*sin(1.6*x)]
+      const r=.342*(1-.23*u-.52*Math.max(0,u)**4-.15*u**6);
+      return [.35-.07*u,r,r,.164*sin(1.6*x)]
     }
     if(corn)return [.78,.653,.653,0];
     const r=.716-.024*x;
@@ -33125,7 +33240,7 @@ function cookCut(c,kind,dish){
     const shade=shadow(batch,center,.008,off+h,w*.79,radish?.56:rz*1.28,.51);
     const piece={axis,shade,center,i,y,off,h,half,batch,ry,w};
     pieces.push(piece);
-    const n=radish?24:48,length=12;
+    const n=radish?24:48,length=garlic?6:12;
     const start=half<0?pi:0,span=half?pi:2*pi;
     const xyz=[],uv=[],tri=[];
     function point(x,angle,r){
@@ -33198,8 +33313,14 @@ function cookCut(c,kind,dish){
       }
     }
     if(corn)kernels(group(item,center));
+    if(garlic&&i===0){
+      // The small dry scar at the blunt base stays on the end slice.
+      const [y,,,z]=profile(a);
+      ball(item,'#ac7845',a+.047,y,z,.072,.32,.336);
+      ball(item,'#d9b57c',a+.008,y,z,.054,.243,.29)
+    }
     if(pepper&&i===0){
-      ball(item,'#3a652a',a,.48,.11,.22,.41,.38);
+      ball(item,'#3a652a',a,.388,.11,.22,.299,.312);
       bladeLine(item,'#47762b',[[a,.53,.1],[a-.32,.59,.06],[a-.45,.71,-.15]],.086)
     }
   }
@@ -33228,19 +33349,20 @@ function cookCut(c,kind,dish){
   // Mark only the remaining knife paths. A lengthwise cut through the
   // radish is the first action, then each cross-cut frees two half moons.
   const horizontal=radish?group(root):null;
-  const len=saw?1.23:pepper?.97:1.14;
+  const len=saw?1.23:garlic||pepper?.72:lemon?.87:radish?.966:1.14;
   function dash(g,path){
     for(const [color,width] of [['#513222',.092],['#fff9bf',.053]]){
-      const line=guide(path,color,true,width);g.add(line);
+      const line=guide(path,color,true,(garlic||lemon?.8:1)*width);g.add(line);
       if(width<.06)for(const m of line.children)m.renderOrder=501
     }
   }
-  if(horizontal)dash(horizontal,[[-2.53,0],[2.53,0]]);
-  const marks=cuts.map(x=>{
+  if(horizontal)dash(horizontal,[[-1.82,0],[1.82,0]]);
+  const marks=cuts.map((x,i)=>{
     const g=group(root);
-    dash(g,[[x-slope*len,-len],[x+slope*len,len]]);
+    dash(g,[[x-slope*len,centerV-len],[x+slope*len,centerV+len]]);
     if(saw)for(const s of [-1,1])g.add(guide([[x-.16,s*1.27],[x,s*1.44],[x+.16,s*1.27]],'#ffed99',false,.068));
-    g.visible=!horizontal;
+    // A single advancing guide preserves a finger-sized hit area for paper-thin cuts.
+    g.visible=!horizontal&&(!garlic||i===0);
     return g
   });
   const shine=mat(saw?'#ea9c7c':garlic?'#fff3bf':pepper?'#ffdf87':'#ffbf41',.17);
@@ -33270,26 +33392,27 @@ function cookCut(c,kind,dish){
       marks[i].visible=false;
       const row=batches[round].userData;
       row.times[i]=t;
+      if(garlic&&i+1<cuts.length)marks[i+1].visible=true;
       if(row.times.every(t=>t>=0)){
         row.ends=t;
         if(round<rounds-1){
           batches[++round].userData.starts=t;
-          for(const g of marks)g.visible=true
+          marks[0].visible=true
         }
       }
     }
     count++;
     c.sound('cut');progress(saw?sawProgress():count/slices);
-    if(count===slices)done();else prompt()
+    prompt();if(count===slices)done()
   }
   function down(x,v){
     if(count===slices||Math.abs(v)>2.46)return;
     if(waiting()){
-      if(Math.abs(v)<.67&&Math.abs(x)>1.3){stroke={i:-1,start:x};aim=x}
+      if(Math.abs(v)<.67&&Math.abs(x)>1.01){stroke={i:-1,start:x};aim=x}
       else hint('무 한쪽 끝부터 가로로 그어요');
       return
     }
-    let i=-1,dist=saw?.71:.52;
+    let i=-1,dist=saw?.71:.49;
     for(let j=0;j<cuts.length;j++){
       const offset=Math.abs(x-slope*v-cuts[j]);
       if(marks[j].visible&&offset<dist){dist=offset;i=j}
@@ -33303,20 +33426,20 @@ function cookCut(c,kind,dish){
     if(i<0){
       if(Math.abs(v)>.73){stroke=null;return}
       aim=clamp(x,-2.3,2.3);
-      if(start*x<0&&Math.abs(x)>1.43&&Math.abs(start-x)>3.36)cut(i,t);
+      if(start*x<0&&Math.abs(x)>1.03&&Math.abs(start-x)>2.54)cut(i,t);
       return
     }
     if(Math.abs(x-slope*v-cuts[i])>(saw?.88:.57)){stroke=null;return}
     aim=clamp(v,-1.3,1.3);
     // A finger landing at the centre first finds an end of the line.
     // Only the subsequent full stroke across the food counts as a cut.
-    const edge=.4;
+    const edge=garlic||pepper?.214:.4;
     if(!dir&&Math.abs(start)<edge&&Math.abs(v)>=edge){
       stroke.start=v;stroke.dir=Math.sign(v);return
     }
     if((v-start)*dir>0){stroke.start=v;return}
     if(!saw){
-      if(Math.min(start,v)<=-.4&&Math.max(start,v)>=.4&&Math.abs(start-v)>=1.2)cut(i,t);
+      if(Math.min(start,v)<=-edge&&Math.max(start,v)>=edge&&Math.abs(start-v)>=len*.99)cut(i,t);
       return
     }
     if(Math.abs(start-v)<1.23||Math.min(v,start)>-.4||Math.max(v,start)<.4)return;
@@ -33365,38 +33488,49 @@ function cookCut(c,kind,dish){
     drops.forEach((dot,j)=>{
       dot.visible=last>=0&&spray<1;
       if(!dot.visible)return;
-      dot.position.set(cuts[last]+cos(j*2.5)*spray*.48,.016+sin(pi*spray)*.85,sin(j*2.5)*spray*1.16);
+      dot.position.set(cuts[last]/size+cos(j*2.5)*spray*.48,.016+sin(pi*spray)*.85,sin(j*2.5)*spray*1.16);
       dot.scale.setScalar(.035+sin(j)*.012);dot.scale.y*=1-spray*.8
     });
     for(let j=0;j<batches.length;j++){
       const g=batches[j];
-      g.visible=j<=round;
-      if(!g.visible)continue;
-      const drop=1-ease((t-g.userData.starts)/.33);
-      g.position.y=drop*1.8;g.rotation.z=drop*.16
+      if(garlic){
+        // Rest the other two whole cloves on the left of the board.
+        // Slide one into the cutting area as the slices are set aside.
+        const parked=j>round?1:j===0?0:1-ease((t-g.userData.starts)/.27);
+        g.position.set(-6.62*parked,.31*sin(pi*parked),(j===1?-2.11:1.73)*parked);
+        g.rotation.y=(j===1?-.435:.23)*parked
+      }else{
+        const drop=1-ease((t-g.userData.starts)/.33);
+        g.position.y=drop*1.8;g.rotation.z=drop*.16
+      }
     }
     for(const {axis,shade,center,i,y,off,h,half,batch,ry,w} of pieces){
       if(!batch.visible)continue;
       const {times,ends}=batch.userData;
       const gap=j=>times[j]>=0?ease((t-times[j])/.22):0;
       const left=gap(i-1),right=gap(i);
-      const p=ends<0?0:ease((t-ends-.025)/.39);
+      let p=ends<0?0:ease((t-ends-.025)/.39);
       // Small gaps first keep the remaining dashed lines on the food.
       let x=center+.099*(left-right),z=off+h+half*split*.135,cy=y;
       let targetX=center,targetZ=off+h,turn=0,scale=1,height=y;
       if(garlic){
-        const row=batches.indexOf(batch),finish=count===slices?ease(age/.34):0;
-        targetX=(i-2)*.86+(row===2?-.19:.08);
-        targetZ=row===0?-2.04+.26*finish:row===1?1.38-.45*finish:-.43;
-        turn=pi/2;scale=.55;height=.113
+        const row=batches.indexOf(batch);
+        // Each stroke frees one wafer. Lay it on its cut face, clear of the
+        // uncut clove, leaving both ends free on the final stroke.
+        const released=times[Math.min(i,cuts.length-1)];
+        p=released<0?0:ease((t-released)/.36);
+        targetX=(i-cuts.length/2)*1.48+.085*sin(2*i+row);
+        const settle=ends<0?0:ease((t-ends)/.42);
+        targetZ=(row===0?-4.78:row===1?4.36:-2.3+2.1*settle)+.24*cos(i*2);
+        turn=pi/2;scale=.84;height=.081
       }else if(lemon){
-        targetX=(i%3-1)*1.78;targetZ=i<3?-.98:.86;
-        turn=pi/2;scale=.86;height=.19
+        targetX=(i%4-1.5)*3.23;targetZ=i<4?-2.01:1.84;
+        turn=pi/2;scale=.87;height=.206
       }else if(radish){
-        targetX=(i-2)*1.13;targetZ=half*.81;
+        targetX=(i-2.5)*1.32;targetZ=half*.91;
         turn=pi/2;scale=.74;height=.232
       }else if(pepper){
-        targetX=(i-3)*.81;targetZ=i%2?.45:-.44;
+        targetX=(i-4)*.84;targetZ=i%2?.53:-.59;
         turn=pi/2;scale=.92;height=.16
       }else{
         targetX=center*1.18;targetZ+=.13*sin(center*2.6)
@@ -33418,7 +33552,7 @@ function cookCut(c,kind,dish){
     const working=saw&&stroke;
     const tissue=working?profile(cuts[press])[0]*2:0;
     const bladeY=.342+tissue*(1-.22*force)*(1-(notch[press]||0));
-    const h=active?(stroke?(saw?bladeY:1.48):.23+1.22*Math.abs(sin(pi*(age-.1)/.38))):.105;
+    const h=active?(stroke?(saw?bladeY:.38+1.1*size):.23+1.22*size*Math.abs(sin(pi*(age-.1)/.38))):.105;
     const speed=1-Math.exp(-dt*27);
     knife.position.x+=(x-knife.position.x)*speed;
     // A small lag and slower draw across the middle convey resistance
@@ -33498,7 +33632,7 @@ function cookCut(c,kind,dish){
     });
     const shade=shadow(pulp,0,.003,0,.72,.96,.43);
     const arrows=[-1,1].map(s=>guide([[-.205,s*1.21],[0,s*1.447],[.205,s*1.21]],'#175548',false,.089));
-    const total=cheese?18:22;
+    const total=cheese?26:32;
     let hold,amount=0,targetX=0,targetZ=0,last=0;
     const prompt=(text=(cheese?'치즈를':'호박을')+' 강판에 빠르게 문질러요')=>hint(text+'  '+amount+'/'+total);
     prompt();
@@ -33561,11 +33695,11 @@ function cookPasta(c,kind,dish){
   const brass=mat('#d5a159',.31,.73),iron=mat('#273432',.47,.51);
   const ivory=mat('#f6edd7',.25),enamel=mat('#127166',.21,.21);
   const grain=tex(256,256,(ctx,w,h)=>{
-    ctx.fillStyle='#feca67';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#f2c468';ctx.fillRect(0,0,w,h);
     for(let i=0;i<4500;i++){
-      const r=i<100?rand()*18:.25+rand()*1.4;
-      ctx.fillStyle=rand()<.32?'#935019':'#fffcde';
-      ctx.globalAlpha=(i<100?.06:.21)*rand();
+      const r=i<100?rand()*18:.22+rand()**2*1.38;
+      ctx.fillStyle=rand()<.42?'#925218':'#fffcde';
+      ctx.globalAlpha=(i<100?.098:.41)*rand();
       ctx.beginPath();ctx.arc(rand()*w,rand()*h,r,0,tau);ctx.fill()
     }
   });
@@ -33617,7 +33751,7 @@ function cookPasta(c,kind,dish){
       const a=rand()*tau,r=rand()*.45;
       ball(bowl,powder,r*Math.cos(a),.721-r*r*.36,r*Math.sin(a),.081+rand()*.062,.051,.081)
     }
-    const r=.925;
+    const r=.855;
     const ballGeo=new T.SphereGeometry(1,72,42),pos=ballGeo.attributes.position,original=pos.array.slice();
     const loaf=mesh(root,ballGeo,dough);
     loaf.frustumCulled=false;
@@ -33625,7 +33759,7 @@ function cookPasta(c,kind,dish){
     // Record deformation around the full rim. A push stretches the arc
     // facing the hand and redistributes a little of the dough to either side.
     // Stroke length drives thinning independently of the direction chosen.
-    const work=18.6,segments=72;
+    const work=28,segments=72;
     const rim=Array.from({length:segments},(_,i)=>({
       x:Math.cos(tau*i/segments),z:Math.sin(tau*i/segments),pull:0
     }));
@@ -33639,14 +33773,14 @@ function cookPasta(c,kind,dish){
     const prompt='반죽을 원하는 방향으로 밀어 펴요';
     hint(prompt);
     function shape(){
-      const flat=Math.pow(amount,.76),h=1.32-.86*flat-.33*amount;
+      const flat=Math.pow(amount,.76),h=1.19-.73*flat-.33*amount;
       const center=.16+.31*h;
       shade.position.z=center;
       shade.scale.set(1+amount*.87,1+amount*.87,1);
       for(let j=0;j<pos.count;j++){
         const {x,y,z,edge,folds,ripple}=vertices[j];
         const push=edge.pull*(1-flat**4);
-        const scale=(r+.89*flat+push)*ripple;
+        const scale=(r+.96*flat+push)*ripple;
         const radius=scale*(1-.075*y*(1-flat))*(1+.21*flat*Math.abs(y));
         const height=.5+.5*Math.sign(y)*Math.pow(Math.abs(y),1-.77*flat);
         const px=x*radius,pz=center+z*radius;
@@ -33785,8 +33919,8 @@ function cookPasta(c,kind,dish){
   cyl(crank,steel,0,.041,0,.214,.264,.177);
   cyl(crank,brass,0,.142,0,.135,.135,.062,6);
   cyl(crank,steel,R,.193,0,.111,.138,.348);
-  ball(crank,mat('#bc3923',.215),R,.435,0,.251,.321,.251);
-  ring(crank,brass,R,.383,0,.248,.021);
+  ball(crank,mat('#bc3923',.215),R,.435,0,.281,.321,.281);
+  ring(crank,brass,R,.383,0,.278,.021);
   cyl(crank,brass,R,.755,0,.088,.098,.028);
 
   // Feed the flat, floury sheet into the narrow gap between the two rollers.
@@ -33799,19 +33933,21 @@ function cookPasta(c,kind,dish){
     const x=attr.getX(i),z=attr.getZ(i);
     attr.setXYZ(i,x+.025*Math.sin(z*6+x*3),attr.getY(i)+.011*Math.cos(x*5+z*7),z+.026*Math.cos(x*4))
   }
+  flat.geometry.computeVertexNormals();
   const feeder=box(machine,dough,0,2.266,-.624,1.806,1.25,.073,.035);
   feeder.visible=false;
   const loadArrow=arrow([-2.9,.28],[-.56,-1.36],.298);
-  const orbit=Array.from({length:33},(_,i)=>{
-    const a=.38+5.44*i/32;return [pivot+R*Math.cos(a),.88*Math.sin(a)]
+  // The red knob lies on an ellipse after projection. Read an angle
+  // around the spindle on the same plane as the knob, even for wide turns.
+  const projection=c.uv(0,0,1)[1],orbit=Array.from({length:49},(_,i)=>{
+    const a=tau*i/48;return [pivot+R*Math.cos(a),projection*R*Math.sin(a)]
   });
   const trace=guide(orbit,'#fff6bb',true,.042);
   trace.visible=false;
-  const loadHint='반죽을 끌어 롤러 사이에 넣어요',turnHint='빨간 손잡이를 잡고 천천히 돌려요';
-  let loaded=false,drag=null,angle=null,total=0,last=0,budget=0,warningUntil=0,finished=false,rotation=0,lastSound=0;
-  const turns=5,goal=turns*tau;
-  const turnStatus=()=>hint((ribbon?'넓적면':'가는 면')+'  ·  천천히 돌려요  '+Math.floor((total+.0001)/tau)+'/'+turns+'바퀴');
-  let drive=0;
+  const loadHint='반죽을 끌어 롤러 사이에 넣어요',turnHint='빨간 손잡이를 잡고 빙빙 돌려요';
+  let loaded=false,drag=null,grip=null,total=0,finished=false,rotation=0,lastSound=0;
+  const turns=7,goal=turns*tau;
+  const turnStatus=()=>hint((ribbon?'넓적면':'가는 면')+'  ·  손잡이를 돌려요  '+Math.floor((total+.0001)/tau)+'/'+turns+'바퀴');
   hint(loadHint);
   function feed(){
     const f=clamp(total/goal);
@@ -33824,7 +33960,7 @@ function cookPasta(c,kind,dish){
     }
     progress(.15+.85*f)
   }
-  function move(x,v,t){
+  function move(x,v){
     if(finished)return;
     if(!loaded){
       if(!drag)return;
@@ -33840,49 +33976,47 @@ function cookPasta(c,kind,dish){
       }
       return
     }
-    if(angle===null)return;
-    const dx=x-pivot,dv=v/.839,d=Math.hypot(dx,dv);
-    if(d<.4||d>1.98){angle=null;hint(turnHint);return}
-    const now=Math.atan2(dv,dx),delta=Math.atan2(Math.sin(now-angle),Math.cos(now-angle));
-    // Allow uneven pointer-event spacing. Spinning too quickly
-    // disengages the drive until the input slows back down.
-    budget=Math.min(.9,budget+Math.max(0,t-last)*6.4);
-    angle=now;last=t;
+    if(!grip)return;
+    const dx=x-pivot,dv=v/projection,d=Math.hypot(dx,dv);
+    // Crossing the hub or straying beyond the guide must not release
+    // the handle. Wait for a clear bearing before applying more torque.
+    if(d<.24||d>3.25)return;
+    const now=Math.atan2(dv,dx);
+    const delta=Math.atan2(Math.sin(now-grip.angle),Math.cos(now-grip.angle));
+    grip.angle=now;
+    if(Math.abs(delta)>pi*.74)return;
+    // Integrate actual angular travel, independent of pointer event rate.
+    // Wiggling back and forth doesn't feed the sheet. A new grip can turn
+    // in either direction without undoing noodles that already emerged.
+    grip.drive+=delta;
     rotation+=delta;crank.rotation.y=-rotation;
-    if(Math.abs(delta)>budget+1e-6){
-      warningUntil=t+.46;budget=0;hint('너무 빨라요! 천천히 돌려요',true);return
-    }
-    budget-=Math.abs(delta);
-    if(t<warningUntil)return;
-    drive+=delta;total=Math.max(total,Math.abs(drive));feed();turnStatus();
+    total=Math.min(goal,Math.max(total,grip.start+Math.abs(grip.drive)));
+    if(total+.0001>=goal)total=goal;
+    feed();turnStatus();
     if(total-lastSound>pi*.64){lastSound=total;sound('turn')}
-    if(total+.0001>=goal){finished=true;trace.visible=false;warningUntil=0;done()}
+    if(total===goal){finished=true;trace.visible=false;done()}
   }
   return {
-    down(x,v,t){
+    down(x,v){
       if(finished)return;
       if(!loaded){
         if(Math.abs(x+3.046)<1.046&&Math.abs(v-.4)<1.4)drag={x:x+3.046,v:v-.4};
         else hint('왼쪽의 편 반죽을 끌어 주세요');
         return
       }
-      const dx=x-pivot,dv=v/.839;
-      if(Math.hypot(dx-R*Math.cos(rotation),dv-R*Math.sin(rotation))<.676&&Math.hypot(dx,dv)>.4){
-        angle=Math.atan2(dv,dx);last=t;budget=.37;trace.visible=true;turnStatus()
+      const dx=x-pivot,dv=v/projection;
+      const distance=Math.hypot(dx-R*Math.cos(rotation),dv-R*Math.sin(rotation));
+      if(distance<=.925&&Math.hypot(dx,dv)>.22){
+        grip={angle:Math.atan2(dv,dx),drive:0,start:total};
+        trace.visible=true;turnStatus()
       }else hint(turnHint)
     },
     move,
     up(x,v,t,cancelled){
-      if(!cancelled)move(x,v,t);
-      angle=null;drag=null;
+      if(!cancelled)move(x,v);
+      grip=drag=null;
       if(!loaded){sheet.position.set(-3.046,.158,.544);sheet.rotation.set(0,.033,0);hint(loadHint)}
-      else if(!finished&&t>=warningUntil)hint(turnHint)
-    },
-    tick(dt,t){
-      if(warningUntil&&t>=warningUntil){
-        warningUntil=0;
-        if(angle===null)hint(turnHint);else turnStatus()
-      }
+      else if(!finished)turnStatus()
     }
   }
 }
@@ -33917,12 +34051,12 @@ function cookDumpling(c){
   const loose=c.group(root,-2.5,.23,.1);
   cyl(loose,tray,0,.19,0,1,.7,.38);
   cyl(loose,ivory,0,.389,0,.94,.94,.04);
-  ball(loose,rice,0,.42,0,.84,.25,.84);
+  const supply=ball(loose,rice,0,.42,0,.84,.25,.84);
   shadow(loose,0,.003,.04,1.22,1.16,.6);
   const balls=[0,1,2].map(i=>{
     const item=c.group(root,-.15,.77,.52);
-    const blob=ball(item,rice,0,0,0,.55);
-    const shade=shadow(root,0,.224,0,.8,.66,.72);
+    const blob=ball(item,rice,0,0,0,.401);
+    const shade=shadow(root,0,.224,0,.53,.49,.44);
     item.visible=shade.visible=i===0;
     return {item,blob,shade}
   });
@@ -33930,7 +34064,8 @@ function cookDumpling(c){
   const circle=guide(path,'#fffbe2',true,.069);
   const center=path[path.length-1],arrow=guide([[center[0]-.4,center[1]],center,[center[0]-.03,center[1]-.39]],'#fffbe2',false,.095);
   let round=0,angle,arc=0,moveAt=null,wobble=0;
-  const label=()=>hint('세 바퀴씩 굴려 새알심을 빚어요  ·  '+(round+1)+'/3');
+  const goal=8*pi;
+  const label=()=>hint('네 바퀴씩 굴려 새알심을 빚어요  ·  '+(round+1)+'/3');
   label();
   function stroke(x,y,t){
     const radius=Math.hypot(x+.15,y);
@@ -33940,7 +34075,7 @@ function cookDumpling(c){
       const diff=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
       if(Math.abs(diff)<1.56)arc+=diff;
       wobble=a;
-      const p=Math.min(1,Math.abs(arc)/(pi*5.96));
+      const p=Math.min(1,(Math.abs(arc)+1e-6)/goal);
       progress((round+p)/3);
       if(p>=1){
         moveAt=t;angle=null;c.sound('slide');
@@ -33956,13 +34091,18 @@ function cookDumpling(c){
     up(){angle=null},
     tick(dt,t){
       const {item,blob,shade}=balls[round];
-      const f=Math.min(1,Math.abs(arc)/(pi*5.96)),p=moveAt==null?0:Math.min(1,(t-moveAt)/.38);
-      const smooth=p*p*(3-2*p),r=.55-.086*f;
-      item.position.set(-.15+2.6*smooth+.24*Math.sin(wobble)*(1-p),.23+r+.222*p+Math.sin(p*pi)*.88,.52+(round*1.16-1.43)*smooth+.22*Math.cos(wobble)*(1-p));
-      blob.scale.set(r*(1+.46*(1-f)),r*(.67+.33*f),r*(1.08-.08*f));
+      const f=Math.min(1,(Math.abs(arc)+1e-6)/goal),p=moveAt==null?0:Math.min(1,(t-moveAt)/.38);
+      const smooth=p*p*(3-2*p),r=.388-.042*f;
+      const rx=r*(1+.46*(1-f)),ry=r*(.67+.33*f);
+      item.position.set(-.15+2.6*smooth+.24*Math.sin(wobble)*(1-p),.23+ry+.222*p+Math.sin(p*pi)*.88,.52+(round*1.16-1.43)*smooth+.22*Math.cos(wobble)*(1-p));
+      blob.scale.set(rx,ry,r*(1.08-.08*f));
       blob.rotation.y=-arc;
+      blob.rotation.x=.19*f*Math.sin(arc);
+      // Scooping one piece at a time leaves a shallower bowl of dough.
+      supply.scale.y=.25-.057*(round+smooth);
+      supply.position.y=.42-.011*(round+smooth);
       shade.position.set(item.position.x,.225+.23*smooth,item.position.z);
-      shade.material.opacity=.7-.54*Math.sin(p*pi);
+      shade.material.opacity=.44-.36*Math.sin(p*pi);
       if(p===1&&round<2){
         round++;balls[round].item.visible=balls[round].shade.visible=true;
         arc=wobble=0;moveAt=angle=null;label()
@@ -34126,7 +34266,7 @@ function cookFlavor(c,kind,dish){
       }
       arrow(marks,1.17*cos(a+2.41),1.17*sin(a+2.41),a+2.41+pi/2)
     }
-    const turns=mash?5:6,goal=turns*tau;
+    const turns=mash?7:8,goal=turns*tau;
     let held=false,angle=null,travel=0,low=0,high=0,amount=0,spin=0,x=.65,z=.27;
     function prompt(){
       const label=mash?'원을 그리며 삶은 팥을 으깨요':'원을 그리며 바질과 치즈를 갈아요';
@@ -34197,15 +34337,22 @@ function cookFlavor(c,kind,dish){
     box(plate,ivory,0,.271,0,5.72,.112,4.94,.055);
     const skin=speckle('#817e73',['#d9e3f36c','#28232f5d','#c2ad92a6'],8200,3.08,.28,.014);
     skin.metalness=.32;
+    const slate=mat('#5b665a',.43,.17);
     const edge=mat('#f7ead1',.29,.31),dark=mat('#25262b',.17);
     const marks=[],rows=[-1.22,0,1.22],crystals=[],passes=[0,0,0];
+    const coats=3,granules=16,goal=rows.length*coats,fishSize=1.46;
     for(let i=0;i<3;i++){
-      const v=rows[i],fish=group(root,0,.735,plane(v,.735));
-      fish.scale.setScalar(2.17);
+      const v=rows[i],fish=group(root,0,.599,plane(v,.599));
+      fish.scale.setScalar(fishSize);
       ball(fish,skin,-.026,0,0,.815,.183,.251);
       const tail=mesh(fish,new T.ConeGeometry(.226,.42,15),skin,.769,0,0);
       tail.rotation.z=pi/2;tail.scale.x=.235;
       ball(fish,skin,-.672,-.01,0,.26,.124,.188);
+      for(const sign of [-1,1]){
+        const fin=ball(fish,slate,-.303,.025,.227*sign,.19,.026,.056);
+        fin.rotation.y=-.335*sign;
+        ball(fish,sign>0?ivory:slate,0,.157,.064*sign,.546,.009,.034)
+      }
       ball(fish,edge,-.735,.113,-.019,.065,.03,.065);
       ball(fish,dark,-.735,.138,-.019,.046,.029,.046);
       ball(fish,ivory,-.748,.161,-.03,.013,.01,.013);
@@ -34218,10 +34365,10 @@ function cookFlavor(c,kind,dish){
       trace(mark,[[-1.66,v],[1.66,v]],true,.061);
       arrow(mark,-1.66,v,pi);arrow(mark,1.66,v,0);
       const grains=[];
-      for(let j=0;j<48;j++){
+      for(let j=0;j<coats*granules;j++){
         const x=-.595+random()*1.19,z=random()*.232-.116;
         const y=.183*Math.sqrt(Math.max(.01,1-((x+.026)/.815)**2-(z/.251)**2))+.009;
-        const grain=box(fish,ivory,x,y,z,.024,.018,.025);
+        const grain=box(fish,ivory,x,y,z,.019,.013,.022);
         grain.rotation.set(random(),random(),random());grain.visible=false;
         grains.push({grain,x,y,z,born:-1})
       }
@@ -34236,11 +34383,11 @@ function cookFlavor(c,kind,dish){
     for(const y of [.529,.938])ring(jar,brass,.35,.017,y);
     for(let j=0;j<7;j++)cyl(jar,dark,.154*sin(j*tau/7),-.031,.154*cos(j*tau/7),.03,.03,.008,10);
     let stroke=null,count=0,x=3.23,v=.67,last=-1;
-    function prompt(){hint('송사리를 따라 좌우로 소금을 뿌려요  '+count+'/6')}
+    function prompt(){hint('송사리마다 소금을 세 번씩 뿌려요  '+count+'/'+goal)}
     prompt();
     function down(u,w){
-      if(count===6||Math.abs(u)>3.93)return;
-      const i=rows.findIndex((y,j)=>Math.abs(y-w)<.64&&passes[j]<2);
+      if(count===goal||Math.abs(u)>3.93)return;
+      const i=rows.findIndex((y,j)=>Math.abs(y-w)<.64&&passes[j]<coats);
       if(i<0){hint('점선이 남은 송사리를 따라 그어요');return}
       stroke={i,from:u};x=u;v=rows[i];prompt()
     }
@@ -34248,7 +34395,7 @@ function cookFlavor(c,kind,dish){
       if(!stroke)return;
       // An interrupted stroke cannot duplicate salt on the next swipe.
       const i=stroke.i;
-      for(const dot of crystals[i].slice(passes[i]*24)){
+      for(const dot of crystals[i].slice(passes[i]*granules)){
         dot.born=-1;dot.grain.visible=false
       }
       stroke=null
@@ -34262,14 +34409,14 @@ function cookFlavor(c,kind,dish){
         stroke.from=u;return
       }
       const crossed=u*from<0&&Math.abs(u)>=.79&&Math.abs(u-from)>=2.03;
-      for(const dot of crystals[i].slice(passes[i]*24,passes[i]*24+24)){
-        if(dot.born<0&&(crossed||(u-dot.x*2.17)*from<=0))dot.born=t+.012+random()*.067
+      for(const dot of crystals[i].slice(passes[i]*granules,(passes[i]+1)*granules)){
+        if(dot.born<0&&(crossed||(u-dot.x*fishSize)*from<=0))dot.born=t+.012+random()*.067
       }
       if(!crossed)return;
       passes[i]++;count++;last=t;stroke.from=u;
-      if(passes[i]===2){marks[i].visible=false;stroke=null}
-      sound('slide');progress(count/6);prompt();
-      if(count===6)done()
+      if(passes[i]===coats){marks[i].visible=false;stroke=null}
+      sound('slide');progress(count/goal);prompt();
+      if(count===goal)done()
     }
     function up(u,w,t,cancelled){if(!cancelled)move(u,w,t);stop()}
     function tick(dt,t){
@@ -34343,9 +34490,19 @@ function cookWash(c,kind,dish){
     const silver=fleck('#92948f',['#eef6fcb0','#8e908e5a','#d1c4a18a','#42392876'],4400,.28,.26);
     for(let i=-1;i<=1;i++){
       const fish=group(batch,-i*.295,-.074,i*1.035);
+      fish.scale.set(.766,.716,.687);
       fish.rotation.y=-.136+i*.097;
       ball(fish,silver,-.07,0,0,1.326,.311,.358);
       ball(fish,silver,-1.095,-.019,0,.41,.241,.306);
+      // Two continuous fine lines follow the curve of the flank.
+      for(const side of [-1,1]){
+        const line=Array.from({length:9},(_,j)=>{
+          const x=j/4-1,n=Math.sqrt(1-((x+.07)/1.326)**2);
+          return new T.Vector3(x,.3*n,.092*n*side)
+        });
+        const curve=new T.CatmullRomCurve3(line);
+        mesh(fish,new T.TubeGeometry(curve,16,.015,6),side===1?'#dcd7bb':'#575e4b')
+      }
       const tail=mesh(fish,new T.ConeGeometry(.33,.73,12),silver,1.164,0,0);
       tail.rotation.z=pi/2;tail.scale.x=.26;
       ball(fish,ice,-1.177,.175,-.05,.105,.066,.105);
@@ -34357,7 +34514,7 @@ function cookWash(c,kind,dish){
     }
   }
   function beans(){
-    const count=178,body=mat('#ffffff',.27),scar=mat('#edbc96',.56),dummy=new T.Object3D();
+    const count=241,body=mat('#ffffff',.27),scar=mat('#edbc96',.56),dummy=new T.Object3D();
     const sphere=new T.SphereGeometry(1,11,8);
     const seeds=new T.InstancedMesh(sphere,body,count),marks=new T.InstancedMesh(sphere,scar,count);
     seeds.castShadow=seeds.receiveShadow=marks.receiveShadow=true;
@@ -34366,10 +34523,10 @@ function cookWash(c,kind,dish){
       const a=i*2.4,r=2.24*Math.sqrt((i+.7)/count),s=.88+.28*random();
       dummy.position.set(r*cos(a),-.091-.226*random(),r*sin(a));
       dummy.rotation.set(.33*random(),tau*random(),.22*random());
-      dummy.scale.set(.163*s,.092*s,.111*s);dummy.updateMatrix();
+      dummy.scale.set(.111*s,.072*s,.079*s);dummy.updateMatrix();
       seeds.setMatrixAt(i,dummy.matrix);
       seeds.setColorAt(i,new T.Color('#a53234').convertSRGBToLinear().multiplyScalar(.54+.85*random()));
-      dummy.position.y+=.088*s;dummy.scale.set(.087*s,.01,.019*s);dummy.updateMatrix();
+      dummy.position.y+=.069*s;dummy.scale.set(.067*s,.009,.014*s);dummy.updateMatrix();
       marks.setMatrixAt(i,dummy.matrix)
     }
   }
@@ -34464,7 +34621,7 @@ function cookWash(c,kind,dish){
     return {o,life:0,x:0,z:0}
   });
   let prev=null,wave=0,drop=0,dist=0,splash=-1,spawn=-1,spin=0,driftX=0,driftZ=0;
-  const goal=19,label={beanPorridge:'팥을',sweetPumpkin:'호박을',minnowRoast:'송사리를',crawfishBoil:'가재를'}[id];
+  const goal=28,label={beanPorridge:'팥을',sweetPumpkin:'호박을',minnowRoast:'송사리를',crawfishBoil:'가재를'}[id];
   hint('물속에서 '+label+' 흔들어 씻어요');
   function down(x,v,t){
     if(dist>=goal)return;
@@ -34523,7 +34680,7 @@ function cookArrange(c,kind,dish){
   const T=THREE,pi=Math.PI,tau=2*pi;
   const garnish=kind==='garnish',fillet=dish.id==='crucianSteam';
   const rim=mat('#fff5d9',.24),teal=mat('#1a645c',.27,.11),iron=mat('#373b3b',.43,.42);
-  const gold=mat('#d59549',.32,.57),flesh=mat('#efaa7f',.46),dark=mat('#282637',.2);
+  const gold=mat('#d59549',.32,.57),dark=mat('#282637',.2);
   const right=1.63,left=-2.32,top=.58;
   function grain(base,palette){
     const map=tex(256,256,(ctx,w,h)=>{
@@ -34535,7 +34692,8 @@ function cookArrange(c,kind,dish){
     return mat('#ffffff',.43,.08,{map,bumpMap:map,bumpScale:.016})
   }
   const skin=grain('#938f81',['#45423c88','#ffffedbd','#626c7f6c']);
-  const count=garnish?6:fillet?4:3;
+  const flesh=fillet&&grain('#df9571',['#a6574051','#fcd4b1a0','#d78c7750']);
+  const count=garnish?8:fillet?4:3;
   const seeds=garnish&&grain('#719029',['#dac95b88','#41552c6d','#b6c55bd7']);
   function ring(g,m,y,r,w){
     mesh(g,new T.TorusGeometry(r,w,8,72),m,0,y,0).rotation.x=pi/2
@@ -34562,10 +34720,11 @@ function cookArrange(c,kind,dish){
   }else if(fillet){
     cyl(plate,mat('#ac461d',.19),0,.34,0,1.99,1.92,.055);
     const rind=mat('#abc180',.63);
-    for(let j=0;j<10;j++){
-      const theta=j*pi/5,q=group(plate,1.41*Math.cos(theta),.425,1.41*Math.sin(theta));
-      q.rotation.y=-theta;q.rotation.x=.17;
-      for(const [m,r,y,h] of [[rind,.621,0,.12],[rim,.584,.04,.083]]){
+    // One lengthwise and five crosswise cuts make twelve half moons.
+    for(let j=0;j<12;j++){
+      const theta=j*pi/6,q=group(plate,1.41*Math.cos(theta),.425,1.41*Math.sin(theta));
+      q.rotation.y=-theta;q.rotation.x=.24;
+      for(const [m,r,y,h] of [[rind,.583,0,.12],[rim,.539,.04,.083]]){
         const part=mesh(q,new T.CylinderGeometry(r,r,h,30,1,false,0,pi),m,0,y,0);
         part.position.x=-.12
       }
@@ -34602,13 +34761,14 @@ function cookArrange(c,kind,dish){
       fillet?[right+(i%2-.5)*1.52,(Math.floor(i/2)-.5)*1.22]:[right,(i-1)*.852];
     if(garnish){
       for(let j=0;j<3;j++){
-        const seed=group(item,(j-1)*.135,.015*j,.086*Math.abs(j-1));
+        const seed=group(item,(j-1)*.112,.015*j,.071*Math.abs(j-1));
         seed.rotation.y=(j-1)*.51+i*.22;
-        ball(seed,seeds,0,0,0,.108,.048,.219);
-        ball(seed,'#b8bf69',0,.041,0,.014,.01,.173)
+        ball(seed,seeds,0,0,0,.082,.037,.17);
+        ball(seed,'#b8bf69',0,.034,0,.009,.01,.143)
       }
     }else if(fillet){
       const part=cyl(item,skin,0,0,0,.638,.557,.39,44);
+      item.scale.set(.944+.051*Math.cos(2*i),1,.91+.042*Math.sin(4*i));
       part.scale.z=.89;
       const inside=cyl(item,flesh,0,.188,0,.592,.592,.032,44);
       inside.scale.z=.88;
@@ -34621,6 +34781,7 @@ function cookArrange(c,kind,dish){
       }
       item.rotation.y=.21*Math.sin(1.31+i*4)
     }else{
+      item.scale.set(.88+.043*Math.sin(4*i),1,.871);
       ball(item,skin,-.075,0,0,1.205,.222,.332);
       const fin=mesh(item,new T.ConeGeometry(.324,.55,18),skin,1.097,0,0);
       fin.rotation.z=pi/2;fin.scale.x=.31;
@@ -34628,6 +34789,11 @@ function cookArrange(c,kind,dish){
       ball(item,rim,-1.031,.161,.013,.093,.034,.093);
       ball(item,dark,-1.033,.196,.014,.064,.025,.064);
       ball(item,rim,-1.047,.21,-.021,.021);
+      for(const side of [-1,1]){
+        const fin=ball(item,skin,-.424,.057,.286*side,.315,.028,.085);
+        fin.rotation.y=-.39*side;
+        ball(item,side>0?rim:dark,-.145,.19,.128*side,.61,.008,.028)
+      }
       for(let j=-2;j<=2;j++){
         const cut=ball(item,'#d9ccaf',j*.26,.211-.043*Math.abs(j),0,.031,.023,.192);
         cut.rotation.y=-.45
@@ -34640,7 +34806,7 @@ function cookArrange(c,kind,dish){
     const outline=[];
     for(let k=0;k<=56;k++){
       const a=k*tau/56;
-      outline.push([dest[0]+(garnish?.33:fillet?.631:1.32)*Math.cos(a),dest[1]+(garnish?.295:fillet?.49:.314)*Math.sin(a)])
+      outline.push([dest[0]+(garnish?.243:fillet?.631:1.28)*Math.cos(a),dest[1]+(garnish?.21:fillet?.49:.302)*Math.sin(a)])
     }
     const line=guide(outline,'#fff8b5',true,.052);
     const shade=shadow(root,0,.31,0,garnish?.56:fillet?.86:1.6,garnish?.52:fillet?.79:.52,.72);
@@ -34685,7 +34851,7 @@ function cookArrange(c,kind,dish){
         c.sound('slide');c.progress(++n/count)
       }else o.point=o.src;
       draw(o);
-      if(n===count)c.done();else prompt()
+      prompt();if(n===count)c.done()
     }
   }
 }
@@ -35000,7 +35166,8 @@ function cookHeat(c,kind,dish){
     toasted.push(cheese,clove,garlicEdge,herb);
     // Spread the individual slices over the mound in a spiral. They toss
     // separately, with a distinct trajectory for each morsel.
-    const piecesOnTop=aglio?22:39;
+    const slices=Cooking.garlic.cloves*Cooking.garlic.slices;
+    const piecesOnTop=aglio?slices+9:39;
     for(let i=0;i<piecesOnTop;i++){
       const a=i*2.399,r=1.38*Math.sqrt((i+.51)/piecesOnTop);
       const q=morsel(r*cos(a),.355-.043*r*r,r*sin(a));
@@ -35010,20 +35177,21 @@ function cookHeat(c,kind,dish){
         else if(i%5===2)ball(q,caramel,0,0,0,.051,.04,.094);
         else shaving(q,cheese,.16+random()*.183);
         if(i%3===0)ball(q,herb,.1,0,-.045,.042,.031,.058)
-      }else if(i%3===1){
-        // Seven oblique cross sections of the chilli, including seeds and pith.
+      }else if(Math.floor((i+1)*9/piecesOnTop)>Math.floor(i*9/piecesOnTop)){
+        // Distribute the nine oblique chilli pieces among the garlic slices.
         const chilli=group(q);chilli.scale.set(1.31,1,.84);chilli.rotation.x=.23;
         ring(chilli,red,.127,.041,0);
         ring(chilli,peel,.092,.013,.012);
         ball(chilli,white,.043,.028,0,.036,.012,.024)
       }else{
-        // Five thin cross sections from each of the three cloves.
+        // Vary the slice sizes, with a thin toasted edge around each face.
         const slice=group(q);
-        slice.rotation.z=.26*sin(i*3.8);slice.scale.set(.88+random()*.36,1,1.05);
+        const radius=.66+random()*.36;
+        slice.rotation.z=.22*sin(i*3.8);slice.scale.set(radius,.49,radius);
         ball(slice,garlicEdge,0,0,0,.145,.029,.198);
         ball(slice,clove,0,.015,0,.129,.024,.174);
         ball(slice,caramel,.011,.037,.021,.037,.009,.065);
-        box(q,herb,.165,.034,-.073,.04,.022,.089,.008).rotation.y=.52
+        if(i%2)box(q,herb,.165,.034,-.073,.04,.022,.089,.008).rotation.y=.52
       }
     }
   }
@@ -35178,7 +35346,7 @@ function cookHeat(c,kind,dish){
       const q=morsel(sign*.457,.046,sign*.23);
       crayfish(q);q.rotation.y=-.26+(sign>0?pi:0);q.scale.setScalar(.936)
     }
-    // The four thick ear sections are nested among six lemon wheels.
+    // Use the six middle rounds of lemon between the four corn pieces.
     for(let i=0;i<10;i++){
       const a=i*tau/10+.067,r=1.397;
       const q=morsel(r*cos(a),.086+.025*cos(a*3),r*sin(a));
@@ -35191,14 +35359,14 @@ function cookHeat(c,kind,dish){
       }
     }
   }else{
-    // Ten thick half-moons form a bed for the four pieces of fillet.
+    // Twelve thick half-moons form a bed for the four pieces of fillet.
     const radish=cooks(fleck('#fff7db',.32,.012,.11),'#efa15b');
-    const half=new T.CylinderGeometry(.412,.413,.205,24,1,false,-pi/2,pi);
-    for(let i=0;i<10;i++){
-      const a=i*tau/10+.075;
+    const half=new T.CylinderGeometry(.345,.346,.205,24,1,false,-pi/2,pi);
+    for(let i=0;i<12;i++){
+      const a=i*tau/12+.075;
       const q=morsel(1.195*sin(a),.038,1.195*cos(a));q.rotation.y=a;
       mesh(q,half,radish);
-      box(q,radish,0,0,0,.826,.205,.017)
+      box(q,radish,0,0,0,.692,.205,.017)
     }
     const stripes=tex(256,256,(ctx,w,h)=>{
       ctx.fillStyle='#fff7ec';ctx.fillRect(0,0,w,h);
@@ -35321,7 +35489,9 @@ function cookHeat(c,kind,dish){
     core+=(target-core)*(1-Math.exp(-dt*transfer));
     if(toss||mixing){
       const load=dt*temperature;
-      idle+=load;
+      // Scorching on the bottom builds up independently of the food's
+      // core temperature. Stirring loosens it until it actually sticks.
+      if(!fault)idle+=load;
       if(simmer&&idle>warnAt)evaporated=clamp(evaporated+Math.min(load,idle-warnAt)/(grace-warnAt));
       // Neglect affects the final review, but the player still decides
       // when to take the food off the stove, even after scorching it.
@@ -35335,7 +35505,7 @@ function cookHeat(c,kind,dish){
     const value=foodHeat[activeSide];
     const browning=clamp((value-CookZone.start)/(CookZone.end-CookZone.start));
     const exposure=contact*(value>CookZone.end?5.5:1+1.64*browning);
-    foodHeat[activeSide]=clamp(value+1.35*rate*core*exposure)
+    foodHeat[activeSide]=clamp(value+1.77*rate*core*exposure)
   }
   function heatHint(t){
     if(ended||liftedAt!==null)return;
@@ -35357,7 +35527,7 @@ function cookHeat(c,kind,dish){
       hint(fry?'너무 익었어요! 튀김을 건져요':'너무 익었어요! 불을 꺼요',true);
       return
     }
-    if(ready){
+    if(ready&&(!mixing||idle<warnAt)){
       hint(fry?'손잡이를 올리거나 ‘건지기’를 눌러요':'알맞게 익었어요! ‘불 끄기’를 눌러요');
       return
     }
@@ -35462,9 +35632,10 @@ function cookHeat(c,kind,dish){
     turn+=delta;
     spin+=delta;
     arc+=delta;
+    if(!fault&&Math.abs(arc)>.09)idle=Math.max(0,idle-1.46*Math.abs(delta))
     if(Math.abs(arc)>.72){
       if(t-last>.48)c.sound('turn');
-      idle=arc=0;last=t
+      arc=0;last=t
     }
     if(Math.abs(spin)>4.87)end('spill',t)
   }
@@ -35477,7 +35648,8 @@ function cookHeat(c,kind,dish){
     steering+=(turn-steering)*Math.min(1,dt*11);
     applyHeat(dt,t);
     if(fry&&liftedAt!==null&&!ended&&t-liftedAt>=dipTime)end('ok',t);
-    c.heat(foodHeat[0],foodHeat[1],activeSide,canFinish());
+    const sticking=mixing?(fault?1:clamp(idle/grace)):0;
+    c.heat(foodHeat[0],foodHeat[1],activeSide,canFinish(),sticking);
     heatHint(t);
     const hottest=grill?Math.max(...foodHeat):foodHeat[0];
     const cooked=clamp(hottest/CookZone.start);
@@ -35620,13 +35792,14 @@ const Stove=(()=>{
       text-align:center;background:#103f37f5;color:#fffbed;max-width:96%;width:max-content;min-width:min(16em,94%);
       padding:.62em 1.1em .57em;box-shadow:0 3px 0 #0e3029,0 4px 10px #3715034a;border-radius:1em;word-break:keep-all}
     #cookScene .task.warn{background:#95391b}
-    #cookScene .track{background:#08271e9c;border-radius:1em;box-shadow:0 1px #ffffff26;overflow:hidden;margin-top:.41em;height:.43em}
-    #cookScene .fill{height:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#f8c75c,#ffeb98)}
-    #cookScene .task.ok .fill{background:#89ec97}
+    #cookScene .task.ok{background:#15624d}
+    #cookScene .doneness .sticking{border-left:1px solid #fffc;padding-left:.65em;color:#ffe2a0}
+    #cookScene .doneness .sticking[data-zone="risk"]{color:#ffb07a}
+    #cookScene .doneness .sticking[data-zone="stuck"]{color:#ff8b79}
     #cookScene[data-heating] .slip{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;gap:.54em;padding:.51em .74em}
     #cookScene[data-heating] .sequence span:not([aria-current]){display:none}
     #cookScene .gauges{position:absolute;display:flex;justify-content:center;align-items:center;gap:1em;
-      top:max(7px,env(safe-area-inset-top));filter:drop-shadow(0 2px 2px #401b0a6b)}
+      top:max(11px,env(safe-area-inset-top));filter:drop-shadow(0 2px 2px #401b0a6b)}
     #cookScene .doneness{position:relative;flex:0 1 auto;width:min(34vw,45vh,340px);min-width:0}
     #cookScene[data-kind="grill"] .doneness{width:min(41vw,54vh,352px)}
     #cookScene .doneness svg{width:100%;display:block;overflow:visible}
@@ -35706,7 +35879,7 @@ const Stove=(()=>{
   `;
   // The two white ticks are drawn at the same boundaries used by the
   // cooking model. The pointer follows the tangent to the curved scale.
-  function makeMeter(node,grill){
+  function makeMeter(node,grill,mixing){
     const id='stoveBand';
     const align=p=>'translate('+(31+218*p)+' '+(45-68*p*(1-p))+') rotate('+
       Math.atan((136*p-68)/218)*180/Math.PI+')';
@@ -35739,19 +35912,33 @@ const Stove=(()=>{
         <path fill="#fff9dc" d="M-2 0Q-2 4 -5 5C-4 14 8 12 5 4Q3 0 1 -2L1 5Z"/>
       </g>
       <g stroke="#293331" stroke-width="2.4" stroke-linejoin="round">
-        <path class="needle" d="M-8 -25L8 -25L0 -4Z"/>
+        ${mixing?`<g class="woodSpoon" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="translate(0 -2) rotate(24)">
+            <path d="M-2.4 -15L-3 -28Q-3 -32 0 -32T3 -28L2.4 -15C10 -12 7 0 0 0S-10 -12 -2.4 -15Z"
+              fill="#d78c41" stroke="#fff3d8" stroke-width="4"/>
+            <path d="M-2.4 -15L-3 -28Q-3 -32 0 -32T3 -28L2.4 -15C10 -12 7 0 0 0S-10 -12 -2.4 -15Z"
+              fill="#e9a95b" stroke="#57331a" stroke-width="1.9"/>
+            <ellipse rx="4.3" ry="5.9" cy="-7.5" fill="#a65522" stroke="none"/>
+            <path d="M-2 -5Q0 -2 2 -5M-1 -28V-18" stroke="#ffdd92" stroke-width="1.4" fill="none"/>
+          </g>
+        </g>`:'<path class="needle" d="M-8 -25L8 -25L0 -4Z"/>'}
         <path class="needle" d="M-8 25L8 25L0 4Z"/>
       </g>
-    </svg><b>${grill?'<span></span><span></span>':''}</b>`;
+    </svg><b>${grill?'<span></span><span></span>':mixing?'<span></span><span class="sticking"></span>':''}</b>`;
     const needles=node.querySelectorAll('.needle'),label=node.querySelector('b');
+    const spoon=node.querySelector('.woodSpoon'),risk=node.querySelector('.sticking');
     const names=grill?['앞면','뒷면']:['익은 정도'];
     const channels=names.map((name,i)=>{
-      const el=grill?label.children[i]:label;
+      const el=grill||mixing?label.children[i]:label;
       el.setAttribute('role','meter');
       el.setAttribute('aria-label',name);
       el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax','100');
       return el
     });
+    if(mixing){
+      risk.setAttribute('role','meter');risk.setAttribute('aria-label','눌음 정도');
+      risk.setAttribute('aria-valuemin','0');risk.setAttribute('aria-valuemax','100')
+    }
     function point(i,p,active){
       const zone=p<start?'cold':p<=end?'ready':'hot';
       const desc={cold:'덜 익음',ready:'알맞음',hot:'과열'}[zone];
@@ -35766,10 +35953,20 @@ const Stove=(()=>{
       needle.classList.toggle('active',active);
       needle.setAttribute('transform',align(p))
     }
-    return function update(value,back,activeSide){
+    return function update(value,back,activeSide,sticking=0){
       point(0,value,!grill||activeSide===0);
       if(grill)point(1,back,activeSide===1);
-      else{
+      else if(mixing){
+        spoon.setAttribute('transform',align(sticking));
+        const level=String(Math.floor(sticking*100));
+        if(risk.getAttribute('aria-valuenow')!==level){
+          const desc=sticking>=1?'눌음':sticking>=.86?'위험':sticking>=.54?'주의':'양호';
+          risk.dataset.zone=sticking>=1?'stuck':sticking>=.54?'risk':'safe';
+          risk.setAttribute('aria-valuenow',level);
+          risk.setAttribute('aria-valuetext',desc==='눌음'?'눌음':desc+' '+level+'%');
+          risk.textContent='눌음 '+level+'%'
+        }
+      }else{
         needles[1].setAttribute('transform',align(value));
         needles[1].dataset.zone=needles[0].dataset.zone;
         needles[1].classList.add('active')
@@ -35781,13 +35978,12 @@ const Stove=(()=>{
     visit?.close();
     visit=null
   }
-  function start(root,dish,steps,onDone,onBack,{renderer,worktop,sound,table,guest,step=0,advance,results=[]}){
+  function start(root,dish,steps,onDone,onBack,{renderer,worktop,sound,table,guest,step=0,results=[]}){
     cancel();
     root.innerHTML=`<style>${style}</style>
       <header class="slip"><div><b></b><strong></strong></div><div class="sequence"></div></header>
       <div class="task">
         <div role="status"></div>
-        <div class="track"><div class="fill"></div></div>
       </div>
       <div class="gauges" hidden></div>
       <div class="flames" role="group" aria-label="화력" hidden>
@@ -35795,15 +35991,16 @@ const Stove=(()=>{
       </div>
       <button id="stoveFinish" disabled hidden></button>
       <div class="result" hidden><div role="alert"></div><button id="stoveRetry">다시 하기</button></div>
-      <button type="button" id="stoveBack">‹ ${table?'주문서':'연습실'}</button>`;
+      <button type="button" id="stoveBack">‹ ${table?'주문서':steps.length>1?'레시피':'연습실'}</button>`;
     const get=s=>root.querySelector(s),slip=get('.slip'),sequence=get('.sequence'),back=get('#stoveBack'),
-      task=get('.task'),message=get('[role="status"]'),fill=get('.fill'),result=get('.result');
+      task=get('.task'),message=get('[role="status"]'),result=get('.result');
     const gauges=get('.gauges'),flames=get('.flames'),finish=get('#stoveFinish');
     let meter;
     slip.querySelector('strong').textContent=dish.n;
     slip.querySelector('b').textContent=table?table+'번 · '+guest:'조리 연습';
     const controller=new AbortController(),{signal}=controller;
-    let current,station,layout,last=0,t,ending,frameId,index=step,active=null,amount;
+    const index=step;
+    let current,station,layout,last=0,t,ending,frameId,active=null;
     const observer=new ResizeObserver(fit);
     const me=visit={close(){
       cancelAnimationFrame(frameId);observer.disconnect();controller.abort();
@@ -35834,13 +36031,9 @@ const Stove=(()=>{
       if(message.textContent!==label)message.textContent=label;
       task.classList.toggle('warn',warn)
     }
-    function progress(p){
-      if(ending||p===amount)return;
-      amount=Math.max(0,Math.min(1,p));fill.style.transform='scaleX('+amount+')';
-    }
-    function heat(value,back,activeSide,canFinish){
+    function heat(value,back,activeSide,canFinish,sticking){
       if(ending)return;
-      meter(value,back,activeSide);
+      meter(value,back,activeSide,sticking);
       finish.disabled=!canFinish
     }
     function chooseFlame(level){
@@ -35850,12 +36043,12 @@ const Stove=(()=>{
       const hot=['stir','simmer','steam','fry','grill','toss'].includes(kind);
       root.toggleAttribute('data-heating',hot);
       gauges.hidden=flames.hidden=finish.hidden=!hot;
-      fill.parentNode.hidden=hot;finish.disabled=true;
+      finish.disabled=true;
       gauges.replaceChildren();meter=null;
       if(!hot)return;
       const node=document.createElement('div');
       node.className='doneness';gauges.append(node);
-      meter=makeMeter(node,kind==='grill');
+      meter=makeMeter(node,kind==='grill',kind==='stir'||kind==='simmer');
       for(const button of flames.children)button.disabled=false;
       chooseFlame('medium');finish.textContent=kind==='fry'?'건지기':'불 끄기'
     }
@@ -35864,14 +36057,14 @@ const Stove=(()=>{
       if(ending||me!==visit)return;
       if(!reason){
         const result={kind:steps[index],dish:dish.id,...Cooking.assess(reading)};
-        results[index]=result;
+        reading=result;
         const label=title(result.kind)+'  ·  '+result.label;
         hint(Number.isFinite(result.score)?label+'  '+result.score+'점':label);
-        progress(1);task.classList.add('ok');sound('done')
+        task.classList.add('ok');sound('done')
       }
       finish.disabled=true;
       for(const button of flames.children)button.disabled=true;
-      ending={reason,time:t};active=null
+      ending={reason,time:t,reading};active=null
     }
     function load(){
       current?.dispose();
@@ -35890,9 +36083,9 @@ const Stove=(()=>{
       }));
       result.hidden=true;task.className='task';task.style.visibility='';
       setupHeat(kind);
-      amount=null;ending=null;t=0;active=null;progress(0);
+      ending=null;t=0;active=null;
       current=cookStudio(renderer,worktop?.(kind));
-      Object.assign(current,{hint,progress,heat,done:reading=>end(null,reading),fail:end,sound});
+      Object.assign(current,{hint,progress(){},heat,done:reading=>end(null,reading),fail:end,sound});
       const factory=kind==='dumpling'?cookDumpling:kind==='dough'||kind==='press'?cookPasta:
         kind==='wash'?cookWash:kind==='place'||kind==='garnish'?cookArrange:
         kind==='pesto'||kind==='salt'||kind==='mash'?cookFlavor:
@@ -35925,10 +36118,8 @@ const Stove=(()=>{
           get('[role="alert"]').textContent=ending.reason;
           result.hidden=false;ending.frozen=true;current.render();return
         }
-        const prev=steps[index++];
-        if(index===steps.length){cancel();onDone(results);return}
-        advance?.(prev,index);
-        load()
+        results[index]=ending.reading;
+        cancel();onDone(results);return
       }else current.render();
       frameId=requestAnimationFrame(frame)
     }
@@ -35974,7 +36165,7 @@ const Stove=(()=>{
       advanceTime(performance.now());
       if(!ending&&!finish.disabled&&station.finish(t))finish.disabled=true
     };
-    back.onclick=()=>{if(visit===me)onBack()};
+    back.onclick=()=>{if(visit===me&&(!ending||ending.reason))onBack()};
     get('#stoveRetry').onclick=()=>{
       if(visit!==me||!ending?.frozen)return;
       load();frameId=requestAnimationFrame(frame)
@@ -35992,7 +36183,9 @@ const KitchenMenu=(()=>{
   const el=id=>document.getElementById(id);
   const shell='<svg width="21" height="21" aria-label="쉘"><use href="#i-coin"/></svg>';
   const names=['토끼','고양이'];
-  let state,game,shift,action;
+  let state,game,shift,action,rehearsal;
+  const current=()=>rehearsal||shift.active;
+  const sequence=ticket=>ticket.steps||Cooking.sequence(ticket.dish,ticket.press);
   const count=id=>Cooking.count(state,id);
   const badge=dish=>'<span class="chefPay">'+shell+dish.price+'</span>';
   function art(dish){
@@ -36022,17 +36215,18 @@ const KitchenMenu=(()=>{
       '★'.repeat(stars)+'☆'.repeat(5-stars)+'</span><span>완성도 '+score+'점</span></div><div class="remark">'+message+'</div>'
   }
   function orderSlip(ticket){
-    const {dish,side,press,pressed,results}=ticket;
-    const steps=Cooking.sequence(dish,press),index=ticket.step||0;
-    const ingredients=Object.keys(dish.needs).map(id=>id==='noodles'&&press?(pressed?'생면 ✓':'밀 → 생면'):Cooking.names[id]);
+    const {dish,side,results,step}=ticket;
+    const steps=sequence(ticket);
+    const who=ticket===rehearsal?'조리 연습':(side+1)+'번 테이블 · '+names[side];
     const rows=steps.map((kind,i)=>{
-      const grade=results[i],score=grade?.score;
-      const mark=grade?(score==null?'완료':score+'점'):i===index?'다음':'';
-      return '<div class="recipeRow'+(grade?' done':'')+'"'+(i===index?' aria-current="step"':'')+
-        '><i>'+(grade?'✓':i+1)+'</i><span>'+Stove.stageName(kind,dish)+'</span><em>'+mark+'</em></div>'
+      const grade=results[i],active=i===step;
+      const mark=grade?(grade.score==null?'✓':grade.score+'점'):active?'<b>시작</b>':'';
+      const selected=active?' aria-current="step"':'';
+      return '<button class="recipeRow'+(grade?' done':'')+'" data-cook="'+kind+'"'+selected+
+        (active&&!action?'':' disabled')+'><i>'+(i+1)+'</i><span>'+Stove.stageName(kind,dish)+
+        '</span><em>'+mark+'</em></button>'
     }).join('');
-    return '<header>'+art(dish)+'<span><small>'+(side+1)+'번 테이블 · '+names[side]+'</small>'+dish.n+'</span></header>'+
-      rows+'<div class="recipeFoot"><span>'+ingredients.join(' · ')+'</span><b>'+index+' / '+steps.length+' 단계</b></div>'
+    return '<header>'+art(dish)+'<span><small>'+who+'</small>'+dish.n+'</span></header>'+rows
   }
   function pantry(){
     if(!game.available()||shift.active)return;
@@ -36074,12 +36268,12 @@ const KitchenMenu=(()=>{
     }
     el('cookBody').scrollTop=0
   }
-  function practice(){
+  function practice(review,label){
     if(shift.open)return;
     game.menu();
     el('cookTitle').textContent='조리 연습';
     const list=[
-      ['slice','crucianSteam','무 썰기'],['meat','loin','고기 썰기'],
+      ['slice','crucianSteam','무 썰기'],['slice','aglioOlio','마늘 편썰기','garlic'],['meat','loin','고기 썰기'],
       ['toss','aglioOlio','면 볶기'],['stir','basilPesto','면 삶기'],
       ['simmer','crawfishBoil','가재 끓이기'],['fry','minnowFry','튀김기'],
       ['dough','aglioOlio','반죽 펴기'],['press','aglioOlio','제면기'],
@@ -36092,49 +36286,52 @@ const KitchenMenu=(()=>{
     ];
     const body=el('cookBody');
     body.innerHTML='<section id="cookStock"><div class="stockNote">재료를 쓰지 않고 원하는 동작을 연습해요.</div>'+
-      '<div class="practiceGrid">'+list.map(([kind,id,label])=>'<button data-practice="'+kind+'">'+label+'</button>').join('')+'</div>'+
+      '<div class="practiceGrid">'+list.map(([kind,id,label,key=kind])=>'<button data-practice="'+key+'">'+label+'</button>').join('')+'</div>'+
       '<h3>한 그릇 만들기</h3><div class="practiceGrid">'+Cooking.dishes.map(r=>'<button data-dish="'+r.id+'">'+r.n+'</button>').join('')+'</div></section>';
     for(const b of body.querySelectorAll('button')){
       b.onclick=()=>{
         if(shift.open||!el('cookScene').hidden)return;
-        const k=b.dataset.practice,id=k?list.find(x=>x[0]===k)[1]:b.dataset.dish;
+        const [k,id]=b.dataset.practice?list.find(item=>(item[3]||item[0])===b.dataset.practice):[null,b.dataset.dish];
         const dish=Cooking.dishes.find(d=>d.id===id)||{id,n:id==='loin'?'고기 썰기':'송사리 튀김'};
-        const steps=k?[k]:Cooking.sequence(dish,true);
-        const back=()=>{close();el('cookTitle').textContent='조리 연습'};
-        body.querySelector('.cookGrade')?.remove();
-        launch(dish,steps,results=>{
-          back();
-          const review=Cooking.review(results);
-          if(!review)return;
-          body.querySelector('#cookStock').insertAdjacentHTML('afterbegin','<div role="status" class="cookGrade">'+
-            rating(review,k?Stove.stageName(k,dish):dish.n)+'</div>');
-          body.scrollTop=0
-        },back,{guest:'연습'})
+        game.close();
+        rehearsal={dish,steps:k?[k]:Cooking.sequence(dish,true),step:0,results:[],single:!!k};
+        game.hall(false);view();
+        if(k)prepare()
       }
     }
+    if(review?.stars)body.querySelector('#cookStock').insertAdjacentHTML('afterbegin',
+      '<div role="status" class="cookGrade">'+rating(review,label)+'</div>');
     body.scrollTop=0
+  }
+  function practiceMenu(review){
+    const {dish,single,steps}=rehearsal;
+    action=rehearsal=null;game.hall(true);view();
+    practice(review,single?Stove.stageName(steps[0],dish):dish.n)
   }
   function close(){
     if(!el('cookScene').hidden){
-      Stove.cancel();el('cookScene').hidden=true;el('cookSheet').hidden=false
+      Stove.cancel();el('cookScene').hidden=true;el('cookSheet').hidden=false;
+      if(game&&current()&&current().step<sequence(current()).length)view()
     }
   }
   function view(){
-    const ticket=shift.active;
+    const ticket=current();
     el('chefLobby').hidden=!!ticket||shift.open;
     el('chefKitchen').hidden=!ticket;
     el('chefOrder').hidden=el('tableMarks').hidden=!!ticket||!shift.open;
     el('chefWait').hidden=true;
-    el('chefExit').textContent=ticket?'주문 취소':'나가기';
+    el('chefExit').textContent=rehearsal?'연습실':ticket?'주문 취소':'나가기';
+    el('chefClose').hidden=!!ticket||!shift.open;
+    el('chefOpen').disabled=shift.closing;
+    el('chefOpen').querySelector('span').textContent=shift.closing?'마감 중':'가게 열기';
+    el('chefKitchen').classList.toggle('zooming',!!action);
     const review=el('chefReview');
     const diner=shift.tables.filter(t=>t.phase==='eat'&&t.review).sort((a,b)=>a.time-b.time)[0];
     review.hidden=!!ticket||!diner;
     if(!review.hidden)review.innerHTML=rating(diner.review,names[diner.side]+' 손님');
     if(ticket){
       el('chefSlip').innerHTML=orderSlip(ticket);
-      el('cookGo').hidden=false;
-      el('cookGo').disabled=!!action;
-      el('cookGo').textContent=action?'준비 중':ticket.step?'이어서 요리':'요리 시작';
+      el('chefSlip').querySelector('[aria-current]')?.addEventListener('click',prepare);
       return
     }
     if(!shift.open)return;
@@ -36177,11 +36374,11 @@ const KitchenMenu=(()=>{
     view()
   }
   function prepare(){
-    if(!game.available()||action||!shift.active)return;
-    const ticket=shift.active;
-    const station=KitchenLine.station(Cooking.sequence(ticket.dish,ticket.press)[ticket.step]);
-    action={ticket,station};
-    game.walk(station);view()
+    if(!game.available()||action||!current())return;
+    const ticket=current(),kind=sequence(ticket)[ticket.step];
+    const station=KitchenLine.station(kind);
+    action={ticket,station,kind};
+    game.walk(station,kind);view()
   }
   function launch(dish,steps,done,back,options){
     el('cookSheet').hidden=true;el('cookScene').hidden=false;
@@ -36189,18 +36386,25 @@ const KitchenMenu=(()=>{
     Stove.start(el('cookScene'),dish,steps,done,back,{renderer:game.renderer,worktop:game.worktop,sound:game.sound,...options})
   }
   function atStation(){
-    if(!action||action.ticket!==shift.active)return;
-    const {ticket,station}=action;
+    if(!action||action.ticket!==current())return;
+    const {ticket,station,kind}=action,steps=sequence(ticket),training=ticket===rehearsal;
     game.animate(station);
-    action=null;view();
-    game.menu();
-    launch(ticket.dish,Cooking.sequence(ticket.dish,ticket.press),()=>finish(ticket),game.close,{
-      table:ticket.side+1,guest:names[ticket.side],step:ticket.step,results:ticket.results,
-      advance(kind,index){
-        if(shift?.active!==ticket)return;
-        if(kind==='press')shift.press(ticket);
-        ticket.step=index;view()
-      }
+    action=null;game.menu();
+    const back=()=>{
+      game.close();
+      if(training&&ticket.single)practiceMenu()
+    };
+    launch(ticket.dish,steps,()=>{
+      if(!game||current()!==ticket)return;
+      if(kind==='press'&&!training)shift.press(ticket);
+      ticket.step++;
+      if(ticket.step===steps.length){
+        if(training){game.close();practiceMenu(Cooking.review(ticket.results))}
+        else finish(ticket)
+      }else game.close()
+    },back,{
+      table:training?0:ticket.side+1,guest:training?'연습':names[ticket.side],
+      step:ticket.step,results:ticket.results
     })
   }
   function finish(ticket){
@@ -36211,10 +36415,11 @@ const KitchenMenu=(()=>{
     view()
   }
   function step(dt){
-    if(shift.tick(dt)&&!action&&!shift.active)view()
+    if(shift.tick(dt)&&!action&&!current())view()
   }
   function exit(){
     if(!game.available())return;
+    if(rehearsal){practiceMenu();return}
     if(!shift.active){game.exit();return}
     action=null;shift.cancel(shift.active);
     game.hall(true);view()
@@ -36243,16 +36448,19 @@ const KitchenMenu=(()=>{
     el('chefOpen').onclick=()=>{
       if(game.available()&&shift.start()){game.open();view()}
     };
+    el('chefClose').onclick=()=>{
+      if(game.available()&&shift.endService()){game.endService();view()}
+    };
     el('chefStock').onclick=pantry;
-    el('chefPractice').onclick=practice;
-    el('cookGo').onclick=prepare;
+    el('chefPractice').onclick=()=>practice();
     view()
   }
   function leave(){
     el('restaurant').hidden=true;
     el('cookBody').replaceChildren();el('chefWait').replaceChildren();
     for(const button of el('restaurant').querySelectorAll('button'))button.onclick=null;
-    game=shift=state=action=null;close()
+    el('chefSlip').replaceChildren();
+    game=shift=state=action=rehearsal=null;close()
   }
   return {enter,leave,close,step,atStation,pointTables}
 })();
@@ -47347,7 +47555,7 @@ function pearn(n,why){if(n<=0)return;pgain({coins:n});SND.coin();pfxAt('s',1.2,4
 
 // The dining room owns the queue. Only the current ticket can collect a payment.
 function openRestaurant(P){
-  PX.hall=true;PX.station=null;
+  PX.hall=true;PX.station=null;P.zoom=0;
   const present=()=>PX.on&&PX.P===P&&!PX.leaving;
   const first=playtest?.id==='restaurant'?0:Math.floor(Math.random()*Cooking.dishes.length);
   const shift=PX.service=Cooking.service(S,first);
@@ -47361,13 +47569,15 @@ function openRestaurant(P){
       if(price){pgain({coins:price});hudPlace();save();SND.coin()}
     },
     open(){P.businessOpen=true;SND.shopBell()},
+    endService(){P.businessOpen=false;SND.shopBell()},
     hall(on){
-      PX.hall=on;PX.station=null;PX.a=Math.PI/2;PX.v=0;T.sayT=0;
+      PX.hall=on;PX.station=null;P.zoom=0;PX.a=Math.PI/2;PX.v=0;T.sayT=0;
       if(on)[PX.x,PX.z]=P.D.start;
       SND.boop()
     },
-    walk(station){
+    walk(station,kind){
       if(!present()||PX.hall||ovOn())return;
+      P.focusKind=kind;P.zoom=0;
       PX.station=P.hots.find(h=>h.kitchen===station);
       SND.boop()
     },
@@ -47831,7 +48041,10 @@ function stepPlace(dt){if(ovOn())return;
   if(T.sayT>0)T.sayT-=dt;T.blink-=dt;if(T.blink<-.12)T.blink=2+Math.random()*3;
   PX.glT-=dt;if(PX.glT<=0){PX.glT=1.5+Math.random()*3;PX.gl=Math.random()<.5?(Math.random()-.5)*1:0}
   if(P.tick)P.tick(dt);
-  if(PX.service&&!PX.leaving)KitchenMenu.step(dt);
+  if(PX.service&&!PX.leaving){
+    KitchenMenu.step(dt);
+    if(!PX.station&&P.zoom>0)P.zoom=Math.max(0,P.zoom-dt/.36)
+  }
   if(P.frH&&!PX.mini&&!PX.busy&&$('pact').hidden)auraPosition(P.frH);
   const b=PX.busy;
   if(PX.mini?.kind==='freeze'&&PX.mini.state==='live')pgain({hunger:-Activities.playCost('freeze',dt)});
@@ -47849,17 +48062,18 @@ function stepPlace(dt){if(ovOn())return;
       else if(PX.hot)openPanel(PX.hot,true)
     }
   }else if(PX.station){
-    // Walk up to the current tool along the clear strip in front.
-    const [x,z]=PX.station.st,dx=x-PX.x,dz=z-PX.z;
-    const length=Math.hypot(dx,dz),step=1.85*dt;
-    if(length>step){
-      PX.want=1.85;pturn(Math.atan2(-dz,dx),dt,12);
-      PX.x+=dx*step/length;PX.z+=dz*step/length
-    }else{
-      PX.x=x;PX.z=z;
-      if(pturn(Math.PI/2,dt,14)<.1){
-        PX.station=null;PX.v=0;KitchenMenu.atStation()
-      }
+    // Keep the chef aligned with the camera for the entire approach,
+    // even when moving between the two ends of the worktop.
+    const [x,z]=PX.station.st;
+    const dx=x-PX.x,dz=z-PX.z,dist=Math.hypot(dx,dz);
+    const travel=Math.min(1,dt/Math.max(.001,(1-P.zoom)*.59));
+    P.zoom=Math.min(1,P.zoom+dt/.59);
+    PX.x+=dx*travel;PX.z+=dz*travel;
+    PX.want=dist>.01?1.85:0;
+    pturn(P.zoom<.57&&dist>.02?Math.atan2(-dz,dx):Math.PI/2,dt,14);
+    if(P.zoom===1){
+      PX.station=null;PX.v=PX.want=0;PX.a=Math.PI/2;
+      KitchenMenu.atStation()
     }
   }else if(PX.steer||PX.glide||PX.turnRate||PX.turnSlope){
     waypoint=steerTarget(P,dt)
