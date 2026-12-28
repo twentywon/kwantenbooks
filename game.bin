@@ -2578,24 +2578,28 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 .palmHint{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92%;pointer-events:none}
 </style>
 <style>
-/* Restaurant: the hall and kitchen each have a dedicated camera. */
+/* A single ticket moves from the dining room to the kitchen and back. */
 #phud:has(#restaurant:not([hidden])) :is(#walkPet,#pname){display:none}
 #restaurant{--top:max(10px,env(safe-area-inset-top));--base:max(13px,env(safe-area-inset-bottom));font:19px/1.1 Jua,sans-serif}
-#restaurant button,#ov-kitchen :is(#cookGo,#cookList button){cursor:pointer;font:inherit;pointer-events:auto}
-#restaurant button{border:2px solid #194d43;color:#153e35;background:#fffbef;min-height:42px;padding:5px 18px;border-radius:18px;box-shadow:0 3px 0 #123d36}
-#restaurant button:active,#cookGo:active{transform:translateY(2px);box-shadow:none}
-#chefBar,#chefDock,#chefOrder,#chefNotice{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap}
-#chefBar{top:var(--top);background:#14483feb;padding:4px;border-radius:24px}
-#chefBar button{min-width:82px;min-height:35px;border:none;background:none;color:#fff9e8;box-shadow:none;padding-inline:12px}
-#chefBar button[aria-pressed=true]{background:#ffc956;color:#513516}
+#restaurant button{cursor:pointer;font:inherit;pointer-events:auto;border:2px solid #194d43;color:#153e35;background:#fffbef;min-height:42px;padding:5px 18px;border-radius:18px;box-shadow:0 3px 0 #123d36}
+#restaurant button:active{transform:translateY(2px);box-shadow:none}
+#chefLobby,#chefKitchen,#chefOrder,#chefWait{position:absolute;bottom:var(--base);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:12px}
 #restaurant #chefExit{position:absolute;right:calc(max(10px,env(safe-area-inset-right)) + 102px);top:var(--top);min-height:40px;font-size:16px;padding:5px 13px;border-radius:14px}
-#chefDock,#chefOrder{bottom:var(--base);gap:12px}
-#chefDock button{min-width:115px;min-height:46px}
-#chefDock [data-station=stove],#cookGo,#chefNotice button{color:white;background:#df4c33;border-color:#8c351e;box-shadow:0 3px 0 #8c351e}
-#chefDock [data-station=stove]{min-width:149px}
-#chefDock button[aria-busy=true]{background:#ffcf61;color:#503b16}
-#tableMarks button{position:absolute;width:35px;min-height:35px;padding:0;transform:translate(-50%,-50%);color:#fff;background:#197569;border:2px solid white;box-shadow:0 2px 7px #30190970}
-#tableMarks button.done{background:#ffd069;color:#543c1c}
+#restaurant #chefOpen,#chefKitchen button{color:white;background:#dc4b31;border-color:#963a25;box-shadow:0 3px 0 #843422;min-width:138px;min-height:46px}
+#chefOpen svg{width:25px;height:25px;vertical-align:middle;margin-right:6px}
+#chefLobby #chefStock{min-height:46px}
+#chefKitchen button:disabled{cursor:default;color:#5c4b2f;background:#ffcf71}
+#chefSlip{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:var(--cream);padding:6px 15px 7px 10px;box-shadow:0 3px 7px #30190955;border:2px solid #9b7047;border-radius:11px;font-size:20px;color:#143d32}
+#chefSlip:before{content:'';position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:39px;height:8px;border-radius:4px;border:1px solid #865d35;background:linear-gradient(#fff4c8,#efad3f)}
+#chefSlip small{display:block;font-size:14px;color:#a84627;margin-block:1px;line-height:1.1}
+#chefSlip small:last-child{color:#477265}
+#chefKitchen{position:static;transform:none}
+#chefKitchen button{position:absolute;bottom:var(--base);left:50%;transform:translateX(-50%)}
+#restaurant #chefKitchen button:active{transform:translate(-50%,2px)}
+#chefWait{font-size:17px;max-width:98%;padding:10px 16px;color:#fff9ec;background:#113f36eb;border-radius:24px}
+#chefWait:has(button){padding:4px 5px 4px 14px}
+#chefWait button{min-height:36px;font-size:16px;padding:3px 12px;box-shadow:none}
+#tableMarks button{position:absolute;width:38px;min-height:38px;padding:0;transform:translate(-50%,-50%);color:#fff;background:#197569;border:2px solid white;box-shadow:0 2px 7px #30190970}
 #tableMarks button:active{transform:translate(-50%,-44%)}
 #chefOrder{width:min(96%,840px);justify-content:space-around}
 #chefOrder button::before{content:"1";background:#197569;color:white;border-radius:50%;padding:4px;min-width:1.1em;text-align:center}
@@ -2604,83 +2608,41 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 #chefOrder small{display:flex;align-items:center;color:#aa4127;font-size:15px;margin-top:2px}
 #chefOrder button.done{background:#ffdf8d}
 #chefOrder button:disabled{cursor:default}
-#chefNotice{top:calc(var(--top) + 52px);font-size:17px;color:#fff;background:#133e36e8;border-radius:20px;padding:4px 5px 4px 15px;gap:12px}
-#chefNotice button{border:0;min-height:36px;padding:4px 12px;font-size:16px;box-shadow:none}
 #ov-kitchen{padding:10px;font:18px/1.25 Jua,sans-serif;word-break:keep-all}
 #cookSheet{width:min(676px,100%);padding:0;max-height:calc(100dvh - 24px);overflow:hidden;display:flex;flex-direction:column}
-#cookSheet:has(#cookRecipe):not(:has(#cookList)){width:min(402px,100%)}
 #cookSheet .sh{background:var(--line);color:var(--cream);padding:7px 12px 8px 18px}
 #cookSheet h2{font-size:23px}
 #cookSheet .x{min-height:37px;color:inherit;border-color:#fff8}
-#cookBody{display:flex;overflow:hidden}
-#cookRecipe,#cookList,#cookStock{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#34786966 transparent}
-#cookList{flex:0 0 40%;background:#f2e7cd;height:min(428px,calc(100dvh - 83px));padding:7px}
-#cookList button{display:flex;text-align:left;align-items:center;border:2px solid transparent;border-radius:15px;color:var(--ink);width:100%;min-height:60px;gap:8px;background:none;padding:4px}
-#cookList button[aria-pressed=true]{background:#fffdf0;border-color:var(--line)}
-#cookList button:hover{background:#fff5d5}
-#cookList small,#cookRecipe small{display:block;font-size:14px;color:var(--soft);margin-top:2px}
+#cookBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#34786966 transparent}
 .dishArt{width:51px;flex:none}
-#cookRecipe{display:flex;flex-direction:column;flex:1;padding:16px 22px;gap:10px}
-#cookRecipe>*{flex:none}
-.dishHead{display:flex;align-items:center;gap:12px;font-size:24px}
-.dishHead b{font-weight:400}
-.dishHead svg.dishArt{width:clamp(68px,21dvh,112px)}
 .chefPay{display:flex;align-items:center;gap:5px;font-size:19px}
-#cookRecipe p{color:#405d51;font:15px/1.5 'Noto Sans KR',sans-serif;margin:0}
-#cookRecipe h3,#cookStock h3{margin:0;color:#275949}
-#cookRecipe h3 small{display:inline}
-.cookStock{display:flex;gap:6px;flex-wrap:wrap}
+#cookStock{padding:14px}
+#cookStock h3{margin:0;color:#275949}
+#cookStock h3:not(:first-child){margin-top:14px}
+.cookStock,.dishList{margin-top:6px;display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
 .cookStock span{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--well);border-radius:10px;padding:7px 10px;font-size:16px}
 .cookStock b{font-weight:400;color:#147958}
 .cookStock .missing{background:#f8eeda}
 .cookStock .missing b{color:#b0432d}
-.chefStart{text-align:center;margin-top:auto;padding:4px 0}
-#cookRecipe .chefStart small{color:#a03c23;margin:0 0 6px}
-#ov-kitchen #cookGo{border:0;border-radius:16px;min-height:43px;font-size:20px;min-width:55%;padding:7px 18px}
-#ov-kitchen #cookGo:disabled{color:#586863;background:#d5ded5;box-shadow:none;cursor:default}
-#cookStock{width:100%;padding:16px}
-#cookStock .cookStock{margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
-#cookStock h3:not(:first-child){margin-top:14px}
-@media(max-height:475px){
-  #cookSheet .sh{padding:4px 10px 5px 15px}
-  #cookList{height:calc(100dvh - 76px)}
-  #cookRecipe{padding:7px 14px;gap:5px}
-  #cookRecipe p{font-size:14px;line-height:1.4}
-  .dishHead svg.dishArt{width:69px}
-  .chefStart{padding-top:2px}
-  #cookStock{padding:10px}
-  #chefDock button{min-height:42px}
-  #chefOrder .dishArt{width:44px}
-}
-@media(min-width:661px) and (max-width:790px){
+.dishList{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.dishList>div{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #b7c4ac;font-size:16px;padding:4px}
+.dishList .dishArt{width:42px}
+.dishList small{display:block;color:var(--soft);font-size:13px}
+.dishList>div>small{margin-left:auto;color:#9f4526}
+@media(max-width:810px){
   #chefOrder button{font-size:16px;min-width:0;gap:5px;padding:5px 8px}
   #chefOrder .dishArt{width:38px}
 }
 @media(max-width:660px){
-  #chefDock{gap:6px}
-  #chefDock button,#chefDock [data-station=stove]{padding-inline:14px;min-width:min(29vw,105px);font-size:17px}
-  #chefBar button{min-width:61px;font-size:17px}
-  #restaurant #chefExit{right:max(12px,env(safe-area-inset-right));top:calc(var(--top) + 54px);min-height:36px}
+  #restaurant #chefExit{right:max(12px,env(safe-area-inset-right));top:calc(var(--top) + 52px);min-height:36px}
+  #chefSlip{top:calc(var(--top) + 54px);left:max(10px,env(safe-area-inset-left));transform:none;gap:6px;font-size:17px;padding:6px 10px}
+  #chefSlip .dishArt{width:39px}
+  #chefSlip small{font-size:13px}
   #chefOrder{gap:6px}
-  #chefOrder button{position:relative}
+  #chefOrder button{position:relative;min-width:0;flex:1;white-space:normal;text-align:center;padding:6px;flex-direction:column;gap:0;font-size:16px}
   #chefOrder button::before{position:absolute;left:6px;top:6px}
-  #chefOrder button{min-width:0;flex:1;white-space:normal;text-align:center;padding:6px;flex-direction:column;gap:0;font-size:16px}
   #chefOrder small{justify-content:center}
-  #chefNotice{top:calc(var(--top) + 101px);gap:6px;font-size:15px}
-  #chefNotice button{font-size:15px}
-  #cookList button{font-size:16px;gap:4px}
-  #cookList .dishArt{width:36px}
-  #cookRecipe{padding:10px}
-  #cookRecipe .dishHead{font-size:20px}
-}
-@media(max-width:545px){
-  #cookBody{flex-direction:column;overflow:auto}
-  #cookList{display:flex;flex:none;width:100%;height:auto}
-  #cookList button{flex:none;flex-direction:column;justify-content:center;text-align:center;min-height:88px;width:112px}
-  #cookRecipe{flex:none;gap:8px;padding:12px 16px 15px}
-  #cookRecipe .dishHead svg.dishArt{width:76px}
-  #cookStock .cookStock{grid-template-columns:repeat(auto-fit,minmax(98px,1fr))}
-  #cookStock{padding:12px}
+  #chefWait{font-size:15px;gap:5px}
   .cookStock span{font-size:15px;padding:6px 8px}
 }
 @media(max-height:415px){
@@ -2689,7 +2651,8 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   #chefOrder small{font-size:14px;margin:0}
   #chefOrder .dishArt{width:37px}
   #tableMarks button{width:32px;min-height:32px;font-size:17px}
-  #chefDock{bottom:max(9px,env(safe-area-inset-bottom))}
+  #chefKitchen,#chefLobby{--base:max(9px,env(safe-area-inset-bottom))}
+  #chefKitchen button{min-height:40px}
 }
 @media(max-height:500px) and (max-width:660px){
   #chefOrder button{min-height:40px;flex-direction:row;gap:5px;padding:4px;font-size:15px;white-space:normal}
@@ -2698,9 +2661,10 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   #chefOrder .chefPay{font-size:16px;gap:3px}
   #chefOrder small{font-size:14px}
 }
-@media(max-width:375px){
-  #chefBar button{padding-inline:7px;min-width:51px}
-  #phud:has(#restaurant:not([hidden])) .wcoin{padding-right:6px;font-size:15px}
+@media(max-width:365px){
+  #chefSlip .dishArt{display:none}
+  #chefLobby{gap:6px}
+  #chefLobby button{font-size:17px;padding-inline:12px}
 }
 </style>
 </head>
@@ -3055,20 +3019,23 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <div id="pstick" role="group" aria-label="이동 조이스틱 · 위로 전진, 아래로 후진, 좌우로 회전 · 방향키 또는 WASD 사용 가능"><i></i></div>
     <button id="pinteract" hidden aria-keyshortcuts="E"><small></small><span>상호작용</span></button>
     <div id="restaurant" hidden>
-      <div id="chefBar">
-        <button data-room="kitchen">주방</button><button data-room="hall">홀</button>
-      </div>
       <button id="chefExit">나가기</button>
-      <div id="chefDock">
-        <button data-station="pantry">식재료</button>
-        <button data-station="stove">요리하기</button>
-        <button data-station="noodles">제면기</button>
+      <div id="chefLobby">
+        <button id="chefStock">식재료와 메뉴</button>
+        <button id="chefOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-restaurant"/></svg>가게 열기</button>
       </div>
       <div id="tableMarks" hidden>
         <button id="chefTable0">1</button><button id="chefTable1">2</button>
       </div>
-      <div id="chefOrder" hidden></div>
-      <div id="chefNotice" role="status" hidden></div>
+      <div id="chefOrder" hidden>
+        <button id="chefGuest0" hidden></button><button id="chefGuest1" hidden></button>
+      </div>
+      <div id="chefWait" role="status" hidden></div>
+      <div id="chefKitchen" hidden>
+        <div id="chefSlip"></div>
+        <button id="chefPress" hidden>생면 뽑기</button>
+        <button id="cookGo" hidden>요리 시작</button>
+      </div>
     </div>
     <div id="farmWork" hidden>
       <div id="farmDock">
@@ -31221,14 +31188,95 @@ const Cooking=(()=>{
     stock(S)[id]=count(S,id)+1;
     return true
   }
-  // Guests order from the day's menu. A fresh plate always finds a buyer.
+  // Keep one ticket per table, but only ever fire one ticket at a time.
+  // Selecting a noodle dish may use raw wheat until the chef rolls the dough.
+  function plan(S,dish){
+    if(!dish?.price)return null;
+    if(count(S,dish.id))return {ready:true,needs:{}};
+    const needs={...dish.needs},press=!!needs.noodles&&!count(S,'noodles');
+    if(press){delete needs.noodles;needs.wheat=1}
+    if(Object.entries(needs).some(([k,n])=>count(S,k)<n))return null;
+    return {ready:false,press,needs}
+  }
+  const dishes=recipes.filter(r=>r.price);
   function orders(S){
-    const dishes=recipes.filter(r=>r.price);
-    const ready=dishes.filter(r=>count(S,r.id));
-    const available=dishes.filter(r=>!count(S,r.id)&&can(S,r.id));
-    const choices=[...ready,...available];
-    for(const dish of dishes)if(!choices.includes(dish))choices.push(dish);
-    return choices.slice(0,2)
+    return dishes.filter(r=>plan(S,r)).sort((a,b)=>Number(!!count(S,b.id))-Number(!!count(S,a.id)))
+  }
+  function service(S,first=0){
+    const tables=[0,1].map(side=>({side,phase:'away',time:0,dish:null}));
+    const duration={away:1.6,arrive:2.8,wait:Infinity,eat:5,leave:2.8};
+    const next={away:'arrive',arrive:'wait',eat:'leave',leave:'away'};
+    let open=false,active=null,cursor=first;
+    function move(t,phase){
+      t.phase=phase;t.time=0;
+      if(phase==='away')t.dish=null
+    }
+    function offer(t){
+      const options=orders(S);
+      const other=tables[1-t.side];
+      const fresh=options.filter(d=>count(S,d.id));
+      const list=fresh.length?fresh:options;
+      for(let i=0;i<dishes.length;i++){
+        const index=(i+cursor)%dishes.length,dish=dishes[index];
+        if(list.includes(dish)&&(list.length===1||other.dish!==dish)){
+          cursor=(index+1)%dishes.length;
+          return dish
+        }
+      }
+      return null
+    }
+    function start(){
+      if(open)return false;
+      open=true;move(tables[0],'arrive');tables[1].time=.45;
+      return true
+    }
+    function tick(dt){
+      if(!open||!Number.isFinite(dt)||dt<=0)return false;
+      let changed=false;
+      for(const t of tables){
+        if(t.phase==='wait')continue;
+        t.time+=dt;
+        if(t.time+1e-7<duration[t.phase])continue;
+        move(t,next[t.phase]);
+        if(t.phase==='wait')t.dish=offer(t);
+        changed=true
+      }
+      return changed
+    }
+    function take(side){
+      const t=tables[side];
+      if(!open||active||t?.phase!=='wait')return null;
+      const p=plan(S,t.dish);
+      if(!p)return null;
+      return active={side,dish:t.dish,...p,pressed:false}
+    }
+    function press(ticket){
+      if(!active||active!==ticket||!active.press||active.pressed)return false;
+      active.pressed=true;return true
+    }
+    function finish(ticket){
+      if(!active||active!==ticket||active.press&&!active.pressed)return null;
+      const {dish,side,ready,needs}=active;
+      // The press and each prep step are reversible until plating. Validate
+      // once more before committing a sale, including carried-over plates.
+      if(ready){
+        if(!serve(S,dish.id))return null
+      }else{
+        if(Object.entries(needs).some(([k,n])=>count(S,k)<n))return null;
+        for(const [key,n] of Object.entries(needs))source(S,key)[key]-=n
+      }
+      move(tables[side],'eat');active=null;
+      const other=tables[1-side];
+      if(other.phase==='wait'&&!plan(S,other.dish))other.dish=offer(other);
+      return {dish,side,payment:dish.price}
+    }
+    function cancel(ticket){
+      if(!active||active!==ticket)return false;
+      active=null;return true
+    }
+    return {start,tick,take,press,finish,cancel,tables,
+      progress:t=>Math.min(1,t.time/duration[t.phase]),
+      get open(){return open},get active(){return active}}
   }
   function serve(S,id){
     const row=menu.get(id);
@@ -31236,7 +31284,7 @@ const Cooking=(()=>{
     stock(S)[id]--;
     return row.price
   }
-  return {names,fish,recipes,count,land,can,make,orders,serve}
+  return {names,fish,recipes,count,land,can,make,orders,serve,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
 
@@ -31318,28 +31366,52 @@ function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
     c.fillStyle='#604436';c.fillRect(238,228,138,13)
   });
   const sky=new T.MeshBasicMaterial({map:view});
-  function windowAt(parent,x,y,w,h,door=false){
-    const g=group(parent,x,y,.064),frame=door?green:linen;
+  function windowAt(parent,x,y,w,h){
+    const g=group(parent,x,y,.064),frame=linen;
     pmk(g,new T.PlaneGeometry(w,h),sky,0,h/2,.009,{ns:true});
     for(const side of [-1,1])box(g,side*w*.5,-.024,.045,.063,h+.045,.085,frame);
     for(const v of [0,h*.617,h])box(g,0,v-.018,.047,w,.046,.062,frame);
     box(g,0,0,.045,.034,h,.059,frame);
     box(g,0,h,.039,w+.135,.079,.151,oak);
-    if(door){
-      for(const side of [-1,1]){
-        box(g,.25*w*side,0,.08,w/2-.021,.431,.054,blue);
-        box(g,.25*w*side,.04,.109,w/2-.102,.323,.021,trim);
-        leg(g,.069*side,.657,.124,.296,.027,brass)
-      }
-      plaque(g,'영업 중',0,1.191,.12,.449,.159,coral)
-    }else{
-      box(g,0,-.09,.059,w+.138,.08,.173,wood);
-      for(let i=0;i<8;i++){
-        const x=(i-3.5)*w/8;
-        box(g,x,h-.133,.132,w*.125,.139,.046,i%2?linen:green);
-        pcy(g,w/16,w/16,.037,i%2?linen:green,x,h-.152,.133,{rx:pi/2},16)
-      }
+    box(g,0,-.09,.059,w+.138,.08,.173,wood);
+    for(let i=0;i<8;i++){
+      const x=(i-3.5)*w/8;
+      box(g,x,h-.133,.132,w*.125,.139,.046,i%2?linen:green);
+      pcy(g,w/16,w/16,.037,i%2?linen:green,x,h-.152,.133,{rx:pi/2},16)
     }
+  }
+  // The back wall has a real opening between its two side sections. The
+  // doors swing independently of the batched windows and scenery.
+  function entrance(){
+    const x=.595,z=-2.859,w=1.34,h=1.893;
+    const doorway=group(hall,x,.011,z+.059),leaves=[];
+    const glassPane=new T.MeshStandardMaterial({color:0x8bd8db,transparent:true,opacity:.23,
+      roughness:.16,depthWrite:false,side:T.DoubleSide});
+    box(room,x,h,z-.055,w,2.66-h,.109,transom);
+    for(const y of [2.109,2.36,2.58])box(room,x,y,z+.053,w,.082,.104,oak);
+    box(room,x,2.081,z+.058,w,.026,.091,brass);
+    box(room,x,h,z+.081,w+.135,.079,.151,oak);
+    pmk(room,new T.PlaneGeometry(5.5,3.7),sky,x,1.814,z-1.77,{ns:true});
+    box(room,x,-.08,z-.799,4.979,.079,1.777,wood);
+    for(const side of [-1,1]){
+      const leaf=group(doorway,side*w*.5,0,.077),mid=-side*w*.25;
+      box(doorway,side*w*.5,0,.021,.069,h,.104,green);
+      box(leaf,mid,0,0,w/2-.014,.438,.054,blue);
+      box(leaf,mid,.04,.029,w/2-.102,.323,.021,trim);
+      pmk(leaf,new T.PlaneGeometry(w/2-.054,h-.462),glassPane,mid,(h+.409)*.5,.001,{ns:true});
+      for(const v of [h*.617,h-.041])box(leaf,mid,v,0,w/2,.048,.057,green);
+      for(const v of [.021,w/2-.021])box(leaf,-side*v,0,0,.045,h,.071,green);
+      leg(leaf,-side*(w/2-.069),.657,.068,.296,.027,brass);
+      pmerge(leaf);leaves.push(leaf)
+    }
+    const opened=plaque(doorway,'영업 중',0,1.604,.14,.541,.175,coral);
+    const closed=plaque(doorway,'준비 중',0,1.604,.14,.541,.175,navy);
+    for(const side of [-1,1])leg(doorway,.163*side,1.669,.129,.237,.008,brass);
+    hall.door=(open,amount)=>{
+      opened.visible=!!open;closed.visible=!open;
+      leaves[0].rotation.y=-amount*1.462;leaves[1].rotation.y=amount*1.462
+    };
+    hall.door(false,0)
   }
   function wall(x,z,w,yaw){
     const g=group(room,x,0,z);g.rotation.y=yaw;
@@ -31350,7 +31422,9 @@ function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
     for(const y of [.592,2.081])box(g,0,y,.058,w,.026,.091,brass);
     return g
   }
-  const far=wall(0,-2.859,7.78,0);
+  const far=group(room,0,0,-2.859);
+  wall(-1.9825,-2.859,3.815,0);
+  wall(2.5775,-2.859,2.625,0);
   // The tall transom fills the top of a portrait view. Cut-out fish
   // and port lights recall a boat cabin.
   function raisedWall(g,w){
@@ -31374,7 +31448,7 @@ function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
     raisedWall(pane,9.54);
     for(const z of [-1.75,.17,2.23,4.28])windowAt(pane,(z-1.88)*side,.801,1.459,1.058)
   }
-  windowAt(far,.595,.011,1.34,1.893,true);
+  entrance();
   windowAt(far,2.949,.768,1.262,1.109);
   for(const [w,d,y,m] of [[1.65,.741,.004,green],[1.557,.654,.009,linen],[1.514,.596,.013,blue]])
     prb(room,w,.009,d,.039,m,.595,y,-2.284);
@@ -31441,20 +31515,6 @@ function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
     prb(q,.419,.123,.077,.033,wood,0,.482,-.142);
     box(q,0,.362,-.136,.309,.043,.043,wood)
   }
-  function visitor(g,x,z,fox){
-    const pet=group(g,x,0,z),fur=fox?'#b76536':'#eed19a';
-    pet.rotation.y=-Math.atan2(x,-z);
-    round(pet,0,.437,0,.182,fox?green:red,1,1.11,.87);
-    round(pet,0,.674,.024,.218,fur,1,.948,.951);
-    for(const side of [-1,1]){
-      round(pet,.146*side,.82,.015,.086,fur,1,1,.612);
-      round(pet,.155*side,.825,.06,.047,oak,1,1,.522);
-      round(pet,.079*side,.684,.204,.021,iron);
-      round(pet,.142*side,.48,.136,.061,fur)
-    }
-    round(pet,0,.622,.223,.072,linen,1,.631,.331);
-    round(pet,0,.645,.242,.028,iron)
-  }
   const seats=[];
   P.tableTargets=[];
   function table(x,z,id){
@@ -31482,15 +31542,23 @@ function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
         plate(g,0,.422,.221*sign,.128);
         pcy(g,.048,.038,.112,linen,.182*sign,.422,.186*sign)
       }
-      if(id===2||id===4)visitor(g,0,-.675,id===2);
-      if(id===3||id===4)visitor(g,-.672,0,id===4)
     }
     pplanter(g,.187,.124,.653,cream).position.y=.422
   }
   table(-1.522,1.646,0);table(1.648,1.76,1);
-  table(-2.437,.086,2);table(-.396,-.226,3);
+  table(-2.437,.086,2);table(-.536,-.297,3);
   table(2.559,.003,4);table(2.539,-1.914,5);
   hall.seats=seats;
+  // Keep both approaches clear of the chairs, including when one diner
+  // is leaving while the other is arriving. Each path ends at the cushion.
+  hall.routes=seats.map((seat,i)=>{
+    const yaw=i?-.14:.18,lane=i?.884:.306;
+    const points=[[lane,-4.038],[lane,-2.349],[lane,-1.874],
+      ...(i?[[1.12,-1.018],[1.188,.356],[1.285,.876],[1.516,1.117]]:
+        [[.521,-1.009],[.592,.286],[.291,.797],[-.689,.903],[-1.306,.986]]),
+      [seat.x-.432*Math.sin(yaw),seat.z-.432*Math.cos(yaw)]];
+    return new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
+  });
   pmerge(room);pmerge(furniture);pmerge(decor);pmerge(shade,false);
   P.hallCamera=(px,cam,tan)=>{
     const narrow=Math.min(1,Math.max(0,(1.5-cam.aspect)/.9));
@@ -31541,6 +31609,11 @@ function buildRestaurant({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontT
     }
     pmerge(hat);
     P.enterKitchen=()=>{
+      P.businessOpen=false;
+      for(const guest of guests)guest.set('away');
+      floor.door(false,0);
+      time=spin=simmer=0;
+      crank.rotation.x=0;strands.scale.y=1;
       hat.visible=!head.children.some(o=>o.name==='outfit');
       const [x,y]=P.t.o.userData.faceOffset||[0,0];
       hat.position.set(.054+x,.037+y,0)
@@ -31840,26 +31913,95 @@ function buildRestaurant({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontT
         psp(dish,.018,'#e86548',i*.03,.06,-.029)
       }
       for(const batch of [coat,eyes,face,dish])pmerge(batch);
-      dish.visible=false;
-      let left=0;
+      const feet=[];
+      for(const e of [-1,1]){
+        const foot=group(guest,e*.083,.185,0);
+        pcy(foot,.062,.054,.131,fur,0,0,0);
+        psp(foot,.063,fur,0,0,.025,{s:[1,.849,1.361]});
+        feet.push(foot)
+      }
+      const i=cat?1:0;
+      const point=new T.Vector3(),tangent=new T.Vector3();
+      const shadow=pao(s,0,0,.631,.521);
+      const smooth=(a,b,u)=>{
+        const v=Math.max(0,Math.min(1,(u-a)/(b-a)));
+        return v*v*(3-2*v)
+      };
+      let phase='away',progress=0,served=false;
+      const set=(next,p=0)=>{
+        phase=next;
+        progress=Math.max(0,Math.min(1,p));
+        if(next==='away'){
+          served=false;
+          dish.visible=guest.visible=shadow.visible=false
+        }
+      };
+      set('away');
       return {
-        serve(color){portion.color.set(color||wheat).convertSRGBToLinear();left=5;dish.visible=true;dish.scale.setScalar(1)},
-        step(dt,time){
-          left=Math.max(0,left-dt);
-          dish.visible=left>0;
-          const bite=left>0?Math.sin((5-left)*pi*.8)**4:0;
-          if(left>0)dish.scale.setScalar(Math.min(1,left*3.3,.61+left*.112));
+        set,
+        serve(color){portion.color.set(color||wheat).convertSRGBToLinear();served=true},
+        step(time,hall){
+          if(phase==='away'){shadow.visible=false;return 0}
+          const leaving=phase==='leave',moving=leaving||phase==='arrive';
+          const u=moving?(leaving?1-progress:progress):1;
+          const settle=smooth(.822,.982,u);
+          const stride=smooth(.046,.147,u)*(1-settle);
+          const approach=hall?smooth(.002,.065,u):smooth(.692,.773,u);
+          const walk=hall?u*14*pi:u*12*pi;
+          const swing=Math.sin(walk)*stride;
+          const bite=phase==='eat'?Math.sin(progress*pi*4)**4:0;
+          guest.visible=approach>0;
+          shadow.visible=hall&&moving&&u>.166&&u<.931;
+          if(phase==='leave')served=false;
+          dish.visible=served&&phase==='eat'&&progress<1;
+          if(dish.visible)dish.scale.setScalar(Math.min(1,16*(1-progress),1-.413*progress));
+
+          // The hall follows a route through the entrance and central aisle.
+          // In the smaller view across the counter only the final approach
+          // is visible. Both shots share the same seat and meal state.
+          guest.scale.setScalar(approach);
+          let door=0;
+          if(moving&&hall){
+            const path=floor.routes[i];
+            const distance=Math.min(1,u/.954);
+            path.getPointAt(distance,point);path.getTangentAt(distance,tangent);
+            const dx=point.x-anchor.position.x,dz=point.z-anchor.position.z;
+            const yaw=anchor.rotation.y,cs=Math.cos(yaw),sn=Math.sin(yaw);
+            guest.position.set(dx*cs-dz*sn,0,dx*sn+dz*cs);
+            const heading=Math.atan2(tangent.x,tangent.z)-yaw+(leaving?pi:0);
+            guest.rotation.y=(1-settle)*Math.atan2(Math.sin(heading),Math.cos(heading));
+            shadow.position.set(point.x,.032,point.z);
+            // The two paths are different lengths. Let the approaching
+            // guest hold both leaves open until the swinging edge is clear.
+            door=smooth(-4.025,-3.163,point.z)*(1-smooth(-1.769,-1.128,point.z))
+          }else{
+            const atChair=smooth(.697,.936,u);
+            guest.position.set(-side*.536*(1-atChair),0,-.432);
+            guest.rotation.y=side*(leaving?-1:1)*1.57*(1-settle)
+          }
+          const step=Math.abs(swing)*.031;
+          const hop=Math.sin(pi*settle);
+          guest.position.y=-.129*(1-settle)+step+.079*hop;
+          guest.rotation.z=.043*swing;
           const t=time*1.91+side;
           head.position.y=.698+.009*Math.sin(t)-bite*.059;
           head.position.z=.046+bite*.057;
           head.rotation.x=.063+.042*Math.sin(t*.75)+bite*.39;
           head.rotation.z=.054*Math.cos(t*.812)*(1-bite);
           eyes.scale.y=(time+(cat?1.68:0))%4.52<.12||bite>.87?.128:1;
-          for(const hand of hands)hand.rotation.x=-bite*.812
+          for(let j=0;j<2;j++){
+            const beat=(j?1:-1)*swing;
+            hands[j].rotation.x=(1-settle)*.958+beat*.782-bite*.812;
+            feet[j].position.z=.096*beat+.205*settle;
+            feet[j].position.y=.185+Math.max(0,beat)*.034-step+.028*hop;
+            feet[j].rotation.x=.356*beat
+          }
+          return door
         }
       }
     }
     const guests=[diner(-1),diner(1)];
+    P.guest=(side,phase,progress)=>guests[side]?.set(phase,progress);
     P.serve=(side,color)=>guests[side]?.serve(color);
 
     // Only the moving props need their own batches.
@@ -31894,7 +32036,8 @@ function buildRestaurant({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontT
         })
       }
       P.t.o.visible=open;
-      for(const guest of guests)guest.step(dt,time);
+      const door=Math.max(guests[0].step(time,!open),guests[1].step(time,!open));
+      floor.door(P.businessOpen,door);
       kitchen.visible=crank.visible=strands.visible=open;
       if(spin>0){
         spin=Math.max(0,spin-dt);
@@ -32030,6 +32173,23 @@ function diningFacade(parent,{pbx,prb,pmk,ptex,pmt,fontThen,shopArt}){
 // the host accepts the finished dish, even when the stove is left mid-turn.
 const Stove=(()=>{
   let scene;
+  // All material changes happen in the host once the last tap is accepted.
+  // Only chopping recipes use the cutting board. Cold dishes skip the stove.
+  const steps={
+    minnowRoast:['생선 굽기','접시에 담기'],
+    sweetPumpkin:['호박 썰기','수프 끓이기','그릇에 담기'],
+    basilTomato:['토마토 썰기','바질과 버무리기'],
+    veggieRice:['채소 다지기','볶기','담아내기'],
+    beanPorridge:['팥죽 젓기','담아내기'],
+    crucianSoup:['무 썰기','국 끓이기','담아내기'],
+    braisedCarp:['무 썰기','졸이기','담아내기'],
+    crayfishRice:['가재 익히기','밥에 얹기'],
+    gardenNoodles:['채소 썰기','면 삶기','담아내기'],
+    tomatoNoodles:['토마토 썰기','면 볶기','담아내기'],
+    fishNoodles:['고추 썰기','면 삶기','담아내기'],
+    orchard:['과일 썰기','귤즙 섞기'],
+    fruitBowl:['감 자르기','귤 올리기']
+  };
   const style=`
     #cookScene:not([hidden]){position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#ecc18c;color:#173a33;
       font:clamp(16px,4vmin,26px)/1.15 Jua,sans-serif;touch-action:manipulation;user-select:none}
@@ -32039,11 +32199,18 @@ const Stove=(()=>{
       border:2px solid #173e37;background:#216f62}
     #cookScene button:active{transform:translateY(2px)}
     #stoveBack{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left))}
-    #cookScene .stoveTicket{position:absolute;top:0;left:50%;transform:translateX(-50%);
-      padding:max(.37em,env(safe-area-inset-top)) .98em .42em;text-align:center;white-space:nowrap;
-      background:#fffbef;box-shadow:0 4px 8px #6a301c3f;border-radius:0 0 .85em .85em;border:3px solid #1f5a4e;border-top:0}
-    #cookScene .stoveTicket b{font:inherit;font-size:1.2em}
-    #cookScene .stoveTicket small{display:block;color:#936036;margin-top:.14em;font-size:.8em}
+    #cookScene .stoveTicket{position:absolute;font-size:clamp(14px,1.98vw,23px);top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+      display:flex;align-items:center;gap:.9em;border-radius:.44em;white-space:nowrap;background:#fff9e7;
+      padding:.63em 1em;box-shadow:0 3px 0 #cb9960,0 5px 13px #6a301c5f}
+    #cookScene .stoveTicket::before{content:'';position:absolute;top:-.52em;left:calc(50% - 1.25em);width:2.5em;height:.69em;border-radius:4px;
+      background:linear-gradient(#53311d,#ffc458,#ffe5a0,#c38636);border:1px solid #936036;box-shadow:0 2px 2px #502c234d}
+    #cookScene .stoveTicket b{display:block;font:inherit;font-size:1.18em}
+    #cookScene .stoveTicket small{display:block;color:#94502a;margin-top:.1em;font-size:.84em}
+    #cookScene .stoveTicket strong{text-align:center;color:#bd402b;font-weight:400}
+    #cookScene .stoveSteps{display:flex;align-items:center;gap:.25em;padding:.42em 0 .42em .7em;border-left:2px dashed #e2c596}
+    #cookScene .stoveSteps span{font-size:.8em;color:#7a674f;padding:.38em .5em;border-radius:.72em;background:#f0e4c8}
+    #cookScene .stoveSteps .past{color:#196447;background:#cce7cc}
+    #cookScene .stoveSteps [aria-current]{color:white;background:#20675c}
     #cookScene .stoveControls{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;
       transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.42em}
     #cookScene .stoveMeter{position:relative;width:min(77vw,74vmin,470px);height:clamp(19px,4.5vmin,34px);
@@ -32056,22 +32223,37 @@ const Stove=(()=>{
     #cookScene #stoveFinish{min-width:7em;padding:.35em .82em;background:#f05438;border-color:#992d20;font-size:1.22em;
       box-shadow:0 3px #802819,0 6px 10px #51281255,inset 0 3px #ffffff42;text-shadow:0 1px 2px #8e261b}
     #cookScene #stoveFinish[data-ready=true]{background:#29904b;border-color:#195832;box-shadow:0 3px #113e34,0 0 18px #fff298}
-    @media(max-aspect-ratio:1/1){
-      #cookScene .stoveTicket{top:max(62px,calc(env(safe-area-inset-top) + 52px));border:3px solid #1f5a4e;border-radius:.85em;
-        font-size:1.18em;padding:.45em 1.1em}
-      #cookScene .stoveControls{bottom:max(5vh,env(safe-area-inset-bottom));gap:.85em;font-size:1.1em}
-      #cookScene #stoveFinish{min-height:54px}
+    @media(max-height:500px){
+      #cookScene .stoveControls{gap:.28em;bottom:max(8px,env(safe-area-inset-bottom))}
+      #cookScene .stoveTip{font-size:.9em}
+      #cookScene .stoveTicket{font-size:.9em;gap:.65em;padding:.52em .75em}
     }
-    @media(max-height:500px){#cookScene .stoveControls{gap:.28em;bottom:max(8px,env(safe-area-inset-bottom))}
-      #cookScene .stoveTicket{top:0;border-top:none;border-radius:0 0 .85em .85em;font-size:.92em}
-      #cookScene .stoveTip{font-size:.9em}}
-    @media(max-width:440px){#cookScene #stoveBack{font-size:14px;min-height:38px;padding:0 .55em}}
+    @media(max-width:720px){
+      #cookScene #stoveBack{font-size:14px;min-height:38px;padding:0 .55em}
+      #cookScene .stoveTicket{font-size:14px;gap:.52em;padding:.52em .7em}
+      #cookScene .stoveSteps span{padding:.38em .34em}
+    }
+    @media(min-width:501px) and (max-width:670px) and (orientation:landscape){
+      #cookScene .stoveTicket{left:auto;right:max(12px,env(safe-area-inset-right));transform:none}
+    }
+    @media(max-width:500px),(max-aspect-ratio:1/1){
+      #cookScene .stoveTicket{flex-wrap:wrap;justify-content:center;column-gap:1em;row-gap:.38em;width:max-content;
+        top:max(62px,calc(env(safe-area-inset-top) + 52px));max-width:min(94vw,17em);font-size:clamp(16px,3.8vw,22px)}
+      #cookScene .stoveSteps{padding:.42em 0 0;border-left:0;border-top:2px dashed #e2c596}
+      #cookScene .stoveControls{bottom:max(4vh,env(safe-area-inset-bottom));gap:.64em;font-size:1.04em}
+      #cookScene #stoveFinish{min-height:48px}
+    }
+    @media(max-width:500px) and (max-height:500px){
+      #cookScene .stoveTicket{top:8px;left:auto;right:10px;transform:none;font-size:13px}
+      #cookScene .stoveControls{bottom:8px;gap:.25em;font-size:14px}
+      #cookScene #stoveFinish{min-height:38px}
+    }
   `;
-  // A shallow perspective over the worktop. Static art is painted once per
-  // resize. Only steam or glints and the needle need to animate.
-  function paint(c,dish){
+  // Paint the worktop on resize and between steps. Utensils, steam and the
+  // timing needle animate separately over a fixed background.
+  function paint(c,dish,phase){
     const {id,icon}=dish;
-    const hot=!['salad','fruit'].includes(dish.icon),pi=Math.PI;
+    const hot=phase==='cook',pi=Math.PI;
     function grad(x1,y1,x2,y2,...colors){
       const g=c.createLinearGradient(x1,y1,x2,y2);
       colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
@@ -32160,6 +32342,48 @@ const Stove=(()=>{
       rect(x-32,y-87,64,24,9,h(x-32,x+32,'#433930','#74604a','#463f34'));
       oval(x,y-85,30,10,'#8e7862')
     }
+    if(phase==='prep'){
+      // Thin slices and a whole ingredient on the butcher block, aligned with
+      // the knife in the overlaid action layer.
+      rect(-246,-100,492,250,34,'#874322');
+      rect(-246,-116,492,250,34,v(-116,134,'#ffdf9b','#f1b35f'));
+      for(let x=-212;x<241;x+=38)rect(x,-98,3,215,1,'#b76c2536');
+      rect(-225,-37,24,84,12,'#ac5d33');rect(-225,-31,24,77,12,'#ffd88a');
+      if(dish.needs.tomato||icon==='fruit'){
+        const red=!!dish.needs.tomato;
+        leaf(-89,-14,-1,2.1);leaf(-93,-17,-.12,1.9);
+        fruit(-109,9,2.39,red);fruit(-29,28,1.99,red);fruit(-31,-33,1.58,red);
+        for(let j=0;j<3;j++){
+          const x=83+j*31,y=23+Math.sin(2*j)*14;
+          oval(x,y+9,35,28,red?'#ba3316':'#e87c18');
+          oval(x,y,35,28,red?'#f95c34':'#ffbf25');
+          for(let k=0;k<7;k++){
+            const a=k*pi/3.5;
+            oval(x+22*Math.sin(a),y+15*Math.cos(a),3,6,'#ffdf86',-a)
+          }
+        }
+      }else if(id==='sweetPumpkin'){
+        for(let j=-2;j<=2;j++)oval(-77+j*36,4,46,72-6*j*j,h(-123+j*36,-31+j*36,'#c76009','#ffb632','#ff8c10'));
+        rect(-92,-92,24,42,6,'#638939');leaf(-79,-72,.92,1.46);
+        for(const [x,y] of [[67,-29],[124,-12],[91,35],[146,46]]){
+          rect(x,y,42,43,7,'#da7113');rect(x,y-7,42,39,7,'#ffc446')
+        }
+      }else{
+        const radish=!!dish.needs.radish,chili=!!dish.needs.pepper&&!radish;
+        const color=radish?'#e0e9bd':chili?'#de3820':'#ec7118',inside=radish?'#ffffe2':chili?'#ffad65':'#ffaf3b';
+        for(let i=-1;i<=1;i++)leaf(-107,0,-1.55+i*.6,1.96);
+        pose(-38,2,-.13,1,()=>{
+          c.scale(1,radish?1.21:chili?.59:1);
+          path('M-57 -48 Q-92 -42 -91 8 Q-83 48 -61 49 Q-8 48 99 0 Q0 -48 -57 -48',v(-46,50,color,inside,color));
+          path('M-51 -25L-30 -19M-45 13L-20 15M-4 -9L13 -3',color,6)
+        });
+        for(let j=0;j<4;j++){
+          const x=89+j*24,y=19+Math.sin(j*2)*34;
+          oval(x,y+8,26,22,color);oval(x,y,26,22,inside);oval(x,y,14,11,color)
+        }
+      }
+      return
+    }
     // Recessed stovetop. The cold dishes use a porcelain mixing bowl on a
     // checked kitchen towel, with the burner entirely out of sight.
     rect(-264,-103,528,288,23,'#8b542d');
@@ -32184,20 +32408,34 @@ const Stove=(()=>{
       for(let x=-232;x<253;x+=42)rect(x,-113,17,277,0,'#ef604052');
       for(let y=-90;y<154;y+=42)rect(-257,y,514,17,0,'#ef604052')
     }
-    oval(11,58,197,68,'#39161142');
-    const lid=hot?h(-182,182,'#8b221b','#e74c26','#ff8353','#ec4725','#af2f1b','#75241d'):
-      h(-182,182,'#11746b','#4db7a0','#99dec8','#48af98','#11615c');
-    if(hot)for(const side of [-1,1]){
-      c.save();c.scale(side,1);
-      rect(158,-17,82,43,18,'#712f20');
-      rect(158,-25,82,43,18,v(-25,18,'#ffd48a','#a85622','#814318'));
-      rect(161,-17,62,21,10,'#533529');
-      rect(161,-12,62,15,7,'#b3a998');c.restore()
+    if(phase==='plate'){
+      for(const side of [-1,1])pose(side*212,2,0,1,()=>{
+        const metal=h(-18,18,'#9d988d','#fffefa','#bcb4a7');
+        if(side===1){
+          rect(-7,-20,14,137,6,metal);oval(0,-48,21,34,metal);oval(0,-48,16,27,h(-16,16,'#a29a8e','#fffdf0'))
+        }else for(const x of [-9,9])rect(x-5,-81,10,197,5,h(x-5,x+5,'#975732','#ffd490','#99421c'))
+      });
+      c.save();c.translate(0,38);
+      oval(8,16,192,114,'#70432a50');oval(0,7,193,115,'#9c907c');
+      oval(0,0,193,116,v(-109,107,'#fffbef','#fef4d7'));
+      oval(0,0,184,106,'#5fa58f');oval(0,0,180,102,'#fffbed');
+      c.translate(0,18);c.scale(.94,1.08)
+    }else{
+      oval(11,58,197,68,'#39161142');
+      const lid=hot?h(-182,182,'#8b221b','#e74c26','#ff8353','#ec4725','#af2f1b','#75241d'):
+        h(-182,182,'#11746b','#4db7a0','#99dec8','#48af98','#11615c');
+      if(hot)for(const side of [-1,1]){
+        c.save();c.scale(side,1);
+        rect(158,-17,82,43,18,'#712f20');
+        rect(158,-25,82,43,18,v(-25,18,'#ffd48a','#a85622','#814318'));
+        rect(161,-17,62,21,10,'#533529');
+        rect(161,-12,62,15,7,'#b3a998');c.restore()
+      }
+      path('M-182 -35Q-176 54 -141 79C-87 129 87 129 141 79Q176 54 182 -35Z',lid);
+      path('M-124 40Q-114 76 -76 83','#fffdcb44',8);
+      oval(0,-31,184,92,'#5a332a');
+      oval(0,-37,184,92,h(-180,180,'#dad6be','#fffcec','#bfbea7','#fffff6','#ebe5cb'));
     }
-    path('M-182 -35Q-176 54 -141 79C-87 129 87 129 141 79Q176 54 182 -35Z',lid);
-    path('M-124 40Q-114 76 -76 83','#fffdcb44',8);
-    oval(0,-31,184,92,'#5a332a');
-    oval(0,-37,184,92,h(-180,180,'#dad6be','#fffcec','#bfbea7','#fffff6','#ebe5cb'));
     oval(0,-37,172,82,v(-115,50,'#665041','#f0dccc'));
     c.save();c.clip();
     oval(0,-20,172,78,v(-98,16,dish.icon==='grill'?'#4b362b':'#ad5025',dish.color));
@@ -32209,7 +32447,7 @@ const Stove=(()=>{
         c.lineWidth=10;c.strokeStyle='#bc6c30';c.stroke();c.lineWidth=7;c.strokeStyle='#ffdc87';c.stroke()
       }
     }
-    if(icon==='bowl'||id==='beanPorridge'){
+    if((icon==='bowl'&&!(id==='crayfishRice'&&hot))||id==='beanPorridge'){
       // Scatter grains over a disk from the centre out, keeping the pattern
       // stable when turning the phone.
       for(let i=0;i<660;i++){
@@ -32223,13 +32461,13 @@ const Stove=(()=>{
         oval(x+1,y+4,18,13,'#75373c');
         oval(x,y,18,15,v(y-13,y+15,'#fff8de','#edd0b7'))
       }
-      if(id==='crayfishRice')for(let i=0;i<6;i++){
-        pose(115*Math.sin(i*pi/3),42*Math.cos(i*pi/3)-23,i,1.05,()=>{
-          path('M16 -14C-31 -37 -32 29 4 17','#b73c1d',26);
-          path('M16 -16C-31 -39 -32 27 4 15','#fa8345',21);
-          for(let j=0;j<4;j++)path('M'+(-10+j*6)+' -23l2 12','#ffdeb5',2)
-        })
-      }
+    }
+    if(id==='crayfishRice')for(let i=0;i<6;i++){
+      pose(115*Math.sin(i*pi/3),42*Math.cos(i*pi/3)-23,i,1.05,()=>{
+        path('M16 -14C-31 -37 -32 29 4 17','#b73c1d',26);
+        path('M16 -16C-31 -39 -32 27 4 15','#fa8345',21);
+        for(let j=0;j<4;j++)path('M'+(-10+j*6)+' -23l2 12','#ffdeb5',2)
+      })
     }
     if(icon==='grill'||id==='crucianSoup'||id==='fishNoodles'){
       for(const z of (id==='minnowRoast'?[-60,-20,20]:[-26]))pose(0,z,-.055,id==='minnowRoast'?.85:1.18,()=>{
@@ -32257,12 +32495,38 @@ const Stove=(()=>{
       for(let i=0;i<13;i+=.1)c.lineTo(i*9*Math.cos(i),-23+i*4*Math.sin(i));
       c.strokeStyle='#fff4c6';c.lineWidth=6;c.stroke()
     }else if(id==='tomatoNoodles'){fruit(-102,-15,.9);fruit(98,-33,.77)}
-    else if(hot&&id!=='beanPorridge')for(let j=0;j<25;j++){
+    else if(icon!=='fruit'&&icon!=='salad'&&id!=='beanPorridge')for(let j=0;j<25;j++){
       const x=139*Math.cos(j*2.4),y=-23+56*Math.cos(j*1.871);
       rect(x,y,11,8,3,j%2?'#89bd3e':(id==='veggieRice'||id==='gardenNoodles'?'#f9782a':'#fff5be'))
     }
     leaf(8,-16,-1.1,1.13);leaf(9,-19,.42,1.05);leaf(9,-16,1.49,.8);
-    c.restore()
+    c.restore();
+    if(phase==='plate')c.restore()
+  }
+
+  function utensil(fx,phase,t){
+    fx.save();
+    if(phase==='prep'){
+      fx.translate(38,-24-Math.abs(Math.cos(t*1.39))*52);
+      fx.rotate(-.44);
+      fx.fillStyle='#97542b39';
+      fx.fill(new Path2D('M-80 42L18 42L18 -3Z'));
+      fx.fillStyle='#bbc9ce';
+      fx.fill(new Path2D('M-117 31Q-72 -3 24 -7L24 36Z'));
+      fx.fillStyle='#fffeec';fx.fill(new Path2D('M-117 31L24 27L24 36Z'));
+      fx.fillStyle='#5f3524';fx.beginPath();fx.roundRect(20,-10,105,27,9);fx.fill();
+      fx.fillStyle='#ffd18b';
+      for(const x of [36,103]){fx.beginPath();fx.arc(x,3,4,0,2*Math.PI);fx.fill()}
+    }else{
+      fx.translate(69*Math.cos(t*2.1),-19+23*Math.sin(t*2.1));
+      fx.rotate(.74+.22*Math.cos(t*2.1));
+      fx.fillStyle='#a95524';fx.beginPath();fx.roundRect(-10,-166,20,150,10);fx.fill();
+      fx.fillStyle='#f2ae59';fx.beginPath();fx.roundRect(-7,-162,8,144,4);fx.fill();
+      for(const [r,y,color] of [[32,-5,'#9e4924'],[29,-8,'#ed9c48'],[20,-9,'#bd6628']]){
+        fx.fillStyle=color;fx.beginPath();fx.ellipse(0,y,r,r*1.37,0,0,2*Math.PI);fx.fill()
+      }
+    }
+    fx.restore()
   }
 
   function cancel(){
@@ -32272,14 +32536,17 @@ const Stove=(()=>{
     scene.root.replaceChildren();
     scene=null
   }
-  function start(root,recipe,onDone,onBack){
+  function start(root,recipe,onDone,onBack,{table=1,guest='손님',pressed=false,step:resume=0}={}){
     cancel();
+    const actions=steps[recipe.id];
     const cold=['salad','fruit'].includes(recipe.icon);
-    const action=({salad:'버무리기',fruit:'담아내기',bowl:'담아내기',grill:'불 끄기',soup:'불 끄기',noodles:'면 건지기'})[recipe.icon];
+    let index=resume,phase,started,ready,retry,contact;
     root.innerHTML=`<style>${style}</style>
       <canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>
-      <button type="button" id="stoveBack">‹ 뒤로</button>
-      <div class="stoveTicket"><b></b><small></small></div>
+      <button type="button" id="stoveBack">‹ 주문서</button>
+      <div class="stoveTicket">
+        <strong></strong><div><b></b><small></small></div><div class="stoveSteps"></div>
+      </div>
       <div class="stoveControls">
         <div class="stoveTip" aria-live="polite"></div>
         <div class="stoveMeter" aria-hidden="true"><i>
@@ -32289,33 +32556,55 @@ const Stove=(()=>{
         <button type="button" id="stoveFinish"></button>
       </div>`;
     const get=q=>root.querySelector(q);
+    const who=get('.stoveTicket strong');
+    who.append(table+'번',document.createElement('br'),guest);
     get('.stoveTicket b').textContent=recipe.n;
-    get('.stoveTicket small').textContent=Object.keys(recipe.needs).map(id=>Cooking.names[id]).join(' · ');
+    get('.stoveTicket small').textContent=Object.keys(recipe.needs).map(id=>id==='noodles'&&pressed?'갓 뽑은 생면':Cooking.names[id]).join(' · ');
     const tip=get('.stoveTip'),finish=get('#stoveFinish'),pin=get('.stoveMeter i');
-    finish.textContent=action;
+    finish.dataset.total=String(actions.length);
     const guide='초록색에 맞춰 버튼을 눌러요';
-    tip.textContent=guide;
     const [art,fx]=[...root.querySelectorAll('canvas')].map(canvas=>canvas.getContext('2d'));
-    const resize=new ResizeObserver(()=>{
+    function draw(){
       const w=root.clientWidth,h=root.clientHeight;
       if(!w||!h||scene?.root!==root)return;
-      const scale=Math.min(w/508,h/(w>h?557:630));
-      const cy=(get('.stoveTicket').getBoundingClientRect().bottom+tip.getBoundingClientRect().top)*.5-root.getBoundingClientRect().top;
+      const top=get('.stoveTicket').getBoundingClientRect().bottom,bottom=tip.getBoundingClientRect().top;
+      const scale=Math.min(w/508,Math.max(.24,(bottom-top)/285));
+      const cy=(top+bottom)*.5-root.getBoundingClientRect().top;
       const pixel=Math.min(2,devicePixelRatio,2300/Math.max(w,h));
       for(const c of [art,fx]){
         c.canvas.width=Math.round(w*pixel);c.canvas.height=Math.round(h*pixel);
         c.setTransform(scale*pixel,0,0,scale*pixel,w*.5*pixel,cy*pixel)
       }
-      paint(art,recipe)
-    });
+      paint(art,recipe,phase)
+    }
+    function step(){
+      if(index===0&&(cold||actions.length===3))phase='prep';
+      else if(index===actions.length-1)phase=cold?'mix':'plate';
+      else phase='cook';
+      finish.textContent=actions[index];
+      finish.dataset.step=String(index+1);
+      finish.dataset.ready='false';
+      ready=retry=false;contact=undefined;
+      tip.textContent=guide;
+      pin.style.left='3%';
+      get('.stoveSteps').replaceChildren(...actions.map((name,i)=>{
+        const tag=document.createElement('span');
+        tag.textContent=(i<index?'✓ ':i+1+' ')+name;
+        if(i<index)tag.className='past';
+        if(i===index)tag.setAttribute('aria-current','step');
+        return tag
+      }));
+      draw();
+      started=performance.now()
+    }
+    const resize=new ResizeObserver(draw);
     resize.observe(root);
     const visit=scene={root,resize};
-    const startTime=performance.now();
-    let ready=false,retry=false;
+    step();
     function frame(now){
       if(scene!==visit)return;
       if(!root.isConnected||root.hidden){cancel();return}
-      const t=(now-startTime)*.001;
+      const t=Math.max(0,now-started)*.001;
       const x=50-47*Math.cos(t*1.39);
       pin.style.left=x+'%';
       const active=x>=32&&x<=68;
@@ -32323,12 +32612,14 @@ const Stove=(()=>{
         ready=active;finish.dataset.ready=String(active);
         if(ready&&retry){tip.textContent=guide;retry=false}
       }
-      fx.clearRect(-165,-240,330,310);
-      for(let j=0;j<8;j++){
+      fx.clearRect(-270,-245,540,420);
+      fx.globalAlpha=1;
+      if(phase==='prep'||phase==='mix'||phase==='cook'&&recipe.icon!=='grill')utensil(fx,phase,t);
+      if(phase!=='prep')for(let j=0;j<8;j++){
         const a=(t*.62+j*.323)%1;
         const x=119*Math.sin(4*j+1)+Math.cos(9*a)*10,y=-34+Math.sin(j*3)*31;
         fx.globalAlpha=.64*Math.sin(Math.PI*a);
-        if(cold){
+        if(cold||phase==='plate'){
           fx.fillStyle='#fffde9';const r=12*a;
           fx.beginPath();
           for(let i=0;i<8;i++){
@@ -32346,18 +32637,18 @@ const Stove=(()=>{
       visit.frame=requestAnimationFrame(frame)
     }
     visit.frame=requestAnimationFrame(frame);
-    get('#stoveBack').onclick=()=>{if(scene===visit){cancel();onBack()}};
+    get('#stoveBack').onclick=()=>{if(scene===visit){cancel();onBack(index)}};
     // Judge the displayed position on first contact. A slow touch release
     // must not turn a well-timed press into a miss.
-    let pressed;
-    finish.onpointerdown=e=>{if(e.isPrimary&&e.button===0)pressed=ready};
-    finish.onpointercancel=()=>{pressed=undefined};
+    finish.onpointerdown=e=>{if(e.isPrimary&&e.button===0)contact=ready};
+    finish.onpointercancel=()=>{contact=undefined};
     finish.onclick=e=>{
       if(scene!==visit)return;
-      const hit=e.detail&&pressed!=null?pressed:ready;
-      pressed=undefined;
+      const hit=e.detail&&contact!=null?contact:ready;
+      contact=undefined;
       if(!hit){retry=true;tip.textContent='초록색에 오면 다시 눌러요';return}
-      cancel();onDone()
+      if(++index<actions.length)step();
+      else{cancel();onDone()}
     }
   }
   return {start,cancel}
@@ -32365,15 +32656,13 @@ const Stove=(()=>{
 
 </script>
 <script>
-// Place controls and the recipe book use the same household stock. Only the
-// game callbacks can spend ingredients, add a finished plate or pay a bill.
+// The kitchen can only prepare the ticket accepted in the dining room.
 const KitchenMenu=(()=>{
   const el=id=>document.getElementById(id);
   const shell='<svg width="21" height="21" aria-label="쉘"><use href="#i-coin"/></svg>';
   const names=['토끼','고양이'];
-  let state,game,station,selected,request,serving=[],timers=[],tickets=[];
+  let state,game,shift,action;
   const count=id=>Cooking.count(state,id);
-  const matches=row=>Cooking.can(state,row.id);
   const badge=dish=>'<span class="chefPay">'+shell+dish.price+'</span>';
   function art(dish){
     const cold=dish.icon==='fruit'||dish.icon==='salad';
@@ -32397,148 +32686,167 @@ const KitchenMenu=(()=>{
       '<path d="M41 31Q27 29 29 20Q41 19 41 31M41 31Q43 19 54 22Q53 32 41 31" fill="#56a044" stroke="#397a37"/></svg>'
   }
   function pantry(){
+    if(!game.available()||shift.active)return;
+    game.menu();
     const group=(label,keys)=>'<h3>'+label+'</h3><div class="cookStock">'+keys.map(id=>
       '<span class="'+(count(id)?'':'missing')+'">'+Cooking.names[id]+' <b>'+count(id)+'</b></span>').join('')+'</div>';
-    el('cookTitle').textContent='식재료';
+    el('cookTitle').textContent='식재료와 메뉴';
+    const dishes=Cooking.recipes.filter(r=>r.price);
     el('cookBody').innerHTML='<section id="cookStock">'+group('농지에서 수확한 작물',Object.keys(Cultivation.crops))+
-      group('연못에서 잡은 어획물',Cooking.fish)+group('제면기로 만든 재료',['noodles'])+'</section>'
-  }
-  function book(){
-    const press=station==='noodles';
-    el('cookTitle').textContent=press?'제면기':'요리 수첩';
-    const recipes=Cooking.recipes.filter(r=>r.station===station);
-    selected=recipes.find(r=>r.id===request)||recipes.find(matches)||recipes[0];
-    request=null;
-    el('cookBody').innerHTML=(press?'':'<div id="cookList">'+recipes.map(r=>
-      '<button data-dish="'+r.id+'">'+art(r)+'<span>'+r.n+'<small>'+(
-        matches(r)?'요리 가능':r.needs.noodles&&!count('noodles')?'생면 필요':'재료 부족')+
-      '</small></span></button>').join('')+'</div>')+'<section id="cookRecipe"></section>';
-    const list=el('cookList');
-    if(list)list.onclick=e=>{
-      const item=e.target.closest('[data-dish]');
-      if(item){selected=recipes.find(r=>r.id===item.dataset.dish);details()}
-    };
-    details();
-    list?.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
-  }
-  function details(){
-    const dish=selected,press=station==='noodles',can=matches(dish);
-    for(const button of el('cookBody').querySelectorAll('[data-dish]')){
-      button.setAttribute('aria-pressed',button.dataset.dish===dish.id)
-    }
-    const ingredients=Object.entries(dish.needs).map(([id,n])=>
-      '<span class="'+(count(id)<n?'missing':'')+'">'+Cooking.names[id]+' <b>'+count(id)+' / '+n+'</b></span>').join('');
-    const hint=dish.needs.noodles&&!count('noodles')?'제면기에서 밀로 생면을 뽑아 주세요.':
-      Cooking.fish.some(id=>dish.needs[id]&&!count(id))?
-        '연못에서 물고기를 잡아 주세요.':'농지에서 작물을 수확해 주세요.';
-    el('cookRecipe').innerHTML='<div class="dishHead">'+art(dish)+'<div><b>'+dish.n+'</b>'+
-      (press?'<small>보관 중 '+count(dish.id)+'개</small>':badge(dish))+'</div></div><p>'+dish.desc+
-      '</p><h3>재료 <small>보유 / 필요</small></h3><div class="cookStock">'+ingredients+
-      '</div><div class="chefStart">'+(can?'':'<small>'+hint+'</small>')+
-      '<button id="cookGo" '+(can?'':'disabled')+'>'+(press?'생면 뽑기':'요리 시작')+'</button></div>';
-    el('cookGo').onclick=()=>{
-      if(!matches(dish))return;
-      if(press){finish(dish);return}
-      el('cookSheet').hidden=true;el('cookScene').hidden=false;
-      Stove.start(el('cookScene'),dish,()=>finish(dish),close)
-    }
+      group('연못에서 잡은 어획물',Cooking.fish)+group('제면기로 만든 재료',['noodles'])+
+      '<h3>메뉴 <small>생면은 밀 1개로 뽑아요.</small></h3><div class="dishList">'+dishes.map(r=>{
+        const p=Cooking.plan(state,r);
+        return '<div>'+art(r)+'<span>'+r.n+'<small>'+Object.keys(r.needs).map(id=>Cooking.names[id]).join(' · ')+
+          '</small></span><small>'+(p?.ready?'보관 '+count(r.id):p?'가능':'재료 부족')+'</small></div>'
+      }).join('')+'</div></section>';
+    el('cookBody').scrollTop=0
   }
   function close(){
     if(!el('cookScene').hidden){
       Stove.cancel();el('cookScene').hidden=true;el('cookSheet').hidden=false
     }
   }
-  function finish(dish){
-    if(!game||!game.make(dish))return;
-    game.close();updateCount();
-    if(dish.station==='noodles')notice('생면 '+count(dish.id)+'개 보관 중','면 요리 보기',()=>{
-      const noodles=Cooking.recipes.filter(r=>r.needs.noodles);
-      walk('stove',(noodles.find(matches)||noodles[0]).id)
-    });
-    else notice(dish.n+' 완성','홀에서 내기',()=>room(true))
-  }
-  function notice(text,action,click){
-    const toast=el('chefNotice');toast.hidden=false;toast.textContent=text;
-    const b=document.createElement('button');b.textContent=action;b.onclick=click;toast.append(b)
-  }
-  function updateCount(){
-    const plates=Cooking.recipes.filter(r=>r.price).reduce((sum,r)=>sum+count(r.id),0);
-    el('chefBar').lastElementChild.textContent=plates?'홀 · '+plates:'홀'
-  }
-  function orders(){
-    updateCount();
-    const choices=Cooking.orders(state);
-    // Leave a guest's current plate in place while the other takes an order.
-    const free=[0,1].filter(i=>!serving[i]);
-    // Keep a returning plate at the table that ordered it.
-    if(free.length===2&&(choices[0]===tickets[1]||choices[1]===tickets[0]))choices.reverse();
-    for(const [index,side] of free.entries()){
-      const dish=choices[index],button=el('chefGuest'+side),ready=count(dish.id)>0;
-      tickets[side]=dish;
-      const marker=el('chefTable'+side);
-      marker.hidden=false;marker.classList.toggle('done',ready);
-      marker.setAttribute('aria-label',names[side]+' · '+dish.n+(ready?' 내기':' 준비'));
-      button.disabled=false;
-      button.innerHTML=art(dish)+'<span>'+names[side]+' · '+dish.n+'<small>'+
-        (ready?'음식 내기':'주방에서 준비')+'</small></span>'+badge(dish);
-      button.classList.toggle('done',ready);
-      button.onclick=()=>{
-        if(!ready){room(false);walk('stove',dish.id);return}
-        if(!game.serve(side,dish))return;
-        tickets[side]=null;serving[side]=true;button.disabled=true;marker.hidden=true;
-        button.innerHTML=art(dish)+'<span>잘 먹을게요!<small>+'+badge(dish)+'</small></span>';
-        timers[side]=setTimeout(()=>{serving[side]=false;orders()},5000);
-        orders()
+  function view(){
+    const ticket=shift.active;
+    el('chefLobby').hidden=!!ticket||shift.open;
+    el('chefKitchen').hidden=!ticket;
+    el('chefOrder').hidden=el('tableMarks').hidden=!!ticket||!shift.open;
+    el('chefWait').hidden=true;
+    el('chefExit').textContent=ticket?'주문 취소':'나가기';
+    if(ticket){
+      const {dish,side,press,pressed}=ticket;
+      el('chefSlip').innerHTML=art(dish)+'<span><small>'+(side+1)+'번 테이블 · '+names[side]+'</small>'+
+        dish.n+'<small>'+Object.keys(dish.needs).map(id=>id==='noodles'&&press?(pressed?'생면 ✓':'밀 → 생면'):Cooking.names[id]).join(' · ')+'</small></span>';
+      el('chefPress').hidden=!press||pressed;
+      el('cookGo').hidden=press&&!pressed;
+      el('chefPress').disabled=el('cookGo').disabled=!!action;
+      el('chefPress').textContent=action?'면 뽑는 중':'생면 뽑기';
+      el('cookGo').textContent=action?'준비 중':ticket.step?'이어서 요리':'요리 시작';
+      return
+    }
+    if(!shift.open)return;
+    let visible=0;
+    for(const {side,phase,dish} of shift.tables){
+      const marker=el('chefTable'+side),button=el('chefGuest'+side);
+      const dining=phase==='eat',waiting=phase==='wait';
+      button.hidden=!dining&&!waiting;
+      marker.hidden=!waiting||!dish;
+      button.disabled=!waiting||!dish;
+      if(button.hidden)continue;
+      visible++;
+      button.classList.toggle('done',dining);
+      if(!dish){
+        button.innerHTML='<span>'+names[side]+'<small>재료가 필요해요</small></span>';
+        continue
       }
+      const ready=count(dish.id)>0;
+      const label=dining?'식사 중':ready?'보관한 음식 내기':'주문 받기';
+      marker.setAttribute('aria-label',(side+1)+'번 '+names[side]+' · '+dish.n+' '+label);
+      button.innerHTML=art(dish)+'<span>'+names[side]+' · '+dish.n+'<small>'+label+'</small></span>'+
+        (dining?'<span class="chefPay">+'+shell+dish.price+'</span>':badge(dish))
+    }
+    const wait=el('chefWait');
+    if(!visible){
+      wait.hidden=false;
+      wait.textContent=shift.tables.some(t=>t.phase==='arrive')?'손님이 들어오고 있어요':'손님을 기다리는 중'
+    }else if(!shift.tables.some(t=>t.phase==='eat'||t.phase==='wait'&&t.dish)){
+      el('chefOrder').hidden=true;wait.hidden=false;
+      wait.textContent='재료를 수확하거나 낚시해 주세요.';
+      const b=document.createElement('button');b.textContent='식재료';b.onclick=pantry;wait.append(b)
     }
   }
-  function room(hall){
-    game.hall(hall);station=null;request=null;
-    el('tableMarks').hidden=!hall;el('chefDock').hidden=hall;el('chefOrder').hidden=!hall;el('chefNotice').hidden=true;
-    for(const b of el('chefBar').children)b.setAttribute('aria-pressed',(b.dataset.room==='hall')===hall);
-    for(const b of el('chefDock').children)b.removeAttribute('aria-busy');
-    if(hall)orders();else updateCount()
+  function take(side){
+    if(!game.available())return;
+    const ticket=shift.take(side);
+    if(!ticket)return;
+    if(ticket.ready){finish(ticket);return}
+    game.hall(false);
+    view()
   }
-  function walk(key,id){
-    station=key;request=id;el('chefNotice').hidden=true;
-    for(const b of el('chefDock').children)b.setAttribute('aria-busy',b.dataset.station===key);
-    game.walk(key)
+  function prepare(press){
+    if(!game.available()||action||!shift.active)return;
+    const ticket=shift.active;
+    if(press!==!!(ticket.press&&!ticket.pressed))return;
+    action={ticket,press,delay:0};
+    game.walk(press?'noodles':'stove');
+    view()
   }
   function atStation(){
-    if(!game||!station)return;
-    for(const b of el('chefDock').children)b.removeAttribute('aria-busy');
+    if(!action||action.ticket!==shift.active)return;
+    const {ticket,press}=action;
+    game.animate(press?'noodles':'stove');
+    if(press){action.delay=1.1;return}
+    action=null;view();
     game.menu();
-    if(station==='pantry')pantry();else book()
+    el('cookSheet').hidden=true;el('cookScene').hidden=false;
+    el('cookTitle').textContent=ticket.dish.n+' 조리';
+    Stove.start(el('cookScene'),ticket.dish,()=>finish(ticket),step=>{
+      if(shift?.active!==ticket)return;
+      ticket.step=step;
+      game.close();view()
+    },
+      {table:ticket.side+1,guest:names[ticket.side],pressed:ticket.pressed,step:ticket.step})
   }
-  // Pin the two order shortcuts to the actual tables, including after a resize.
+  function finish(ticket){
+    if(!game||shift.active!==ticket)return;
+    game.close();
+    if(!game.sell(ticket))shift.cancel(ticket);
+    game.hall(true);
+    view()
+  }
+  function step(dt){
+    let changed=shift.tick(dt);
+    if(action?.delay>0){
+      action.delay-=dt;
+      if(action.delay<=0){
+        shift.press(action.ticket);
+        action=null;changed=true
+      }
+    }
+    if(changed&&!action)view()
+  }
+  function exit(){
+    if(!game.available())return;
+    if(!shift.active){game.exit();return}
+    action=null;shift.cancel(shift.active);
+    game.hall(true);view()
+  }
+  // The markers use the projection of the actual tables after every resize.
   let markerPosition;
   function pointTables(points,camera){
+    if(!shift.open)return;
     for(const [side,point] of points.entries()){
+      const marker=el('chefTable'+side);
+      if(marker.hidden)continue;
       markerPosition??=point.clone();
-      const marker=el('chefTable'+side),p=markerPosition.copy(point).project(camera);
+      const p=markerPosition.copy(point).project(camera);
       const x=((p.x+1)*50).toFixed(2)+'%',y=((1-p.y)*50).toFixed(2)+'%';
       if(marker.dataset.x!==x)marker.style.left=marker.dataset.x=x;
       if(marker.dataset.y!==y)marker.style.top=marker.dataset.y=y
     }
   }
-  function enter(S,actions){
-    state=S;game=actions;
+  function enter(S,service,actions){
+    state=S;shift=service;game=actions;action=null;
     el('restaurant').hidden=false;
-    el('chefOrder').innerHTML='<button id="chefGuest0"></button><button id="chefGuest1"></button>';
-    for(const side of [0,1])el('chefTable'+side).onclick=()=>el('chefGuest'+side).click();
-    el('chefExit').onclick=game.exit;
-    for(const b of el('chefBar').children)b.onclick=()=>room(b.dataset.room==='hall');
-    for(const b of el('chefDock').children)b.onclick=()=>walk(b.dataset.station);
-    room(false)
+    for(const side of [0,1]){
+      el('chefTable'+side).onclick=el('chefGuest'+side).onclick=()=>take(side)
+    }
+    el('chefExit').onclick=exit;
+    el('chefOpen').onclick=()=>{
+      if(game.available()&&shift.start()){game.open();view()}
+    };
+    el('chefStock').onclick=pantry;
+    el('chefPress').onclick=()=>prepare(true);
+    el('cookGo').onclick=()=>prepare(false);
+    view()
   }
   function leave(){
-    for(const timer of timers)clearTimeout(timer);
-    timers=[];serving=[];tickets=[];
-    el('restaurant').hidden=true;el('chefOrder').replaceChildren();el('chefNotice').replaceChildren();
-    el('cookBody').replaceChildren();el('chefExit').onclick=null;
-    game=null;state=null;close()
+    el('restaurant').hidden=true;
+    el('cookBody').replaceChildren();el('chefWait').replaceChildren();
+    for(const button of el('restaurant').querySelectorAll('button'))button.onclick=null;
+    game=shift=state=action=null;close()
   }
-  return {enter,leave,close,atStation,pointTables}
+  return {enter,leave,close,step,atStation,pointTables}
 })();
 
 </script>
@@ -42984,7 +43292,10 @@ function frame(n){
       // Match outdoor walking even when a slow frame spans several steps.
       for(let left=Math.min(.25,elapsed);left>1e-8&&!RC.on;left-=.05)stepPlace(Math.min(left,.05))
     }else stepPlace(dt);
-    if(RC.on)drawMeet(dt);else drawPlace(dt)}else if(readingMap){
+    if(RC.on)drawMeet(dt);
+    // A full-screen cooking canvas takes over while the restaurant is paused.
+    else if(!PX.service||$('cookScene').hidden)drawPlace(dt)
+  }else if(readingMap){
     // Leave the last rendered frame untouched, including a turn in progress.
   }else if(WK.on){tm+=dt;
       const speed=WK.phase==='home'&&WK.trip.quick&&WK.trip.path.length?3:1;
@@ -43614,13 +43925,17 @@ function pday(st){const d=reqDay();if(st.day!==d||!st.n||typeof st.n!=='object')
 const nowM=()=>Date.now();
 function pearn(n,why){if(n<=0)return;pgain({coins:n});SND.coin();pfxAt('s',1.2,4);if(why)note(why)}
 
-// A cook moves along the counter while the two views stay independent.
+// The dining room owns the queue. Only the current ticket can collect a payment.
 function openRestaurant(P){
-  PX.hall=false;PX.station=null;
+  PX.hall=true;PX.station=null;
   const present=()=>PX.on&&PX.P===P&&!PX.leaving;
-  KitchenMenu.enter(S,{
+  const first=playtest?.id==='restaurant'?Cooking.recipes.filter(r=>r.price).findIndex(r=>r.id==='tomatoNoodles'):
+    Math.floor(Math.random()*(Cooking.recipes.length-1));
+  const shift=PX.service=Cooking.service(S,first);
+  KitchenMenu.enter(S,shift,{
+    available:()=>present()&&!ovOn(),
+    open(){P.businessOpen=true;SND.shopBell()},
     hall(on){
-      if(!present())return;
       PX.hall=on;PX.station=null;PX.a=Math.PI/2;PX.v=0;T.sayT=0;SND.boop()
     },
     walk(station){
@@ -43630,17 +43945,13 @@ function openRestaurant(P){
     },
     menu(){if(present())show('kitchen')},
     close:closeAll,
-    make(dish){
-      if(!present()||PX.hall||!$('ov-kitchen').classList.contains('on')||
-        !Cooking.make(S,dish.id))return false;
-      P.cook(dish.station);SND.happy();save();return true
-    },
-    serve(side,dish){
-      if(!present()||!PX.hall||ovOn())return false;
-      const payment=Cooking.serve(S,dish.id);
-      if(!payment)return false;
-      pgain({coins:payment});hudPlace();save();SND.coin();
-      P.serve(side,dish.color);return true
+    animate(station){P.cook(station);SND.boop()},
+    sell(ticket){
+      if(!present())return false;
+      const sale=shift.finish(ticket);
+      if(!sale)return false;
+      pgain({coins:sale.payment});hudPlace();save();
+      P.serve(sale.side,sale.dish.color);SND.coin();return true
     },
     exit(){if(present()&&!ovOn())exitPlace()}
   })
@@ -43705,7 +44016,7 @@ function exitPlace(){if(!PX.on||PX.leaving)return;arrival();pavilionGame?.close(
 function clearPlaceScene(){
   arrival();
   if(PX.id==='restaurant'){
-    KitchenMenu.leave();PX.hall=false;PX.station=null
+    KitchenMenu.leave();PX.hall=false;PX.station=null;PX.service=null
   }
   const D=PX.P.D;if(D.leave)D.leave(PX.P);PX.on=false;PX.leaving=false;PX.mini=null;
   for(const f of PX.fx){PX.P.scene.remove(f.s);f.s.material.dispose()}PX.fx=[];try{gpuFree(PX.P.scene)}catch(e){console.error(e)}
@@ -44092,6 +44403,7 @@ function stepPlace(dt){if(ovOn())return;
   if(T.sayT>0)T.sayT-=dt;T.blink-=dt;if(T.blink<-.12)T.blink=2+Math.random()*3;
   PX.glT-=dt;if(PX.glT<=0){PX.glT=1.5+Math.random()*3;PX.gl=Math.random()<.5?(Math.random()-.5)*1:0}
   if(P.tick)P.tick(dt);
+  if(PX.service&&!PX.leaving)KitchenMenu.step(dt);
   if(P.frH&&!PX.mini&&!PX.busy&&$('pact').hidden)auraPosition(P.frH);
   const b=PX.busy;
   if(PX.mini?.kind==='freeze'&&PX.mini.state==='live')pgain({hunger:-Activities.playCost('freeze',dt)});
@@ -44109,7 +44421,7 @@ function stepPlace(dt){if(ovOn())return;
       else if(PX.hot)openPanel(PX.hot,true)
     }
   }else if(PX.station){
-    // All three work stations share a clear strip along the counter.
+    // The work stations share a clear strip along the counter.
     const dx=PX.station.st[0]-PX.x,step=1.85*dt;
     if(Math.abs(dx)>step){
       PX.want=1.85;pturn(dx>0?0:Math.PI,dt,12);
@@ -44224,7 +44536,10 @@ function drawPlace(dt,snap){
   sceneCamera(P,b,dt,snap);
   tipsyView(t,PX,!PX.mini&&!b);
   cam.updateMatrixWorld();placeMarks(P);
-  if(PX.hall&&P.tableTargets)KitchenMenu.pointTables(P.tableTargets,cam);
+  if(PX.service){
+    for(const t of PX.service.tables)P.guest(t.side,t.phase,PX.service.progress(t));
+    if(PX.hall)KitchenMenu.pointTables(P.tableTargets,cam)
+  }
   if(P.wm)for(const m of P.wm)m.uniforms.rain.value=P.climate?.state?.rain||0;
   if(PX.mini&&!PX.mini.driver)miniDraw(P,PX.mini,dt);
   (P.scene.userData.focus||(P.scene.userData.focus=V())).set(PX.x,gy+.14,PX.z);PLANTS.U.time.value=tm;if(P.draw)P.draw(dt||0);if(P.live)for(const f of P.live)f(dt||0);if(P.flies)pfliesDraw(P,P.climate?.state);{const sw=P.scene.userData.sway;if(sw)for(const w of sw){w.o.rotation.z=Math.sin(tm*1.1+w.ph)*.035*w.k;w.o.rotation.x=Math.sin(tm*.8+w.ph*1.7)*.025*w.k}}
