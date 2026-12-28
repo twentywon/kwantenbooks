@@ -2441,10 +2441,6 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
 #courseMap{position:absolute;inset:calc(var(--fy) + 48px) var(--fx) auto auto;pointer-events:none;width:var(--mapSize);height:auto;border-radius:14px;background:#133d30b8;border:1px solid #faffdcad;box-shadow:0 2px 6px #17362830}
 #fieldArrow{position:absolute;transform:translate(-50%,-100%);display:grid;place-items:center;padding:0;min-height:0;width:50px;height:48px;background:none;pointer-events:none}
 #fieldArrow svg{pointer-events:none;width:clamp(28px,7vmin,39px);filter:drop-shadow(0 2px 2px #32230665)}
-#guideTip{position:absolute;left:var(--fx);bottom:var(--fy);padding:8px 11px;background:#14382eeb;border-radius:11px;color:white;font:clamp(14px,3vmin,18px)/1.3 Jua,sans-serif;max-width:calc(100% - var(--mapSize) - 2 * var(--fx) - 8px);word-break:keep-all}
-#guideTip.alert{background:#933725ee}
-#focusMeter{position:absolute;top:calc(var(--fy) + 48px);left:var(--fx);display:flex;align-items:center;gap:7px;background:#173b30d9;border-radius:10px;padding:5px 9px;color:white;font:14px Jua,sans-serif}
-#focusMeter i{display:block;height:6px;border-radius:4px;width:66px;background:linear-gradient(to right,var(--tint,#a6f2ab) var(--amount),#ffffff4a var(--amount))}
 #rhud.solo[data-sport=agility] #gameTape{max-width:calc(100% - 140px)}
 @media(max-width:560px){
  #rhud.solo[data-sport=agility] #roundLabel{display:none}
@@ -2581,6 +2577,132 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 #learn :is(b,span),#trst b{-webkit-text-stroke-width:.16em;paint-order:stroke fill}
 .palmHint{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92%;pointer-events:none}
 </style>
+<style>
+/* Restaurant: the hall and kitchen each have a dedicated camera. */
+#phud:has(#restaurant:not([hidden])) :is(#walkPet,#pname){display:none}
+#restaurant{--top:max(10px,env(safe-area-inset-top));--base:max(13px,env(safe-area-inset-bottom));font:19px/1.1 Jua,sans-serif}
+#restaurant button,#ov-kitchen :is(#cookGo,#cookList button){cursor:pointer;font:inherit;pointer-events:auto}
+#restaurant button{border:2px solid #194d43;color:#153e35;background:#fffbef;min-height:42px;padding:5px 18px;border-radius:18px;box-shadow:0 3px 0 #123d36}
+#restaurant button:active,#cookGo:active{transform:translateY(2px);box-shadow:none}
+#chefBar,#chefDock,#chefOrder,#chefNotice{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap}
+#chefBar{top:var(--top);background:#14483feb;padding:4px;border-radius:24px}
+#chefBar button{min-width:82px;min-height:35px;border:none;background:none;color:#fff9e8;box-shadow:none;padding-inline:12px}
+#chefBar button[aria-pressed=true]{background:#ffc956;color:#513516}
+#restaurant #chefExit{position:absolute;right:calc(max(10px,env(safe-area-inset-right)) + 102px);top:var(--top);min-height:40px;font-size:16px;padding:5px 13px;border-radius:14px}
+#chefDock,#chefOrder{bottom:var(--base);gap:12px}
+#chefDock button{min-width:115px;min-height:46px}
+#chefDock [data-station=stove],#cookGo,#chefNotice button{color:white;background:#df4c33;border-color:#8c351e;box-shadow:0 3px 0 #8c351e}
+#chefDock [data-station=stove]{min-width:149px}
+#chefDock button[aria-busy=true]{background:#ffcf61;color:#503b16}
+#tableMarks button{position:absolute;width:35px;min-height:35px;padding:0;transform:translate(-50%,-50%);color:#fff;background:#197569;border:2px solid white;box-shadow:0 2px 7px #30190970}
+#tableMarks button.done{background:#ffd069;color:#543c1c}
+#tableMarks button:active{transform:translate(-50%,-44%)}
+#chefOrder{width:min(96%,840px);justify-content:space-around}
+#chefOrder button::before{content:"1";background:#197569;color:white;border-radius:50%;padding:4px;min-width:1.1em;text-align:center}
+#chefOrder button+button::before{content:"2"}
+#chefOrder button{display:flex;align-items:center;gap:8px;text-align:left;padding:4px 12px 4px 6px;font-size:18px;min-width:215px;justify-content:center}
+#chefOrder small{display:flex;align-items:center;color:#aa4127;font-size:15px;margin-top:2px}
+#chefOrder button.done{background:#ffdf8d}
+#chefOrder button:disabled{cursor:default}
+#chefNotice{top:calc(var(--top) + 52px);font-size:17px;color:#fff;background:#133e36e8;border-radius:20px;padding:4px 5px 4px 15px;gap:12px}
+#chefNotice button{border:0;min-height:36px;padding:4px 12px;font-size:16px;box-shadow:none}
+#ov-kitchen{padding:10px;font:18px/1.25 Jua,sans-serif;word-break:keep-all}
+#cookSheet{width:min(676px,100%);padding:0;max-height:calc(100dvh - 24px);overflow:hidden;display:flex;flex-direction:column}
+#cookSheet:has(#cookRecipe):not(:has(#cookList)){width:min(402px,100%)}
+#cookSheet .sh{background:var(--line);color:var(--cream);padding:7px 12px 8px 18px}
+#cookSheet h2{font-size:23px}
+#cookSheet .x{min-height:37px;color:inherit;border-color:#fff8}
+#cookBody{display:flex;overflow:hidden}
+#cookRecipe,#cookList,#cookStock{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#34786966 transparent}
+#cookList{flex:0 0 40%;background:#f2e7cd;height:min(428px,calc(100dvh - 83px));padding:7px}
+#cookList button{display:flex;text-align:left;align-items:center;border:2px solid transparent;border-radius:15px;color:var(--ink);width:100%;min-height:60px;gap:8px;background:none;padding:4px}
+#cookList button[aria-pressed=true]{background:#fffdf0;border-color:var(--line)}
+#cookList button:hover{background:#fff5d5}
+#cookList small,#cookRecipe small{display:block;font-size:14px;color:var(--soft);margin-top:2px}
+.dishArt{width:51px;flex:none}
+#cookRecipe{display:flex;flex-direction:column;flex:1;padding:16px 22px;gap:10px}
+#cookRecipe>*{flex:none}
+.dishHead{display:flex;align-items:center;gap:12px;font-size:24px}
+.dishHead b{font-weight:400}
+.dishHead svg.dishArt{width:clamp(68px,21dvh,112px)}
+.chefPay{display:flex;align-items:center;gap:5px;font-size:19px}
+#cookRecipe p{color:#405d51;font:15px/1.5 'Noto Sans KR',sans-serif;margin:0}
+#cookRecipe h3,#cookStock h3{margin:0;color:#275949}
+#cookRecipe h3 small{display:inline}
+.cookStock{display:flex;gap:6px;flex-wrap:wrap}
+.cookStock span{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--well);border-radius:10px;padding:7px 10px;font-size:16px}
+.cookStock b{font-weight:400;color:#147958}
+.cookStock .missing{background:#f8eeda}
+.cookStock .missing b{color:#b0432d}
+.chefStart{text-align:center;margin-top:auto;padding:4px 0}
+#cookRecipe .chefStart small{color:#a03c23;margin:0 0 6px}
+#ov-kitchen #cookGo{border:0;border-radius:16px;min-height:43px;font-size:20px;min-width:55%;padding:7px 18px}
+#ov-kitchen #cookGo:disabled{color:#586863;background:#d5ded5;box-shadow:none;cursor:default}
+#cookStock{width:100%;padding:16px}
+#cookStock .cookStock{margin-top:6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+#cookStock h3:not(:first-child){margin-top:14px}
+@media(max-height:475px){
+  #cookSheet .sh{padding:4px 10px 5px 15px}
+  #cookList{height:calc(100dvh - 76px)}
+  #cookRecipe{padding:7px 14px;gap:5px}
+  #cookRecipe p{font-size:14px;line-height:1.4}
+  .dishHead svg.dishArt{width:69px}
+  .chefStart{padding-top:2px}
+  #cookStock{padding:10px}
+  #chefDock button{min-height:42px}
+  #chefOrder .dishArt{width:44px}
+}
+@media(min-width:661px) and (max-width:790px){
+  #chefOrder button{font-size:16px;min-width:0;gap:5px;padding:5px 8px}
+  #chefOrder .dishArt{width:38px}
+}
+@media(max-width:660px){
+  #chefDock{gap:6px}
+  #chefDock button,#chefDock [data-station=stove]{padding-inline:14px;min-width:min(29vw,105px);font-size:17px}
+  #chefBar button{min-width:61px;font-size:17px}
+  #restaurant #chefExit{right:max(12px,env(safe-area-inset-right));top:calc(var(--top) + 54px);min-height:36px}
+  #chefOrder{gap:6px}
+  #chefOrder button{position:relative}
+  #chefOrder button::before{position:absolute;left:6px;top:6px}
+  #chefOrder button{min-width:0;flex:1;white-space:normal;text-align:center;padding:6px;flex-direction:column;gap:0;font-size:16px}
+  #chefOrder small{justify-content:center}
+  #chefNotice{top:calc(var(--top) + 101px);gap:6px;font-size:15px}
+  #chefNotice button{font-size:15px}
+  #cookList button{font-size:16px;gap:4px}
+  #cookList .dishArt{width:36px}
+  #cookRecipe{padding:10px}
+  #cookRecipe .dishHead{font-size:20px}
+}
+@media(max-width:545px){
+  #cookBody{flex-direction:column;overflow:auto}
+  #cookList{display:flex;flex:none;width:100%;height:auto}
+  #cookList button{flex:none;flex-direction:column;justify-content:center;text-align:center;min-height:88px;width:112px}
+  #cookRecipe{flex:none;gap:8px;padding:12px 16px 15px}
+  #cookRecipe .dishHead svg.dishArt{width:76px}
+  #cookStock .cookStock{grid-template-columns:repeat(auto-fit,minmax(98px,1fr))}
+  #cookStock{padding:12px}
+  .cookStock span{font-size:15px;padding:6px 8px}
+}
+@media(max-height:415px){
+  #chefOrder{bottom:max(8px,env(safe-area-inset-bottom))}
+  #chefOrder button{padding:3px 8px;min-height:40px;gap:6px;font-size:16px}
+  #chefOrder small{font-size:14px;margin:0}
+  #chefOrder .dishArt{width:37px}
+  #tableMarks button{width:32px;min-height:32px;font-size:17px}
+  #chefDock{bottom:max(9px,env(safe-area-inset-bottom))}
+}
+@media(max-height:500px) and (max-width:660px){
+  #chefOrder button{min-height:40px;flex-direction:row;gap:5px;padding:4px;font-size:15px;white-space:normal}
+  #chefOrder button::before{position:static}
+  #chefOrder .dishArt{display:none}
+  #chefOrder .chefPay{font-size:16px;gap:3px}
+  #chefOrder small{font-size:14px}
+}
+@media(max-width:375px){
+  #chefBar button{padding-inline:7px;min-width:51px}
+  #phud:has(#restaurant:not([hidden])) .wcoin{padding-right:6px;font-size:15px}
+}
+</style>
 </head>
 <body class="mode-pet">
 <aside id="rotateForPlay" role="status">
@@ -2655,6 +2777,15 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 1c1 6 4 9 11 11-7 2-10 5-11 11-1-6-4-9-11-11 7-2 10-5 11-11Z" fill="currentColor"/></symbol>
 <symbol id="i-app" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 17v2.5h14V17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <symbol id="i-walk" viewBox="0 0 24 24"><path d="M12 22V3M12 5h7l2 2.5L19 10h-7M12 12H5l-2 2.5L5 17h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="s-restaurant" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+  <path d="M2 12h20q-2 8-10 8T2 12Zm6 9h8M7 9C9 6 4 6 7 3m5 6c2-3-3-3 0-6m5 6c2-3-3-3 0-6"/>
+</symbol>
+<symbol id="map-restaurant" viewBox="0 0 100 76" stroke="#62352d" stroke-width="3" stroke-linejoin="round">
+  <rect x="12" y="14" width="76" height="53" rx="5" fill="#ffebbd"/>
+  <path d="M12 17h76l8 16H4z" fill="#bb4b37"/><path d="M20 18l-5 14h12l3-14m15 0-1 14h12l-1-14m15 0 3 14h12l-5-14" fill="#fff4dd" stroke="none"/>
+  <path d="M4 33h92M17 41h66v18H17z" fill="#507778"/><path d="M41 39h18v28H41z" fill="#8c4d33"/>
+  <rect x="33" y="1" width="34" height="33" rx="12" fill="#fff5de"/><use href="#s-restaurant" x="37" y="4" width="26" height="26" color="#9d3725"/>
+</symbol>
 <symbol id="map-gym" viewBox="0 0 100 76" stroke="#245577" stroke-width="3" stroke-linejoin="round">
   <rect x="7" y="47" width="92" height="28" rx="6" fill="#34533e" opacity=".27" stroke="none"/>
   <path d="M7 38h86v30H7z" fill="#fff2cf"/>
@@ -2923,6 +3054,22 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     </div>
     <div id="pstick" role="group" aria-label="이동 조이스틱 · 위로 전진, 아래로 후진, 좌우로 회전 · 방향키 또는 WASD 사용 가능"><i></i></div>
     <button id="pinteract" hidden aria-keyshortcuts="E"><small></small><span>상호작용</span></button>
+    <div id="restaurant" hidden>
+      <div id="chefBar">
+        <button data-room="kitchen">주방</button><button data-room="hall">홀</button>
+      </div>
+      <button id="chefExit">나가기</button>
+      <div id="chefDock">
+        <button data-station="pantry">식재료</button>
+        <button data-station="stove">요리하기</button>
+        <button data-station="noodles">제면기</button>
+      </div>
+      <div id="tableMarks" hidden>
+        <button id="chefTable0">1</button><button id="chefTable1">2</button>
+      </div>
+      <div id="chefOrder" hidden></div>
+      <div id="chefNotice" role="status" hidden></div>
+    </div>
     <div id="farmWork" hidden>
       <div id="farmDock">
         <div id="farmInfo" hidden></div>
@@ -3229,8 +3376,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
     <div id="matchHud" hidden>
       <div id="gameTape"><b id="roundLabel"></b><span id="roundStat"></span><strong id="roundTime"></strong></div>
       <div id="fieldHud" hidden>
-        <div id="guideTip" hidden></div>
-        <div id="focusMeter" hidden><span>집중</span><i></i></div>
         <canvas id="courseMap" width="260" height="206" aria-label="어질리티 코스 지도"></canvas>
         <div id="fieldArrow" hidden aria-hidden="true">
           <svg viewBox="0 0 40 42" aria-hidden="true">
@@ -3505,6 +3650,13 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   <p class="sub" id="growerInfo"></p>
   <div class="row"><button class="tb" id="growerBuy"></button></div>
 </div></div>
+<div class="ov" id="ov-kitchen" role="dialog" aria-modal="true" aria-labelledby="cookTitle">
+  <div class="sheet" id="cookSheet">
+    <div class="sh"><h2 id="cookTitle">거북식당</h2><button class="x" data-close>닫기</button></div>
+    <div id="cookBody"></div>
+  </div>
+  <div id="cookScene" hidden></div>
+</div>
 <div class="ov" id="ov-market" role="dialog" aria-modal="true" aria-labelledby="marketName"><div class="sheet">
   <div class="sh"><div><h2 id="marketName"></h2><span id="marketHours"></span></div><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="marketBalance"></span></span><button class="x" data-close>닫기</button></div>
   <div id="marketBand"></div>
@@ -8797,6 +8949,15 @@ VILLAGE.hgt={"x0":-52,"z0":-46,"st":2.0,"nx":53,"nz":46,"h":[374,360,349,349,345
   VILLAGE.stops.push({id:'hospital',node:'HP',n:'거북이 병원',ic:'hospital',look:[lot.x,lot.z]})
 }
 
+// Keep the baked house footprint and put its front door on the gym road.
+{
+  const lot=VILLAGE.buildings.find(b=>b.id==='hH');
+  const i=VILLAGE.edges.findIndex(([a,b])=>a==='J7'&&b==='T');
+  VILLAGE.nodes.RS=[lot.x,VILLAGE.nodes.J7[1]];
+  VILLAGE.edges.splice(i,1,['J7','RS','road'],['RS','T','road']);
+  VILLAGE.stops.push({id:'restaurant',node:'RS',n:'거북식당',ic:'restaurant',look:[lot.x,lot.z]})
+}
+
 // Keep the old tree's curved roots on the verge instead of the walking path.
 VILLAGE.pavilionTree=VILLAGE.trees.find(t=>t.k==='big');
 VILLAGE.pavilionTree.x=VILLAGE.nodes.J4[0]-VILLAGE.roadW/2-.61*VILLAGE.pavilionTree.s;
@@ -8968,7 +9129,7 @@ const Streets=(()=>{
       add(a==='W0'?[-34,0]:village.nodes[a],village.nodes[b],width,type)
     }
     const entries={
-      home:[-27.25,8],bakery:[-14,2.08],gym:[-10,-25.6],pets:[11,2],friend:[-4,17.58],hospital:[-16,17.25],
+      home:[-27.25,8],bakery:[-14,2.08],gym:[-10,-25.6],restaurant:[2,-26.23],pets:[11,2],friend:[-4,17.58],hospital:[-16,17.25],
       tree:[-3,2.03],garden:[30,5.5],pond:[-1.4,-12],play:[8.6,-17]
     };
     const doors=stops.map(s=>{
@@ -13013,12 +13174,12 @@ const Activities=(()=>{
   const homeSpeedFactor=s=>s.hunger<15?.75:1;
   const walkSpeed=1.425;
   const roadSpeed=s=>s.stage===3?walkSpeed*1.2:walkSpeed;
-  const stopCost={home:0,bakery:0,hospital:0,market:0,pets:2,friend:2,tree:2,
+  const stopCost={home:0,bakery:0,hospital:0,restaurant:0,market:0,pets:2,friend:2,tree:2,
     gym:3,pond:3,play:3,garden:3};
   function canVisit(s,id){
     if(!Object.hasOwn(stopCost,id)||s.stage<2)return false;
     if(id==='home'||id==='bakery')return true;
-    return s.stage===3&&(s.hunger>0||id==='hospital')
+    return s.stage===3&&(s.hunger>0||id==='hospital'||id==='restaurant')
   }
   // Visit rewards and costs share the walk's first-visit flag. The caller
   // marks the stop seen when applying its reward. null means entry denied.
@@ -14844,8 +15005,7 @@ if(typeof module!=='undefined')module.exports=gymDrills;
 
 </script>
 <script>
-// Turf routes use the same individual pole footprints as manual steering.
-// Walking through an opening never awards a slalom pass by itself.
+// A tap between poles follows their individual footprints.
 const AgilityPath=(()=>{
   const swim=typeof module==='undefined'?Swim:require('./swim.js');
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
@@ -14952,7 +15112,7 @@ const AgilityPath=(()=>{
       for(const n of nodes)consider(n);
       return best||course.start
     }
-    // Reuse static edges across pointer moves. Most small changes of
+    // Reuse static edges across taps. Most small changes of
     // direction take the direct path without touching the graph.
     let edges;
     function build(){
@@ -15092,27 +15252,28 @@ const Agility=(()=>{
   const paths=typeof module==='undefined'?AgilityPath:require('./agility-path.js');
   const gym=prepare({key:'gym',name:'자유 연습',start:{x:0,z:-6.2},
     stations:Object.values(drills).map(d=>d.stations[0])});
-  const proficiency=(book,k)=>clamp(Math.round(+book?.[k]||0),0,100);
-  const average=book=>Math.round(Object.keys(drills).reduce((n,k)=>n+proficiency(book,k),0)/Object.keys(drills).length);
-  const mastery=(g,st)=>proficiency(g.skills,key(st));
-  function train(data,g){
-    if(!g.practice||!g.lastPassed||g.trained===g.passed)return;
-    g.trained=g.passed;
-    if(!data.skills||typeof data.skills!=='object'||Array.isArray(data.skills))data.skills={};
-    const k=key(g.lastPassed),before=proficiency(data.skills,k);
-    const level=data.skills[k]=Math.min(100,before+(g.recovered?8:12));
-    g.skills=data.skills;
-    return {before,level}
+  // A single level per turtle. Retain the fractional distance between
+  // sessions, but only display and apply whole levels.
+  function proficiency(value){
+    if(value&&typeof value==='object')
+      return Math.max(...Object.keys(drills).map(k=>clamp(Math.round(+value[k]||0),0,100)));
+    return Number.isFinite(value)?clamp(value,0,100):0
   }
-  function begin(tier,fitness,pace=1,skills={}){
+  function train(data,g){
+    if(!g.practice)return;
+    data.agilitySkill=Math.min(100,g.initial+g.distance/2);
+    return {before:g.startSkill,level:g.skill}
+  }
+  const speed=(fitness,pace,skill)=>2.24*(1+fitness*.0012)*pace*(1+skill*.0012);
+  function begin(tier,fitness,pace=1,level=0){
     const course=tier===null?gym:courses[tier];
     const nav=course.nav??=paths.create(course);
-    return {field:true,tier:tier??0,practice:tier===null,course,nav,fitness,pace,skills,
-      ...course.start,a:course.stations[0].a,cyc:0,t:0,v:0,speed:2.24*(1+fitness*.0012)*pace,
-      next:0,passed:0,penalty:0,failures:0,height:0,pitch:0,tilt,wet:false,wait:0,braked:false,
-      crossing:null,route:[],target:null,selected:null,jump:null,done:false,idle:0,aim:0,
-      travel:0,drift:false,until:0,notice:'',moving:false,missed:new Set(),random:Math.random,drillTime:0,
-      impact:0,stumble:0,immersion:0,landing:null,follow:null}
+    const initial=proficiency(level),skill=Math.floor(initial);
+    return {field:true,tier:tier??0,practice:tier===null,course,nav,fitness,pace,initial,
+      startSkill:skill,skill,distance:0,...course.start,a:course.stations[0].a,cyc:0,t:0,v:0,
+      speed:speed(fitness,pace,skill),next:0,height:0,pitch:0,tilt,wet:false,wait:0,
+      crossing:null,route:[],target:null,selected:null,jump:null,done:false,travel:0,
+      moving:false,impact:0,immersion:0,follow:null,reverse:false,weaveFrom:0}
   }
   function face(g,a,dt){
     const delta=Math.atan2(Math.sin(a-g.a),Math.cos(a-g.a));
@@ -15145,17 +15306,7 @@ const Agility=(()=>{
     return mix(st.path[i-1],st.path[i],(d-st.lengths[i-1])/(st.lengths[i]-st.lengths[i-1]))
   }
   const right=(p,st)=>(p.x-st.x)*Math.sin(st.a)+(p.z-st.z)*Math.cos(st.a);
-  const guided=st=>st.kind==='weave'||st.kind==='board'||st.kind==='tunnel';
   const mouth=(st,reverse)=>reverse?st.exit:st.entry;
-  function nearEnd(g,st,reverse){
-    const start=mouth(st,reverse);
-    const dx=g.x-start.x,dz=g.z-start.z;
-    const along=(dx*Math.cos(st.a)-dz*Math.sin(st.a))*(reverse?-1:1);
-    return along>=-1.32&&along<=.36&&Math.abs(dx*Math.sin(st.a)+dz*Math.cos(st.a))<(st.poles?1.05:.8)&&g.nav.visible(g,start)
-  }
-  function ready(g,st){
-    return nearEnd(g,st,false)||st.kind==='weave'&&nearEnd(g,st,true)
-  }
   function approach(g,st){
     if(st.kind!=='weave')return st.entry;
     const reverse=g.selected||g.crossing?g.reverse:dist(g,st.exit)<dist(g,st.entry);
@@ -15165,285 +15316,98 @@ const Agility=(()=>{
     if(!g.practice||g.crossing||g.selected)return g.course.stations[g.next];
     return gym.stations.reduce((a,b)=>dist(g,approach(g,a))<dist(g,approach(g,b))?a:b)
   }
+  function ready(g,st){
+    return dist(g,approach(g,st))<1.55
+  }
   function hint(g,st){
-    if(g.selected||g.jump||g.wet)return '';
-    if(!g.crossing){
-      if(!ready(g,st))return g.practice?'가고 싶은 쪽으로 바닥을 누르거나 끌어요':'다음 장애물 앞으로 가요';
-      if(st.kind==='weave')return '왼쪽이나 오른쪽으로 끌어서 시작해요';
-      if(st.kind==='board')return '앞으로 끌어서 시소에 올라가요';
-      if(st.kind==='tunnel')return '입구에서 터널 안쪽으로 끌어요';
-      return st.kind==='pool'?'수영장을 눌러요':names[key(st)]+'을 눌러요'
-    }
-    if(st.kind==='board'){
-      if(g.wait>=waitTime)return '앞으로 끌어서 내려가요';
-      if(g.travel<st.length/2)return '가운데를 지나면 뒤로 끌어 멈춰요';
-      return g.braked?'시소가 내려올 때까지 기다려요':'뒤로 끌어 멈춰요'
-    }
-    if(st.kind==='tunnel')return '터널을 따라 출구까지 끌어요';
-    if(st.kind==='weave')return g.aim===st.poles.length?'끝까지 이동해요':
-      g.aim+' / '+st.poles.length+'  ·  기둥 사이를 번갈아 지나가요';
-    return ''
+    if(g.selected||g.crossing)return '';
+    if(g.practice)return '바닥이나 장애물을 한 번 눌러요';
+    return {board:'시소를 눌러요',tunnel:'터널 안쪽을 눌러요',weave:'기둥이나 기둥 사이의 바닥을 눌러요',
+      hurdle:'허들을 눌러요',pool:'수영장을 눌러요'}[st.kind]
   }
-  const focusTime=(g,st)=>1.9+.012*mastery(g,st)+.008*average(g.skills);
-  function attend(g){
-    g.idle=0;g.drift=false
-  }
-  function note(g,text,time=1){
-    g.notice=text;g.until=g.t+time
-  }
-  // Only release the obstacle. Position, heading, cadence and momentum
-  // belong to the runner throughout a session, including missed attempts.
-  function leave(g){
-    dismount(g);
-    if(g.height>0)g.landing={height:g.height,pitch:g.pitch,at:g.t};
-    g.travel=g.wait=g.aim=0;
-    g.braked=g.reverse=g.fault=g.wet=false;
-    g.steer=g.crossing=g.jump=g.target=g.follow=null;
-    g.route=[];
-    attend(g)
-  }
-  function walk(g,p){
-    // While leaving a tube, a new tap redirects the walk from the mouth
-    // onwards. Going straight to the nearest turf would cut through a wall.
-    const exit=g.tubeExit||[];
-    const route=g.nav.route(exit.at(-1)||g,p);
-    if(!route.length)return false;
-    g.route=exit.concat(route);g.target=route.at(-1);
-    attend(g);return true
-  }
-  function exitTube(g,st,back){
-    const exit=[];
-    if(back){
-      for(let i=st.path.length-1;i>=0;i--)if(st.lengths[i]<g.travel)exit.push(st.path[i]);
-      exit.push(st.entry)
-    }else{
-      for(const [i,q] of st.path.entries())if(st.lengths[i]>g.travel)exit.push(q);
-      exit.push(st.exit)
-    }
-    g.tubeExit=exit
-  }
-  function finish(g,why){
-    const st=g.crossing;
-    const next=g.follow||g.steer;
-    const steppedOff=st.kind==='board'&&g.travel>=st.length;
-    if(why&&st.kind==='tunnel'&&g.travel<st.length+st.pad-1e-7)exitTube(g,st,false);
-    if(why){
-      g.failures++;g.missed.add(st);g.drillTime=0;
-      if(!g.practice)g.penalty+=3;
-      note(g,why+(g.practice?'':'  +3초'),1);
-      if(!g.jump)g.stumble=1
-    }else{
-      g.lastPassed=st;g.recovered=g.missed.delete(st);g.passed++
-    }
-    leave(g);
-    if(!g.practice)g.done=++g.next===g.course.stations.length;
-    if(g.done)return;
-    // Follow a held finger past the exit or use the floor tap buffered
-    // in flight. A rider who steps off early still lands beyond the tip.
-    if(g.tubeExit)g.route=g.tubeExit.slice();
-    else if(next&&dist(g,next)>.01)walk(g,next);
-    else if(steppedOff&&why)g.route=[st.exit]
-  }
-  function select(g,st,reverse=false){
-    g.next=g.course.stations.indexOf(st);g.selected=st;g.reverse=reverse;
-    const start=mouth(st,reverse);
-    // Keep a lateral lead into the weave. Either side of the first
-    // pole is valid, so pulling back to the centre would undo the turn.
-    const line=st.poles?offset(start,st.a-pi/2,right(g,st)):start;
-    g.route=[g.nav.visible(g,line)?line:start];
-    g.target=null;g.drillTime=g.until=0;
-    attend(g);return true
-  }
+  // One tap sets one destination. An equipment tap includes the walk
+  // to its entrance. A fresh floor tap can change that walk at any time.
   function point(g,p,index=-1){
     if(!g.field||g.done||g.wet)return false;
-    const active=g.crossing||g.selected;
-    if(active&&!guided(active)){
-      if(index>=0||!p||!Number.isFinite(p.x+p.z))return false;
-      g.follow={x:p.x,z:p.z};
-      return true
-    }
-    if(g.selected)return false;
+    const st=g.course.stations[index];
+    const ground=p&&Number.isFinite(p.x)&&Number.isFinite(p.z)?{x:p.x,z:p.z}:null;
+    if(!st&&!ground)return false;
+    if(st&&!g.practice&&index!==g.next+(g.crossing?1:0))return false;
     if(g.crossing){
-      if(!g.practice||index>=0||!p||!Number.isFinite(p.x+p.z)||!g.nav.clear(p))return false;
-      // A tap on open turf leaves the station. Walk out of a tube via
-      // its nearer mouth rather than cutting through its fabric.
-      const st=g.crossing;
-      if(st.kind==='tunnel')exitTube(g,st,g.travel<st.length/2);
-      leave(g);g.drillTime=g.until=0;
-      return walk(g,p)
-    }
-    if(index>=0){
-      const st=g.course.stations[index];
-      if(g.tubeExit||!st||guided(st))return false;
-      if(!g.practice&&index!==g.next){note(g,'순서대로 통과해요');return false}
-      if(!ready(g,st)){note(g,'장애물 입구 앞으로 더 가까이 가요');return false}
-      return select(g,st)
-    }
-    if(!p||!Number.isFinite(p.x+p.z))return false;
-    return walk(g,{x:p.x,z:p.z})
-  }
-  function drag(g,p){
-    if(!g.field||g.done||g.wet)return false;
-    let st=g.crossing||g.selected;
-    if(!p){
-      if(!st||!guided(st))return false;
-      g.steer=g.target=null;g.moving=false;g.v=0;g.braked=st.kind==='board';
+      if(st===g.crossing)return false;
+      g.follow={p:ground,index};
       return true
     }
-    if(!Number.isFinite(p.x+p.z))return false;
-    if(!st){
-      // Crossing a mouth with a held drag commits the attempt. Ordinary
-      // taps and paths beside the equipment stay on the walking surface.
-      st=nearby(g);
-      if(g.tubeExit||!guided(st)||!ready(g,st))return point(g,p);
-      const start=approach(g,st),reverse=start===st.exit;
-      const dx=p.x-start.x,dz=p.z-start.z;
-      const along=(dx*Math.cos(st.a)-dz*Math.sin(st.a))*(reverse?-1:1);
-      const side=Math.abs(dx*Math.sin(st.a)+dz*Math.cos(st.a));
-      if(along<.12||side>(st.poles?1.52:.61)+.32*along)return point(g,p);
-      select(g,st,reverse)
-    }
-    if(!guided(st))return point(g,p);
-    g.steer={x:p.x,z:p.z};
-    if(st.kind==='board'){
-      g.braked=forward(p,st)<=forward(g,st);
-      if(g.braked)g.v=0
-    }
+    const reverse=!!st?.poles&&dist(g,st.exit)<dist(g,st.entry);
+    const dest=st?mouth(st,reverse):ground;
+    const route=g.nav.route(g,dest);
+    if(!route.length)return false;
+    g.route=route;g.selected=st||null;g.reverse=reverse;
+    g.target=st?null:route.at(-1);
+    if(st){g.next=index;g.weaveFrom=0}
     return true
   }
   function enter(g){
     const st=g.crossing=g.selected;
-    g.selected=null;g.travel=-st.pad;g.aim=g.wait=g.idle=g.lastSide=0;
-    // A novice may catch the bar or lose footing. Score it once on
-    // landing, so a held gesture keeps steering the very same attempt.
-    const risk=(st.cross?.31:st.kind==='hurdle'?.25:.16)*(1-mastery(g,st)/100)**2;
-    g.fault=st.kind!=='pool'&&!g.missed.has(st)&&g.random()<risk;
-    if(st.kind==='hurdle')g.jump=st;
-    g.moving=!guided(st)||!!g.steer;
-    g.goal=st.kind==='pool'?0:st.length+st.pad-(g.jump&&g.fault?.15:0)
+    g.selected=null;g.travel=-st.pad;g.wait=0;
+    g.jump=st.kind==='hurdle'?st:null;
+    g.goal=st.kind==='pool'?0:st.length+st.pad
   }
-  function complete(g){
-    const reason=g.fault&&(g.jump?'허들에 걸렸어요':names[key(g.crossing)]+'에서 발을 헛디뎠어요');
-    finish(g,reason)
+  function leave(g){
+    dismount(g);
+    g.crossing=g.jump=null;
+    g.reverse=false;g.wait=g.travel=0;
+    if(!g.practice)g.done=++g.next===g.course.stations.length;
+    const next=g.follow;
+    g.follow=null;
+    if(next&&!g.done)point(g,next.p,next.index)
   }
-  // On a weave the actual floor coordinates decide progress. A pole
-  // counts once the turtle crosses its centre line on a clear flank.
-  // The next pole must pass on the opposite side, in either direction.
-  function weaveMove(g,st,dt){
-    const dir=g.reverse?-1:1;
-    const half=dist(st.entry,st.exit)/2;
-    const before=dir*forward(g,st),across=right(g,st);
-    const dx=dir*(forward(g.steer,st)-forward(g,st)),dy=right(g.steer,st)-across;
-    const step=Math.min(1,Math.min(g.speed,g.v+dt*14)*dt/(Math.hypot(dx,dy)||1));
-    let x=before+dx*step,y=across+dy*step;
-    const poles=st.poles,spacing=2*half/poles.length;
-    // Slide tangentially without braking on every glancing contact.
-    // Never block motion at a scoring line or at the preceding pole.
-    for(let i=0;i<poles.length;i++){
-      const post=(i+.5)*spacing-half;
-      if(Math.abs(x-post)>clearance)continue;
-      if(Math.hypot(x-post,y)>=clearance)continue;
-      const distance=Math.hypot(before-post,across);
-      const nx=(before-post)/distance,ny=across/distance;
-      const tangent=(dy*nx-dx*ny)*step;
-      // Keep the total displacement inside this frame's stride, even
-      // when the contact point is almost a full step away.
-      const radius=clearance+.00001;
-      const stride=Math.hypot(dx,dy)*step;
-      const available=Math.sqrt(Math.max(0,stride*stride-(distance-radius)**2));
-      const slide=clamp(tangent*2.4,-available,available);
-      const turn=slide/Math.sqrt(distance*radius);
-      const goal=Math.atan2(dy*nx-dx*ny,distance+dx*nx+dy*ny);
-      const angle=Math.atan2(ny,nx)+clamp(turn,-Math.abs(goal),Math.abs(goal));
-      x=post+radius*Math.cos(angle);
-      y=radius*Math.sin(angle)
+  // Manual weaving uses ordinary floor navigation. Either end can be the
+  // start, and no scoring or forced reset interrupts the player's route.
+  function followLine(g,st){
+    const x=forward(g,st),side=Math.abs(right(g,st)),end=dist(st.poles[0],st.poles.at(-1))/2;
+    if(side>1.35){g.weaveFrom=0;return}
+    if(!g.weaveFrom&&Math.abs(x)>=end-.14)g.weaveFrom=x<0?-1:1;
+    if(g.weaveFrom&&x*g.weaveFrom<=-end+.001){
+      g.weaveFrom=0;g.next++
     }
-    const next=(g.aim+.5)*spacing-half;
-    if(g.aim<poles.length&&before<next-1e-6&&x>=next-1e-6&&y*g.lastSide<=0){
-      g.lastSide=Math.sign(y);
-      g.aim++
-    }
-    const out=Math.abs(y)>1.22||x< -half-.08||x>=half-1e-6&&g.aim<poles.length;
-    x=Math.min(half,x);
-    const p=offset(offset(st,st.a,x*dir),st.a-pi/2,y);
-    const last=g.v;
-    g.v=dt?dist(g,p)/dt:0;
-    if(g.v>.001)face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
-    g.x=p.x;g.z=p.z;
-    g.travel=clamp((x+half)/(2*half),0,1)*st.length;
-    g.moving=g.v>.001;
-    if(out||x>=half-1e-6){
-      g.v=Math.max(last,g.v);
-      if(out)finish(g,'지그재그 이탈');
-      else complete(g)
-    }
-  }
-  // A tube constrains lateral movement. Project the held position onto
-  // the entrance, curved centreline and exit so dragging around the
-  // corner moves continuously and letting go stops inside the tube.
-  function tunnelGoal(st,p){
-    let best=Infinity,goal=0;
-    for(let i=0;i<=st.path.length;i++){
-      const a=st.path[i-1]||st.entry,b=st.path[i]||st.exit;
-      const dx=b.x-a.x,dz=b.z-a.z;
-      const t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz),0,1);
-      const error=(p.x-a.x-dx*t)**2+(p.z-a.z-dz*t)**2;
-      if(error<best){
-        best=error;
-        goal=(st.lengths[i-1]??-st.pad)+t*Math.hypot(dx,dz)
-      }
-    }
-    return goal
   }
   function cross(g,dt){
     const st=g.crossing,d0=g.travel,len=st.length;
     const board=st.kind==='board',jump=st.kind==='hurdle';
-    const speed=jump?g.goal/(g.fault?.71:.62):g.speed*(board?.66:st.kind==='pool'?.73:.8);
-    let stride=0;
-    if(st.poles){
-      if(g.steer)weaveMove(g,st,dt);
-      if(!g.crossing)return
-    }else if(st.kind==='tunnel'){
-      if(g.steer){
-        const limit=len+st.pad,goal=tunnelGoal(st,g.steer);
-        stride=Math.min(speed,g.v+dt*10);
-        g.travel=Math.min(goal>limit-.015?limit:Math.max(d0,goal),d0+stride*dt)
-      }
-    }else if(board){
-      if(d0>=len/2&&g.wait<waitTime){
+    const speed=jump?len/.62:g.speed*(board?.66:st.kind==='pool'?.73:.8);
+    let stride=jump?speed:Math.min(speed,g.v+dt*(board?10:6));
+    if(board){
+      // Brake just past the fulcrum, wait for the end to settle, then
+      // walk down. No second command is needed, even on a slow device.
+      const pause=len/2+.16;
+      if(d0<pause){
+        stride=Math.min(stride,Math.sqrt(12*(pause-d0)));
+        g.travel=Math.min(pause,d0+stride*dt)
+      }else if(g.wait<waitTime){
+        stride=0;
         g.wait=Math.min(waitTime,g.wait+dt);
-        // Build angular speed as the centre of mass moves past the axle.
-        // Ease the plank against the ground before the turtle descends.
         const f=g.wait/waitTime;
         g.tilt=tilt*(1-2*ease(f*f*(1.6-.6*f)))
-      }
-      if(g.steer&&!g.braked){
-        const goal=forward(g.steer,st)+len/2;
-        stride=Math.min(speed,g.v+dt*7.5);
-        g.travel=Math.min(len+st.pad,Math.max(d0,goal),d0+stride*dt);
-        if(g.travel>=goal-.001)g.braked=true
-      }
+      }else g.travel=Math.min(g.goal,d0+stride*dt)
     }else if(g.wet){
       swim.advance(g.swimmer,dt);g.swimTime+=dt;
       g.travel=g.swimmer.x;stride=g.swimmer.v;
-      if(g.travel>=len){g.wet=false;g.goal=len+st.pad;g.moving=true}
+      if(g.travel>=len){g.wet=false;g.goal=len+st.pad}
     }else{
-      stride=jump?speed:Math.min(speed,g.v+dt*6);
       g.travel=Math.min(g.goal,d0+dt*stride);
       if(st.kind==='pool'&&g.travel===0){
         // Carry the approach into a short glide. No strokes means
         // coasting to rest just beyond the first submerged step.
         g.swimmer={x:0,v:stride*.6,driveLeft:0,target:0};
-        g.swimTime=0;g.wet=true;g.idle=0
+        g.swimTime=0;g.wet=true
       }
     }
     const d=g.travel;
-    const end=jump?g.goal:len+st.pad;
-    const reached=d>=end-1e-7;
-    if(!st.poles)g.v=reached||st.kind==='pool'?stride:dt>0?(d-d0)/dt:0;
-    if(guided(st))g.moving=g.v>.001;
-    if(d>d0&&!st.poles&&!board){
-      const p=sample(st,d);
+    const reached=d>=len+st.pad-1e-7;
+    g.v=reached||st.kind==='pool'?stride:dt>0?(d-d0)/dt:0;
+    if(d>d0&&!board){
+      const p=sample(st,g.reverse?len-d:d);
       face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
       g.x=p.x;g.z=p.z
     }
@@ -15458,95 +15422,60 @@ const Agility=(()=>{
       face(g,st.a,dt);
       g.height=k*(.03+len*.5*Math.sin(tilt)+along*Math.sin(g.tilt));
       g.pitch=g.tilt*k;
-      if(d>=len&&g.wait<waitTime){finish(g,'시소 조기 하차 실패');return}
     }else if(jump){
-      // A missed leap clips the bar, dips nose-first, then lands just
-      // beyond it. The shorter arc finishes on clear, walkable ground.
       const f=d/g.goal;
-      if(g.fault)g.stumble=Math.sin(pi*f)**6;
-      g.height=(g.fault?1.66:2.12)*f*(1-f);
-      g.pitch=.23*Math.sin(2*pi*f)-.15*g.stumble;
+      g.height=2.12*f*(1-f);
+      g.pitch=.23*Math.sin(2*pi*f);
       if(reached){g.pitch=g.height=0;g.impact=1}
     }else if(st.kind==='pool'){
       const rim=clamp(Math.min(d,len-d)/.35,0,1);
       g.immersion=ease(rim);
       g.pitch=(d<len/2?-.1:.14)*Math.sin(pi*rim)
     }
-    if(g.fault&&!jump)g.stumble=ease(clamp(1-(end-d)/.37,0,1));
-    if(!st.poles&&reached){complete(g);return}
-    if(!g.practice&&!g.wet&&!g.moving&&!(board&&g.braked&&d>=len/2&&g.wait<waitTime)){
-      g.idle+=dt;
-      if(g.idle>focusTime(g,st)){
-        g.steer=null;
-        finish(g,names[key(st)]+' 이탈')
-      }
-    }else g.idle=0
-  }
-  function distract(g,st){
-    g.idle=0;g.drift=true;g.target=null;
-    note(g,'한눈을 팔아요 · 다시 불러요',.92);
-    for(let i=0;i<8;i++){
-      const a=st.a+(i%2?1:-1)*(1.04+i*.46+g.t*.31);
-      const q=offset(g,a,1.04);
-      if(g.nav.clear(q)&&g.nav.visible(g,q)){g.route=[q];break}
-    }
+    if(reached)leave(g)
   }
   function step(g,dt){
-    if(g.done)return;
+    if(g.done||!(dt>0))return;
+    const x=g.x,z=g.z;
     g.t+=dt;
     g.impact=Math.max(0,g.impact-dt/.2);
-    g.stumble=Math.max(0,g.stumble-dt/.32);
-    if(g.landing){
-      const f=clamp((g.t-g.landing.at)/.23,0,1);
-      g.height=g.landing.height*(1-f*f);
-      g.pitch=g.landing.pitch*(1-ease(f));
-      if(f===1){g.landing=null;g.impact=1}
-    }
-    if(g.selected||g.crossing)g.drillTime+=dt;
     if(g.crossing)cross(g,dt);
     else if(g.route.length){
       const p=g.route[0],d=dist(g,p);
-      if(g.selected&&!g.selected.poles&&d<.32)face(g,g.selected.a,dt);
+      if(g.selected&&g.route.length===1&&d<.32)face(g,g.selected.a+(g.reverse?pi:0),dt);
       else if(d>.001)face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
-      g.v=Math.min(g.speed*(g.drift?.34:1),g.v+dt*14);
+      g.v=Math.min(g.speed,g.v+dt*14);
       const distance=g.v*dt;
       if(d>distance){g.x+=(p.x-g.x)*distance/d;g.z+=(p.z-g.z)*distance/d}
-      else{
-        g.x=p.x;g.z=p.z;g.route.shift();
-        if(g.tubeExit){
-          g.tubeExit.shift();
-          if(!g.tubeExit.length)g.tubeExit=null
-        }
-      }
+      else{g.x=p.x;g.z=p.z;g.route.shift()}
+      if(!g.practice&&!g.selected&&g.course.stations[g.next].poles)followLine(g,g.course.stations[g.next]);
       if(!g.route.length){
-        g.target=null;g.idle=0;
+        g.target=null;
         if(g.selected)enter(g);
         else g.v=0
       }
-    }else{
-      // Let the final stride settle if no next destination was given.
-      // A new command can take over immediately, including on touchdown.
-      if(g.v>0){
-        const v=Math.max(0,g.v-15*dt);
-        const p=offset(g,g.a,(g.v*g.v-v*v)/30);
-        if(g.nav.visible(g,p)){g.x=p.x;g.z=p.z;g.v=v}
-        else g.v=0
-      }
-      if(!g.practice){
-        g.idle+=dt;
-        const st=nearby(g);
-        if(g.idle>focusTime(g,st))distract(g,st)
-      }
+    }else if(g.v>0){
+      // Settle the final stride after stepping off a piece of equipment.
+      const v=Math.max(0,g.v-15*dt);
+      const p=offset(g,g.a,(g.v*g.v-v*v)/30);
+      if(g.nav.visible(g,p)){g.x=p.x;g.z=p.z;g.v=v}
+      else g.v=0
     }
     g.moving=g.v>.001;
-    g.cyc+=dt*g.v*2.25
+    g.cyc+=dt*g.v*2.25;
+    g.distance+=Math.hypot(g.x-x,g.z-z);
+    if(g.practice){
+      g.skill=Math.min(100,Math.floor(g.initial+g.distance/2));
+      g.speed=speed(g.fitness,g.pace,g.skill)
+    }
   }
   function remaining(g){
     if(g.done)return 0;
     if(g.next!==g.course.stations.length-1||!g.jump)return Infinity;
     return g.goal-g.travel
   }
-  return {courses,drills,names,key,tilt,boardTilt,train,begin,point,drag,approach,step,hit,remaining,waitTime,gym,ready,nearby,hint,mastery,proficiency,average,focusTime}
+  return {courses,drills,names,key,tilt,boardTilt,train,begin,point,approach,step,hit,
+    remaining,waitTime,gym,ready,nearby,hint,proficiency}
 })();
 if(typeof module!=='undefined')module.exports=Agility;
 
@@ -16518,7 +16447,7 @@ const Arenas=(()=>{
     batchParts(scene,fixed);
     const {pin,ring,arrow}=fieldPin(scene);
     return (g,cam,dt=0,reset=!g)=>{
-      const point=g?.steer||g?.target||(g?.pin?.until>g?.t&&g.pin);
+      const point=g?.target||(g?.pin?.until>g?.t&&g.pin);
       pin.visible=!!point&&!reset&&!g.done&&!g.wet;
       if(pin.visible){
         pin.position.set(point.x,.019,point.z);
@@ -28446,10 +28375,17 @@ if(typeof module!=='undefined')module.exports=Neighbors;
 const Practice=(()=>{
   const field=typeof module==='undefined'?Agility:require('./agility.js');
   const limit=480;
-  // Retire the old section tables while retaining the full run and its ghost.
+  // Keep a turtle's highest previous skill on first load. The swimming
+  // record is independent of the single agility practice level.
   function normalize(data){
+    if(!data||typeof data!=='object')return;
+    if(data.skills||data.agilitySkill!=null){
+      data.agilitySkill=Math.max(field.proficiency(data.agilitySkill),field.proficiency(data.skills));
+      delete data.skills
+    }
+    // Leave historic replays intact. New agility sessions write only the level.
     for(const id of ['swim','agility']){
-      const r=data?.[id];
+      const r=data[id];
       if(!r||typeof r!=='object')continue;
       delete r.segments;delete r.splits
     }
@@ -28488,18 +28424,6 @@ const Practice=(()=>{
     }
     if(ms===run.trace.at(-1)[0])run.trace.pop();
     run.trace.push([ms,Math.round(s*1000),...pose])
-  }
-  // Keep independent times and replays in the actual gym coordinates,
-  // separate from the old straight practice lane.
-  function drillStep(run,g){
-    if(!g.drillTime)return;
-    const st=g.selected||g.crossing||g.lastPassed;
-    if(!st||field.key(st)!==run.id)return;
-    const finished=!g.selected&&!g.crossing;
-    const start=field.approach(g,st);
-    const distance=g.crossing?1.2+st.pad+g.travel:Math.max(0,1.2-Math.hypot(g.x-start.x,g.z-start.z));
-    sample(run,g.drillTime,finished?run.length:Math.min(run.length-.001,distance),0,
-      [g.x,g.z,g.height,g.a,g.pitch].map(n=>Math.round(n*1000)))
   }
   function finish(data,run){
     const {id,length,trace,previous,time}=run;
@@ -28573,7 +28497,7 @@ const Practice=(()=>{
       animate(r,p.s*2.8,Math.abs(p.speed),false,dt,'',t,0)
     }
   }
-  return {normalize,begin,sample,drillStep,finish,replay,result,ghost,swimPose,draw}
+  return {normalize,begin,sample,finish,replay,result,ghost,swimPose,draw}
 })();
 if(typeof module!=='undefined')module.exports=Practice;
 
@@ -30576,7 +30500,7 @@ const TestScenes=(()=>{
       dry:'재배기 물 긷기',one:'상추 1장',two:'상추 2장',three:'상추 3장'
     }],
     ['산책과 마을',{
-      walk:'마을 산책',garden:'농지',bakery:'거북상점',pets:'애완동물샵',hospital:'병원',gym:'체육관 · 대회',
+      walk:'마을 산책',garden:'농지',restaurant:'거북식당',bakery:'거북상점',pets:'애완동물샵',hospital:'병원',gym:'체육관 · 대회',
       pond:'낚시 · 물수제비',tree:'정자 · 오목',play:'놀이터',friend:'페더스의 집',night:'야시장'
     }],
     ['특별한 날',{
@@ -30657,6 +30581,11 @@ const TestScenes=(()=>{
       PetFamily.adopt(s,'snail',fresh,now,true);s.snail.fedAt=now-10*hour
     }
     if(id==='warn'||id==='picnic'||id==='farewell')s.release.due=now+({warn:240,picnic:12,farewell:0})[id]*hour;
+    if(id==='restaurant'){
+      const amounts=keys=>Object.fromEntries(keys.map(k=>[k,5]));
+      s.place.garden={crop:amounts(Object.keys(Cultivation.crops))};
+      s.place.restaurant={stock:amounts(Cooking.fish)}
+    }
     if(id==='reunion')s.place.released=[{name:'봄이',egg:friends[0],petId:friends[0],joined:now-32*24*hour,order:2,left:now-hour}];
     return s
   }
@@ -31212,6 +31141,1405 @@ const SpeechMemory=(()=>{
   return {create}
 })();
 if(typeof module!=='undefined')module.exports=SpeechMemory;
+
+</script>
+<script>
+// The harvest shed already belongs to the whole household. Keep crops in it
+// until cooking and save only catches, uncooked noodles and dishes here.
+const Cooking=(()=>{
+  const farm=typeof module==='undefined'?Cultivation:require('./cultivation.js');
+  const pond=typeof module==='undefined'?Fishing:require('./fishing.js');
+  const fish=['minnow','crucian','carp','crayfish'];
+  const names=Object.fromEntries(Object.entries(farm.crops).map(([id,c])=>[id,c.n]));
+  for(const {id,name} of pond.species)if(fish.includes(id))names[id]=name;
+
+  function recipe(id,n,icon,color,needs,price,desc){
+    return {id,n,icon,color,station:id==='noodles'?'noodles':'stove',needs,price,desc}
+  }
+  const recipes=[
+    recipe('noodles','생면','noodles','#f5ce72',{wheat:1},0,
+      '밀을 갈아 반죽하고 롤러로 얇게 뽑아요. 조리대에서 면 요리에 써요.'),
+    recipe('minnowRoast','송사리 소금구이','grill','#db994e',{minnow:1},9,
+      '손질한 송사리를 불에 올려 양쪽을 노릇하게 구워요.'),
+    recipe('sweetPumpkin','호박 수프','soup','#efa638',{pumpkin:1},10,
+      '폭 익힌 호박을 곱게 갈아 부드럽게 끓여요.'),
+    recipe('basilTomato','바질 토마토 샐러드','salad','#ef7450',{tomato:1,basil:1},12,
+      '방울토마토를 반으로 갈라 향긋한 바질 잎을 얹어요.'),
+    recipe('veggieRice','채소 볶음밥','bowl','#f6ce66',{rice:1,carrot:1,cabbage:1},22,
+      '갓 지은 밥과 잘게 썬 당근, 배추를 고슬고슬 볶아요.'),
+    recipe('beanPorridge','단팥죽','soup','#a74d53',{redbean:1,rice:1},18,
+      '팥을 푹 삶아 으깨고 쌀알이 퍼질 때까지 저어요.'),
+    recipe('crucianSoup','붕어 무국','soup','#dfb86c',{crucian:1,radish:1},17,
+      '붕어로 국물을 내고 도톰하게 썬 무를 넣어 끓여요.'),
+    recipe('braisedCarp','잉어조림','grill','#c86e42',{carp:1,pepper:1,radish:1},23,
+      '무 위에 잉어를 올리고 송송 썬 고추와 함께 졸여요.'),
+    recipe('crayfishRice','가재 덮밥','bowl','#eb6644',{crayfish:1,rice:1},20,
+      '찐 가재의 살을 발라 따뜻한 밥 위에 듬뿍 올려요.'),
+    recipe('gardenNoodles','채소 칼국수','noodles','#efd273',{noodles:1,carrot:1,cabbage:1},23,
+      '채소 국물에 제면기로 뽑은 생면을 넣고 보글보글 끓여요.'),
+    recipe('tomatoNoodles','토마토 바질 파스타','noodles','#e76540',{noodles:1,tomato:1,basil:1},22,
+      '면을 방울토마토 소스에 볶은 뒤 바질로 향을 더해요.'),
+    recipe('fishNoodles','얼큰한 어탕국수','noodles','#e9853b',{noodles:1,crucian:1,pepper:1},25,
+      '붕어 육수에 생면을 풀고 고추를 넣어 얼큰하게 끓여요.'),
+    recipe('orchard','과수원 화채','fruit','#f9b953',{melon:1,pear:1,mandarin:1},14,
+      '아삭한 배와 참외를 작게 떠서 시원한 귤즙에 띄워요.'),
+    recipe('fruitBowl','감과 귤 디저트','fruit','#f28f32',{persimmon:1,mandarin:1},10,
+      '잘 익은 감을 으깨 만든 달콤한 퓌레 위에 귤을 올려요.')
+  ];
+  const menu=new Map(recipes.map(row=>[row.id,row]));
+  for(const row of recipes)names[row.id]=row.n;
+
+  const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
+  function stock(S){
+    if(!object(S.place))S.place={};
+    if(!object(S.place.restaurant))S.place.restaurant={};
+    const pantry=S.place.restaurant;
+    if(!object(pantry.stock))pantry.stock={};
+    return pantry.stock
+  }
+  const source=(S,id)=>Object.hasOwn(farm.crops,id)?S.place?.garden?.crop:S.place?.restaurant?.stock;
+  function count(S,id){
+    if(!Object.hasOwn(names,id))return 0;
+    const bag=source(S,id),n=object(bag)&&bag[id];
+    return Number.isSafeInteger(n)&&n>0?n:0
+  }
+  function land(S,id){
+    if(!fish.includes(id))return false;
+    const n=count(S,id);
+    if(n>=Number.MAX_SAFE_INTEGER)return false;
+    stock(S)[id]=n+1;
+    return true
+  }
+  function can(S,id){
+    const row=menu.get(id);
+    return !!row&&count(S,id)<Number.MAX_SAFE_INTEGER&&
+      Object.entries(row.needs).every(([key,n])=>count(S,key)>=n)
+  }
+  function make(S,id){
+    if(!can(S,id))return false;
+    for(const [key,n] of Object.entries(menu.get(id).needs))source(S,key)[key]-=n;
+    stock(S)[id]=count(S,id)+1;
+    return true
+  }
+  // Guests order from the day's menu. A fresh plate always finds a buyer.
+  function orders(S){
+    const dishes=recipes.filter(r=>r.price);
+    const ready=dishes.filter(r=>count(S,r.id));
+    const available=dishes.filter(r=>!count(S,r.id)&&can(S,r.id));
+    const choices=[...ready,...available];
+    for(const dish of dishes)if(!choices.includes(dish))choices.push(dish);
+    return choices.slice(0,2)
+  }
+  function serve(S,id){
+    const row=menu.get(id);
+    if(!row?.price||!count(S,id))return 0;
+    stock(S)[id]--;
+    return row.price
+  }
+  return {names,fish,recipes,count,land,can,make,orders,serve}
+})();
+if(typeof module!=='undefined')module.exports=Cooking;
+
+</script>
+<script>
+// The independent wide view shares its two guests and served dishes with
+// the view across the kitchen pass. Dimensions are in the room's units.
+function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
+  pm,pplanter,plaque,plate,bottle,wood,oak,blue,brass,glass,shine,tile}){
+  const T=THREE,pi=Math.PI;
+  const hall=group(s),room=group(hall),furniture=group(hall),decor=group(hall);
+  const cream='#fff1cf',navy='#123f46',jade='#11675b',coral='#c95134',gold='#eaa13d';
+  const green=pm(jade,.5),red=pm(coral,.48),linen=pm(cream,.71),trim=pm(navy,.5);
+  const transom=pm('#e7ebce',.84),iron=pm('#354744',.4);
+  const shade=group(hall);
+  function box(g,x,y,z,w,h,d,m){
+    return pmk(g,new T.BoxGeometry(w,h,d),m,x,y+h/2,z)
+  }
+  // Render small repeating details with only as much geometry as needed
+  // for a whole-room view.
+  function round(g,x,y,z,r,m,sx=1,sy=1,sz=1){
+    return pmk(g,new T.SphereGeometry(r,12,8),m,x,y,z,{s:[sx,sy,sz]})
+  }
+  function leg(g,x,y,z,h,r,m){
+    pcy(g,r,r*.91,h,m,x,y,z,null,9)
+  }
+  function floor(){
+    const map=ptex(1024,1024,(c,w,h)=>{
+      c.fillStyle='#8a5b39';c.fillRect(0,0,w,h);
+      let seed=227;
+      const roll=()=>((seed=seed*16807%2147483647)/2147483647);
+      for(let row=0;row<16;row++){
+        const y=row*64,start=(row%3)*170;
+        for(let col=-1;col<2;col++){
+          const x=col*512+start;
+          c.fillStyle=['#d89f67','#d5a773','#cb8c59','#d7a471','#d59964'][Math.floor(roll()*5)];
+          c.fillRect(x+1,y+1,510,62);
+          c.fillStyle='#fff5bb55';c.fillRect(x+1,y+1,510,2);
+          for(let i=0;i<48;i++){
+            const ox=x+roll()*311,oy=y+roll()*56;
+            c.strokeStyle=roll()>.51?'#66331618':'#ffe5b123';c.beginPath();c.moveTo(ox,oy);
+            c.quadraticCurveTo(ox+77,oy+roll()*13-5,ox+198,oy+roll()*6);
+            c.stroke()
+          }
+        }
+      }
+    },2,3);
+    pmk(room,new T.PlaneGeometry(7.82,9.62),new T.MeshStandardMaterial({map,roughness:.59}),
+      0,0,1.909,{rx:-pi/2});
+    box(room,0,-.126,1.911,7.89,.125,9.61,oak);
+    // Front edge of the gallery, visible mainly on phones in portrait.
+    for(const x of [-3.665,3.665])box(room,x,.002,1.94,.069,.005,9.49,oak);
+    for(const z of [2.93,3.051])box(room,0,.002,z,7.35,.005,.046,oak);
+    // A compass rose inlaid in the centre of the foyer.
+    const foyer=group(room,0,.013,4.092);
+    for(const r of [.79,.655])ring(foyer,0,0,0,r,.016,oak);
+    for(let i=0;i<8;i++){
+      const spoke=group(foyer);spoke.rotation.y=i*pi/4;
+      const len=i%2?.47:.708;
+      pmk(spoke,new T.ConeGeometry(.119,len,4),i%2?oak:green,0,.007,len*.5,{rx:pi/2,s:[1,1,.035]})
+    }
+    pcy(foyer,.13,.13,.015,brass,0,.006,0)
+  }
+  floor();
+
+  // Illustrated waterfront view through the French windows.
+  const view=ptex(512,384,(c,w,h)=>{
+    const grad=c.createLinearGradient(0,0,0,h);
+    grad.addColorStop(0,'#82c7e6');grad.addColorStop(.55,'#fff6c4');
+    grad.addColorStop(.563,'#3d9fc1');grad.addColorStop(1,'#92d4b2');
+    c.fillStyle=grad;c.fillRect(0,0,w,h);
+    function hill(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,pi,2*pi);c.fill()}
+    for(const x of [103,168,219,389,433])hill(x,92,31+(x%28),'#fff4da');
+    for(const x of [0,90,175,437,515])hill(x,223,54+(x%57),'#66986d');
+    c.fillStyle='#fffef0';
+    for(let i=1;i<54;i++)c.fillRect((i*173)%506,221+(i*41)%150,22+(i%31),2.4);
+    c.beginPath();c.moveTo(309,225);c.lineTo(309,118);c.lineTo(246,225);c.fill();
+    c.fillStyle='#d95936';c.beginPath();c.moveTo(316,225);c.lineTo(316,131);c.lineTo(364,225);c.fill();
+    c.fillStyle='#604436';c.fillRect(238,228,138,13)
+  });
+  const sky=new T.MeshBasicMaterial({map:view});
+  function windowAt(parent,x,y,w,h,door=false){
+    const g=group(parent,x,y,.064),frame=door?green:linen;
+    pmk(g,new T.PlaneGeometry(w,h),sky,0,h/2,.009,{ns:true});
+    for(const side of [-1,1])box(g,side*w*.5,-.024,.045,.063,h+.045,.085,frame);
+    for(const v of [0,h*.617,h])box(g,0,v-.018,.047,w,.046,.062,frame);
+    box(g,0,0,.045,.034,h,.059,frame);
+    box(g,0,h,.039,w+.135,.079,.151,oak);
+    if(door){
+      for(const side of [-1,1]){
+        box(g,.25*w*side,0,.08,w/2-.021,.431,.054,blue);
+        box(g,.25*w*side,.04,.109,w/2-.102,.323,.021,trim);
+        leg(g,.069*side,.657,.124,.296,.027,brass)
+      }
+      plaque(g,'영업 중',0,1.191,.12,.449,.159,coral)
+    }else{
+      box(g,0,-.09,.059,w+.138,.08,.173,wood);
+      for(let i=0;i<8;i++){
+        const x=(i-3.5)*w/8;
+        box(g,x,h-.133,.132,w*.125,.139,.046,i%2?linen:green);
+        pcy(g,w/16,w/16,.037,i%2?linen:green,x,h-.152,.133,{rx:pi/2},16)
+      }
+    }
+  }
+  function wall(x,z,w,yaw){
+    const g=group(room,x,0,z);g.rotation.y=yaw;
+    box(g,0,0,-.055,w,2.66,.109,transom);
+    box(g,0,0,.015,w,.558,.062,wood);
+    for(let i=0;i<w/.193;i++)box(g,-w/2+i*.193,0,.048,.008,.553,.008,oak);
+    for(const y of [.002,.52,2.109,2.36,2.58])box(g,0,y,.053,w,.082,.104,oak);
+    for(const y of [.592,2.081])box(g,0,y,.058,w,.026,.091,brass);
+    return g
+  }
+  const far=wall(0,-2.859,7.78,0);
+  // The tall transom fills the top of a portrait view. Cut-out fish
+  // and port lights recall a boat cabin.
+  function raisedWall(g,w){
+    box(g,0,2.651,-.11,w,4.61,.13,blue);
+    for(const y of [2.865,3.992,4.528,5.42,6.921])box(g,0,y,.011,w,.104,.116,oak);
+    for(const x of [-2.89,-1.47,0,1.47,2.89]){
+      const port=group(g,x,3.49,.05);
+      hoop(port,0,0,0,.432,.036,brass);
+      if(x===0||Math.abs(x)>2)pmk(port,new T.CircleGeometry(.418,32),sky,0,0,0,{ns:true});
+      else{
+        round(port,.071,0,0,.181,linen,1.288,.874,.247);
+        pmk(port,new T.ConeGeometry(.169,.223,3),red,-.207,0,0,{rz:-pi/2,s:[1,1,.28]});
+        round(port,.18,.028,.039,.027,iron);
+        for(const y of [-.102,.102])round(port,.02,y,.051,.071,red,1.145,.572,.261)
+      }
+    }
+  }
+  raisedWall(far,7.78);
+  for(const side of [-1,1]){
+    const pane=wall(side*3.866,1.88,9.54,-side*pi/2);
+    raisedWall(pane,9.54);
+    for(const z of [-1.75,.17,2.23,4.28])windowAt(pane,(z-1.88)*side,.801,1.459,1.058)
+  }
+  windowAt(far,.595,.011,1.34,1.893,true);
+  windowAt(far,2.949,.768,1.262,1.109);
+  for(const [w,d,y,m] of [[1.65,.741,.004,green],[1.557,.654,.009,linen],[1.514,.596,.013,blue]])
+    prb(room,w,.009,d,.039,m,.595,y,-2.284);
+  for(let i=-3;i<=3;i++)pbx(room,.081,.012,.081,linen,.595+i*.181,.014,-2.28,{ry:pi/4});
+  for(const [x,z,k] of [[-.389,-2.493,2.07],[1.554,-2.514,1.88],[-3.539,-.817,1.62],
+    [-3.464,2.385,2.41],[3.498,2.624,2.27],[3.464,-.983,1.61],[3.56,-2.452,1.82]]){
+    pplanter(furniture,x,z,k,'#c66840');
+    pao(shade,x,z,k*.362,k*.32)
+  }
+  // Rear drinks counter, three stools, bottles and a brass service bell.
+  const bar=group(furniture,-2.254,0,-1.939);
+  prb(bar,2.654,.666,.566,.092,blue,0,.004,0);
+  for(let i=-7;i<=7;i++)box(bar,i*.169,.047,.282,.136,.568,.024,green);
+  for(const y of [.042,.594])box(bar,0,y,.286,2.6,.039,.037,brass);
+  prb(bar,2.821,.088,.707,.079,wood,0,.67,0);
+  for(const x of [-.846,0,.846]){
+    pcy(bar,.16,.179,.054,iron,x,0,.654);
+    leg(bar,x,0,.654,.422,.041,brass);
+    ring(bar,x,.221,.654,.161,.012,brass);
+    pcy(bar,.182,.153,.068,oak,x,.421,.654);
+    round(bar,x,.498,.654,.181,red,1,.235,1)
+  }
+  for(const y of [.928,1.236]){
+    box(bar,0,y,-.638,2.614,.055,.267,oak);
+    for(let i=-6;i<=6;i++)bottle(bar,i*.187,y+.055,-.623,[jade,coral,gold,navy][(i+8)%4],.054)
+  }
+  plaque(bar,'거북식당',0,1.779,-.596,1.227,.351);
+  for(const x of [-1.07,1.07]){
+    round(bar,x,1.737,-.657,.174,shine);
+    leg(bar,x,1.77,-.657,.41,.02,brass);
+    pcy(bar,.048,.194,.148,green,x,1.82,-.657)
+  }
+  for(let i=0;i<4;i++)plate(bar,-.974,.764+i*.027,0,.123);
+  round(bar,.723,.776,.024,.123,brass,1,.84,1);
+  round(bar,.723,.887,.024,.032,brass);
+  for(let i=-3;i<4;i++)round(bar,i*.063,.819,.01,.062,i%2?red:gold);
+  pcy(bar,.278,.152,.08,linen,0,.759,0);
+  // Life rings and a large ship's wheel between the doors and window.
+  function hoop(g,x,y,z,r,w,c){
+    pmk(g,new T.TorusGeometry(r,w,8,32),c,x,y,z)
+  }
+  const wheel=group(far,1.834,1.387,.162);
+  hoop(wheel,0,0,0,.29,.037,oak);
+  for(let i=0;i<8;i++){
+    const spoke=group(wheel);spoke.rotation.z=pi*i/4;
+    leg(spoke,0,0,0,.366,.021,wood);
+    round(spoke,0,.374,0,.038,brass)
+  }
+  round(wheel,0,0,0,.091,brass,1,1,.68);
+  for(const side of [-1,1]){
+    const g=group(decor,side*3.715,1.416,1.197);g.rotation.y=-side*pi/2;
+    hoop(g,0,0,0,.341,.014,oak);hoop(g,0,0,0,.275,.077,linen);
+    for(let i=0;i<4;i++){
+      const a=pi/2*i+pi/4;
+      pmk(g,new T.TorusGeometry(.275,.082,8,9,.54),red,0,0,0,{rz:a})
+    }
+  }
+  function chair(table,a,color){
+    const q=group(table,-.68*Math.sin(a),0,-.68*Math.cos(a));q.rotation.y=a;
+    pcy(q,.207,.195,.055,wood,0,.174,0,null,18);
+    round(q,0,.24,0,.198,color,1,.22,1);
+    for(const sign of [-1,1])for(const end of [-1,1])
+      leg(q,.142*sign,0,.123*end,end<0?.551:.202,.022,oak);
+    prb(q,.419,.123,.077,.033,wood,0,.482,-.142);
+    box(q,0,.362,-.136,.309,.043,.043,wood)
+  }
+  function visitor(g,x,z,fox){
+    const pet=group(g,x,0,z),fur=fox?'#b76536':'#eed19a';
+    pet.rotation.y=-Math.atan2(x,-z);
+    round(pet,0,.437,0,.182,fox?green:red,1,1.11,.87);
+    round(pet,0,.674,.024,.218,fur,1,.948,.951);
+    for(const side of [-1,1]){
+      round(pet,.146*side,.82,.015,.086,fur,1,1,.612);
+      round(pet,.155*side,.825,.06,.047,oak,1,1,.522);
+      round(pet,.079*side,.684,.204,.021,iron);
+      round(pet,.142*side,.48,.136,.061,fur)
+    }
+    round(pet,0,.622,.223,.072,linen,1,.631,.331);
+    round(pet,0,.645,.242,.028,iron)
+  }
+  const seats=[];
+  P.tableTargets=[];
+  function table(x,z,id){
+    const seat=id<2,g=group(furniture,x,0,z),mat=id%2?red:green;
+    const yaw=seat?id===0?.18:-.14:id*.39;
+    g.rotation.y=yaw;
+    pao(shade,x,z,1.821,1.742);
+    pcy(g,.182,.289,.055,oak,0,.003,0);
+    pcy(g,.069,.119,.301,wood,0,.056,0);
+    pcy(g,.492,.471,.061,wood,0,.352,0,null,42);
+    ring(g,0,.409,0,.482,.011,brass);
+    pcy(g,.379,.379,.008,mat,0,.413,0,null,36);
+    ring(g,0,.421,0,.358,.005,linen);
+    for(const a of [0,pi/2,-pi/2,...(seat?[]:[pi])])chair(g,a,mat);
+    if(seat){
+      seats.push(new T.Vector3(x-.165*Math.sin(yaw),0,z-.165*Math.cos(yaw)));
+      P.tableTargets.push(new T.Vector3(x,.465,z+.29));
+      plate(g,0,.422,-.226,.162);
+      pcy(g,.135,.091,.089,tile,0,.44,-.226);
+      ring(g,0,.529,-.226,.135,.005,blue);
+      for(const e of [-1,1])pcy(g,.007,.006,.26,oak,0,.29,.023+.026*e,{rz:pi/2});
+      pcy(g,.058,.046,.109,glass,id?.241:-.241,.422,-.152)
+    }else{
+      for(const sign of [-1,1]){
+        plate(g,0,.422,.221*sign,.128);
+        pcy(g,.048,.038,.112,linen,.182*sign,.422,.186*sign)
+      }
+      if(id===2||id===4)visitor(g,0,-.675,id===2);
+      if(id===3||id===4)visitor(g,-.672,0,id===4)
+    }
+    pplanter(g,.187,.124,.653,cream).position.y=.422
+  }
+  table(-1.522,1.646,0);table(1.648,1.76,1);
+  table(-2.437,.086,2);table(-.396,-.226,3);
+  table(2.559,.003,4);table(2.539,-1.914,5);
+  hall.seats=seats;
+  pmerge(room);pmerge(furniture);pmerge(decor);pmerge(shade,false);
+  P.hallCamera=(px,cam,tan)=>{
+    const narrow=Math.min(1,Math.max(0,(1.5-cam.aspect)/.9));
+    const pitch=.455+.287*narrow;
+    const dist=Math.max(2.29/tan,(3.33+.227*narrow)/(tan*cam.aspect));
+    const yaw=-.33+.119*narrow;
+    const back=Math.cos(pitch)*dist;
+    px.cp.set(Math.sin(yaw)*back,.481+Math.sin(pitch)*dist,Math.cos(yaw)*back+.576);
+    px.look.set(0,.481,.576)
+  };
+  return hall
+}
+
+</script>
+<script>
+// Keep the hall and kitchen on the same axis, with the cook on a raised platform.
+function buildRestaurant({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,pm,pplanter,ptube}){
+  const pi=Math.PI,T=THREE;
+  const jade='#126d61',pine='#12423c',cherry='#bc482f',cream='#fff2d0',wheat='#ffce5f';
+  function group(parent,x=0,y=0,z=0){
+    const g=new T.Group();parent.add(g);g.position.set(x,y,z);return g
+  }
+  function pipe(g,points,r,c){
+    return ptube(g,points.map(p=>new T.Vector3(...p)),r,c)
+  }
+  function ring(g,x,y,z,r,t,c){
+    return pmk(g,new T.TorusGeometry(r,t,6,28),c,x,y,z,{rx:pi/2})
+  }
+  function hall(P,s){
+    const booth=group(s);
+    shopArt.room(P,booth,false);
+    const brass=shopArt.metal(),wood=shopArt.finish('#b57949'),oak=shopArt.finish('#71442b');
+    const blue=shopArt.finish(jade),stainless=pm('#b0c0c3',.28,{metalness:.63});
+    const tile=pm('#fff4e1',.28),dark=pm('#2e3434',.54),glass=pm('#ecffe5',.2);
+    const enamel=pm('#d5482e',.27),food=pm('#ffde85',.69);
+    const kitchen=group(s),dining=group(s),shelves=group(dining);
+    // Put the press and its moving parts in their own batches.
+    const bench=group(kitchen,0,0,.8),top=.424;
+    const shine=new T.MeshBasicMaterial({color:0xffecae});
+    // The chef's toque is local to this scene. Leave existing headwear on.
+    const head=P.t.head,hat=group(head,.054,.037,0);
+    pcy(hat,.056,.053,.047,tile,0,0,0);
+    pcy(hat,.056,.056,.012,enamel,0,.008,0);
+    psp(hat,.054,tile,0,.072,0,{s:[1.075,.815,1.075]});
+    for(let i=0;i<7;i++){
+      const a=i*pi*2/7;
+      psp(hat,.036,tile,.038*Math.cos(a),.061,.038*Math.sin(a));
+    }
+    pmerge(hat);
+    P.enterKitchen=()=>{
+      hat.visible=!head.children.some(o=>o.name==='outfit');
+      const [x,y]=P.t.o.userData.faceOffset||[0,0];
+      hat.position.set(.054+x,.037+y,0)
+    };
+    const labels=new Map();
+    function plaque(g,text,x,y,z,w,h,tint=pine){
+      const q=group(g,x,y,z);
+      pbx(q,w+.025,h+.026,.022,oak,0,-h/2-.013,-.017);
+      if(!labels.has(text)){
+        const W=512,H=Math.round(W*h/w);
+        const map=ptex(W,H,()=>{});
+        fontThen(text,H*.65,()=>{
+          const c=map.image.getContext('2d');
+          c.fillStyle=tint;c.fillRect(0,0,W,H);
+          c.strokeStyle='#f9c576';c.lineWidth=5;c.strokeRect(7,7,W-14,H-14);
+          c.fillStyle=cream;c.textAlign='center';c.textBaseline='middle';
+          c.font=H*.7+'px Jua,sans-serif';c.fillText(text,W*.5,H*.54,W*.82);
+          for(const u of [28,W-28]){c.fillStyle=wheat;c.beginPath();c.arc(u,H/2,6,0,pi*2);c.fill()}
+          map.needsUpdate=true
+        });
+        labels.set(text,new T.MeshBasicMaterial({map}))
+      }
+      pmk(q,new T.PlaneGeometry(w,h),labels.get(text),0,0,0,{ns:true});
+      return q
+    }
+    function station(kitchen,n,x,z,stand,height,fa=pi/2){
+      phot(P,{kitchen,n,x,z,st:stand,ty:height,fa})
+    }
+    function plate(parent,x,y,z,r){
+      pcy(parent,r,r*.71,.012,tile,x,y,z);
+      ring(parent,x,y+.011,z,r*.88,.0027,blue)
+    }
+    function bottle(parent,x,y,z,c,r=.036){
+      pcy(parent,r,r,.097,c,x,y,z);
+      pcy(parent,r*.41,r,.024,c,x,y+.097,z);
+      pcy(parent,r*.41,r*.41,.039,c,x,y+.121,z);
+      pcy(parent,r*.52,r*.52,.012,brass,x,y+.16,z);
+      pcy(parent,r+.001,r+.001,.052,cream,x,y+.025,z)
+    }
+    function basil(g,x,y,z,r){
+      for(let i=0;i<5;i++){
+        const a=2*i*pi/5;
+        psp(g,r,i%2?'#4e8938':'#75b548',x+Math.sin(a)*r*.4,y,z+Math.cos(a)*r*.4,
+          {s:[.32,.15,.81],ry:a,rx:-.34})
+      }
+    }
+
+    // Green ceramic backsplash, wall cupboards and low shelf of crockery.
+    const grid=ptex(384,256,(c,w,h)=>{
+      c.fillStyle='#fff1d1';c.fillRect(0,0,w,h);
+      for(let j=0;j<4;j++)for(let i=-1;i<=3;i++){
+        const x=128*i+(j%2)*64,y=64*j;
+        const grad=c.createLinearGradient(0,y,0,y+64);
+        grad.addColorStop(0,'#c4e2ce');grad.addColorStop(.15,'#83b7a9');
+        grad.addColorStop(1,(i+j)%3?'#669f91':'#578e84');
+        c.fillStyle=grad;c.fillRect(x+2,y+2,124,60)
+      }
+    },7.5,2);
+    pmk(shelves,new T.PlaneGeometry(3.38,.55),new T.MeshStandardMaterial({map:grid,roughness:.35}),
+      0,.699,-1.338,{ns:true});
+    for(const side of [-1,1]){
+      const x=side*1.05;
+      pbx(shelves,1.17,.05,.26,oak,x,.962,-1.20);
+      pbx(shelves,1.15,.024,.035,brass,x,.968,-1.064);
+      for(const sign of [-1,1])pbx(shelves,.041,.17,.211,wood,x+sign*.445,.795,-1.233);
+      for(let i=0;i<4;i++){
+        const center=x+.14*i-.426;
+        const col=[cherry,'#77a989',cream,wheat][(i+(side===1?1:0))%4];
+        pcy(shelves,.055,.055,.147,col,center,1.012,-1.184);
+        pcy(shelves,.059,.059,.019,oak,center,1.159,-1.184);
+        pbx(shelves,.077,.046,.015,cream,center,1.052,-1.135);
+        pbx(shelves,.045,.011,.009,oak,center,1.07,-1.124)
+      }
+      for(let i=0;i<5;i++)plate(shelves,x+.231,1.013+.018*i,-1.19,.108);
+      pplanter(shelves,x+.433,-1.189,.61,'#b96245').position.y=1.012
+    }
+    pbx(shelves,3.41,.059,.167,oak,0,1.549,-1.258);
+    for(let i=-8;i<=8;i++){
+      const trim=i%2?cream:cherry;
+      pbx(shelves,.199,.141,.04,trim,i*.2,1.412,-1.197);
+      pcy(shelves,.098,.098,.038,trim,i*.2,1.394,-1.197,{rx:pi/2})
+    }
+    for(const side of [-1,1])pbx(shelves,.014,.18,.014,brass,side*.262,1.289,-1.115);
+    plaque(shelves,'거북식당',0,1.226,-1.069,.69,.17);
+    for(const side of [-1,1]){
+      const x=side*.847;
+      pcy(shelves,.008,.008,.345,dark,x,1.285,-.805);
+      pcy(shelves,.032,.032,.061,brass,x,1.219,-.805);
+      pcy(shelves,.049,.152,.118,blue,x,1.117,-.805);
+      ring(shelves,x,1.113,-.805,.152,.009,brass);
+      psp(shelves,.075,shine,x,1.114,-.805,{s:[1,.53,1]})
+    }
+    // Tall portrait views include the transom and the entry carpet.
+    pbx(shelves,3.78,1.87,.089,shopArt.finish('#805332'),0,1.7,-1.417);
+    for(let j=-8;j<=8;j++)pbx(shelves,.195,1.9,.03,wood,.211*j,1.69,-1.36);
+    for(const y of [1.68,1.978,2.46,3.053])pbx(shelves,3.79,.094,.21,oak,0,y,-1.364);
+    for(const sign of [-1,1]){
+      const beam=group(shelves,sign*1.794,1.7,.59);
+      beam.rotation.y=sign*pi/2;
+      pbx(beam,4.12,1.84,.066,wood,0,0,0);
+      for(const y of [0,.278,.76])pbx(beam,4.121,.094,.162,oak,0,y,0)
+    }
+    const carpet=group(dining,0,.002,1.681);
+    prb(carpet,2.53,.006,1.566,.12,oak,0,0,0);
+    prb(carpet,2.474,.006,1.506,.11,cream,0,.003,0);
+    prb(carpet,2.42,.006,1.45,.105,blue,0,.006,0);
+    for(const side of [-1,1]){
+      for(const x of [-1.057,1.057])pbx(carpet,.075,.003,.075,cream,x,.012,side*.574,{ry:pi/4})
+    }
+
+    // A painted menu board between the two dining booths.
+    pbx(shelves,.669,.548,.042,oak,0,.454,-1.296);
+    pbx(shelves,.61,.491,.021,pine,0,.482,-1.26);
+    plaque(shelves,'오늘의 메뉴',0,.879,-1.237,.509,.121);
+    for(let i=0;i<3;i++){
+      const y=.748-i*.099;
+      psp(shelves,.021,[wheat,'#e86548','#97da8b'][i],-.218,y,-1.236);
+      for(let j=0;j<2;j++)pbx(shelves,.181+.041*i-j*.057,.009,.006,cream,-.05,y-.027*j,-1.24);
+      pbx(shelves,.059,.014,.006,cream,.207,y,-1.24)
+    }
+    // Cold storage and the prep run share an unobstructed aisle in front.
+    const fridge=group(bench,-1.279,0,0);
+    prb(fridge,.57,.946,.51,.048,pm('#197e73',.31),0,.028,0);
+    for(const [y,h] of [[.049,.584],[.646,.31]]){
+      prb(fridge,.553,h,.077,.032,pm('#99d6bd',.3),0,y,.248);
+      shopArt.pull(fridge,.209,y+h*.57,.288,.147)
+    }
+    pbx(fridge,.46,.039,.015,dark,0,.087,.29);
+    for(let i=-4;i<=4;i++)pbx(fridge,.015,.043,.01,glass,.049*i,.084,.3);
+    plaque(fridge,'식재료',0,.772,.301,.338,.121);
+    const note=group(fridge,-.061,.404,.299);note.rotation.z=.13;
+    pbx(note,.146,.176,.005,cream,0,-.09,0);
+    psp(note,.019,enamel,0,.082,.006,{s:[1,1,.5]});
+    for(let i=0;i<3;i++)pbx(note,.077+.013*i,.005,.004,blue,-.01,-.044+i*.032,.004);
+    station('pantry','식재료',-1.279,1.09,[-1.16,1.327],.88);
+    pbx(bench,2.51,.384,.458,oak,.318,0,0);
+    for(let j=0;j<7;j++){
+      const x=-.76+.36*j;
+      pbx(bench,.35,.315,.041,blue,x,.043,.228);
+      pbx(bench,.297,.272,.018,pine,x,.066,.251);
+      pbx(bench,.283,.256,.018,blue,x,.074,.256);
+      psp(bench,.018,brass,x,.292,.282)
+    }
+    prb(bench,2.59,.04,.549,.028,tile,.318,.384,0);
+    pbx(bench,2.555,.012,.013,brass,.318,.381,.267);
+    // The raised non-slip step brings the turtle up to counter height.
+    P.ground=()=>.296;
+    prb(kitchen,3.35,.285,1.035,.071,wood,0,.001,1.61);
+    prb(kitchen,3.29,.012,.942,.07,blue,0,.284,1.61);
+    for(let i=0;i<3;i++){
+      for(const side of [-1,1])pbx(kitchen,3.23,.002,.009,cream,0,.296,1.61+side*(.354+i*.034))
+    }
+    pbx(bench,2.51,.037,.074,wood,.318,.4,-.269);
+    P.obs.push({x:0,z:.803,hx:1.68,hz:.28,camHeight:.93});
+
+    // Inset sink, arched faucet, chopping board and counter ingredients.
+    const sink=group(bench,-.668,top,.011);
+    prb(sink,.431,.011,.317,.062,stainless,0,0,0);
+    prb(sink,.369,.01,.264,.048,pm('#507278',.27),0,.009,0);
+    pcy(sink,.026,.026,.003,stainless,-.062,.019,-.012);
+    pipe(sink,[[0,0,-.202],[0,.177,-.202],[0,.222,-.143],[0,.177,-.055]],.012,stainless);
+    for(const side of [-1,1])pcy(sink,.021,.024,.048,stainless,side*.066,0,-.211);
+    bottle(sink,-.166,0,-.18,'#328c76',.027);
+    const board=group(bench,.593,top,.028);
+    prb(board,.389,.026,.292,.047,wood,0,0,0);
+    pbx(board,.146,.034,.05,wood,.208,0,0);
+    for(let i=0;i<3;i++){
+      const x=-.106+.068*i;
+      psp(board,.04,enamel,x,.061,.028-.026*(i%2));
+      basil(board,x,.095,.028-.026*(i%2),.02)
+    }
+    pcy(board,.012,.046,.169,'#f68d24',.043,-.024,-.069,{rz:pi/2});
+    pbx(board,.207,.012,.035,stainless,.011,.026,.105);
+    pbx(board,.087,.021,.03,oak,.158,.026,.105);
+    for(let i=0;i<3;i++)bottle(bench,.458+i*.12,top,-.192,[jade,'#91422d',wheat][i]);
+    pcy(bench,.049,.045,.135,glass,-.351,top,-.194);
+    for(const side of [-1,0,1]){
+      pipe(bench,[[-.351,top,-.194],[-.351+side*.028,.57,-.194],[-.351+side*.063,.697,-.194]],.009,wood);
+      psp(bench,.032,wood,-.351+side*.063,.711,-.194,{s:[.76,1.4,.31],rz:-side*.33})
+    }
+
+    // Hob, rice cooker and oven.
+    const stove=group(bench,.038,top,.032);
+    prb(stove,.61,.033,.387,.022,dark,0,0,0);
+    for(const x of [-.14,.14]){
+      ring(stove,x,.034,0,.117,.009,x<0?shine:stainless);
+      pcy(stove,.028,.028,.03,brass,x,-.119,.255,{rx:pi/2})
+    }
+    pcy(stove,.114,.093,.104,enamel,-.14,.048,0);
+    ring(stove,-.14,.152,0,.114,.008,tile);
+    pcy(stove,.104,.104,.009,'#e99c3a',-.14,.147,0);
+    for(const side of [-1,1]){
+      prb(stove,.074,.019,.042,.013,enamel,-.14+side*.118,.122,0);
+      basil(stove,-.14+side*.061,.158,0,.032)
+    }
+    pcy(stove,.101,.09,.091,tile,.152,.04,0);
+    psp(stove,.105,tile,.152,.13,0,{s:[1,.38,1]});
+    prb(stove,.075,.024,.039,.015,dark,.152,.156,0);
+    prb(stove,.478,.247,.037,.015,dark,0,-.364,.235);
+    pbx(stove,.388,.033,.029,stainless,0,-.163,.272);
+
+    station('stove','조리대',0,1.082,[0,1.327],.665);
+
+    // Pasta machine: hopper over the roller gap, fluted brass die, crank,
+    // flat ribbons curled out onto the tray. Crank and ribbons are animated.
+    const machine=group(bench,1.195,top,-.015);
+    prb(machine,.492,.048,.4,.026,blue,0,0,0);
+    prb(machine,.34,.03,.268,.035,stainless,0,.048,.113);
+    for(const side of [-1,1]){
+      prb(machine,.081,.328,.271,.028,enamel,side*.194,.048,-.038);
+      psp(machine,.037,brass,side*.194,.313,.089,{s:[1,1,.4]});
+      pbx(machine,.344,.025,.13,stainless,0,.396,side*.078-.049,{rx:side*-.47});
+      pcy(machine,.051,.051,.322,stainless,0,.164,side*.052-.049,{rz:pi/2})
+    }
+    pbx(machine,.347,.053,.096,brass,0,.242,.111);
+    for(let i=-5;i<=5;i++)pbx(machine,.011,.03,.016,dark,i*.026,.249,.161);
+    const crank=group(s,1.483,.716,.76),strands=group(s,1.195,.682,.958);
+    pcy(crank,.023,.023,.129,brass,-.039,-.064,0,{rz:pi/2});
+    pbx(crank,.028,.166,.029,brass,0,-.017,0);
+    pcy(crank,.021,.021,.1,oak,.058,.093,0,{rz:pi/2});
+    for(let j=-5;j<=5;j++){
+      const x=j*.026;
+      pipe(strands,[[x,0,-.013],[x,.001,0],[x,-.066,.02],[x,-.148,.026],
+        [x-.011,-.167,.043],[x-.016,-.161,.068],[x+.011,-.148,.081]],.0085,food)
+    }
+
+    station('noodles','제면기',1.196,1.083,[1.16,1.327],.862);
+
+    // Both guests face the pass. Their faces, paws and portions animate
+    // independently from the rest of the furniture.
+    const visitors=[];
+    function diner(side){
+      const cat=side>0,x=.881*side,z=-.438;
+      const cushion=cat?cherry:jade;
+      const table=group(dining,x,0,z);
+      pcy(table,.166,.282,.034,oak,0,0,0);
+      pcy(table,.084,.089,.326,oak,0,.034,0);
+      prb(table,.883,.069,.678,.092,wood,0,.343,0);
+      prb(table,.441,.009,.648,.017,cushion,0,.412,0);
+      for(const sign of [-1,1])pbx(table,.007,.002,.58,cream,sign*.202,.421,0);
+      const chair=group(table,0,0,-.493);
+      prb(chair,.521,.051,.426,.036,oak,0,.182,0);
+      prb(chair,.501,.058,.416,.046,cushion,0,.23,0);
+      for(const e of [-1,1]){
+        pbx(chair,.036,.603,.041,oak,.202*e,0,-.157);
+        pbx(chair,.036,.197,.035,oak,.202*e,0,.156)
+      }
+      prb(chair,.483,.173,.049,.018,wood,0,.482,-.154);
+      const y=.422;
+      plate(table,0,y,-.062,.167);
+      pcy(table,.135,.091,.089,tile,0,y+.018,-.062);
+      ring(table,0,y+.107,-.062,.135,.005,blue);
+      for(const a of [-1,1])pcy(table,.007,.006,.284,oak,.013*a,y-.136,.191,{rz:pi/2});
+      pcy(table,.061,.046,.11,glass,-.316*side,y,-.112);
+      pcy(table,.053,.053,.002,'#a16e3b',-.316*side,y+.11,-.112);
+      pplanter(table,.325*side,.125,.644,cream).position.y=.412;
+      pao(s,x,z-.437,.807,.718);
+      pao(s,x,z,1.147,.963);
+      pplanter(dining,side*1.497,-.86,1.429,side<0?cherry:jade);
+      const fur=cat?'#e89953':'#fff2d8',snout='#fff6df',ink='#402a26',rose='#f59b8a';
+      const shirt=cat?'#ee6848':'#48a897';
+      const anchor=group(s,x,0,z);
+      visitors.push(anchor);
+      const guest=group(anchor,0,0,-.432);
+      const head=group(guest,0,.673,.046);
+      const coat=group(guest),eyes=group(head),face=group(head);
+      const hands=[];
+      psp(coat,.197,shirt,0,.449,-.009,{s:[.93,1,.805]});
+      psp(coat,.168,snout,0,.471,.014,{s:[.976,.528,.958]});
+      psp(face,.228,fur,0,0,0,{s:[1.062,.929,.965]});
+      for(const e of [-1,1]){
+        if(cat){
+          pcy(face,.012,.097,.181,fur,.156*e,.09,-.008,{rz:-e*.33},4);
+          pcy(face,.008,.065,.122,rose,.167*e,.122,.048,{rz:-e*.33},4);
+          psp(face,.061,'#b65f31',.069*e,.166,.081,{s:[.292,1,.432],rx:-.45,rz:.3*e});
+          for(let i=0;i<2;i++)pipe(face,[[.149*e,-.058-.027*i,.157],[.262*e,-.039-.061*i,.154]],.004,ink)
+        }else{
+          const opts={s:[.43,1,.38],rz:-e*.191};
+          psp(face,.172,fur,.104*e,.206,-.029,opts);
+          psp(face,.125,'#ffae9e',.109*e,.224,.018,opts)
+        }
+        psp(eyes,.026,ink,.089*e,.004,.204,{s:[.932,1.215,.718]});
+        psp(eyes,.008,cream,.089*e-.005,.013,.22);
+        psp(face,.042,rose,.139*e,-.039,.178,{s:[1,.464,.173],ry:.658*e});
+        psp(face,.045,snout,.032*e,-.042,.213,{s:[1,.73,.424]});
+        const hand=group(guest,.155*e,.474,.012);
+        psp(hand,.074,shirt,0,.016,.037,{s:[.901,.923,1.235]});
+        psp(hand,.064,fur,0,.01,.12,{s:[.952,.91,1.04]});
+        hands.push(hand)
+      }
+      psp(face,.023,cat?ink:'#a95049',0,-.024,.231,{s:[1,.71,.604]});
+      const dish=group(anchor,0,y+.095,-.062);
+      const portion=new T.MeshStandardMaterial({color:wheat,roughness:.52});
+      psp(dish,.126,portion,0,0,0,{s:[1,.516,1]});
+      for(let i=-1;i<2;i++){
+        basil(dish,i*.048,.057,.006*i,.034);
+        psp(dish,.018,'#e86548',i*.03,.06,-.029)
+      }
+      for(const batch of [coat,eyes,face,dish])pmerge(batch);
+      dish.visible=false;
+      let left=0;
+      return {
+        serve(color){portion.color.set(color||wheat).convertSRGBToLinear();left=5;dish.visible=true;dish.scale.setScalar(1)},
+        step(dt,time){
+          left=Math.max(0,left-dt);
+          dish.visible=left>0;
+          const bite=left>0?Math.sin((5-left)*pi*.8)**4:0;
+          if(left>0)dish.scale.setScalar(Math.min(1,left*3.3,.61+left*.112));
+          const t=time*1.91+side;
+          head.position.y=.698+.009*Math.sin(t)-bite*.059;
+          head.position.z=.046+bite*.057;
+          head.rotation.x=.063+.042*Math.sin(t*.75)+bite*.39;
+          head.rotation.z=.054*Math.cos(t*.812)*(1-bite);
+          eyes.scale.y=(time+(cat?1.68:0))%4.52<.12||bite>.87?.128:1;
+          for(const hand of hands)hand.rotation.x=-bite*.812
+        }
+      }
+    }
+    const guests=[diner(-1),diner(1)];
+    P.serve=(side,color)=>guests[side]?.serve(color);
+
+    // Only the moving props need their own batches.
+    pmerge(kitchen);pmerge(dining);pmerge(crank);pmerge(strands);
+    const steam=[];
+    for(let i=0;i<5;i++){
+      const puff=psp(s,.034,new T.MeshBasicMaterial({color:0xfff1d4,transparent:true,opacity:.12,
+        depthWrite:false}),0,0,0,{ns:true});
+      steam.push(puff)
+    }
+    const shadows=s.children.filter(m=>m.isMesh&&m.material.transparent&&m.renderOrder===1);
+    const atPass=visitors.map(g=>g.position.clone());
+    const fog=s.fog;
+    const floor=buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
+      pm,pplanter,plaque,plate,bottle,wood,oak,blue,brass,glass,shine,tile});
+    floor.visible=false;
+    let time=0,spin=0,simmer=0;
+    P.cook=station=>{
+      if(station==='noodles')spin=2.5;
+      else if(station==='stove')simmer=2.5
+    };
+    P.live.push(dt=>{
+      time+=dt;
+      const open=!P.showHall;
+      if(floor.visible===open){
+        floor.visible=!open;booth.visible=dining.visible=open;
+        s.fog=open?fog:null;
+        for(const shadow of shadows)shadow.visible=open;
+        visitors.forEach((v,i)=>{
+          v.position.copy((open?atPass:floor.seats)[i]);
+          v.rotation.y=open?0:i===0?.18:-.14
+        })
+      }
+      P.t.o.visible=open;
+      for(const guest of guests)guest.step(dt,time);
+      kitchen.visible=crank.visible=strands.visible=open;
+      if(spin>0){
+        spin=Math.max(0,spin-dt);
+        const t=1-spin/2.5;
+        crank.rotation.x=-6*pi*t*t*(3-2*t);
+        strands.scale.y=1+.108*Math.sin(6*pi*t)*Math.sin(pi*t)
+      }
+      simmer=Math.max(0,simmer-dt);
+      steam.forEach((p,i)=>{
+        p.visible=open;
+        const t=(time*.55+i*.2)%1;
+        p.position.set(-.102+.027*Math.sin(6*t+i),.582+.184*t,.828+.033*Math.sin(i));
+        p.material.opacity=(.096+.067*simmer)*Math.sin(pi*t);
+        p.scale.setScalar(.46+t*.94)
+      })
+    })
+  }
+  // Keep the hind feet on the step, with alternating swing and a short
+  // double-support phase. The front paws stay free to reach the counter.
+  function chefPose(PX,tm){
+    const t=PX.P.t,z=t.o.scale.x;
+    const phase=PX.cyc*pi,walk=Math.min(1,PX.v/.8);
+    const rest=t.restFeet??=t.legs.map(leg=>leg.position.clone());
+    const sway=Math.sin(phase)*walk;
+    const pitch=1.31+.024*sway-.025*Math.sin(tm*2);
+    const c=Math.cos(pitch),s=Math.sin(pitch);
+    const lift=.161+.009*walk*Math.abs(Math.sin(phase));
+    t.o.rotation.z=pitch;
+    t.o.position.y+=lift*z;
+    t.head.rotation.z=-pitch-.14+.054*Math.sin(tm*2.5);
+    t.head.rotation.y*=.36;
+    t.head.position.x-=.012;
+    t.body.rotation.x=.042*sway;
+    for(const [i,leg] of t.legs.entries()){
+      const side=i%2?1:-1,front=i<2;
+      const foot=rest[i],beat=side*Math.sin(phase);
+      const reach=front?.045-.032*beat*walk:.04*beat*walk;
+      const height=front?.199+.013*Math.sin(tm*3+i*2):
+        .044+.033*walk*Math.max(0,side*Math.cos(phase)-.1);
+      const dy=height-(lift+s*foot.x+c*foot.y);
+      leg.position.copy(foot);
+      leg.position.x+=reach*c+dy*s;
+      leg.position.y+=dy*c-reach*s;
+      leg.rotation.set(0,side*(front?1.05:-.47),-pitch+(front?.03:.12*beat*walk),'ZYX');
+      leg.scale.setScalar(front?1.14:1)
+    }
+  }
+  function camera(PX,cam){
+    PX.P.showHall=!!PX.hall;
+    const tan=Math.tan(cam.fov*Math.PI/360);
+    // Preserve enough vertical room for the bottom action strip. Follow the
+    // cook along the counter when the screen only fits part of the kitchen.
+    if(PX.hall){
+      PX.P.hallCamera(PX,cam,tan)
+    }else{
+      // Sightline across the worktop to the two tables. Pull back on
+      // narrow screens, then track the chef for the edges of the counter.
+      const dist=Math.max(.778/tan,Math.min(3.22,1.48/(tan*cam.aspect)));
+      const x=PX.x*Math.min(.87,Math.max(0,1.55-dist*tan*cam.aspect));
+      PX.cp.set(x,.587+dist*.406,.996+dist*.914);
+      PX.look.set(x,.587,.996)
+    }
+  }
+  return {n:'거북식당',bounds:[-1.4,1.4,1.30,1.68],start:[0,1.327,pi/2],
+    sky:['#fcf2df','#f1dbbd'],fog:'#f7e9d7',fogN:9,fogF:18,hi:1.21,si:1.58,
+    camera,chefPose,dist:2.49,auraRadius:.268,yawLim:0,build:hall,enter:P=>P.enterKitchen()}
+}
+
+</script>
+<script>
+// South-facing hH has a baked front step. Keep the new wall clear of the
+// paving and let the chase camera cut away just the projecting awning.
+function diningFacade(parent,{pbx,prb,pmk,ptex,pmt,fontThen,shopArt}){
+  const front=new THREE.Group(),awning=new THREE.Group();
+  parent.add(front,awning);
+  front.position.set(2,0,-27.483);
+  awning.position.copy(front.position);
+  awning.userData.overhang=true;
+  const pine='#164d45',cream='#fff3d4',saffron='#ffcb69',tomato='#bf442d';
+  const teal=shopArt.finish('#177468'),oak=shopArt.finish('#924e30'),brass=shopArt.metal();
+  pbx(front,6.36,2.63,.92,pmt('stucco',2.5,2,{c:'#fff2d0',bump:.004}),0,-.035,-.23);
+  pbx(front,6.43,.084,.55,teal,0,2.515,0);
+  for(const side of [-1,1]){
+    pbx(front,.14,2.54,.083,teal,side*3.057,.008,.26);
+    const x=side*1.98;
+    pbx(front,1.92,.415,.08,teal,x,.006,.253);
+    for(let i=-3;i<=3;i++)pbx(front,.026,.36,.024,pine,x+i*.249,.018,.299);
+    pbx(front,1.933,1.32,.085,teal,x,.403,.259);
+    shopArt.pane(front,x,.47,.313,1.803,1.181);
+    for(const j of [-1,1])pbx(front,.037,1.18,.021,cream,x+j*.303,.47,.323);
+    pbx(front,1.802,.036,.021,cream,x,1.262,.325);
+    pbx(front,1.99,.078,.213,oak,x,.383,.301);
+    pbx(front,1.99,.021,.218,brass,x,.444,.302);
+    pbx(front,.217,1.689,.076,teal,side*.916,0,.324);
+    const dx=side*.409;
+    pbx(front,.811,1.695,.092,oak,dx,.009,.27);
+    pbx(front,.684,.316,.039,pine,dx,.092,.302);
+    pbx(front,.622,.256,.035,teal,dx,.123,.32);
+    shopArt.pane(front,dx,.494,.317,.68,1.135);
+    pbx(front,.684,.038,.025,oak,dx,1.272,.322);
+    shopArt.pull(front,.126*side,.773,.338,.367);
+    shopArt.lantern(front,2.54*side,2.164,.226,.89)
+  }
+  // Match the steaming bowl on the village map.
+  const label='거북식당',map=ptex(768,160,()=>{}),c=map.image.getContext('2d');
+  fontThen(label,114,()=>{
+    c.fillStyle=pine;c.fillRect(0,0,768,160);
+    c.fillStyle=cream;c.textAlign='center';c.textBaseline='middle';
+    c.font='114px Jua,sans-serif';c.fillText(label,449,89,492);
+    c.lineCap='round';c.lineWidth=8;c.strokeStyle=cream;
+    for(const x of [96,123,150]){
+      c.beginPath();c.moveTo(x,62);c.bezierCurveTo(x+15,49,x-14,41,x+1,27);c.stroke()
+    }
+    c.fillStyle=saffron;c.beginPath();c.arc(123,75,56,0,Math.PI);c.fill();
+    c.strokeStyle=saffron;c.beginPath();c.moveTo(98,132);c.lineTo(148,132);c.stroke();
+    c.fillStyle=tomato;c.beginPath();c.arc(123,75,47,.28,Math.PI-.28);c.fill();
+    map.needsUpdate=true
+  });
+  prb(front,3.38,.766,.11,.047,oak,0,1.753,.266);
+  pbx(front,3.318,.711,.031,brass,0,1.782,.327);
+  pmk(front,new THREE.PlaneGeometry(3.245,.676),new THREE.MeshBasicMaterial({map}),0,2.137,.345);
+  const stripe=.414;
+  for(let i=-7;i<=7;i++){
+    const color=i%2?tomato:cream,x=i*stripe;
+    pbx(awning,stripe,.054,.752,color,x,1.643,.585,{rx:.23});
+    pmk(awning,new THREE.CircleGeometry(stripe/2,16,Math.PI,Math.PI),color,x,1.586,.958)
+  }
+}
+
+</script>
+<script>
+// The recipe card owns inventory. A visit here never spends anything until
+// the host accepts the finished dish, even when the stove is left mid-turn.
+const Stove=(()=>{
+  let scene;
+  const style=`
+    #cookScene:not([hidden]){position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#ecc18c;color:#173a33;
+      font:clamp(16px,4vmin,26px)/1.15 Jua,sans-serif;touch-action:manipulation;user-select:none}
+    #cookScene canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+    #cookScene button{border-radius:1.5em;cursor:pointer;min-height:42px;padding:0 .85em;color:#fffdee;
+      font:inherit;box-shadow:0 3px #0c423e,0 6px 10px #5128123d,inset 0 2px #ffffff38;
+      border:2px solid #173e37;background:#216f62}
+    #cookScene button:active{transform:translateY(2px)}
+    #stoveBack{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left))}
+    #cookScene .stoveTicket{position:absolute;top:0;left:50%;transform:translateX(-50%);
+      padding:max(.37em,env(safe-area-inset-top)) .98em .42em;text-align:center;white-space:nowrap;
+      background:#fffbef;box-shadow:0 4px 8px #6a301c3f;border-radius:0 0 .85em .85em;border:3px solid #1f5a4e;border-top:0}
+    #cookScene .stoveTicket b{font:inherit;font-size:1.2em}
+    #cookScene .stoveTicket small{display:block;color:#936036;margin-top:.14em;font-size:.8em}
+    #cookScene .stoveControls{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;
+      transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.42em}
+    #cookScene .stoveMeter{position:relative;width:min(77vw,74vmin,470px);height:clamp(19px,4.5vmin,34px);
+      margin:.48em 0 .2em;border:3px solid #fffce9;border-radius:999px;box-shadow:0 0 0 2px #3e4037,0 4px 5px #451d1c85,inset 0 3px #62211f28;
+      background:linear-gradient(90deg,#4cb6df,#9ce1f4 31%,#fff 31% 32%,#4eb642 32% 68%,#fff 68% 69%,#ffba41 69%,#ed4938)}
+    #cookScene .stoveMeter::after{content:'✦';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:.85em}
+    #cookScene .stoveMeter i{position:absolute;bottom:55%;transform:translateX(-50%);width:1.25em;height:1.45em;
+      filter:drop-shadow(0 2px 1px #42281388);z-index:1}
+    #cookScene .stoveTip{color:white;background:#153830ef;padding:.25em .87em;border-radius:1em;white-space:nowrap}
+    #cookScene #stoveFinish{min-width:7em;padding:.35em .82em;background:#f05438;border-color:#992d20;font-size:1.22em;
+      box-shadow:0 3px #802819,0 6px 10px #51281255,inset 0 3px #ffffff42;text-shadow:0 1px 2px #8e261b}
+    #cookScene #stoveFinish[data-ready=true]{background:#29904b;border-color:#195832;box-shadow:0 3px #113e34,0 0 18px #fff298}
+    @media(max-aspect-ratio:1/1){
+      #cookScene .stoveTicket{top:max(62px,calc(env(safe-area-inset-top) + 52px));border:3px solid #1f5a4e;border-radius:.85em;
+        font-size:1.18em;padding:.45em 1.1em}
+      #cookScene .stoveControls{bottom:max(5vh,env(safe-area-inset-bottom));gap:.85em;font-size:1.1em}
+      #cookScene #stoveFinish{min-height:54px}
+    }
+    @media(max-height:500px){#cookScene .stoveControls{gap:.28em;bottom:max(8px,env(safe-area-inset-bottom))}
+      #cookScene .stoveTicket{top:0;border-top:none;border-radius:0 0 .85em .85em;font-size:.92em}
+      #cookScene .stoveTip{font-size:.9em}}
+    @media(max-width:440px){#cookScene #stoveBack{font-size:14px;min-height:38px;padding:0 .55em}}
+  `;
+  // A shallow perspective over the worktop. Static art is painted once per
+  // resize. Only steam or glints and the needle need to animate.
+  function paint(c,dish){
+    const {id,icon}=dish;
+    const hot=!['salad','fruit'].includes(dish.icon),pi=Math.PI;
+    function grad(x1,y1,x2,y2,...colors){
+      const g=c.createLinearGradient(x1,y1,x2,y2);
+      colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
+    }
+    const h=(a,b,...colors)=>grad(a,0,b,0,...colors),v=(a,b,...colors)=>grad(0,a,0,b,...colors);
+    function fill(color){c.fillStyle=color;c.fill()}
+    function oval(x,y,a,b,color,r=0){
+      c.beginPath();c.ellipse(x,y,a,b,r,0,2*pi);fill(color)
+    }
+    function rect(x,y,w,d,r,color){c.beginPath();c.roundRect(x,y,w,d,r);fill(color)}
+    function path(p,color,width=0){
+      const q=new Path2D(p);
+      if(width){c.lineWidth=width;c.strokeStyle=color;c.stroke(q)}
+      else {c.fillStyle=color;c.fill(q)}
+    }
+    function pose(x,y,angle,scale,draw){
+      c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);draw();c.restore()
+    }
+    function leaf(x,y,r,k){
+      pose(x,y,r,k,()=>{
+        path('M0 0Q-19 -16 0 -36Q21 -16 0 0',h(-11,9,'#317831','#67af37','#b6e352'));
+        path('M0 -1L0 -29M0 -12L-6 -19M0 -17L5 -22','#e1fa977d',1.6)
+      })
+    }
+    function fruit(x,y,k,tomato=true){
+      pose(x,y,0,k,()=>{
+        oval(2,6,22,21,'#5e261c46');
+        const g=c.createRadialGradient(-8,-12,0,0,1,23);
+        g.addColorStop(0,tomato?'#ffab67':'#fff388');
+        g.addColorStop(.64,tomato?'#f43b19':'#ffae23');g.addColorStop(1,tomato?'#b52112':'#ee6905');
+        oval(0,0,22,22,g);oval(-10,-9,6,3,'#fffde8a8',-.7);
+        if(tomato)path('M0 -15L-8 -20L1 -18L9 -22L7 -16L15 -10L5 -13L1 -6L0 -12L-11 -10Z','#538629')
+      })
+    }
+    c.lineJoin=c.lineCap='round';
+    const bounds=c.getTransform().inverse();
+    const left=Math.floor(bounds.e)-2,top=Math.floor(bounds.f)-2;
+    const right=Math.ceil(c.canvas.width*bounds.a+bounds.e)+2,end=Math.ceil(c.canvas.height*bounds.d+bounds.f)+2;
+    // Mint glazed tiles, oak worktop and beaded cabinet fronts.
+    rect(left,top,right-left,end-top,0,'#fff1cf');
+    for(let j=0;top<-130-j*65;j++)for(let x=left-120+(j%2)*60;x<right;x+=120)
+      rect(x,-192-j*65,117,62,5,v(-192-j*65,-130-j*65,'#c3e6d5','#a2cdc0','#81b3a5'));
+    rect(left,-130,right-left,330,0,v(-130,200,'#a95b35','#f1b470','#ffdb9b','#efb36c'));
+    rect(left,-139,right-left,15,2,'#885334');
+    rect(left,-141,right-left,4,1,'#ffce89');
+    for(let j=-70;j<200;j+=70){
+      rect(left,j,right-left,2,0,'#ae602646');rect(left,j+2,right-left,2,0,'#ffecbb7a');
+      for(let x=left;x<right;x+=180)oval(x+Math.sin(j)*70,j+42,38,1.5,'#99532919')
+    }
+    rect(left,194,right-left,end-194,0,'#153e35');
+    rect(left,190,right-left,24,0,v(190,214,'#ffe0a0','#dda05d','#9a4c2a'));
+    for(let x=-220-Math.ceil(Math.abs(left)/440)*440;x<right;x+=440){
+      rect(x,238,434,Math.max(270,end-238),5,v(238,460,'#126c62','#2a8370','#16625a'));
+      rect(x+153,272,128,14,7,v(272,286,'#ffdd93','#dea644','#8e5220'))
+    }
+    // Chopping block, knife and fresh produce.
+    pose(-393,19,-.08,1,()=>{
+      rect(-102,-86,222,200,20,'#774126');
+      rect(-102,-98,222,200,20,v(-98,102,'#e8a461','#f9c57b'));
+      for(let x=-90;x<104;x+=25)rect(x,-91,3,186,1,'#aa5b2926');
+      leaf(12,14,.8,1.8);leaf(10,12,1.75,1.5);leaf(-12,-15,-.65,1.9);
+      if(id==='sweetPumpkin'){
+        for(let i=-2;i<=2;i++){
+          oval(-11+i*15,-14,19,29-2*i*i,h(-30+i*15,8+i*15,'#c45109','#ffb427','#ff970d'));
+        }
+        rect(-14,-52,8,15,3,'#688332')
+      }else if(icon==='fruit'){fruit(-29,-7,1.55,false);fruit(7,-33,1.32,false)}
+      else if(dish.needs.tomato){fruit(-29,-7,1.55);fruit(7,-33,1.32)}
+      else {
+        for(let i=-2;i<=2;i++){
+          const x=4+i*20,y=-14+Math.cos(13*i)*30;
+          if(id==='beanPorridge')oval(x,y,13,9,'#9b3726',i);
+          else rect(x-10,y,19,18,5,i%2?'#ffefca':dish.needs.carrot?'#ff811b':'#91b84a')
+        }
+      }
+      pose(71,23,.15,1,()=>{
+        path('M8 17L8 -97Q-14 -82 -16 17Z',h(-16,8,'#fffdf3','#aab5ae','#d8e7df'));
+        rect(-6,16,15,74,6,'#604634');oval(1,30,2,2,'#ffcf75');oval(1,76,2,2,'#ffcf75')
+      })
+    });
+    // Condiments and oil.
+    for(const [x,y,color] of [[334,26,'#bb422a'],[398,-42,'#ffbb31'],[450,53,'#fbf1cf']]){
+      oval(x+12,y,40,16,'#60251038');
+      rect(x-31,y-79,62,79,14,h(x-31,x+31,'#cebea8',color,color,'#b48868'));
+      rect(x-28,y-49,56,32,4,'#fff4d3');leaf(x-4,y-36,.5,.4);
+      rect(x-32,y-87,64,24,9,h(x-32,x+32,'#433930','#74604a','#463f34'));
+      oval(x,y-85,30,10,'#8e7862')
+    }
+    // Recessed stovetop. The cold dishes use a porcelain mixing bowl on a
+    // checked kitchen towel, with the burner entirely out of sight.
+    rect(-264,-103,528,288,23,'#8b542d');
+    rect(-264,-115,528,284,23,h(-264,264,'#99998a','#ffeecd','#fef5dc','#b8b7a7'));
+    rect(-257,-113,514,250,21,v(-113,137,'#978877','#b8afa2','#e4dfcd'));
+    if(hot){
+      oval(0,45,204,86,'#292d2a');
+      oval(0,50,180,78,'#649eaf');
+      for(let j=-4;j<=4;j++){
+        const x=j*39,y=122-j*j*2.6;
+        pose(x,y,-j*.1,1,()=>{
+          path('M0 0Q-19 -15 0 -41Q19 -14 0 0',v(-40,0,'#0086ff','#aafcff'))
+        })
+      }
+      for(const x of [-208,208]){
+        oval(x+3,137,29,19,'#5e4b3f');
+        oval(x,130,28,20,'#393c36');oval(x,124,26,17,'#666660');
+        rect(x-5,103,10,16,4,'#fef7e3')
+      }
+    }else{
+      rect(-257,-113,514,278,19,'#fff8e1');
+      for(let x=-232;x<253;x+=42)rect(x,-113,17,277,0,'#ef604052');
+      for(let y=-90;y<154;y+=42)rect(-257,y,514,17,0,'#ef604052')
+    }
+    oval(11,58,197,68,'#39161142');
+    const lid=hot?h(-182,182,'#8b221b','#e74c26','#ff8353','#ec4725','#af2f1b','#75241d'):
+      h(-182,182,'#11746b','#4db7a0','#99dec8','#48af98','#11615c');
+    if(hot)for(const side of [-1,1]){
+      c.save();c.scale(side,1);
+      rect(158,-17,82,43,18,'#712f20');
+      rect(158,-25,82,43,18,v(-25,18,'#ffd48a','#a85622','#814318'));
+      rect(161,-17,62,21,10,'#533529');
+      rect(161,-12,62,15,7,'#b3a998');c.restore()
+    }
+    path('M-182 -35Q-176 54 -141 79C-87 129 87 129 141 79Q176 54 182 -35Z',lid);
+    path('M-124 40Q-114 76 -76 83','#fffdcb44',8);
+    oval(0,-31,184,92,'#5a332a');
+    oval(0,-37,184,92,h(-180,180,'#dad6be','#fffcec','#bfbea7','#fffff6','#ebe5cb'));
+    oval(0,-37,172,82,v(-115,50,'#665041','#f0dccc'));
+    c.save();c.clip();
+    oval(0,-20,172,78,v(-98,16,dish.icon==='grill'?'#4b362b':'#ad5025',dish.color));
+    c.clip();
+    if(icon==='noodles'){
+      for(let j=0;j<16;j++){
+        c.beginPath();
+        for(let x=-175;x<176;x+=4)c.lineTo(x,-97+j*10+10*Math.sin(.053*x+.7*j));
+        c.lineWidth=10;c.strokeStyle='#bc6c30';c.stroke();c.lineWidth=7;c.strokeStyle='#ffdc87';c.stroke()
+      }
+    }
+    if(icon==='bowl'||id==='beanPorridge'){
+      // Scatter grains over a disk from the centre out, keeping the pattern
+      // stable when turning the phone.
+      for(let i=0;i<660;i++){
+        const k=Math.sqrt(i/660),angle=2.4*i;
+        const x=173*k*Math.sin(angle)+3*Math.cos(i*i),y=78*k*Math.cos(angle)-21+4*Math.sin(i*i);
+        oval(x,y,7,3.5,id==='beanPorridge'?(i%6?'#842e3b':'#ffdfbd'):
+          (i%4?'#fff1c2':'#efb763'),i*i*.77)
+      }
+      if(id==='beanPorridge')for(const x of [-66,48,92]){
+        const y=x===48?-46:-10;
+        oval(x+1,y+4,18,13,'#75373c');
+        oval(x,y,18,15,v(y-13,y+15,'#fff8de','#edd0b7'))
+      }
+      if(id==='crayfishRice')for(let i=0;i<6;i++){
+        pose(115*Math.sin(i*pi/3),42*Math.cos(i*pi/3)-23,i,1.05,()=>{
+          path('M16 -14C-31 -37 -32 29 4 17','#b73c1d',26);
+          path('M16 -16C-31 -39 -32 27 4 15','#fa8345',21);
+          for(let j=0;j<4;j++)path('M'+(-10+j*6)+' -23l2 12','#ffdeb5',2)
+        })
+      }
+    }
+    if(icon==='grill'||id==='crucianSoup'||id==='fishNoodles'){
+      for(const z of (id==='minnowRoast'?[-60,-20,20]:[-26]))pose(0,z,-.055,id==='minnowRoast'?.85:1.18,()=>{
+        const fish=h(-100,100,'#efb047','#ffdc88','#ee903d');
+        c.scale(1,id==='minnowRoast'?1:1.6);
+        path('M46 -1L100 -16L97 17Z',fish);
+        oval(-17,3,91,20,'#4520196b');oval(-17,0,91,20,fish);
+        for(const x of [-47,-24,-1,22])path('M'+x+' -12l-13 23','#b64b20',5);
+        oval(-86,-3,4,3,'#542d22')
+      })
+    }
+    if(icon==='salad'||icon==='fruit'){
+      if(icon==='salad')oval(0,-20,174,80,'#8bb835');
+      for(let i=0;i<34;i++){
+        const k=Math.sqrt(i/34);
+        const x=159*k*Math.sin(i*2.4),y=68*k*Math.cos(i*2.4)-21;
+        if(icon==='salad'){leaf(x,y,i,1.47);fruit(x+18,y+13,.86)}
+        else if(id==='orchard'&&i%3===1)rect(x,y,31,28,7,'#fffcce');
+        else if(i%3)fruit(x,y,.88,false);
+        else oval(x,y,20,15,id==='orchard'?'#ffe978':'#ff900f',i)
+      }
+    }
+    if(id==='sweetPumpkin'){
+      c.beginPath();
+      for(let i=0;i<13;i+=.1)c.lineTo(i*9*Math.cos(i),-23+i*4*Math.sin(i));
+      c.strokeStyle='#fff4c6';c.lineWidth=6;c.stroke()
+    }else if(id==='tomatoNoodles'){fruit(-102,-15,.9);fruit(98,-33,.77)}
+    else if(hot&&id!=='beanPorridge')for(let j=0;j<25;j++){
+      const x=139*Math.cos(j*2.4),y=-23+56*Math.cos(j*1.871);
+      rect(x,y,11,8,3,j%2?'#89bd3e':(id==='veggieRice'||id==='gardenNoodles'?'#f9782a':'#fff5be'))
+    }
+    leaf(8,-16,-1.1,1.13);leaf(9,-19,.42,1.05);leaf(9,-16,1.49,.8);
+    c.restore()
+  }
+
+  function cancel(){
+    if(!scene)return;
+    cancelAnimationFrame(scene.frame);
+    scene.resize.disconnect();
+    scene.root.replaceChildren();
+    scene=null
+  }
+  function start(root,recipe,onDone,onBack){
+    cancel();
+    const cold=['salad','fruit'].includes(recipe.icon);
+    const action=({salad:'버무리기',fruit:'담아내기',bowl:'담아내기',grill:'불 끄기',soup:'불 끄기',noodles:'면 건지기'})[recipe.icon];
+    root.innerHTML=`<style>${style}</style>
+      <canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>
+      <button type="button" id="stoveBack">‹ 뒤로</button>
+      <div class="stoveTicket"><b></b><small></small></div>
+      <div class="stoveControls">
+        <div class="stoveTip" aria-live="polite"></div>
+        <div class="stoveMeter" aria-hidden="true"><i>
+          <svg viewBox="0 0 24 28"><path fill="#ffec87" stroke="#522b20" stroke-width="2"
+            d="M12 26 Q2 16 2 11 A10 10 0 0 1 22 11 Q22 16 12 26Z"/><circle cx="12" cy="11" r="5" fill="#ea4d27"/></svg>
+        </i></div>
+        <button type="button" id="stoveFinish"></button>
+      </div>`;
+    const get=q=>root.querySelector(q);
+    get('.stoveTicket b').textContent=recipe.n;
+    get('.stoveTicket small').textContent=Object.keys(recipe.needs).map(id=>Cooking.names[id]).join(' · ');
+    const tip=get('.stoveTip'),finish=get('#stoveFinish'),pin=get('.stoveMeter i');
+    finish.textContent=action;
+    const guide='초록색에 맞춰 버튼을 눌러요';
+    tip.textContent=guide;
+    const [art,fx]=[...root.querySelectorAll('canvas')].map(canvas=>canvas.getContext('2d'));
+    const resize=new ResizeObserver(()=>{
+      const w=root.clientWidth,h=root.clientHeight;
+      if(!w||!h||scene?.root!==root)return;
+      const scale=Math.min(w/508,h/(w>h?557:630));
+      const cy=(get('.stoveTicket').getBoundingClientRect().bottom+tip.getBoundingClientRect().top)*.5-root.getBoundingClientRect().top;
+      const pixel=Math.min(2,devicePixelRatio,2300/Math.max(w,h));
+      for(const c of [art,fx]){
+        c.canvas.width=Math.round(w*pixel);c.canvas.height=Math.round(h*pixel);
+        c.setTransform(scale*pixel,0,0,scale*pixel,w*.5*pixel,cy*pixel)
+      }
+      paint(art,recipe)
+    });
+    resize.observe(root);
+    const visit=scene={root,resize};
+    const startTime=performance.now();
+    let ready=false,retry=false;
+    function frame(now){
+      if(scene!==visit)return;
+      if(!root.isConnected||root.hidden){cancel();return}
+      const t=(now-startTime)*.001;
+      const x=50-47*Math.cos(t*1.39);
+      pin.style.left=x+'%';
+      const active=x>=32&&x<=68;
+      if(ready!==active){
+        ready=active;finish.dataset.ready=String(active);
+        if(ready&&retry){tip.textContent=guide;retry=false}
+      }
+      fx.clearRect(-165,-240,330,310);
+      for(let j=0;j<8;j++){
+        const a=(t*.62+j*.323)%1;
+        const x=119*Math.sin(4*j+1)+Math.cos(9*a)*10,y=-34+Math.sin(j*3)*31;
+        fx.globalAlpha=.64*Math.sin(Math.PI*a);
+        if(cold){
+          fx.fillStyle='#fffde9';const r=12*a;
+          fx.beginPath();
+          for(let i=0;i<8;i++){
+            const angle=i*Math.PI/4,len=i%2?r*.25:r;
+            fx.lineTo(x+len*Math.cos(angle),y+len*Math.sin(angle))
+          }
+          fx.fill()
+        }else{
+          fx.fillStyle='rgba(255,255,242,.42)';
+          fx.beginPath();fx.ellipse(x,y-157*a,5+a*23,7+a*33,0,0,Math.PI*2);fx.fill();
+          fx.strokeStyle='#fffce9';fx.lineWidth=2;
+          fx.beginPath();fx.ellipse(x,y,3+a*9,1+a*5,0,0,Math.PI*2);fx.stroke()
+        }
+      }
+      visit.frame=requestAnimationFrame(frame)
+    }
+    visit.frame=requestAnimationFrame(frame);
+    get('#stoveBack').onclick=()=>{if(scene===visit){cancel();onBack()}};
+    // Judge the displayed position on first contact. A slow touch release
+    // must not turn a well-timed press into a miss.
+    let pressed;
+    finish.onpointerdown=e=>{if(e.isPrimary&&e.button===0)pressed=ready};
+    finish.onpointercancel=()=>{pressed=undefined};
+    finish.onclick=e=>{
+      if(scene!==visit)return;
+      const hit=e.detail&&pressed!=null?pressed:ready;
+      pressed=undefined;
+      if(!hit){retry=true;tip.textContent='초록색에 오면 다시 눌러요';return}
+      cancel();onDone()
+    }
+  }
+  return {start,cancel}
+})();
+
+</script>
+<script>
+// Place controls and the recipe book use the same household stock. Only the
+// game callbacks can spend ingredients, add a finished plate or pay a bill.
+const KitchenMenu=(()=>{
+  const el=id=>document.getElementById(id);
+  const shell='<svg width="21" height="21" aria-label="쉘"><use href="#i-coin"/></svg>';
+  const names=['토끼','고양이'];
+  let state,game,station,selected,request,serving=[],timers=[],tickets=[];
+  const count=id=>Cooking.count(state,id);
+  const matches=row=>Cooking.can(state,row.id);
+  const badge=dish=>'<span class="chefPay">'+shell+dish.price+'</span>';
+  function art(dish){
+    const cold=dish.icon==='fruit'||dish.icon==='salad';
+    const rim='<ellipse cx="40" cy="38" rx="34" ry="15" fill="#fff8db" stroke="#1e5c54" stroke-width="2.4"/>';
+    let meal='<ellipse cx="40" cy="38" rx="30" ry="12" fill="'+dish.color+'"/>';
+    if(dish.icon==='grill'){
+      meal='<path d="M55 36L69 26 67 44 56 41Q34 58 12 38Q28 19 55 36" fill="'+dish.color+'" stroke="#9f5237" stroke-width="2"/>'+
+        '<path d="M31 31l-4 12m13-12-4 13m13-11-4 10" stroke="#ffdf9d" stroke-width="3"/><circle cx="21" cy="37" r="2" fill="#432c25"/>'
+    }else if(cold||dish.icon==='bowl'){
+      for(let i=0;i<13;i++){
+        const x=18+11*(i%5)+(i>9?10:0),y=[34,30,28,30,34][i%5]+Math.floor(i/5)*6;
+        meal+='<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+[dish.color,cold?'#ffb936':'#fff0c1',dish.icon==='salad'?'#89c046':'#ef6a38'][i%3]+'"/>'
+      }
+    }else if(dish.icon==='noodles'){
+      for(let y=0;y<4;y++)meal+='<path d="M18 '+(31+y*4)+'q6-5 12 0t12 0t12 0t9 0" fill="none" stroke="#fff0ad" stroke-width="2.5"/>'
+    }else meal+='<path d="M21 37q6-7 23-5t6 10q-16 5-19-1t12-4" fill="none" stroke="#ffe7b2" stroke-width="3"/>';
+    return '<svg viewBox="0 0 80 68" class="dishArt" aria-hidden="true">'+
+      '<ellipse cx="40" cy="61" rx="25" ry="4.5" fill="#40291520"/>'+
+      (cold?'':'<path d="M29 19q4-3 0-7t1-7M41 16q4-4 0-7t1-7M53 19q4-3 0-7t1-7" stroke="#b78957" opacity=".72" stroke-width="2.8" fill="none" stroke-linecap="round"/>')+
+      '<path d="M7 38Q13 63 40 62T73 38" fill="#258577" stroke="#1e5c54" stroke-width="2"/>'+rim+meal+
+      '<path d="M41 31Q27 29 29 20Q41 19 41 31M41 31Q43 19 54 22Q53 32 41 31" fill="#56a044" stroke="#397a37"/></svg>'
+  }
+  function pantry(){
+    const group=(label,keys)=>'<h3>'+label+'</h3><div class="cookStock">'+keys.map(id=>
+      '<span class="'+(count(id)?'':'missing')+'">'+Cooking.names[id]+' <b>'+count(id)+'</b></span>').join('')+'</div>';
+    el('cookTitle').textContent='식재료';
+    el('cookBody').innerHTML='<section id="cookStock">'+group('농지에서 수확한 작물',Object.keys(Cultivation.crops))+
+      group('연못에서 잡은 어획물',Cooking.fish)+group('제면기로 만든 재료',['noodles'])+'</section>'
+  }
+  function book(){
+    const press=station==='noodles';
+    el('cookTitle').textContent=press?'제면기':'요리 수첩';
+    const recipes=Cooking.recipes.filter(r=>r.station===station);
+    selected=recipes.find(r=>r.id===request)||recipes.find(matches)||recipes[0];
+    request=null;
+    el('cookBody').innerHTML=(press?'':'<div id="cookList">'+recipes.map(r=>
+      '<button data-dish="'+r.id+'">'+art(r)+'<span>'+r.n+'<small>'+(
+        matches(r)?'요리 가능':r.needs.noodles&&!count('noodles')?'생면 필요':'재료 부족')+
+      '</small></span></button>').join('')+'</div>')+'<section id="cookRecipe"></section>';
+    const list=el('cookList');
+    if(list)list.onclick=e=>{
+      const item=e.target.closest('[data-dish]');
+      if(item){selected=recipes.find(r=>r.id===item.dataset.dish);details()}
+    };
+    details();
+    list?.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
+  function details(){
+    const dish=selected,press=station==='noodles',can=matches(dish);
+    for(const button of el('cookBody').querySelectorAll('[data-dish]')){
+      button.setAttribute('aria-pressed',button.dataset.dish===dish.id)
+    }
+    const ingredients=Object.entries(dish.needs).map(([id,n])=>
+      '<span class="'+(count(id)<n?'missing':'')+'">'+Cooking.names[id]+' <b>'+count(id)+' / '+n+'</b></span>').join('');
+    const hint=dish.needs.noodles&&!count('noodles')?'제면기에서 밀로 생면을 뽑아 주세요.':
+      Cooking.fish.some(id=>dish.needs[id]&&!count(id))?
+        '연못에서 물고기를 잡아 주세요.':'농지에서 작물을 수확해 주세요.';
+    el('cookRecipe').innerHTML='<div class="dishHead">'+art(dish)+'<div><b>'+dish.n+'</b>'+
+      (press?'<small>보관 중 '+count(dish.id)+'개</small>':badge(dish))+'</div></div><p>'+dish.desc+
+      '</p><h3>재료 <small>보유 / 필요</small></h3><div class="cookStock">'+ingredients+
+      '</div><div class="chefStart">'+(can?'':'<small>'+hint+'</small>')+
+      '<button id="cookGo" '+(can?'':'disabled')+'>'+(press?'생면 뽑기':'요리 시작')+'</button></div>';
+    el('cookGo').onclick=()=>{
+      if(!matches(dish))return;
+      if(press){finish(dish);return}
+      el('cookSheet').hidden=true;el('cookScene').hidden=false;
+      Stove.start(el('cookScene'),dish,()=>finish(dish),close)
+    }
+  }
+  function close(){
+    if(!el('cookScene').hidden){
+      Stove.cancel();el('cookScene').hidden=true;el('cookSheet').hidden=false
+    }
+  }
+  function finish(dish){
+    if(!game||!game.make(dish))return;
+    game.close();updateCount();
+    if(dish.station==='noodles')notice('생면 '+count(dish.id)+'개 보관 중','면 요리 보기',()=>{
+      const noodles=Cooking.recipes.filter(r=>r.needs.noodles);
+      walk('stove',(noodles.find(matches)||noodles[0]).id)
+    });
+    else notice(dish.n+' 완성','홀에서 내기',()=>room(true))
+  }
+  function notice(text,action,click){
+    const toast=el('chefNotice');toast.hidden=false;toast.textContent=text;
+    const b=document.createElement('button');b.textContent=action;b.onclick=click;toast.append(b)
+  }
+  function updateCount(){
+    const plates=Cooking.recipes.filter(r=>r.price).reduce((sum,r)=>sum+count(r.id),0);
+    el('chefBar').lastElementChild.textContent=plates?'홀 · '+plates:'홀'
+  }
+  function orders(){
+    updateCount();
+    const choices=Cooking.orders(state);
+    // Leave a guest's current plate in place while the other takes an order.
+    const free=[0,1].filter(i=>!serving[i]);
+    // Keep a returning plate at the table that ordered it.
+    if(free.length===2&&(choices[0]===tickets[1]||choices[1]===tickets[0]))choices.reverse();
+    for(const [index,side] of free.entries()){
+      const dish=choices[index],button=el('chefGuest'+side),ready=count(dish.id)>0;
+      tickets[side]=dish;
+      const marker=el('chefTable'+side);
+      marker.hidden=false;marker.classList.toggle('done',ready);
+      marker.setAttribute('aria-label',names[side]+' · '+dish.n+(ready?' 내기':' 준비'));
+      button.disabled=false;
+      button.innerHTML=art(dish)+'<span>'+names[side]+' · '+dish.n+'<small>'+
+        (ready?'음식 내기':'주방에서 준비')+'</small></span>'+badge(dish);
+      button.classList.toggle('done',ready);
+      button.onclick=()=>{
+        if(!ready){room(false);walk('stove',dish.id);return}
+        if(!game.serve(side,dish))return;
+        tickets[side]=null;serving[side]=true;button.disabled=true;marker.hidden=true;
+        button.innerHTML=art(dish)+'<span>잘 먹을게요!<small>+'+badge(dish)+'</small></span>';
+        timers[side]=setTimeout(()=>{serving[side]=false;orders()},5000);
+        orders()
+      }
+    }
+  }
+  function room(hall){
+    game.hall(hall);station=null;request=null;
+    el('tableMarks').hidden=!hall;el('chefDock').hidden=hall;el('chefOrder').hidden=!hall;el('chefNotice').hidden=true;
+    for(const b of el('chefBar').children)b.setAttribute('aria-pressed',(b.dataset.room==='hall')===hall);
+    for(const b of el('chefDock').children)b.removeAttribute('aria-busy');
+    if(hall)orders();else updateCount()
+  }
+  function walk(key,id){
+    station=key;request=id;el('chefNotice').hidden=true;
+    for(const b of el('chefDock').children)b.setAttribute('aria-busy',b.dataset.station===key);
+    game.walk(key)
+  }
+  function atStation(){
+    if(!game||!station)return;
+    for(const b of el('chefDock').children)b.removeAttribute('aria-busy');
+    game.menu();
+    if(station==='pantry')pantry();else book()
+  }
+  // Pin the two order shortcuts to the actual tables, including after a resize.
+  let markerPosition;
+  function pointTables(points,camera){
+    for(const [side,point] of points.entries()){
+      markerPosition??=point.clone();
+      const marker=el('chefTable'+side),p=markerPosition.copy(point).project(camera);
+      const x=((p.x+1)*50).toFixed(2)+'%',y=((1-p.y)*50).toFixed(2)+'%';
+      if(marker.dataset.x!==x)marker.style.left=marker.dataset.x=x;
+      if(marker.dataset.y!==y)marker.style.top=marker.dataset.y=y
+    }
+  }
+  function enter(S,actions){
+    state=S;game=actions;
+    el('restaurant').hidden=false;
+    el('chefOrder').innerHTML='<button id="chefGuest0"></button><button id="chefGuest1"></button>';
+    for(const side of [0,1])el('chefTable'+side).onclick=()=>el('chefGuest'+side).click();
+    el('chefExit').onclick=game.exit;
+    for(const b of el('chefBar').children)b.onclick=()=>room(b.dataset.room==='hall');
+    for(const b of el('chefDock').children)b.onclick=()=>walk(b.dataset.station);
+    room(false)
+  }
+  function leave(){
+    for(const timer of timers)clearTimeout(timer);
+    timers=[];serving=[];tickets=[];
+    el('restaurant').hidden=true;el('chefOrder').replaceChildren();el('chefNotice').replaceChildren();
+    el('cookBody').replaceChildren();el('chefExit').onclick=null;
+    game=null;state=null;close()
+  }
+  return {enter,leave,close,atStation,pointTables}
+})();
 
 </script>
 <script>
@@ -36445,6 +37773,7 @@ $('activityExit').onclick=leaveActivity;
 
 let pavilionGame;
 function closeAll(){
+  if($('ov-kitchen').classList.contains('on'))KitchenMenu.close();
   pavilionGame?.close();
   setRosterOpen(false);
   if(activity)stopActivity();
@@ -37030,41 +38359,16 @@ function makeRacer(i,target,venue=RS.scene,local=null){
   return {...model,i,me,wake,name,col,lab,x:0,v:0,ph:Math.random()*6,target:0,driveLeft:0,fin:0,
     ai:me?null:{beat:Rivals.roster[i-1].beat,target:target*(.985+Math.random()*.03),next:.13+Math.random()*.16}}
 }
-function practiceRun(id){
-  if(id==='swim')return Practice.begin(S.practiceData,'swim',Swim.lap);
-  const course=Agility.drills[id];
-  return Practice.begin(S.practiceData,course.key,course.length,course)
+function practiceRun(){
+  return Practice.begin(S.practiceData,'swim',Swim.lap)
 }
 function endRecording(){
   RC.drillRun?.ghost?.dispose();RC.drillRun=null
 }
-function startRecording(id){
+function startRecording(){
   endRecording();
-  const run=RC.drillRun=practiceRun(id);
-  if(RC.game){
-    const {x,z,a}=RC.game;
-    run.trace[0]=[0,0,...[x,z,0,a,0].map(n=>Math.round(n*1000))]
-  }
-  // Keep the best time across both directions, but avoid a head-on ghost.
-  if(id==='weave'&&run.previous){
-    const first=run.previous.trace[0],st=RC.game.selected;
-    const start=Agility.approach(RC.game,st);
-    if(Math.hypot(first[2]/1000-start.x,first[3]/1000-start.z)>st.length/2)return
-  }
+  const run=RC.drillRun=practiceRun();
   if(run.previous)run.ghost=Practice.ghost(cloneTurtle(null,S.egg,S.personality),PX.P.scene)
-}
-function recordStation(g,passed){
-  if(!RC.drillRun)return;
-  if(!g.crossing&&!g.selected&&g.passed===passed){endRecording();return}
-  Practice.drillStep(RC.drillRun,g);
-  if(g.passed===passed)return;
-  const key=RC.drillRun.id,score=Practice.finish(S.practiceData,RC.drillRun);
-  const {before,level}=Agility.train(S.practiceData,g);
-  const row=g.results[key]??={before,count:0};
-  row.count++;row.level=level;row.best=score?.best;row.improved||=score?.improved;
-  g.praise=Agility.names[key]+' 통과!  ·  숙련도 '+level+(level>before?'  (+'+(level-before)+')':'');
-  g.praiseUntil=g.t+1.45;
-  endRecording();save()
 }
 function clearRacers(){
   endRecording();
@@ -37118,7 +38422,7 @@ function raceMenu(practice){
       b.dataset.practice=id;
       b.append($('sports').querySelector('[data-sport='+id+'] svg').cloneNode(true));
       const title=document.createElement('b'),route=document.createElement('span');
-      const run=id==='swim'&&practiceRun(id);
+      const run=id==='swim'&&practiceRun();
       title.textContent=label;route.textContent=run?.previous?run.comparison:detail;
       b.append(title,route);$('cups').append(b)
     }
@@ -37298,7 +38602,7 @@ function startRace(ci){
   }
   Object.assign(RC,{on:true,id:sport,phase:'intro',t:0,tr:0,ci,last:-9,stam:100,combo:0,
     bi:-1,ck:-1,endT:0,game:null,order:null,lineAt:0,report:-1,mic:false,
-    finishClock:0,speed:1,finishView:0,faults:0});
+    finishClock:0,speed:1,finishView:0});
   $('meetPhoto').hidden=true;
   $('ov-res').classList.toggle('competition',!practice);
   $('rhud').classList.remove('atFinish');
@@ -37312,8 +38616,7 @@ function startRace(ci){
     RC.phase='count'
   }else RC.rs=[makeEntrant(0,0),...Rivals.roster.map((p,i)=>makeEntrant(i+1,RC.cup.rivals[p.ability[sport]]))];
   if(course){
-    RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S),S.practiceData.skills);
-    if(practice)RC.game.results={};
+    RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S),S.practiceData.agilitySkill);
   }else if(!swim)prepareShow(ci);
   if(!practice){cam.position.set(0,8,6);RC.look.set(0,0,0)}
   document.body.classList.add('racing');
@@ -37331,11 +38634,11 @@ function startRace(ci){
   $('rhud').classList.remove('fieldSwim');
   $('fieldHud').hidden=!course;
   $('courseMap').hidden=!course;
-  for(const id of ['fieldArrow','focusMeter','guideTip'])$(id).hidden=true;
+  $('fieldArrow').hidden=true;
   $('showControls').hidden=sport!=='talent';
   $('rprog').innerHTML=RC.rs.map(r=>'<i class="'+(r.me?'me':'')+'" style="background:'+r.col+';left:0%"></i>').join('');
   if(practice){
-    if(swim)startRecording('swim');
+    if(swim)startRecording();
     $('matchHud').hidden=!course;stepRace(0)
   }
   else RaceTV.start(c.n,RC.rs,SND.soundtrack(),sport,RC.game?.course,S)
@@ -37663,16 +38966,13 @@ function stepEvent(dt){
   if(RC.phase==='run'){
     RC.tr+=dt;
     if(RC.id==='agility'){
-      const wet=g.wet,jump=g.jump,passed=g.passed;
-      if(fieldPress?.drag&&!g.wet)updateFieldDrag(g);
+      const wet=g.wet,jump=g.jump,skill=g.skill;
       Tournament.stepCourse(g,dt);
       if(g.field&&(wet||g.wet))fieldSwimming(g,wet,dt);
-      if(RC.practice)recordStation(g,passed);
+      if(RC.practice&&g.skill!==skill){Agility.train(S.practiceData,g);save()}
       if(!jump&&g.jump)SND.whoosh();
       if(!wet&&g.wet)SND.splash(.1);
       else if(jump&&!g.jump&&!g.wet)SND.agilityLand();
-      if(g.passed>passed)SND.flagPass();
-      if(g.failures!==(RC.faults||0)){RC.faults=g.failures;SND.beep(false)}
     }else{
       const reminding=g.remind,stage=g.round;
       Tournament.stepShow(g,dt);
@@ -37681,7 +38981,7 @@ function stepEvent(dt){
     }
     if(g.done){
       RC.phase='fin';RC.endT=RC.tr;
-      RC.rs[0].fin=RC.id==='agility'?g.t+g.penalty:Tournament.score(g).total;
+      RC.rs[0].fin=RC.id==='agility'?g.t:Tournament.score(g).total;
       stopMeetInput();$('liveLine').hidden=$('matchHud').hidden=true;
       if(RC.id==='talent')results();
       else count('골인!')
@@ -37695,7 +38995,7 @@ function stepEvent(dt){
 // input, including the water and both approaches to a station.
 function fieldCamera(g){
   const wide=cam.aspect<1.25?Math.max(1.23,1.03/cam.aspect):1;
-  cam.position.set(g.x,2.58*wide,g.z+2.43*wide);
+  cam.position.set(g.x-1.68*wide,1.98*wide,g.z+3.14*wide);
   RC.look.set(g.x,.05,g.z);
   cam.lookAt(RC.look);
   cam.updateMatrixWorld()
@@ -37705,7 +39005,7 @@ function fieldCamera(g){
 function fieldPose(r,g,dt,t){
   animTurtle(r,g.cyc,g.v,false,dt,'',t,0);
   const st=g.crossing,body=r.body,head=r.head;
-  const water=g.immersion||0,trip=g.stumble||0;
+  const water=g.immersion||0;
   const speed=sm01(g.v/1.3);
   const turn=dt>0?angD(g.a,g.lastYaw??g.a)/dt:0;
   g.lastYaw=g.a;
@@ -37718,15 +39018,15 @@ function fieldPose(r,g,dt,t){
   const air=sm01(u/.19)*sm01((1-u)/.18);
   const tuck=Math.sin(Math.PI*u),reach=sm01((u-.48)/.41);
   const load=takeoff+(g.jump?1-sm01(u/.16):0)+Math.sin(Math.PI*(g.impact||0));
-  const press=.012*load+.008*low+.008*trip;
+  const press=.012*load+.008*low;
   const paddle=g.cyc*2.85+g.t*2;
   const walk=1-Math.max(air,water);
   body.position.y=W.bodyY+(body.position.y-W.bodyY)*walk-press;
-  body.rotation.x=body.rotation.x*walk-g.lean*.12+trip*.13+water*.045*Math.sin(paddle);
-  body.rotation.z+=.06*tuck-.05*load-.06*trip;
+  body.rotation.x=body.rotation.x*walk-g.lean*.12+water*.045*Math.sin(paddle);
+  body.rotation.z+=.06*tuck-.05*load;
   head.rotation.y+=.24*g.lean;
-  head.rotation.z=head.rotation.z*walk-.62*g.pitch-.11*low-.1*trip+water*.18;
-  head.position.x+=.014*tuck-.018*trip-.01*low;
+  head.rotation.z=head.rotation.z*walk-.62*g.pitch-.11*low+water*.18;
+  head.position.x+=.014*tuck-.01*low;
   for(let i=0;i<4;i++){
     const leg=r.legs[i],rot=leg.rotation,side=LSIDE[i],front=i<2;
     // Push off with the hind feet, fold under the shell at the bar,
@@ -37735,7 +39035,7 @@ function fieldPose(r,g,dt,t){
     const phase=paddle+(i===0||i===3?0:Math.PI);
     leg.position.y+=press*.7;
     rot.x=rot.x*walk-side*(air*(.16+.63*tuck)+.27*load+.16*low);
-    rot.y=rot.y*walk*(1-.39*careful-.19*low)+side*(stride*air+.29*trip)+
+    rot.y=rot.y*walk*(1-.39*careful-.19*low)+side*(stride*air)+
       water*Math.sin(phase)*(.2+.57*speed);
     rot.z=water*Math.cos(phase)*.24
   }
@@ -37743,11 +39043,14 @@ function fieldPose(r,g,dt,t){
 function fieldMap(g){
   const map=$('courseMap'),ctx=map.getContext('2d');
   ctx.resetTransform();ctx.clearRect(0,0,map.width,map.height);
-  if(g.practice)ctx.setTransform(12,0,0,12,130,103-12*g.course.start.z);
-  else ctx.setTransform(18,0,0,18,130,103);
+  ctx.translate(130,103);
+  const scale=g.practice?10.1:12.6;
+  ctx.scale(scale,scale);ctx.rotate(-Math.atan2(1.68,3.14));
+  if(g.practice)ctx.translate(0,-g.course.start.z);
   ctx.lineCap='round';
   for(const [i,s] of g.course.stations.entries()){
-    ctx.strokeStyle=g.practice?(s===g.crossing||s===g.selected?'#ffcc57':g.results[Agility.key(s)]?'#8ec3a1':'#eff6e4'):i===g.next?'#ffcc57':i<g.next?'#8ec3a1':s.kind==='pool'?'#75dcf8':'#eff6e4';
+    const current=g.practice?s===g.crossing||s===g.selected:i===g.next;
+    ctx.strokeStyle=current?'#ffcc57':s.kind==='pool'?'#75dcf8':'#eff6e4';
     ctx.lineWidth=s.kind==='pool'?1.15:s.kind==='tunnel'?.69:.35;
     ctx.beginPath();
     if(s.kind==='hurdle'){
@@ -37761,28 +39064,13 @@ function fieldMap(g){
   ctx.closePath();ctx.fillStyle='#fff';ctx.strokeStyle='#153b2c';ctx.lineWidth=.21;ctx.stroke();ctx.fill()
 }
 function fieldHud(g){
-  const st=Agility.nearby(g),arrow=$('fieldArrow'),tip=$('guideTip');
-  if(!st){arrow.hidden=tip.hidden=true;return}
-  const count=g.course.stations.length;
-  const name=Agility.names[Agility.key(st)],skill=Agility.mastery(g,st);
+  const arrow=$('fieldArrow'),st=Agility.nearby(g);
   uiText($('roundLabel'),RC.practice?'자유 연습':RC.cup.n);
-  uiText($('roundStat'),RC.practice?name+'  ·  숙련도 '+skill:st.number+' / '+count+'  ·  '+name);
-  uiText($('roundTime'),RC.practice?g.passed+'회 통과':(g.t+g.penalty).toFixed(1)+'초');
-  const progress=g.crossing?Math.max(0,(g.travel+st.pad)/(st.length+2*st.pad)):0;
-  $('gameTape').style.setProperty('--progress',(RC.practice?skill:(g.next+progress)/count*100)+'%');
+  uiText($('roundStat'),'숙련도 '+g.skill);
+  uiText($('roundTime'),g.t.toFixed(1)+'초');
+  $('gameTape').style.setProperty('--progress',g.skill+'%');
   fieldMap(g);
-  const active=RC.phase==='run',warn=g.until>g.t,focus=$('focusMeter');
-  const msg=warn?g.notice:g.praiseUntil>g.t&&!g.crossing&&!g.selected?g.praise:Agility.hint(g,st);
-  uiHidden(tip,!active||!msg||g.wet);
-  if(!tip.hidden){tip.classList.toggle('alert',warn);uiText(tip,msg)}
-  uiHidden(focus,!active||g.practice);
-  if(!focus.hidden){
-    const amount=g.drift?0:Math.max(0,1-g.idle/Agility.focusTime(g,st));
-    uiText(focus.firstElementChild,g.drift?'한눈팔기':'집중');
-    focus.style.setProperty('--amount',Math.round(100*amount)+'%');
-    focus.style.setProperty('--tint',amount<.35?'#ffae68':'#a6f2ab')
-  }
-  uiHidden(arrow,!active||g.practice||!!g.selected||!!g.crossing);
+  uiHidden(arrow,!st||RC.phase!=='run'||g.practice||!!g.selected||!!g.crossing);
   if(arrow.hidden)return;
   const p=fieldAim(st,Agility.approach(g,st)===st.exit),w=cv.clientWidth,h=cv.clientHeight;
   // Keep the direction to an off-screen marker when it passes behind
@@ -37810,91 +39098,83 @@ function fieldRay(e){
   const {origin,direction}=ray.ray;
   return direction.y<-.025?y=>ray.ray.at((y-origin.y)/direction.y,V()):null
 }
-// Pick only the visible equipment, not its wider collision envelope.
-// In particular, the approach to the low end of a board is walkable.
+// Pick the visible surface at several heights, including both mouths
+// of a curved tunnel. Leave the walkable gaps between poles selectable.
 function fieldPick(g,e,at){
   const arrow=$('fieldArrow');
-  const pad=e.pointerType==='touch'?.08:.045;
-  for(const [i,st] of g.course.stations.entries()){
-    if(!g.practice&&i!==g.next||st.kind!=='hurdle'&&st.kind!=='pool')continue;
-    if(!arrow.hidden&&Agility.ready(g,st)){
-      const r=arrow.getBoundingClientRect();
-      if(Math.abs(e.clientX-r.left-r.width/2)<18&&e.clientY>=r.top&&e.clientY<=r.bottom)return i
-    }
-    const pool=st.kind==='pool';
-    for(let h=pool?.06:.86;h>-.05;h-=.05){
-      const p=at(h),dx=p.x-st.x,dz=p.z-st.z;
-      const u=Math.abs(dx*Math.cos(st.a)-dz*Math.sin(st.a)),v=Math.abs(dx*Math.sin(st.a)+dz*Math.cos(st.a));
-      if(u<(pool?st.length/2:.14)+pad&&v<(pool?1.04:.67)+pad)return i
+  if(!arrow.hidden){
+    const r=arrow.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)
+      return {index:g.next,p:Agility.approach(g,g.course.stations[g.next])}
+  }
+  const pad=e.pointerType==='touch'?.09:.045;
+  const stations=g.course.stations;
+  for(let h=.9;h>-.01;h-=.045){
+    const p=at(h);
+    for(let index=0;index<stations.length;index++){
+      const st=stations[index];
+      if(!g.practice&&index!==g.next+(g.crossing?1:0)||st===g.crossing)continue;
+      const dx=p.x-st.x,dz=p.z-st.z;
+      const u=dx*Math.cos(st.a)-dz*Math.sin(st.a),v=Math.abs(dx*Math.sin(st.a)+dz*Math.cos(st.a));
+      let hit;
+      switch(st.kind){
+        case 'hurdle':
+          hit=v<.68+pad&&Math.abs(u)<.14+pad;
+          break;
+        case 'weave':
+          hit=st.poles.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<(.083+pad)**2);
+          break;
+        case 'board':
+          hit=v<.31+pad&&Math.abs(u)<st.length*.5+pad&&
+            Math.abs(h-(.03+st.length*.08+u*Math.tan(Agility.boardTilt(g,st))))<.07+pad;
+          break;
+        case 'tunnel':
+          hit=st.path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2+(h-.17)**2<(.42+pad)**2);
+          break;
+        case 'pool':
+          hit=h<.085&&Math.abs(u)<st.length*.5+pad&&v<.9+pad
+      }
+      if(hit)return {p,index}
     }
   }
-  return -1
-}
-// Keep the original ground contact for a moment even when a nearby
-// destination is reached in one step, or a tap selects a hurdle.
-function pinField(g,p){
-  const pin=g.pin??={};
-  pin.x=p.x;pin.z=p.z;pin.until=g.t+.46
+  return {index:-1,p:at(0)}
 }
 let fieldPress=null;
 function releaseField(){
   if(!fieldPress)return;
-  const id=fieldPress.id;
-  if(fieldPress.drag&&RC.game?.field)Agility.drag(RC.game,null);
+  const {id}=fieldPress;
   fieldPress=null;
   if(cv.hasPointerCapture(id))cv.releasePointerCapture(id)
-}
-function guideField(g,at){
-  const p=at(g.crossing?.kind==='board'?g.height:0);
-  pinField(g,p);
-  if(!fieldPress.called){SND.callClap();fieldPress.called=true}
-  if(!fieldPress.drag){Agility.point(g,p);return}
-  const free=!g.selected&&!g.crossing;
-  Agility.drag(g,p);
-  if(free&&g.practice&&g.selected)startRecording(Agility.key(g.selected))
-}
-// Reproject a held finger as the camera moves. A stationary finger
-// can keep guiding forward, and a single drag can enter and clear a tube.
-function updateFieldDrag(g){
-  const at=fieldRay(fieldPress);
-  if(at)guideField(g,at)
 }
 cv.addEventListener('pointerdown',e=>{
   if(!onField()||e.button!==0||e.isPrimary===false)return;
   e.preventDefault();e.stopImmediatePropagation();
-  const g=RC.game,at=fieldRay(e);
-  if(!at||g.wet)return;
-  const station=g.crossing||g.selected;
-  const index=station?-1:fieldPick(g,e,at);
-  fieldPress={id:e.pointerId,x:e.clientX,y:e.clientY,index};
+  if(RC.game.wet||fieldPress)return;
+  const at=fieldRay(e);
+  if(!at)return;
+  // Resolve the world point on contact, so motion during the press
+  // cannot shift it. Only a completed tap issues a command.
+  fieldPress={id:e.pointerId,x:e.clientX,y:e.clientY,...fieldPick(RC.game,e,at)};
   try{cv.setPointerCapture(e.pointerId)}catch{}
-  if(index<0&&(!station||station.kind==='hurdle'||station.kind==='pool'))guideField(g,at);
-  else{
-    const st=g.course.stations[index];
-    const p=at(st?.kind==='hurdle'?.34:0);
-    pinField(g,p);
-    // Wait for release before walking off a practice obstacle. A drag
-    // starting on the same spot should continue guiding the current run.
-    if(g.practice&&g.crossing)fieldPress.floor=p
-  }
 },true);
+function movedOffTap(e,press){
+  return Math.hypot(e.clientX-press.x,e.clientY-press.y)>10
+}
 cv.addEventListener('pointermove',e=>{
-  const press=fieldPress;
-  if(!press||e.pointerId!==press.id||!onField())return;
+  if(e.pointerId!==fieldPress?.id)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(!press.drag&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<5)return;
-  press.drag=true;
-  press.clientX=e.clientX;press.clientY=e.clientY;
-  if(!RC.game.wet)updateFieldDrag(RC.game)
+  if(movedOffTap(e,fieldPress))fieldPress.cancelled=true
 },true);
 cv.addEventListener('pointerup',e=>{
   const press=fieldPress;
-  if(!press||e.pointerId!==press.id)return;
+  if(!press||press.id!==e.pointerId)return;
   e.preventDefault();e.stopImmediatePropagation();releaseField();
-  if(!onField()||press.drag)return;
+  if(!onField()||press.cancelled||movedOffTap(e,press))return;
   const g=RC.game;
-  if(press.floor&&Agility.point(g,press.floor))SND.callClap();
-  if(press.index>=0&&Agility.point(g,null,press.index)&&g.practice)startRecording(Agility.key(g.selected))
+  if(Agility.point(g,press.p,press.index)){
+    g.pin={x:press.p.x,z:press.p.z,until:g.t+.46};
+    SND.callClap()
+  }
 },true);
 for(const event of ['lostpointercapture','pointercancel'])cv.addEventListener(event,e=>{
   if(fieldPress?.id===e.pointerId)releaseField()
@@ -37949,7 +39229,7 @@ function results(){
     $('judges').innerHTML=judges.map((n,i)=>'<div>'+TalentJudges.names[i]+' · '+TalentJudges.criteria[i]+'<b>'+n+'</b></div>').join('');
   }
   $('detail').textContent=talent?'버티기 '+g.held+'/2 · 자유 연기 '+g.unique.size+'종 · 평균 '+me.fin.toFixed(1)+'점':
-    swim?'23 m 수영 · 한 바퀴':'장애물 '+g.passed+' / '+g.course.stations.length+' · '+g.t.toFixed(2)+'초'+(g.penalty?' · 벌점 +'+g.penalty+'초':'');
+    swim?'23 m 수영 · 한 바퀴':'어질리티 · '+g.t.toFixed(2)+'초';
   if(talent){
     const missing=new Set(g.rounds.flatMap(r=>r.seq||[]).filter(k=>!g.moves.includes(k)));
     if(missing.size)$('detail').append(document.createElement('br'),'아직 못 배운 재주 · '+[...missing].map(k=>TRK[k].n).join(', '))
@@ -38053,7 +39333,7 @@ function drawPractice(dt){
     P.drill(g,cam,dt,RC.phase!=='run');
     if(RC.phase==='count'||RC.phase==='run')updateEventHud()
   }
-  if(RC.drillRun)Practice.draw(RC.drillRun,RC.phase==='run'?(swim?RC.tr:RC.game.drillTime):-1,dt,indoorPoint,animTurtle,r.o);
+  if(RC.drillRun)Practice.draw(RC.drillRun,RC.phase==='run'?RC.tr:-1,dt,indoorPoint,animTurtle,r.o);
   if(RC.phase==='count'&&RC.t<1.1){
     const from=RC.approach,k=1-sm01(RC.t/1.1),move=1-sm01(Math.min(1,RC.t/.64));
     cam.fov=fieldOfView(48-10*k);cam.updateProjectionMatrix();
@@ -38087,16 +39367,12 @@ function practiceResult(){
   if(score)Practice.result($('resl'),score);
   $('rst2').textContent=g?'어질리티 자유 연습':'수영 연습 완료!';
   if(g){
-    for(const [key,row] of Object.entries(g.results)){
-      const li=document.createElement('li'),label=document.createElement('b');
-      li.className='practiceResult';
-      label.textContent=Agility.names[key]+' '+row.count+'회 · 숙련도 '+row.level+
-        (row.level>row.before?' (+'+(row.level-row.before)+')':'');
-      const best=document.createElement('span');
-      best.textContent=(row.improved?'개인 최고 기록 ':'개인 최고 ')+row.best.toFixed(2)+'초';
-      li.append(label,best);$('resl').append(li)
-    }
-    $('detail').textContent='총 '+g.passed+'회 통과 · '+(g.t>=60?Math.floor(g.t/60)+'분 ':'')+Math.floor(g.t%60)+'초'
+    const {before,level}=Agility.train(S.practiceData,g);
+    const li=document.createElement('li');
+    li.className='practiceResult';
+    li.textContent='어질리티 숙련도 '+level+' / 100'+(level>before?'  (+'+(level-before)+')':'');
+    $('resl').append(li);
+    $('detail').textContent=g.distance.toFixed(1)+' m · '+g.t.toFixed(1)+'초'
   }else $('detail').textContent='한 바퀴 · '+RC.rs[0].fin.toFixed(2)+'초';
   $('prize').hidden=false;
   $('prize').textContent='심폐지구력 '+Number(S.endurance.toFixed(1))+' / 100'+(gain?'  ('+gain+')':'');
@@ -38196,7 +39472,7 @@ $('rbtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagatio
 $('rbtn').addEventListener('click',e=>{if(!e.detail)stroke()});
 $('skipIntro').addEventListener('click',()=>{if(RC.on&&RC.phase==='intro'){RC.t=RaceTV.duration;stepRace(0)}});
 $('rquit').addEventListener('click',()=>{
-  if(onField()&&RC.practice&&RC.game.passed){
+  if(onField()&&RC.practice&&RC.game.distance>0){
     stopMeetInput();endRecording();practiceResult()
   }else quitRace()
 });
@@ -38931,6 +40207,7 @@ cv.addEventListener('lostpointercapture',ptEnd,true);
 const VG=VILLAGE,VNODE=VG.nodes,VSTOP=Object.fromEntries(VG.stops.map(s=>[s.id,s]));
 const GATE=[-27.9,8],VLM=2.5,VSUN=new THREE.Vector3(-.5007,-.751,-.4306).normalize(),BRG=[17,25,1.7],BRR=1.5;   // the bridge: x from, x to, half width; BRR: length of the cobbled ramp at either end
 const WEV={
+  restaurant:{say:'맛있는 냄새가 나요!',msg:'거북식당에 도착했어요.',g:{},fx:'h'},
   hospital:{say:'진료받으러 왔어요!',msg:'거북이 병원에 도착했어요.',g:{},fx:'h'},
   pets:{say:'친구 만나러 왔어요!',msg:'애완동물샵에 도착했어요.',g:{},fx:'h'},
   gym:{say:'준비됐어요!',msg:'체육관에 도착했어요.',g:{},fx:'s'},
@@ -38987,8 +40264,8 @@ function mapBase(){if(MAPBASE)return MAPBASE;const o=[],G=VG.ground,pk=VG.park,p
   for(const e of E)if(e.k!=='path')o.push(`<line x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" stroke="#f3ead6" stroke-width="${VG.roadW}" stroke-linecap="round"/>`);
   o.push(`<rect x="${BRG[0]}" y="${-BRG[2]}" width="${BRG[1]-BRG[0]}" height="${BRG[2]*2}" rx=".5" fill="#c99a62" stroke="#7a5534" stroke-width=".35"/><path d="M${BRG[0]} ${-BRG[2]+.25}H${BRG[1]}M${BRG[0]} ${BRG[2]-.25}H${BRG[1]}" stroke="#7a5534" stroke-width=".35"/>`);
   const hf=GATE;o.push(`<path d="M-26.3 3.2V7.3M-26.3 8.7V12.8M-26.3 3.2H-28.5M-26.3 12.8H-28.5" stroke="#fffaf0" stroke-width=".3"/><path d="M${hf[0]+.5} 8H-28.4" stroke="#bdb2a0" stroke-width=".7" stroke-dasharray=".5 .3"/>`);
-  // The gym and clinic occupy former houses. Only their map artwork changes.
-  const landmarks={hD:'gym',hE:'hospital'};
+  // The gym, restaurant and clinic occupy former houses. Only their map artwork changes.
+  const landmarks={hD:'gym',hE:'hospital',hH:'restaurant'};
   const houses=VG.buildings.filter(b=>!landmarks[b.id]);
   for(const b of houses){const [x0,x1,z0,z1]=vfoot(b),w=x1-x0,d=z1-z0;o.push(`<rect x="${f2(x0-.9)}" y="${f2(z0-.9)}" width="${f2(w)}" height="${f2(d)}" rx=".3" fill="#3d5a35" opacity=".22"/>`)}
   for(const b of houses){const [x0,x1,z0,z1]=vfoot(b),w=x1-x0,d=z1-z0,ns=b.face==='n'||b.face==='s',dk=shade(b.roof,.72);
@@ -39186,7 +40463,7 @@ function finishHomePlay(){
 function openWalk(){
   if(S.stage<2||!ready||RC.on||WK.on||PX.on||ovOn()||document.body.classList.contains('walking'))return;
   uiText($('departTitle'),S.stage===2?'거북상점까지 산책할까요?':
-    hasWalkEnergy()?'산책을 떠나시겠습니까?':'거북상점과 병원만 갈 수 있어요. 출발할까요?');
+    hasWalkEnergy()?'산책을 떠나시겠습니까?':'거북상점, 식당, 병원에 들를 수 있어요. 출발할까요?');
   show('depart');$('departNo').focus({preventScroll:true})
 }
 $('departYes').onclick=()=>{
@@ -39800,12 +41077,13 @@ function buildVillage(g,lms,tiles,splat){
   gymArt.facade(fronts);
   petShopArt.facade(fronts);
   hospital.facade(fronts);
+  diningFacade(fronts,{pbx,prb,pmk,ptex,pmt,fontThen,shopArt});
   for(const group of fronts.children){
     sight.facade(group);
     pmerge(group,false)
   }
   s.add(fronts,t.o,fr.o,blob);
-  const TAGP={hospital:[-16,22,6.7],pets:[11,6.2,6.4],gym:[-10,-30.6,9],bakery:[-14,6.6,9.4],pond:[-9,-12,2.2],play:[VG.playground.x,VG.playground.z,3.6],garden:[31.5,9.5,2.6],tree:[VG.pavilionTree.x,VG.pavilionTree.z,10],friend:[-4,22,9.4]};
+  const TAGP={restaurant:[2,-31,6.55],hospital:[-16,22,6.7],pets:[11,6.2,6.4],gym:[-10,-30.6,9],bakery:[-14,6.6,9.4],pond:[-9,-12,2.2],play:[VG.playground.x,VG.playground.z,3.6],garden:[31.5,9.5,2.6],tree:[VG.pavilionTree.x,VG.pavilionTree.z,10],friend:[-4,22,9.4]};
   const tags=Object.entries(TAGP).map(([id,[x,z,y]])=>{const sp=placeTag(VSTOP[id].n);sp.position.set(x,y,z);s.add(sp);return{sp,x,z}});
   const coinG=FishingArt.shell(THREE,.263);
   const coinM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.37,emissive:0xff2861});
@@ -39846,6 +41124,7 @@ function villageBuildings(){
     ...villageFootprints(),
     {x:11,z:2.99,hx:2.85,hz:.23},
     hospital.porch,
+    {x:2,z:-27.57,hx:3.23,hz:.41},
     {x:-10,z:-26.75,hx:2.75,hz:.47} // gym entrance
   ]
 }
@@ -40166,7 +41445,11 @@ function moveStreet(dt){
   if(WK.steer)WK.yawOff=0;
   const input=walkingInput(WK,dt);
   if(!input){WK.v=0;return}
-  WK.want=Activities.roadSpeed(S)*PetFamily.pace(S)*input.speed;
+  // Resist only the push. Walking around the ball and backing away
+  // use the normal street speed, with no change to the distance goal.
+  const ball=WK.rolling?.contact&&WK.rolling.ball;
+  const pressing=ball&&(ball.x-WK.x)*input.x+(ball.z-WK.z)*input.z>0;
+  WK.want=Activities.roadSpeed(S)*PetFamily.pace(S)*input.speed*(pressing?.82:1);
   const dist=WK.want*dt;
   if(dist<1e-6)return;
   const q=WK.roads.advance(WK,input.x*dist,input.z*dist,streetClear);
@@ -40290,7 +41573,7 @@ function streetActions(){
   const shortfall=lesson&&!canAfford(TOYS.ball.price);
   uiHidden(hint,!returning&&(!free||!$('pinteract').hidden||!!VW.neighbors.offer||!hungry&&!shortfall));
   if(!returning)uiText(hint,hungry?(WK.shopOnly?'배부름이 0이에요. 거북상점에 가거나 집으로 돌아가요.':
-    '배부름이 0이에요. 거북상점이나 병원에 가거나 집으로 돌아가요.'):
+    '배부름이 0이에요. 거북상점, 식당, 병원에 들르거나 귀가해요.'):
     shortfall?'첫 장난감을 사려면 길에 있는 쉘을 '+(TOYS.ball.price-S.coins)+'개 더 모아요.':'');
   for(const d of WK.doors){
     const show=(free||returning&&d.id==='home')&&(developer||Activities.canVisit(S,d.id))&&(!lesson||d.id==='bakery'||d.id==='home')&&Math.hypot(WK.x-d.x,WK.z-d.z)<15;
@@ -42331,6 +43614,38 @@ function pday(st){const d=reqDay();if(st.day!==d||!st.n||typeof st.n!=='object')
 const nowM=()=>Date.now();
 function pearn(n,why){if(n<=0)return;pgain({coins:n});SND.coin();pfxAt('s',1.2,4);if(why)note(why)}
 
+// A cook moves along the counter while the two views stay independent.
+function openRestaurant(P){
+  PX.hall=false;PX.station=null;
+  const present=()=>PX.on&&PX.P===P&&!PX.leaving;
+  KitchenMenu.enter(S,{
+    hall(on){
+      if(!present())return;
+      PX.hall=on;PX.station=null;PX.a=Math.PI/2;PX.v=0;T.sayT=0;SND.boop()
+    },
+    walk(station){
+      if(!present()||PX.hall||ovOn())return;
+      PX.station=P.hots.find(h=>h.kitchen===station);
+      SND.boop()
+    },
+    menu(){if(present())show('kitchen')},
+    close:closeAll,
+    make(dish){
+      if(!present()||PX.hall||!$('ov-kitchen').classList.contains('on')||
+        !Cooking.make(S,dish.id))return false;
+      P.cook(dish.station);SND.happy();save();return true
+    },
+    serve(side,dish){
+      if(!present()||!PX.hall||ovOn())return false;
+      const payment=Cooking.serve(S,dish.id);
+      if(!payment)return false;
+      pgain({coins:payment});hudPlace();save();SND.coin();
+      P.serve(side,dish.color);return true
+    },
+    exit(){if(present()&&!ovOn())exitPlace()}
+  })
+}
+
 /* --- entering and leaving --- */
 function buildPlace(id){if(PXC[id])return PXC[id];const D=PLD[id],s=new THREE.Scene();
   s.background=psky(D.sky?D.sky[0]:'#8ec5ee',D.sky?D.sky[1]:'#e7f3f7');s.userData.sky=D.yawLim!=null?0:.9;s.fog=new THREE.Fog(lc(D.fog||'#dcebf0'),D.fogN||7,D.fogF||16);s.environment=scene.environment;
@@ -42339,7 +43654,7 @@ function buildPlace(id){if(PXC[id])return PXC[id];const D=PLD[id],s=new THREE.Sc
   Object.assign(sun.shadow.camera,{left:-3.2,right:3.2,top:3.2,bottom:-3.2,near:.5,far:14});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;qLight(sun,'sun');s.add(sun,sun.target);
   const t=cloneTurtle(null);t.o.traverse(m=>{if(m.isMesh)m.castShadow=true});s.add(t.o);
   const P={id,D,scene:s,sun,t,hots:[],obs:[],tags:[],tick:null,hud:null,ground:null,water:null};
-  D.build(P,s);if(PUP[id]){PUP[id](P,s);paoJoin(s)}if(D.yawLim==null)pbackdrop(P,s,id.length*7+id.charCodeAt(0));else buildingExit(P,s);pplants(s);
+  D.build(P,s);if(PUP[id]){PUP[id](P,s);paoJoin(s)}if(D.yawLim==null)pbackdrop(P,s,id.length*7+id.charCodeAt(0));else if(id!=='restaurant')buildingExit(P,s);pplants(s);
   if(D.yawLim==null){
     const shelter=id==='tree'?{x0:PAV.x0-.22,z0:PAV.z0-.22,x1:PAV.x1+.22,z1:PAV.z1+.22}:null;
     P.climate=Climate.attach(THREE,s,sun,{accumulation:streetWeather,leaf:PLANTS.P?.leaf,grass:PTX.grass,
@@ -42361,7 +43676,7 @@ function revealPlace(fd){
   placeFadeTimer=setTimeout(()=>fd.style.removeProperty('transition-duration'),placeFadeMs+30)
 }
 function enterPlace(id,fromWalk){if(S.stage<2||S.stage===2&&id!=='bakery')return;const D=PLD[id];if(!D||pxOn())return;
-  arrival();const fd=coverPlace(),isShop=id==='bakery'||id==='pets';
+  arrival();const fd=coverPlace(),isShop=id==='bakery'||id==='pets'||id==='restaurant';
   if(!isShop)SND.whoosh();
   setTimeout(()=>pready(()=>{const P=buildPlace(id);PX.on=true;PX.id=id;PX.P=P;PX.fromWalk=!!fromWalk;PX.inPool=false;
     PX.insideWeather=P.climate?null:Climate.at();
@@ -42369,14 +43684,17 @@ function enterPlace(id,fromWalk){if(S.stage<2||S.stage===2&&id!=='bakery')return
     const st=D.start;Object.assign(PX,{x:st[0],z:st[1],a:st[2],view:{a:st[2]},turnRate:0,v:0,want:0,follow:false,hot:null,busy:null,t:0,petT:null,yaw:0,swim:0,mini:null,focus:0,cyc:0,po:0,iw:1});moveControls('phud');$('pBag').hidden=id!=='bakery'||toyLesson();
     PX.camSave={near:cam.near,far:cam.far,zm:ZM};cam.near=.03;cam.far=60;cam.updateProjectionMatrix();ZM=1;
     document.body.classList.add('walking','placing');$('whud').hidden=true;$('phud').hidden=false;$('pname').textContent=D.n;
-    if(D.enter)D.enter(P);makeHotMarks(P);hudPlace();closePanel();
+    if(D.enter)D.enter(P);
+    if(id==='restaurant')openRestaurant(P);
+    else makeHotMarks(P);
+    hudPlace();closePanel();
     drawPlace(0,true);
     // The first-visit chirp plays on the street, before the fade.
     if(isShop)SND.shopBell();
     T.sayT=0;
     setTimeout(()=>{
       revealPlace(fd);
-      if(PX.on&&PX.P===P&&!PX.leaving&&!PX.busy&&!PX.mini&&!ovOn()&&$('pact').hidden)arrival(D.n)
+      if(PX.on&&PX.P===P&&id!=='restaurant'&&!PX.leaving&&!PX.busy&&!PX.mini&&!ovOn()&&$('pact').hidden)arrival(D.n)
     },60);
     if(D.hello)setTimeout(()=>{if(PX.on&&PX.id===id&&!PX.busy&&!PX.mini&&!ovOn()&&$('pact').hidden)hush(D.hello())},500)}),placeFadeMs+20)}
 function exitPlace(){if(!PX.on||PX.leaving)return;arrival();pavilionGame?.close();cancelPractice();PX.leaving=true;resetSteer();if(PX.mini)stopMini();cutEnd();const fd=coverPlace();closePanel();save();
@@ -42386,6 +43704,9 @@ function exitPlace(){if(!PX.on||PX.leaving)return;arrival();pavilionGame?.close(
     setTimeout(()=>revealPlace(fd),60)},placeFadeMs+20)}
 function clearPlaceScene(){
   arrival();
+  if(PX.id==='restaurant'){
+    KitchenMenu.leave();PX.hall=false;PX.station=null
+  }
   const D=PX.P.D;if(D.leave)D.leave(PX.P);PX.on=false;PX.leaving=false;PX.mini=null;
   for(const f of PX.fx){PX.P.scene.remove(f.s);f.s.material.dispose()}PX.fx=[];try{gpuFree(PX.P.scene)}catch(e){console.error(e)}
   cam.near=PX.camSave.near;cam.far=PX.camSave.far;cam.updateProjectionMatrix();ZM=PX.camSave.zm;
@@ -42650,7 +43971,7 @@ function interactionButton(name,label){
 }
 function placeMarks(P){
   const guide=P.id==='bakery'&&toyLesson();
-  const hidden=!!(PX.busy||PX.mini||PX.leaving||CUT.k>.1||!$('pact').hidden||ovOn());
+  const hidden=!!(P.id==='restaurant'||PX.busy||PX.mini||PX.leaving||CUT.k>.1||!$('pact').hidden||ovOn());
   uiHidden(stick,hidden);
   // Point toward the start relative to the actual camera, even on a turn.
   const training=PX.training;
@@ -42726,7 +44047,7 @@ stick.onpointerup=e=>{
 };
 stick.onlostpointercapture=stick.onpointercancel=e=>{if(PX.finger===e.pointerId)resetSteer()};
 function placeKey(e){
-  if(MG.on||MG.opening)return;
+  if(MG.on||MG.opening||PX.on&&PX.id==='restaurant')return;
   if(PX.mini&&PX.mini.kind!=='tag'||(RC.on||!PX.on&&!WK.on)||!axes[e.code]||ovOn()||!$('pact').hidden||e.repeat)return;
   if(e.type==='keydown'&&(e.ctrlKey||e.altKey||e.metaKey))return;
   e.preventDefault();
@@ -42786,6 +44107,18 @@ function stepPlace(dt){if(ovOn())return;
       PX.busy=null;cutEnd();if(b.done)b.done();
       if(b.game)showHowTo(b.game);
       else if(PX.hot)openPanel(PX.hot,true)
+    }
+  }else if(PX.station){
+    // All three work stations share a clear strip along the counter.
+    const dx=PX.station.st[0]-PX.x,step=1.85*dt;
+    if(Math.abs(dx)>step){
+      PX.want=1.85;pturn(dx>0?0:Math.PI,dt,12);
+      PX.x+=Math.sign(dx)*step
+    }else{
+      PX.x=PX.station.st[0];
+      if(pturn(Math.PI/2,dt,14)<.1){
+        PX.station=null;PX.v=0;KitchenMenu.atStation()
+      }
     }
   }else if(PX.steer||PX.glide||PX.turnRate||PX.turnSlope){
     waypoint=steerTarget(P,dt)
@@ -42857,6 +44190,7 @@ function drawPlace(dt,snap){
   const slope=!b&&PX.swim<.05&&P.ground&&Footing.attitude(PX.x,PX.z,PX.a,z,pgroundY);
   t.o.position.set(PX.x,(slope?slope.y:gy)+yo-sw+(b&&b.y?b.y(b):0),PX.z);
   t.o.rotation.set(slope?slope.roll:0,PX.a,slope?slope.pitch:0,'YXZ');
+  if(D.chefPose)D.chefPose(PX,tm);
   if(P.climate){
     P.climate.update(dt,QS.lv,ren.domElement.height,DN.force);
     P.placeWeather(P.climate.state)
@@ -42865,7 +44199,7 @@ function drawPlace(dt,snap){
   Footing.track(t.o,t.legs,pgroundY,PX.cyc,PX.v,gaitDuty(PX.v),{
     scene:P.scene,now:tm,weather:P.climate?.state?.weather,powder:P.climate?.state?.depth,
     inside:D.yawLim!=null||P.id==='tree'&&gy>0,
-    wet:PX.swim>.05||PX.inPool,water:P.water,skip:!!b||!!PX.mini||!!P.work?.riding
+    wet:PX.swim>.05||PX.inPool,water:P.water,skip:!!b||!!PX.mini||!!P.work?.riding||!!D.chefPose
   });
   t.eyes.forEach(e=>{e.scale.y=T.blink<0||(b&&b.an==='nap')?.12:1});
   Feelings.pose(t,S,tm,PX.v<.04&&!PX.turn&&PX.swim<.05,b||PX.mini||tipsyNow());
@@ -42881,7 +44215,8 @@ function drawPlace(dt,snap){
   const view=PX.view;
   if(!PX.steer)Streets.turn(view,Math.PI/2+(D.yaw||0)+PX.yaw,dt);
   const yaw=view.a-Math.PI/2;
-  placeCamera(P,gy,yaw,dt,snap);
+  if(D.camera)D.camera(PX,cam);
+  else placeCamera(P,gy,yaw,dt,snap);
   // a cutscene's own shot is blended over the usual one
   CUT.k=snap?0:CUT.k+((CUT.on?1:0)-CUT.k)*Math.min(1,(dt||.016)*4.5);if(CUT.k<.002)CUT.k=0;
   if(CUT.k>0&&CUT.c){if(CUT.on&&b){CUT.c.ly=b.y?b.y(b):0;cutCam(z,b.t/b.d)}const e=CUT.k*CUT.k*(3-2*CUT.k);cam.position.copy(PX.cp).lerp(CUT.cc,e);cam.lookAt(CUT.v3.copy(PX.look).lerp(CUT.cl,e))}
@@ -42889,6 +44224,7 @@ function drawPlace(dt,snap){
   sceneCamera(P,b,dt,snap);
   tipsyView(t,PX,!PX.mini&&!b);
   cam.updateMatrixWorld();placeMarks(P);
+  if(PX.hall&&P.tableTargets)KitchenMenu.pointTables(P.tableTargets,cam);
   if(P.wm)for(const m of P.wm)m.uniforms.rain.value=P.climate?.state?.rain||0;
   if(PX.mini&&!PX.mini.driver)miniDraw(P,PX.mini,dt);
   (P.scene.userData.focus||(P.scene.userData.focus=V())).set(PX.x,gy+.14,PX.z);PLANTS.U.time.value=tm;if(P.draw)P.draw(dt||0);if(P.live)for(const f of P.live)f(dt||0);if(P.flies)pfliesDraw(P,P.climate?.state);{const sw=P.scene.userData.sway;if(sw)for(const w of sw){w.o.rotation.z=Math.sin(tm*1.1+w.ph)*.035*w.k;w.o.rotation.x=Math.sin(tm*.8+w.ph*1.7)*.025*w.k}}
@@ -43555,6 +44891,7 @@ function endFishing(m){
   fishSplash(m.won?.69:.46,PX.P.rod.bob,m.won);
   if(m.won)SND.fishCatch();else SND.fishEscape();
   PX.P.fish.lure(0);
+  const kept=m.won&&Cooking.land(S,id);
   if(m.won){
     pgain({mood:4},'fishing');finishPlay('fishing');
     // Commit the rescue once at landing, even if the game closes during
@@ -43569,8 +44906,11 @@ function endFishing(m){
   $('fishPrize').classList.toggle('miss',!reward);
   uiText($('fishAward'),m.rescuing?'':!m.won?'조금 더 빠르게 눌러 보세요.':
     reward?'+'+reward+'쉘':'오늘의 일반 보상을 모두 받았어요');
-  uiHidden($('fishDaily'),m.rescuing||!reward);
-  if(!m.rescuing&&reward)uiText($('fishDaily'),'오늘 일반 낚시 '+daily.normal+'/'+Fishing.normalLimit+'쉘');
+  uiHidden($('fishDaily'),m.rescuing||!reward&&!kept);
+  if(!m.rescuing&&(reward||kept))uiText($('fishDaily'),[
+    kept?'거북식당에 '+name+' 1마리 보관':'',
+    reward?'오늘 일반 낚시 '+daily.normal+'/'+Fishing.normalLimit+'쉘':''
+  ].filter(Boolean).join(' · '));
   if(m.rescuing){
     uiText($('fishNews'),$('fishTitle').textContent);
     // The developer species picker can replay the scene without another payout.
@@ -44520,6 +45860,7 @@ const hospital=TurtleClinic.create({
   patient:()=>S,testing:()=>developer,day:reqDay,apply:g=>pgain(g,'clinic'),fx:pfxAt,sounds:SND,actor:PX,size,cam
 });
 PLD.hospital=hospital.place;
+PLD.restaurant=buildRestaurant({shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,pm,pplanter,ptube});
 const petShopArt=buildPetShopArt({pbx,pcy,psp,psm,pmk,prb,ptex,pao,pmerge,phot,fontThen,eggMesh,shopArt,pmt,plampHang});
 PLD.pets={
   n:'애완동물샵',bounds:[-1.45,1.45,-.65,2.12],start:[0,1.66,Math.PI/2],
