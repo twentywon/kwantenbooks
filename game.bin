@@ -1206,21 +1206,14 @@ body:not(.cutting) #walkPet{pointer-events:auto}
   #friendInvite{flex-wrap:wrap;bottom:var(--safeB,10px);padding:7px 11px 11px;gap:5px;font-size:15px;max-width:calc(100% - 2 * var(--stick-next))}
   #friendInvite div{width:100%;text-align:center;margin:0}#friendInvite b{display:inline;margin-right:8px}
 }
-#whud.rolling .walkBar{display:none}
-#snowHud{position:absolute;top:max(12px,env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:flex-start;justify-content:space-between}
+#snowHud{display:flex;align-items:center;gap:6px;color:#fff;background:#164744e8;box-shadow:0 2px 5px #173e3c2e;border-radius:18px;padding:6px 11px;font:15px/1.2 Jua,sans-serif;white-space:nowrap}
 #snowHud[hidden]{display:none}
-#snowHud section,#snowQuit{color:#143e41;background:#fffcef;border-radius:18px;border:2px solid #21554f;box-shadow:0 3px 0 #173e3c42}
-#snowHud section{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:2px 10px;padding:7px 12px 7px 9px;font:18px/1.1 Jua,sans-serif}
-#snowHud svg{grid-row:1/3;width:70px;height:44px}
-#snowNext{grid-column:2/4;font-size:15px;color:#226b70}
-#snowPct{color:#ce4c33;text-align:right}
-#snowQuit{pointer-events:auto;min-height:44px;font:16px Jua,sans-serif;padding:6px 13px}
-@media(max-width:355px),(max-height:380px){
- #snowHud section{font-size:16px;column-gap:6px;padding:5px 7px}
- #snowHud svg{width:48px;height:34px}
- #snowNext{font-size:14px}
- #snowQuit{font-size:14px;padding:5px 9px}
-}
+#snowHud svg{width:17px;height:17px;flex:none}
+#snowBearing{font:bold 18px/14px sans-serif;color:#ffdf89}
+#snowPct{color:#ffde8c}
+#snowNext{border-left:1px solid #fff5;padding-left:7px}
+@media(max-width:500px){#snowHud{font-size:13px;gap:4px;padding:5px 8px}}
+#ov-res:not(.competition) .row:has(#again[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
 #streetHint{bottom:32px;max-width:min(570px,calc(100% - 330px))}
 #bigArrow{pointer-events:none}
 #msvg[role=group]{cursor:crosshair;touch-action:manipulation}
@@ -2444,10 +2437,11 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
  #memoryBook h2{font-size:17px}
 }
 /* Outdoor agility uses the field itself as the touch surface. */
-#courseMap{position:absolute;inset:auto var(--fx) var(--fy) auto;pointer-events:none;width:clamp(86px,22vh,143px);height:auto;border-radius:14px;background:#133d30b8;border:1px solid #faffdcad;box-shadow:0 2px 6px #17362830}
+#fieldHud{--mapSize:clamp(86px,22vh,143px)}
+#courseMap{position:absolute;inset:auto var(--fx) var(--fy) auto;pointer-events:none;width:var(--mapSize);height:auto;border-radius:14px;background:#133d30b8;border:1px solid #faffdcad;box-shadow:0 2px 6px #17362830}
 #fieldArrow{position:absolute;transform:translate(-50%,-100%);display:grid;place-items:center;padding:0;min-height:0;width:50px;height:48px;background:none;pointer-events:none}
 #fieldArrow svg{pointer-events:none;width:clamp(28px,7vmin,39px);filter:drop-shadow(0 2px 2px #32230665)}
-#guideTip{position:absolute;left:var(--fx);bottom:var(--fy);padding:8px 11px;background:#14382eeb;border-radius:11px;color:white;font:clamp(14px,3vmin,18px)/1.3 Jua,sans-serif;max-width:calc(100% - 150px);word-break:keep-all}
+#guideTip{position:absolute;left:var(--fx);bottom:var(--fy);padding:8px 11px;background:#14382eeb;border-radius:11px;color:white;font:clamp(14px,3vmin,18px)/1.3 Jua,sans-serif;max-width:calc(100% - var(--mapSize) - 2 * var(--fx) - 8px);word-break:keep-all}
 #guideTip.alert{background:#933725ee}
 #focusMeter{position:absolute;top:calc(var(--fy) + 48px);left:var(--fx);display:flex;align-items:center;gap:7px;background:#173b30d9;border-radius:10px;padding:5px 9px;color:white;font:14px Jua,sans-serif}
 #focusMeter i{display:block;height:6px;border-radius:4px;width:66px;background:linear-gradient(to right,var(--tint,#a6f2ab) var(--amount),#ffffff4a var(--amount))}
@@ -2898,21 +2892,12 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
         <button id="walkPet" type="button" class="hcard" title="상태 보기" aria-haspopup="dialog" aria-controls="ov-stat" aria-label="산책 중인 거북이 상태 보기">
           <span class="hinfo"><span class="hrow"><svg class="hloc" aria-hidden="true"><use href="#i-walk"/></svg><span class="hname" id="walkName"></span></span></span>
         </button>
+        <div id="snowHud" hidden aria-label="눈사람 만들기">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#d0ebf6"/><circle cx="9" cy="8" r="7" fill="white"/><path d="M6 8q1-3 4-3" fill="none" stroke="#c2e5f1" stroke-width="2" stroke-linecap="round"/></svg>
+          <span id="snowBearing" aria-hidden="true" hidden>↑</span><span id="snowLap"></span><span id="snowPct"></span><span id="snowNext"></span>
+        </div>
       </div>
       <div class="walkTools"><button class="mini" id="miniMap" aria-label="마을 지도 크게 보기"><svg id="minisvg" aria-hidden="true" viewBox="0 0 28 28"></svg><span>지도 보기</span></button></div>
-    </div>
-    <div id="snowHud" hidden>
-      <section aria-label="눈사람 만들기">
-        <svg viewBox="-27 -3 34 22" aria-hidden="true">
-          <rect x="-24" width="28" height="16" rx="1.5" fill="#d7efea" stroke="#9abebd" stroke-width="1.6"/>
-          <path id="snowTrail" d="M-24 8V1.5Q-24 0-22.5 0H2.5Q4 0 4 1.5V14.5Q4 16 2.5 16H-22.5Q-24 16-24 14.5Z" pathLength="100" stroke="#148270" stroke-width="1.8" fill="none"/>
-          <g fill="#24625f"><circle cx="-14" r="1.45"/><circle cx="-3" r="1.45"/><circle cx="-4" cy="16" r="1.45"/></g>
-          <circle id="snowPoint" r="2.35" fill="#f26038" stroke="white" stroke-width=".75"/>
-        </svg>
-        <span id="snowLap"></span><span id="snowPct"></span>
-        <span id="snowNext" role="status"></span>
-      </section>
-      <button id="snowQuit" type="button">그만두기</button>
     </div>
     <p id="streetHint" class="phint" hidden></p>
     <div id="friendInvite" hidden>
@@ -9008,6 +8993,25 @@ const Streets=(()=>{
       const {gap,road}=nearest(x,z);
       return gap>.22?'grass':road.type
     }
+    // Keep enough space along the kerb to walk around a large snowball
+    // and push it back from any side. Use the union at junctions, so a
+    // turn into a side street is as free as going straight.
+    function roll(p,dx,dz){
+      function fits(x,z){
+        for(const road of paths){
+          if(road.width<1)continue;
+          const u=x-road.x,v=z-road.z;
+          const d=Math.max(0,Math.min(road.len,u*road.dx+v*road.dz));
+          if((u-d*road.dx)**2+(v-d*road.dz)**2<=Math.max(.22,road.width-.92)**2)return true
+        }
+        return false
+      }
+      const x=p.x+dx,z=p.z+dz;
+      if(fits(x,z))return {x,z};
+      if(dx&&fits(x,p.z))return {x,z:p.z};
+      if(dz&&fits(p.x,z))return {x:p.x,z};
+      return p
+    }
     // Instant travel checks only the landing spot. Keep a precise tap on
     // the road, and move taps on scenery to the nearest road centre.
     function landing(x,z,clear){
@@ -9149,7 +9153,7 @@ const Streets=(()=>{
     const trail=shopOnly?[home,...shopPath.map(id=>{
       const [x,z]=village.nodes[id];return {x,z}
     }),doors.find(d=>d.id==='bakery')]:null;
-    return {doors,edges,trail,contains,surface,landing,advance,home,distanceFromHome,homePath,headHome}
+    return {doors,edges,trail,roll,contains,surface,landing,advance,home,distanceFromHome,homePath,headHome}
   }
   function nearby(p,doors){
     return doors.find(d=>Math.hypot(p.x-d.x,p.z-d.z)<=d.r)||null
@@ -13714,6 +13718,8 @@ const Footing=(()=>{
     const size=root.scale.x;
     let parent;
     for(let j=0;j<4;j++){
+      // When pushing, the front feet are on the snowball, not the road.
+      if(j<2&&options.pushing){state.pending[j]=false;continue}
       const q=plant(legs[j],j,height,parent,state.contact);
       if(q)parent=legs[j].parent;
       if(!show||!q){state.pending[j]=false;continue}
@@ -14838,8 +14844,8 @@ if(typeof module!=='undefined')module.exports=gymDrills;
 
 </script>
 <script>
-// Walking on turf is separate from performing a station. Each bar occupies
-// its entire length, including the gaps between successive slalom poles.
+// Turf routes use the same individual pole footprints as manual steering.
+// Walking through an opening never awards a slalom pass by itself.
 const AgilityPath=(()=>{
   const swim=typeof module==='undefined'?Swim:require('./swim.js');
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
@@ -14867,8 +14873,7 @@ const AgilityPath=(()=>{
       for(let i=1;i<points.length;i++){
         const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z;
         const d=Math.hypot(dx,dz);
-        if(!d)continue;
-        walls.push({a,b,r,dx:dx/d,dz:dz/d,d,
+        walls.push({a,b,r,dx:d?dx/d:1,dz:d?dz/d:0,d,
           left:Math.min(a.x,b.x)-r,right:Math.max(a.x,b.x)+r,
           back:Math.min(a.z,b.z)-r,front:Math.max(a.z,b.z)+r});
         // Place nodes just outside the rounded ends, with enough clearance
@@ -14887,7 +14892,8 @@ const AgilityPath=(()=>{
     }
     for(const {st,points,radius:r} of course.bars){
       // Include the bases of the uprights and the square corners of the pool.
-      add(st.kind==='weave'?[points[0],points.at(-1)]:points,st.kind==='hurdle'?Math.max(r,.54):r);
+      if(st.poles)for(const p of points)add([p,p],r);
+      else add(points,st.kind==='hurdle'?Math.max(r,.54):r);
       if(st.kind==='pool')for(const sign of [-1,1])
         add(points.map(p=>({x:p.x+sign*.8*Math.sin(st.a),z:p.z+sign*.8*Math.cos(st.a)})),.48);
       candidates.push(st.entry,st.exit)
@@ -15052,6 +15058,9 @@ const Agility=(()=>{
   }
   const cups=typeof module==='undefined'?cupLayouts:require('./cup-layouts.js');
   const hall=typeof module==='undefined'?gymDrills:require('./gym-drills.js');
+  // Use the shell width and the pole base. A turtle extending its neck
+  // while turning must not collide as though it were that long sideways.
+  const clearance=.36;
   const courses=cups(shapes).map(prepare);
   const drills=Object.fromEntries(Object.entries(hall(shapes)).map(([key,st])=>
     [key,prepare({key,name:names[key],stations:[st]})]));
@@ -15059,10 +15068,11 @@ const Agility=(()=>{
     const dir=st.kind==='hurdle'?st.a+pi/2:st.a;
     const points=st.kind==='tunnel'?st.path.filter((_,i)=>i%4===0):
       st.kind==='weave'?st.poles:st.kind==='board'||st.kind==='pool'?st.path:[offset(st,dir,-.6),offset(st,dir,.6)];
-    const radius={hurdle:.23,tunnel:.56,board:.44,pool:1.03,weave:.38}[st.kind];
+    const radius={hurdle:.23,tunnel:.56,board:.44,pool:1.03,weave:clearance}[st.kind];
     return {st,points,radius}
   }
-  function gap(p,{points}){
+  function gap(p,{st,points}){
+    if(st.poles)return Math.min(...points.map(q=>dist(p,q)));
     let best=Infinity;
     for(let i=1;i<points.length;i++){
       const a=points[i-1],b=points[i],x=b.x-a.x,z=b.z-a.z;
@@ -15108,6 +15118,23 @@ const Agility=(()=>{
     g.a+=clamp(delta,-dt*13,dt*13)
   }
   const waitTime=1.35;
+  const ease=t=>t*t*(3-2*t);
+  // The board stays down until the rider dismounts. Its counterweight
+  // brings it back to rest independently of the next station selected.
+  function boardTilt(g,st){
+    const r=g.rebound;
+    if(r?.st===st){
+      const f=clamp((g.t-r.at)/.94,0,1);
+      if(f<1)return r.angle+(tilt-r.angle)*ease(f)
+    }
+    return g.course.stations[g.next]===st?g.tilt:tilt
+  }
+  function dismount(g){
+    if(g.crossing?.kind==='board'&&g.tilt!==tilt){
+      g.rebound={st:g.crossing,at:g.t,angle:g.tilt};
+      g.tilt=tilt
+    }
+  }
   const forward=(p,st)=>(p.x-st.x)*Math.cos(st.a)-(p.z-st.z)*Math.sin(st.a);
   function sample(st,d){
     if(d<=0)return offset(st.path[0],st.a,d);
@@ -15163,10 +15190,32 @@ const Agility=(()=>{
   function note(g,text,time=1){
     g.notice=text;g.until=g.t+time
   }
+  // A practice attempt owns no part of the floor after it ends. Release
+  // its controls in place and smoothly settle any remaining vertical drop.
+  function leave(g){
+    dismount(g);
+    if(g.height>0)g.landing={height:g.height,pitch:g.pitch,at:g.t};
+    g.travel=g.wait=g.aim=g.v=0;
+    g.braked=g.reverse=g.moving=false;
+    g.steer=g.crossing=g.jump=g.target=null;
+    g.route=[];g.drillTime=0;
+    attend(g)
+  }
   function fail(g,why){
-    g.failures++;g.missed.add(g.crossing);g.penalty+=g.practice?0:3;
+    g.failures++;g.missed.add(g.crossing);
+    if(g.practice){
+      const st=g.crossing,steppingOff=st.kind==='board'&&g.travel>=st.length;
+      leave(g);
+      // Land beyond the low end rather than coming to rest inside its
+      // footprint. Player input can replace this short stride at once.
+      if(steppingOff)g.route=[st.exit];
+      note(g,why,.85);
+      return
+    }
+    dismount(g);
+    g.penalty+=3;
     g.steer=null;g.retry=.74;g.moving=false;g.v=0;g.target=g.jump=null;
-    note(g,why+(g.practice?' · 다시 해 봐요':'  +3초'),1.55)
+    note(g,why+'  +3초',1.55)
   }
   function reset(g){
     const st=g.crossing;
@@ -15182,7 +15231,27 @@ const Agility=(()=>{
     attend(g);return true
   }
   function point(g,p,index=-1){
-    if(!g.field||g.done||g.retry>0||g.jump||g.wet||g.selected||g.crossing)return false;
+    if(!g.field||g.done||g.retry>0||g.jump||g.wet||g.selected)return false;
+    if(g.crossing){
+      if(!g.practice||index>=0||!p||!Number.isFinite(p.x+p.z)||!g.nav.clear(p))return false;
+      // A tap on open turf leaves the station. Walk out of a tube via
+      // its nearer mouth rather than cutting through its fabric.
+      const st=g.crossing;
+      const exit=[];
+      if(st.kind==='tunnel'){
+        if(g.travel<st.length/2){
+          for(let i=st.path.length-1;i>=0;i--)if(st.lengths[i]<g.travel)exit.push(st.path[i]);
+          exit.push(st.entry)
+        }else{
+          for(const [i,q] of st.path.entries())if(st.lengths[i]>g.travel)exit.push(q);
+          exit.push(st.exit)
+        }
+      }
+      leave(g);
+      g.route=exit.concat(g.nav.route(exit.at(-1)||g,p));
+      g.target=g.route.at(-1);g.until=0;
+      return true
+    }
     if(index>=0){
       const st=g.course.stations[index];
       if(!st||guided(st))return false;
@@ -15240,6 +15309,7 @@ const Agility=(()=>{
   }
   function complete(g){
     const st=g.lastPassed=g.crossing;
+    dismount(g);
     g.recovered=g.missed.delete(st);
     g.passed++;g.v=g.height=g.pitch=g.wait=g.aim=g.travel=0;
     g.wet=g.moving=g.braked=g.reverse=false;g.target=g.steer=g.crossing=g.jump=null;
@@ -15255,31 +15325,48 @@ const Agility=(()=>{
     const before=dir*forward(g,st),across=right(g,st);
     const dx=dir*(forward(g.steer,st)-forward(g,st)),dy=right(g.steer,st)-across;
     const step=Math.min(1,Math.min(g.speed,g.v+dt*14)*dt/(Math.hypot(dx,dy)||1));
-    let x=clamp(before+dx*step,-half,half),y=clamp(across+dy*step,-1.18,1.18);
+    let x=before+dx*step,y=across+dy*step;
     const poles=st.poles,spacing=2*half/poles.length;
-    const next=(g.aim+.5)*spacing-half;
-    if(g.aim)x=Math.max(x,next-spacing);
-    if(g.aim<poles.length&&y*g.lastSide>0)x=Math.min(x,Math.max(before,next-spacing*.5));
-    // Slide around the post under the player's steering instead of
-    // snapping to a predefined point, including when reversing a turn.
-    for(const post of [next-spacing,next]){
-      if(Math.abs(post)>half)continue;
-      const d=Math.hypot(x-post,y);
-      if(d===0)x=post-.55;
-      else if(d<.55){
-        x=post+(x-post)*.55/d;
-        y*=.55/d
-      }
+    // Slide tangentially without braking on every glancing contact.
+    // Never block motion at a scoring line or at the preceding pole.
+    for(let i=0;i<poles.length;i++){
+      const post=(i+.5)*spacing-half;
+      if(Math.abs(x-post)>clearance)continue;
+      if(Math.hypot(x-post,y)>=clearance)continue;
+      const distance=Math.hypot(before-post,across);
+      const nx=(before-post)/distance,ny=across/distance;
+      const tangent=(dy*nx-dx*ny)*step;
+      // Keep the total displacement inside this frame's stride, even
+      // when the contact point is almost a full step away.
+      const radius=clearance+.00001;
+      const stride=Math.hypot(dx,dy)*step;
+      const available=Math.sqrt(Math.max(0,stride*stride-(distance-radius)**2));
+      const slide=clamp(tangent*2.4,-available,available);
+      const turn=slide/Math.sqrt(distance*radius);
+      const goal=Math.atan2(dy*nx-dx*ny,distance+dx*nx+dy*ny);
+      const angle=Math.atan2(ny,nx)+clamp(turn,-Math.abs(goal),Math.abs(goal));
+      x=post+radius*Math.cos(angle);
+      y=radius*Math.sin(angle)
     }
-    if(g.aim<poles.length&&x>=next-1e-6){
+    const next=(g.aim+.5)*spacing-half;
+    if(g.aim<poles.length&&before<next-1e-6&&x>=next-1e-6&&y*g.lastSide<=0){
       g.lastSide=Math.sign(y);
       g.aim++
     }
+    const out=Math.abs(y)>1.22||x< -half-.08||x>=half-1e-6&&g.aim<poles.length;
+    if(out){
+      if(g.practice){
+        const p=g.steer;
+        leave(g);point(g,p)
+      }else fail(g,'지그재그 이탈');
+      return
+    }
+    x=Math.min(half,x);
     const p=offset(offset(st,st.a,x*dir),st.a-pi/2,y);
     g.v=dt?dist(g,p)/dt:0;
     if(g.v>.001)face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
     g.x=p.x;g.z=p.z;
-    g.travel=(x+half)/(2*half)*st.length;
+    g.travel=clamp((x+half)/(2*half),0,1)*st.length;
     g.moving=g.v>.001;
     if(g.aim===poles.length&&x>=half-1e-6)complete(g)
   }
@@ -15315,13 +15402,16 @@ const Agility=(()=>{
     }else if(board){
       if(d0>=len/2&&g.wait<waitTime){
         g.wait=Math.min(waitTime,g.wait+dt);
-        g.tilt=tilt*Math.cos(pi*g.wait/waitTime)
+        // Build angular speed as the centre of mass moves past the axle.
+        // Ease the plank against the ground before the turtle descends.
+        const f=g.wait/waitTime;
+        g.tilt=tilt*(1-2*ease(f*f*(1.6-.6*f)))
       }
       if(g.steer&&!g.braked){
         const goal=forward(g.steer,st)+len/2;
-        g.travel=Math.min(len+st.pad,Math.max(d0,goal),d0+speed*dt);
-        if(g.travel>=goal-.001)g.braked=true;
-        if(g.travel>=len&&g.wait<waitTime){fail(g,'시소 조기 하차 실패');return}
+        const stride=Math.min(speed,g.v+dt*7.5);
+        g.travel=Math.min(len+st.pad,Math.max(d0,goal),d0+stride*dt);
+        if(g.travel>=goal-.001)g.braked=true
       }
     }else if(g.wet){
       swim.advance(g.swimmer,dt);g.swimTime+=dt;
@@ -15340,26 +15430,28 @@ const Agility=(()=>{
     const d=g.travel;
     if(!st.poles)g.v=dt>0?(d-d0)/dt:0;
     if(guided(st))g.moving=g.v>.001;
-    if(d>d0&&!st.poles){
+    if(d>d0&&!st.poles&&!board){
       const p=sample(st,d);
       face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
       g.x=p.x;g.z=p.z
     }
     if(board){
-      if(d>=0&&d<=len){
-        const along=d-len/2;
-        g.x=st.x+along*Math.cos(st.a)*Math.cos(g.tilt);
-        g.z=st.z-along*Math.sin(st.a)*Math.cos(g.tilt);
-        g.height=.03+len*.5*Math.sin(tilt)+along*Math.sin(g.tilt);g.pitch=g.tilt
-      }else{
-        const k=1-Math.max(-d,d-len)/st.pad;
-        g.height=.03*k;g.pitch=g.tilt*k
-      }
+      // Position the rider in the same tilted frame as the rendered
+      // deck. Extend both approaches continuously to the actual tips.
+      const edge=clamp(d,0,len),along=edge-len/2;
+      const k=ease(1-Math.abs(d-edge)/st.pad);
+      const reach=along*Math.cos(g.tilt)+(d-edge)*(1+len*.5*(1-Math.cos(g.tilt))/st.pad);
+      const p=offset(st,st.a,reach);
+      g.x=p.x;g.z=p.z;
+      face(g,st.a,dt);
+      g.height=k*(.03+len*.5*Math.sin(tilt)+along*Math.sin(g.tilt));
+      g.pitch=g.tilt*k;
+      if(d>=len&&g.wait<waitTime){fail(g,'시소 조기 하차 실패');return}
     }else if(jump){
       const f=d/len;g.height=2.04*f*(1-f);g.pitch=.21*Math.sin(2*pi*f)
     }
     if(!st.poles&&d>=len+st.pad-1e-7){complete(g);return}
-    if(!g.wet&&!g.moving&&!(board&&g.braked&&d>=len/2&&g.wait<waitTime)){
+    if(!g.practice&&!g.wet&&!g.moving&&!(board&&g.braked&&d>=len/2&&g.wait<waitTime)){
       g.idle+=dt;
       if(g.idle>focusTime(g,st)){
         fail(g,names[key(st)]+' 이탈')
@@ -15371,13 +15463,19 @@ const Agility=(()=>{
     note(g,'한눈을 팔아요 · 다시 불러요',.92);
     for(let i=0;i<8;i++){
       const a=st.a+(i%2?1:-1)*(1.04+i*.46+g.t*.31);
-      const q=offset(g,a,g.practice?.62:1.04);
+      const q=offset(g,a,1.04);
       if(g.nav.clear(q)&&g.nav.visible(g,q)){g.route=[q];break}
     }
   }
   function step(g,dt){
     if(g.done)return;
     g.t+=dt;
+    if(g.landing){
+      const f=clamp((g.t-g.landing.at)/.23,0,1);
+      g.height=g.landing.height*(1-f*f);
+      g.pitch=g.landing.pitch*(1-ease(f));
+      if(f===1)g.landing=null
+    }
     if(g.retry>0){
       g.retry-=dt;
       const st=g.crossing,t=Math.max(0,g.retry/.74);
@@ -15403,9 +15501,12 @@ const Agility=(()=>{
         if(g.selected)enter(g)
       }
     }else{
-      g.v=0;g.idle+=dt;
-      const st=nearby(g);
-      if(g.idle>focusTime(g,st))distract(g,st)
+      g.v=0;
+      if(!g.practice){
+        g.idle+=dt;
+        const st=nearby(g);
+        if(g.idle>focusTime(g,st))distract(g,st)
+      }
     }
     g.cyc+=dt*g.v*2.25
   }
@@ -15414,7 +15515,7 @@ const Agility=(()=>{
     if(g.next!==g.course.stations.length-1||!g.jump)return Infinity;
     return g.crossing.length-g.travel
   }
-  return {courses,drills,names,key,tilt,train,begin,point,drag,approach,step,hit,remaining,waitTime,gym,ready,nearby,hint,mastery,proficiency,average,focusTime}
+  return {courses,drills,names,key,tilt,boardTilt,train,begin,point,drag,approach,step,hit,remaining,waitTime,gym,ready,nearby,hint,mastery,proficiency,average,focusTime}
 })();
 if(typeof module!=='undefined')module.exports=Agility;
 
@@ -16288,6 +16389,26 @@ const Arenas=(()=>{
       batch.forEach((o,i)=>{m.setMatrixAt(i,o.matrixWorld);o.removeFromParent()});scene.add(m)
     }
   }
+  // A mint pointer marks the player's tap, distinct from the orange
+  // course cue. Keep the ring on the surface and the arrow facing us.
+  function fieldPin(scene){
+    const pin=group(scene),ring=group(pin),arrow=group(pin);
+    pin.name='fieldPin';pin.visible=false;
+    const fill=(h,overlay=false)=>new T.MeshBasicMaterial({
+      color:color(h),transparent:true,depthWrite:false,depthTest:!overlay,toneMapped:false
+    });
+    for(const [inner,outer,c] of [[.186,.203,'#126261'],[.203,.247,'#32ead0'],[.247,.269,'#ffffef']]){
+      mesh(ring,new T.RingGeometry(inner,outer,48),fill(c)).renderOrder=4
+    }
+    const shape=new T.Shape();
+    shape.moveTo(0,0);
+    for(const [x,y] of [[.156,.17],[.064,.17],[.064,.298],[-.064,.298],[-.064,.17],[-.156,.17]])shape.lineTo(x,y);
+    const geo=new T.ShapeGeometry(shape);
+    mesh(arrow,geo,fill('#135456',true),0,-.044,0,1.4,1.25).renderOrder=10;
+    mesh(arrow,geo,fill('#ffffef',true),0,-.026,0,1.29,1.17).renderOrder=11;
+    mesh(arrow,geo,fill('#12ceb7',true)).renderOrder=12;
+    return {pin,ring,arrow}
+  }
   // The same rigs serve the individual stations in the gym and every cup.
   // Batch only the rigid parts. The planks pivot and the fabric fades as
   // the turtle passes behind it, even when it turns back in mid-drill.
@@ -16364,23 +16485,26 @@ const Arenas=(()=>{
       }
     }
     batchParts(scene,fixed);
-    const ring=mesh(scene,new T.RingGeometry(.22,.29,40),glow('#fff7c2'));
-    ring.rotation.x=-pi/2;ring.visible=false;
+    const {pin,ring,arrow}=fieldPin(scene);
     return (g,cam,dt=0,reset=!g)=>{
-      ring.visible=!!g?.target&&!g.done&&!g.wet;
-      if(ring.visible){
-        ring.position.set(g.target.x,.013,g.target.z);
+      const point=g?.steer||g?.target||(g?.pin?.until>g?.t&&g.pin);
+      pin.visible=!!point&&!reset&&!g.done&&!g.wet&&!g.retry;
+      if(pin.visible){
+        pin.position.set(point.x,.019,point.z);
         ring.rotation.set(-pi/2,0,0);
-        ring.scale.setScalar(1+.095*Math.sin(g.t*7))
+        ring.scale.setScalar(1+.055*Math.sin(g.t*7));
+        const scale=Math.min(1.55,Math.max(.85,cam.position.distanceTo(pin.position)*Math.tan(cam.fov*pi/360)*.58));
+        arrow.scale.setScalar(scale);
+        arrow.quaternion.copy(cam.quaternion);
+        arrow.position.y=(.155+.04*Math.sin(g.t*6))*scale
       }
       for(const {pivot,st} of planks){
-        if(st===g?.course.stations[g.next])pivot.rotation.z=g.tilt;
-        else pivot.rotation.z+=(Agility.tilt-pivot.rotation.z)*(reset?1:1-Math.exp(-4*dt));
-        if(ring.visible){
-          const x=g.target.x-st.x,z=g.target.z-st.z;
+        pivot.rotation.z=g?Agility.boardTilt(g,st):Agility.tilt;
+        if(pin.visible){
+          const x=point.x-st.x,z=point.z-st.z;
           const along=x*Math.cos(st.a)-z*Math.sin(st.a),across=x*Math.sin(st.a)+z*Math.cos(st.a);
           if(Math.abs(along)<st.length/2&&Math.abs(across)<.32){
-            ring.position.y=pivot.position.y+.028+along*Math.tan(pivot.rotation.z);
+            pin.position.y=pivot.position.y+.028+along*Math.tan(pivot.rotation.z);
             ring.quaternion.copy(pivot.parent.quaternion).multiply(pivot.quaternion);
             ring.rotateX(-pi/2)
           }
@@ -16524,7 +16648,7 @@ const Arenas=(()=>{
       ripple.rotation.x=-pi/2;return ripple
     });
     const obstacles=equipment(scene,stations);
-    // Number signs only on the wide preview. The run has a single arrow.
+    // Number signs only on the wide preview. Only the next obstacle gets a course cue during the run.
     function badge(n){
       const current=n===1;
       const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
@@ -24798,7 +24922,7 @@ const VillageWeather=(()=>{
   const progress=state=>state.redo||state;
   function action(state){
     const run=progress(state);
-    if(run.roll||state.redo&&run.step)return '이어 굴리기';
+    if(run.ball||run.roll||state.redo&&run.step)return '이어 굴리기';
     return state.step===3?'다시 만들기':actions[state.step]
   }
   function advance(state,w,time){
@@ -24820,7 +24944,7 @@ const VillageWeather=(()=>{
     const end=Number.isFinite(state.snowEnd)?Math.min(time,state.snowEnd):last;
     if(time-end>=snowLife||depth===0){
       depth=0;step=0;
-      delete state.roll;delete state.redo;delete state.snowEnd
+      delete state.ball;delete state.roll;delete state.redo;delete state.snowEnd
     }
     if(snow>.05){
       delete state.snowEnd;
@@ -24855,13 +24979,13 @@ const VillageWeather=(()=>{
   function build(state){
     const run=progress(state);
     if(!canBuild(state)||!actions[run.step])return false;
-    delete run.roll;run.step++;
+    delete run.ball;delete run.roll;run.step++;
     if(run.step===3)delete state.redo;
     return true
   }
-  // Walk the same rectangle on both trips. Measure progress along its
-  // centreline, so steering sideways or backing up never grows the ball.
-  function circuit({nodes}){
+  // The course is a measuring tape for the snowball and the map. It
+  // never supplies the position or direction of either moving body.
+  function circuit({nodes},short=false){
     const parts=[],stops=[];
     let [x,z]=nodes.H,length=0,a=Math.PI/2;
     function line([u,v]){
@@ -24870,7 +24994,6 @@ const VillageWeather=(()=>{
       x=u;z=v
     }
     function corner([u,v]){
-      // A broad turn keeps the turtle behind the ball and off the kerb.
       const r=1.48;
       line([u-r*Math.cos(a),v+r*Math.sin(a)]);
       const cx=x+r*Math.sin(a),cz=z+r*Math.cos(a);
@@ -24879,34 +25002,128 @@ const VillageWeather=(()=>{
       a-=Math.PI/2;x=cx-r*Math.sin(a);z=cz-r*Math.cos(a)
     }
     function visit(node,name){line(nodes[node]);stops.push({at:length,name})}
-    corner(nodes.J2);visit('B','거북상점');visit('GY','정자나무');
-    corner(nodes.J4);corner(nodes.J8);visit('K','페더스의 집');
-    corner(nodes.J3);visit('H','우리 집');
+    corner(nodes.J2);visit('B','거북상점');
+    if(!short){
+      visit('GY','정자나무');corner(nodes.J4);corner(nodes.J8);
+      visit('K','페더스의 집');corner(nodes.J3);visit('H','우리 집')
+    }
+    const outbound=length;
+    if(short){
+      length*=2;
+      stops.push({at:length,name:'우리 집'})
+    }
     function sample(d,lane=0){
+      if(short&&d>outbound){
+        const q=sample(Math.max(0,length-d),-lane);
+        return {x:q.x,z:q.z,a:q.a+Math.PI,dx:-q.dx,dz:-q.dz}
+      }
       const p=parts.find(p=>p.end>=d)||parts[parts.length-1],t=d-p.start;
       const a=p.r?p.a-t/p.r:p.a,dx=Math.cos(a),dz=-Math.sin(a);
       const x=p.r?p.cx+(p.r-lane)*dz:p.x+dx*t-dz*lane;
       const z=p.r?p.cz-(p.r-lane)*dx:p.z+dz*t+dx*lane;
       return {x,z,a,dx,dz}
     }
-    return {length,stops,sample}
+    // Measure only forward progress on the current leg. This prevents
+    // shortcuts, doubling back for points, and taking the finish first.
+    function measure(ball,d){
+      const limit=short&&d<outbound?outbound:length;
+      const q=sample(d);
+      if(Math.hypot(ball.x-q.x,ball.z-q.z)>2.2)return d;
+      if(short&&limit===outbound&&ball.x>=nodes.B[0]-.12)return outbound;
+      if(short&&d===outbound&&ball.x>=nodes.B[0]-.12)return d;
+      if(d>length-2&&Math.hypot(ball.x-nodes.H[0],ball.z-nodes.H[1])<1.02)return length;
+      // Reproject in short steps to follow both the inside and the
+      // outside of a bend, even when the player cuts the corner tightly.
+      let next=d;
+      for(let i=0;i<12&&next<limit;i++){
+        const p=sample(short&&next===outbound?next+.001:next);
+        const along=(ball.x-p.x)*p.dx+(ball.z-p.z)*p.dz;
+        if(along<.0001)break;
+        next=Math.min(limit,next+Math.min(.25,along))
+      }
+      return next
+    }
+    const points=[];
+    for(let d=0;d<length;d+=.5){
+      const q=sample(d);
+      points.push(q.x.toFixed(2)+','+q.z.toFixed(2))
+    }
+    points.push(nodes.H.join(','));
+    return {length,stops,sample,measure,short,points:points.join(' ')}
   }
 
-  function rolling(track,state){
+  // Only a walk step can transfer force to the ball. Looking around,
+  // teleporting on the map and crossing a doorway have no momentum.
+  function rolling(track,state,actor){
     if(state.step===3)state.redo??={step:0};
     const run=progress(state),lap=run.step,length=track.length;
-    let d=Number.isFinite(run.roll)?Math.min(length,Math.max(0,run.roll)):0,lane=0;
-    function move(steer,dt){
-      const before=d;
-      d=Math.max(0,Math.min(length,d+(steer?.drive||0)*dt*2.54));
-      const limit=.76*clamp((length-d)/2);
-      lane=Math.max(-limit,Math.min(limit,lane-(steer?.turn||0)*Math.abs(d-before)*.55));
-      if(d!==before)run.roll=d;
-      const progress=d/length,stop=track.stops.find(s=>s.at>d)||track.stops.at(-1);
-      const radius=lap?.133+.176*progress:.177+.258*progress;
-      return {...track.sample(d,lane),d,lane,delta:d-before,progress,radius,stop,done:d===length}
+    let d=Number.isFinite(run.roll)?Math.min(length,Math.max(0,run.roll)):0;
+    const radius=()=>lap ? .133+.176*d/length : .177+.258*d/length;
+    const cached=run.ball;
+    if(!cached||!Number.isFinite(cached.x)||!Number.isFinite(cached.z)){
+      const p=track.sample(d);
+      // A new ball needs to leave space if the player is on the start.
+      if(!d&&actor&&Math.hypot(p.x-actor.x,p.z-actor.z)<.78)
+        p.z+=actor.z>=p.z ? -.82 : .82;
+      run.ball={x:p.x,z:p.z,short:track.short}
     }
-    return {lap,move}
+    const ball=run.ball;
+    let vx=0,vz=0;
+    function move(from,to,dt,roads,body=.18,nose=.3){
+      const x=ball.x,z=ball.z,r=radius();
+      const ax=from?to.x-from.x:0,az=from?to.z-from.z:0;
+      const steps=Math.max(1,Math.ceil(dt/.025),Math.ceil(Math.hypot(ax,az)/.045));
+      const h=dt/steps;
+      let pushing=false,blocked=0;
+      for(let i=1;h>0&&i<=steps&&d<length;i++){
+        let mx=0,mz=0,contact=0;
+        const speed=Math.hypot(vx,vz);
+        if(speed){
+          // Rolling resistance brings an unattended ball to rest quickly.
+          const f=Math.max(0,1-10*h/speed);
+          mx=vx*h*(1+f)*.5;mz=vz*h*(1+f)*.5;
+          vx*=f;vz*=f
+        }
+        if(ax||az){
+          const u=ax/steps,v=az/steps,travel=Math.hypot(u,v);
+          const bx=ball.x-from.x-u*(i-1),bz=ball.z-from.z-v*(i-1);
+          const gap=Math.hypot(bx,bz)||1,nx=bx/gap,nz=bz/gap;
+          const face=Math.max(0,nx*Math.cos(to.a)-nz*Math.sin(to.a));
+          const reach=body+(nose-body)*face**6+r;
+          const normal=u*nx+v*nz;
+          if(normal>0&&gap-normal<reach){
+            // Glancing contacts turn the ball away. Near head-on pushes
+            // keep a stable bearing even with small stick inaccuracies.
+            // Only forward contact raises the forefeet. Backing into a
+            // ball still pushes with the shell, without turning the rig.
+            pushing=face>.6;
+            contact=Math.min(normal,reach-gap+normal);
+            const side=clamp((1-normal/travel)*2);
+            const amount=Math.min(travel,normal*1.3,reach-gap+normal);
+            mx=amount*((1-side)*u/travel+side*nx);
+            mz=amount*((1-side)*v/travel+side*nz);
+            vx=mx/h*.65;vz=mz/h*.65
+          }
+        }
+        if(mx||mz){
+          const q=roads.roll(ball,mx,mz);
+          if(contact>0){
+            const applied=Math.max(0,((q.x-ball.x)*ax+(q.z-ball.z)*az)/Math.hypot(ax,az));
+            if(applied<contact&&Math.hypot(q.x-ball.x,q.z-ball.z)<Math.hypot(mx,mz)-1e-6)
+              blocked+=contact-applied
+          }
+          if(q.x===ball.x)vx=0;
+          if(q.z===ball.z)vz=0;
+          ball.x=q.x;ball.z=q.z;
+          d=run.roll=track.measure(ball,d)
+        }
+      }
+      const delta=Math.hypot(ball.x-x,ball.z-z);
+      const stop=track.stops.find(s=>s.at>d)||track.stops.at(-1);
+      return {x:ball.x,z:ball.z,d,delta,blocked,pushing,dx:(ball.x-x)/(delta||1),dz:(ball.z-z)/(delta||1),
+        progress:d/length,radius:radius(),stop,done:d===length}
+    }
+    return {lap,move,ball,track}
   }
 
   // Cached per village. The snowy surface has small ridges and flecks so
@@ -24933,18 +25150,18 @@ const VillageWeather=(()=>{
     const arrows=Array.from({length:6},()=>{
       const m=new T.Mesh(arrow,mint);root.add(m);return m
     });
-    function draw(track,p,flight,to){
+    function draw(track,p,flight,to,near=true,ground=0){
       if(p.delta)ball.rotateOnWorldAxis(axis.set(p.dz,0,-p.dx),p.delta/p.radius);
       const f=flight*flight*(3-2*flight);
       root.visible=true;
-      ball.position.set(p.x+(to.x-p.x)*f,p.radius+(to.y-p.radius)*f+.48*Math.sin(Math.PI*f),p.z+(to.z-p.z)*f);
+      ball.position.set(p.x+(to.x-p.x)*f,p.radius+ground+(to.y-p.radius-ground)*f+.48*Math.sin(Math.PI*f),p.z+(to.z-p.z)*f);
       ball.scale.setScalar(p.radius);
-      shade.position.set(ball.position.x,.008,ball.position.z);
+      shade.position.set(ball.position.x,ground+.008,ball.position.z);
       shade.scale.setScalar(p.radius*(1-.4*Math.sin(Math.PI*f)));
       const next=Math.floor((p.d+.86)/3)*3+3;
       for(let i=0;i<arrows.length;i++){
         const d=next+3*Math.floor(i/2)+.26*(i%2),m=arrows[i];
-        if(!(m.visible=d<track.length-.45&&!flight))continue;
+        if(!(m.visible=near&&d<track.length-.45&&!flight))continue;
         const q=track.sample(d);
         m.position.set(q.x,.014,q.z);m.rotation.y=q.a
       }
@@ -30212,26 +30429,26 @@ const PlayGuide=(()=>{
         twinkle(49,38,.85)+twinkle(163,39,.8),'물이 콸콸 나와요.','<strong>물동이</strong>를 가득 채워요!']
     ]
   }
-  function snow(){
+  function snow(short){
     const winter=grad('snowSky','#82bfdf','#d7f4fc')+rect(0,0,220,120,0,paint('snowSky'))+
       shape('M0 65 Q55 43 130 68 Q191 40 220 47 V120 H0Z','#effaff')+
       line('M16 45h.5 M62 22h.5 M120 34h.5 M195 17h.5 M177 64h.5 M206 47h.5',white,4);
     const ball=(x,y,r)=>dot(x,y,r,'#c9e1f5')+dot(x-1,y-2,r-2,white)+oval(x-r*.47,y+r*.28,r*.23,r*.1,'#e7f3fd');
-    const track='M44 61V31Q44 23 52 23H171Q179 23 179 31V86Q179 94 171 94H52Q44 94 44 86Z';
+    const track=short?'M44 91V40Q44 26 58 26H162Q179 26 179 40V47Q179 60 162 60H83Q70 60 70 73V91':'M44 61V31Q44 23 52 23H171Q179 23 179 31V86Q179 94 171 94H52Q44 94 44 86Z';
     return [
       [winter+shadow(108,96,74)+turtle(72,74,.93)+ball(141,70,29)+
         line('M131 29q38-5 52 32l-13-6m13 6 4-15','#157569',4),
-        '<strong>레버를 위로 밀거나 W키</strong>로','눈덩이를 굴려요.'],
+        '눈덩이 뒤로 걸어가서','<strong>몸으로 밀어</strong> 굴려요.'],
       [winter+line(track,white,19)+line(track,'#18947a',4,'6 6')+
-        shape('M99 13l18 10-18 10zM123 84l-18 10 18 10z',ink)+
-        ball(44,59,14)+dot(179,57,6,red)+dot(143,23,6,red)+dot(77,94,6,red)+
-        turtle(100,60,.73),'거북상점과 정자나무를 지나','<strong>페더스의 집 쪽으로</strong> 돌아요.'],
+        shape(short?'M99 16l18 10-18 10zM123 50l-18 10 18 10z':'M99 13l18 10-18 10zM123 84l-18 10 18 10z',ink)+
+        ball(44,59,14)+(short?dot(179,44,6,red):dot(179,57,6,red)+dot(143,23,6,red)+dot(77,94,6,red))+
+        turtle(short?134:100,short?87:60,.73),short?'거북상점 앞까지 밀고':'거북상점과 정자나무를 지나',short?'<strong>집 앞까지</strong> 돌아와요.':'<strong>페더스의 집 쪽으로</strong> 돌아요.'],
       [winter+shadow(110,105,41)+line('M65 54l94 1m-83 0-5-10m76 9 6-9','#955e38',4)+
         ball(110,79,30)+ball(110,42,22)+dot(103,39,2.4,ink)+dot(115,39,2.4,ink)+
         shape('M108 43l11 3-11 2Z','#f38532')+dot(110,75,3,ink)+dot(110,86,3,ink)+
         rect(86,55,48,9,4,red)+rect(121,59,9,19,4,red)+
         g(111,26,1,dot(0,-4,17,'#188978')+rect(-23,-4,46,10,4,red)+dot(0,-21,6,white),9)+
-        twinkle(65,29)+twinkle(149,77)+hit(184,35),'몸통과 머리를 <strong>한 바퀴씩</strong> 굴리면','자동으로 꾸며져요.']
+        twinkle(65,29)+twinkle(149,77)+hit(184,35),short?'몸통과 머리를 <strong>한 번씩</strong> 굴리면':'몸통과 머리를 <strong>한 바퀴씩</strong> 굴리면','자동으로 꾸며져요.']
     ]
   }
   const games={
@@ -36896,7 +37113,7 @@ function startRecording(id){
 }
 function recordStation(g,passed){
   if(!RC.drillRun)return;
-  if(g.retry){endRecording();return}
+  if(g.retry||!g.crossing&&!g.selected&&g.passed===passed){endRecording();return}
   Practice.drillStep(RC.drillRun,g);
   if(g.passed===passed)return;
   const key=RC.drillRun.id,score=Practice.finish(S.practiceData,RC.drillRun);
@@ -37513,7 +37730,9 @@ function stepEvent(dt){
       if(!wet&&g.wet)SND.splash(.1);
       else if(jump&&!g.jump&&!g.wet)SND.agilityLand();
       if(g.passed>passed)SND.flagPass();
-      if(g.retry||g.passed>passed)releaseField();
+      if(g.retry||g.passed>passed||g.failures!==(RC.faults||0)){
+        releaseField();g.pin=null
+      }
       if(g.failures!==(RC.faults||0)){RC.faults=g.failures;SND.beep(false)}
     }else{
       const reminding=g.remind,stage=g.round;
@@ -37596,7 +37815,7 @@ function fieldHud(g){
   const msg=warn?g.notice:g.praiseUntil>g.t&&!g.crossing&&!g.selected?g.praise:Agility.hint(g,st);
   uiHidden(tip,!active||!msg||g.wet);
   if(!tip.hidden){tip.classList.toggle('alert',warn);uiText(tip,msg)}
-  uiHidden(focus,!active||g.wet||g.jump||g.braked&&g.travel>=st.length/2||!!g.retry);
+  uiHidden(focus,!active||g.practice||g.wet||g.jump||g.braked&&g.travel>=st.length/2||!!g.retry);
   if(!focus.hidden){
     const amount=g.drift?0:Math.max(0,1-g.idle/Agility.focusTime(g,st));
     uiText(focus.firstElementChild,g.drift?'한눈팔기':'집중');
@@ -37640,6 +37859,12 @@ function fieldPick(g,e,at){
   }
   return -1
 }
+// Keep the original ground contact for a moment even when a nearby
+// destination is reached in one step, or a tap selects a hurdle.
+function pinField(g,p){
+  const pin=g.pin??={};
+  pin.x=p.x;pin.z=p.z;pin.until=g.t+.46
+}
 let fieldPress=null;
 function releaseField(){
   if(!fieldPress)return;
@@ -37650,6 +37875,7 @@ function releaseField(){
 }
 function guideField(g,at){
   const p=at(g.crossing?.kind==='board'?g.height:0);
+  pinField(g,p);
   if(!fieldPress.called){SND.callClap();fieldPress.called=true}
   if(!fieldPress.drag){Agility.point(g,p);return}
   const free=!g.selected&&!g.crossing;
@@ -37670,7 +37896,15 @@ cv.addEventListener('pointerdown',e=>{
   const index=g.crossing?-1:fieldPick(g,e,at);
   fieldPress={id:e.pointerId,x:e.clientX,y:e.clientY,index};
   try{cv.setPointerCapture(e.pointerId)}catch{}
-  if(index<0&&!g.crossing)guideField(g,at)
+  if(index<0&&!g.crossing)guideField(g,at);
+  else{
+    const st=g.course.stations[index];
+    const p=at(st?.kind==='hurdle'?.34:0);
+    pinField(g,p);
+    // Wait for release before walking off a practice obstacle. A drag
+    // starting on the same spot should continue guiding the current run.
+    if(g.practice&&g.crossing)fieldPress.floor=p
+  }
 },true);
 cv.addEventListener('pointermove',e=>{
   const press=fieldPress;
@@ -37685,9 +37919,10 @@ cv.addEventListener('pointerup',e=>{
   const press=fieldPress;
   if(!press||e.pointerId!==press.id)return;
   e.preventDefault();e.stopImmediatePropagation();releaseField();
-  if(!onField()||press.drag||press.index<0)return;
+  if(!onField()||press.drag)return;
   const g=RC.game;
-  if(Agility.point(g,null,press.index)&&g.practice)startRecording(Agility.key(g.selected))
+  if(press.floor&&Agility.point(g,press.floor))SND.callClap();
+  if(press.index>=0&&Agility.point(g,null,press.index)&&g.practice)startRecording(Agility.key(g.selected))
 },true);
 for(const event of ['lostpointercapture','pointercancel'])cv.addEventListener(event,e=>{
   if(fieldPress?.id===e.pointerId)releaseField()
@@ -37747,7 +37982,7 @@ function results(){
     const missing=new Set(g.rounds.flatMap(r=>r.seq||[]).filter(k=>!g.moves.includes(k)));
     if(missing.size)$('detail').append(document.createElement('br'),'아직 못 배운 재주 · '+[...missing].map(k=>TRK[k].n).join(', '))
   }
-  $('again').disabled=tooHungryToRace();
+  $('again').hidden=false;$('again').disabled=tooHungryToRace();
   $('prize').hidden=false;
   $('prize').textContent=(rank<4?Tournament.medals[rank]+'메달':'4위')+' · '+result.prize+'쉘'+
     (result.paid===Tournament.dailyLimit?' · 오늘 상금 한도 도달':'')+
@@ -37843,7 +38078,7 @@ function drawPractice(dt){
     r.o.scale.setScalar(1.41);
     r.o.position.set(g.x,g.height+.009,g.z);r.o.rotation.set(0,g.a,g.pitch,'YXZ');
     animTurtle(r,g.cyc,g.v,false,dt,'',RC.t,0);
-    P.drill(g,cam,dt);
+    P.drill(g,cam,dt,RC.phase!=='run');
     if(RC.phase==='count'||RC.phase==='run')updateEventHud()
   }
   if(RC.drillRun)Practice.draw(RC.drillRun,RC.phase==='run'?(swim?RC.tr:RC.game.drillTime):-1,dt,indoorPoint,animTurtle,r.o);
@@ -37893,7 +38128,7 @@ function practiceResult(){
   }else $('detail').textContent='한 바퀴 · '+RC.rs[0].fin.toFixed(2)+'초';
   $('prize').hidden=false;
   $('prize').textContent='심폐지구력 '+Number(S.endurance.toFixed(1))+' / 100'+(gain?'  ('+gain+')':'');
-  $('again').disabled=false;$('other').textContent='연습 선택';
+  $('again').hidden=!!g;$('again').disabled=false;$('other').textContent='연습 선택';
   save();fitnessRing();show('res');
   if(score?.improved)SND.newRecord();else SND.happy()
 }
@@ -38872,7 +39107,7 @@ $('marketGoods').onclick=e=>{
 function mapStops(small){
   const travel=!small&&canMapTravel(),lesson=toyLesson();
   const unit=small?.18:Math.max(.083,Math.min(.185,76/($('msvg').clientWidth||650)));
-  return (VW?.sandPlan||'')+VillageWeather.map(S.place?.weather,unit)+(WK.doors||roads.doors).map(d=>{
+  return (VW?.sandPlan||'')+snowPath(small)+VillageWeather.map(S.place?.weather,unit)+(WK.doors||roads.doors).map(d=>{
     const shop=(lesson||WK.shopOnly)&&d.id==='bakery';
     const color=shop?'#ef9c22':d.id==='hospital'?'#bd4644':'#1d6453';
     const x=d.id==='home'?-31:d.x,z=d.z;
@@ -39711,7 +39946,8 @@ function beginWalk(){
   streetWeather(Climate.at(),now());
   // Older saves can already have the head, waiting only for decorations.
   if(S.place.weather.step===2)S.place.weather.step=3;
-  WK.snowMarker=null;WK.inPool=false;
+  if(VillageWeather.progress(S.place.weather).ball&&VillageWeather.canBuild(S.place.weather))spawnSnowball();
+  WK.snowMarker=null;WK.inPool=false;WK.push=null;
   if(!VW.neighbors){
     const walkSize=(egg,stage)=>stage===S.stage
       ?PetFamily.bodySize({egg,stage},progressFor(S))*GRK
@@ -39963,8 +40199,7 @@ function moveStreet(dt){
   if(dist<1e-6)return;
   const q=WK.roads.advance(WK,input.x*dist,input.z*dist,streetClear);
   if(!q){WK.v=WK.want=0;return}
-  const distance=Math.hypot(q.x-WK.x,q.z-WK.z);
-  WK.x=q.x;WK.z=q.z;walkMeters(distance)
+  WK.x=q.x;WK.z=q.z
 }
 function streetTarget(lesson=toyLesson()){
   if(!WK.on||PX.on||WK.phase!=='go'||ovOn())return null;
@@ -39980,76 +40215,87 @@ function atSnowman(){
   return !toyLesson()&&state&&VillageWeather.canBuild(state)&&
     Math.hypot(WK.x-spot.x,WK.z-spot.z)<spot.r
 }
-const snowRoute=VillageWeather.circuit(VG);
+const snowRoute=VillageWeather.circuit(VG),shopSnowRoute=VillageWeather.circuit(VG,true);
 function snowReset(){
   WK.rolling=null;VW?.rollView?.hide();
-  $('snowHud').hidden=true;
-  $('whud').classList.remove('rolling')
+  $('snowHud').hidden=true
 }
-function quitRoll(message){
-  if(!WK.rolling)return;
-  const {x,z}=VillageWeather.spot;
-  snowReset();resetSteer();
-  Object.assign(WK,{x,z,y:groundY(x,z),phase:'go',a:0,v:0,want:0,yawOff:0,pitch:0,drag:null});
-  camAim(1,true);refreshMini();streetActions();hudWalk();save();
-  if(message)hush(message)
+function snowTrack(){
+  const run=VillageWeather.progress(S.place.weather);
+  return WK.shopOnly||run.ball?.short?shopSnowRoute:snowRoute
 }
-$('snowQuit').onclick=()=>quitRoll();
-function startRoll(){
-  const state=S.place.weather;
-  if(!WK.on||WK.phase!=='go'||PX.on||!atSnowman())return;
-  resetSteer();declineFriend();stroll.reset();arrival();SND.wake();
+function snowPath(small){
+  const roll=WK.rolling;
+  if(!roll)return '';
+  const {track,ball}=roll;
+  return '<g fill="none" stroke-linecap="round" pointer-events="none">'+
+    '<polyline points="'+track.points+'" stroke="#11856b" stroke-width=".52" stroke-dasharray=".9 .8"/>'+
+    '<circle '+(small?'id="snowDot" ':'')+'cx="'+f2(ball.x)+'" cy="'+f2(ball.z)+'" r=".86" stroke="#2b6682" stroke-width=".3" fill="#fff"/></g>'
+}
+function spawnSnowball(){
   VW.rollView??=VillageWeather.rollView(THREE,VW.scene,pao);
-  WK.phase='snow';WK.drag=null;WK.pitch=.13;WK.yawOff=WK.v=WK.want=0;
-  WK.rolling=VillageWeather.rolling(snowRoute,state);
-  $('whud').classList.add('rolling');$('snowHud').hidden=false;
-  snowRollStep(0);camAim(1,true);streetActions()
+  const track=snowTrack(),state=S.place.weather,run=VillageWeather.progress(state);
+  // Juvenile saves from the former full route retain their percentage.
+  if(track.short&&run.roll&&!run.ball)run.roll*=track.length/snowRoute.length;
+  WK.rolling=VillageWeather.rolling(track,state,WK)
 }
-function snowRollStep(dt){
+function startRoll(){
+  if(!WK.on||WK.phase!=='go'||PX.on||WK.rolling||!atSnowman())return;
+  SND.wake();spawnSnowball();refreshMini();snowRollStep(0,WK);save()
+}
+function snowRollStep(dt,from){
   const roll=WK.rolling,state=S.place.weather,{x,z}=VillageWeather.pile;
-  const expected=roll.stacked?(roll.lap?3:1):roll.lap;
-  if(!VillageWeather.canBuild(state)||VillageWeather.progress(state).step!==expected){
-    quitRoll('눈이 녹아서 눈덩이를 더 굴릴 수 없어요.');return
+  if(!VillageWeather.canBuild(state)||VillageWeather.progress(state).ball!==roll.ball){
+    snowReset();refreshMini();return
   }
-  const p=roll.move(roll.landed==null?WK.steer:null,dt);
-  const time=roll.landed==null?0:WK.t-roll.landed;
+  const scale=size(),track=roll.track;
+  const p=roll.move(from,WK,dt,WK.roads,.18*scale,grazeReach(VW.t)*scale);
+  if(p.blocked>0&&from){
+    const f=Math.min(1,p.blocked/(Math.hypot(WK.x-from.x,WK.z-from.z)||1));
+    WK.x+=(from.x-WK.x)*f;WK.z+=(from.z-WK.z)*f;
+    WK.want*=1-f
+  }
+  const distance=Math.hypot(WK.x-p.x,WK.z-p.z),near=distance<5;
+  roll.contact=p.pushing&&!p.done;
+  if(roll.contact){
+    const pose=WK.push??={up:0};
+    pose.r=p.radius/scale;
+    pose.gap=distance/scale;
+    pose.a=Math.atan2(WK.z-p.z,p.x-WK.x)
+  }
   if(p.done&&roll.landed==null)roll.landed=WK.t;
-  // Reach the back of the rolling sphere at the height of the turtle's nose.
-  const scale=size(),h=.14*scale;
-  const gap=scale*grazeReach(VW.t)+Math.sqrt(Math.max(0,h*(2*p.radius-h)));
-  const f=Math.min(time/.76,1),ease=f*f*(3-2*f);
-  const tx=p.x-gap*p.dx,tz=p.z-gap*p.dz;
-  WK.x=tx+(VillageWeather.spot.x-tx)*ease;WK.z=tz+(z-tz)*ease;
-  WK.a=p.a+(-2*Math.PI-p.a)*ease;WK.y=groundY(WK.x,WK.z);
-  WK.want=dt?Math.abs(p.delta)/dt+6*f*(1-f):0;
-  if(WK.steer){
-    WK.yawOff=0;
-    Streets.turn(WK.view,WK.a,dt)
+  const time=p.done?WK.t-roll.landed:0;
+  const f=Math.min(time/.76,1);
+  VW.rollView.draw(track,p,f,{x,z,y:roll.lap?.877:.343},near,groundY(p.x,p.z));
+  if(p.delta){
+    roll.powder=(roll.powder||0)+p.delta;
+    if(roll.powder>.43){roll.powder=0;wfx('powder',p.x,.025,p.z,2)}
+    const dot=$('snowDot');
+    if(dot){uiAttr(dot,'cx',f2(p.x));uiAttr(dot,'cy',f2(p.z))}
   }
-  if(!roll.stacked){
-    VW.rollView.draw(snowRoute,p,f,{x,z,y:roll.lap?.877:.343});
-    if(p.delta&&Math.floor(p.d*2)!==Math.floor((p.d-p.delta)*2))wfx('powder',p.x,.025,p.z,2);
-    if(f===1){
-      VillageWeather.build(state);
-      // Commit the head and its decorations together, even on quit or suspend.
-      if(roll.lap)VillageWeather.build(state);
-      roll.stacked=true;VW.rollView.hide();
-      wfx('powder',x-.13,roll.lap?.91:.52,z,11);SND.boop();save()
-    }
-  }
-  if(time>=1.45){
+  if(f===1){
+    VillageWeather.build(state);
+    if(roll.lap)VillageWeather.build(state);
+    snowReset();
+    wfx('powder',x-.13,roll.lap?.91:.52,z,11);
     if(roll.lap){
-      wfx('spark',x-.14,1.11,z,12);SND.happy();
-      quitRoll('눈사람을 완성했어요!');return
+      wfx('spark',x-.14,1.11,z,12);SND.happy();arrival('눈사람 완성!')
+    }else{
+      SND.boop();spawnSnowball();arrival('이제 머리를 굴려요')
     }
-    WK.rolling=VillageWeather.rolling(snowRoute,state);snowRollStep(0);camAim(1,true);return
+    refreshMini();save();return
   }
-  uiText($('snowLap'),roll.lap?'머리 · 2/2':'몸통 · 1/2');
-  uiText($('snowPct'),Math.floor(100*p.progress)+'%');
-  uiText($('snowNext'),p.done?(roll.lap?'꾸미는 중':'몸통 완성!'):
-    p.d<.5?'레버 ↑ 또는 W':p.stop.name+'까지 '+Math.ceil(p.stop.at-p.d)+'m');
-  uiAttr($('snowPoint'),'cx',f2(p.x));uiAttr($('snowPoint'),'cy',f2(p.z));
-  uiAttr($('snowTrail'),'stroke-dasharray',f2(p.progress*100)+' 100')
+  uiHidden($('snowHud'),!near||WK.phase!=='go');
+  if(near){
+    const angle=angD(Math.atan2(WK.z-p.z,p.x-WK.x),WK.view.a);
+    const bearing=$('snowBearing');
+    const behind=Math.abs(angle)>(cam.aspect<1?.68:1.12)&&!p.done;
+    uiHidden(bearing,!behind);
+    if(behind)bearing.style.transform='rotate('+(-angle).toFixed(2)+'rad)';
+    uiText($('snowLap'),roll.lap?'머리':'몸통');
+    uiText($('snowPct'),Math.floor(100*p.progress)+'%');
+    uiText($('snowNext'),behind?'눈덩이 '+Math.ceil(distance)+'m':p.done?(roll.lap?'꾸미는 중':'몸통 완성!'):p.stop.name+'까지 '+Math.ceil(p.stop.at-p.d)+'m')
+  }
 }
 function snowActions(free){
   const state=S.place.weather,eligible=state&&VillageWeather.canBuild(state);
@@ -40058,7 +40304,7 @@ function snowActions(free){
     WK.snowMarker=marked;if($('mnr'))refreshMini()
   }
   const spot=VillageWeather.spot;
-  const show=free&&eligible&&!toyLesson()&&Math.hypot(WK.x-spot.x,WK.z-spot.z)<14;
+  const show=free&&!WK.rolling&&eligible&&!toyLesson()&&Math.hypot(WK.x-spot.x,WK.z-spot.z)<14;
   if(show){
     const aura=VW.snowAura??=makeAura(VW.scene,false),inside=atSnowman();
     lightAura(aura,spot,.045,WK.t,inside,inside)
@@ -40068,13 +40314,13 @@ function snowActions(free){
 function streetActions(){
   const free=WK.phase==='go'&&!ovOn(),hungry=!hasWalkEnergy(),lesson=toyLesson();
   const target=free?streetTarget(lesson):null;
-  uiHidden(stick,!free&&WK.phase!=='snow');
+  uiHidden(stick,!free);
   const returning=WK.phase==='home';
   uiDisabled($('miniMap'),!free&&!returning);
   uiHidden($('homeSpeed'),!returning||!WK.trip.path.length);
   const label=target?.id==='home'?'귀가하기':target?.id==='market'?'장보기':'들어가기';
   snowActions(free);
-  if(free&&!target&&atSnowman())interactionButton('눈사람',VillageWeather.action(S.place.weather));
+  if(free&&!target&&!WK.rolling&&atSnowman())interactionButton('눈사람',VillageWeather.action(S.place.weather));
   else if(free&&!target&&canTalkOnStreet())interactionButton('페더스','대화하기');
   else interactionButton(target?.n,label);
   const hint=$('streetHint');
@@ -40093,7 +40339,7 @@ function streetInteract(){
   stroll.reset();
   const target=streetTarget();
   if(!target){
-    if(WK.phase==='go'&&!ovOn()&&atSnowman()){
+    if(WK.phase==='go'&&!ovOn()&&!WK.rolling&&atSnowman()){
       declineFriend();resetSteer();WK.drag=null;WK.v=WK.want=WK.vt=0;
       showHowTo('snow');streetActions();return
     }
@@ -40137,10 +40383,22 @@ function stepWalk(dt){
   WK.t+=dt;VSH.time.value+=dt;if(T.sayT>0)T.sayT-=dt;T.blink-=dt;if(T.blink<-.12)T.blink=2+Math.random()*3;
   const z=size();WK.turn=false;WK.want=0;
   WK.glT-=dt;if(WK.glT<=0){WK.glT=1.5+Math.random()*3;WK.gl=Math.random()<.5?(Math.random()-.5)*1.1:0}
-  if(WK.phase==='go')moveStreet(dt);
-  else if(WK.phase==='snow')snowRollStep(dt);
-  else if(WK.phase==='home')returnWalk(dt);
-  if(!WK.rolling)stepNeighbors(dt,z);
+  if(WK.phase==='go'){
+    const from={x:WK.x,z:WK.z};
+    moveStreet(dt);
+    if(WK.rolling)snowRollStep(dt,from);
+    walkMeters(Math.hypot(WK.x-from.x,WK.z-from.z))
+  }else if(WK.phase==='home'){
+    returnWalk(dt);
+    if(WK.rolling)snowRollStep(dt,null)
+  }
+  const push=WK.push;
+  if(push){
+    const holding=WK.rolling?.contact&&WK.phase==='go';
+    push.up=Math.min(1,Math.max(0,push.up+dt*(holding?4.6:-4.2)));
+    if(push.up===0)WK.push=null
+  }
+  stepNeighbors(dt,z);
   streetActions();
   const pool=VillageWeather.inPuddle(VW.climate.state.puddles,WK.x,WK.z)&&groundY(WK.x,WK.z)===0;
   if(pool&&!WK.inPool&&WK.v>.04){
@@ -40150,7 +40408,7 @@ function stepWalk(dt){
 
   WK.v+=(WK.want-WK.v)*Math.min(1,dt*(WK.want>WK.v?4:8));if(WK.v<.003)WK.v=0;
   WK.y=groundY(WK.x,WK.z);WK.cyc+=dt*(WK.steer?.drive<0?-1:1)*(WK.v>.04?gaitHz(WK.v,z):(WK.phase==='go'||WK.phase==='home')?pivotSteps(WK):WK.turn?2.4:0);
-  if(!WK.rolling)for(const c of WK.coins)if(!c.got&&Math.hypot(c.x-WK.x,c.z-WK.z)<.5){c.got=true;VW.scene.remove(c.m);pgain({coins:1});SND.shellPick();wfx('spark',c.x,c.m.position.y,c.z,5)}
+  for(const c of WK.coins)if(!c.got&&Math.hypot(c.x-WK.x,c.z-WK.z)<.5){c.got=true;VW.scene.remove(c.m);pgain({coins:1});SND.shellPick();wfx('spark',c.x,c.m.position.y,c.z,5)}
   for(let i=WK.fx.length-1;i>=0;i--){const p=WK.fx[i];p.s.position.x+=(p.vx+(p.w?Math.sin(WK.t*2+p.ph)*.15:0))*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;p.vy-=p.g*dt;p.l-=dt;p.s.material.opacity=Math.min(1,p.l*1.5);if(p.w)p.s.material.rotation+=dt*2;if(p.l<=0){VW.scene.remove(p.s);p.s.material.dispose();WK.fx.splice(i,1)}}
   if(Math.random()<dt*.08)SND.chirp();
   if(WK.t-WK.hudT>.25||!(WK.hudT>=0)){WK.hudT=WK.t;hudWalk()}}
@@ -40225,26 +40483,68 @@ function animTurtle(r,cyc,v,turn,dt,an,t,gl){const mv=v>.04||turn,z=r.o.scale.x;
   if(an==='dig'){const a=Math.sin((t||0)*24)*.6;if(r.legs[0])r.legs[0].rotation.set(.25,a,0);if(r.legs[1])r.legs[1].rotation.set(-.25,-a,0)}
   if(an==='scratch'&&r.legs[2]){r.legs[2].rotation.set(.35,-.5+Math.sin(tm*26)*.45,0)}
   return P.y}
+// Rear up about the hind feet. Work in turtle-local metres so both
+// forefeet can reach the curved surface as the snowball grows.
+function snowPushPose(t,z,cycle){
+  const pose=WK.push;
+  if(!pose)return;
+  const w=sm01(pose.up),r=pose.r,phase=cycle*Math.PI*2;
+  const angle=(.81+.39*sm01((r-.07)/.19)+.022*Math.cos(phase))*w;
+  t.o.rotation.y+=angD(pose.a,WK.a)*w;
+  const a=t.o.rotation.y;
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const lift=.163*s-.039*(1-c)+.004*w;
+  const advance=(.098+.041*sm01((r-.1)/.16))*w;
+  t.o.rotation.z+=angle;
+  t.o.position.x+=Math.cos(a)*advance*z;t.o.position.z-=Math.sin(a)*advance*z;
+  t.o.position.y+=lift*z;
+  t.head.rotation.z+=w*(-angle-.095+.045*Math.sin(phase)-t.head.rotation.z);
+  t.head.rotation.y*=1-w;
+  t.head.position.x-=.015*w;
+  t.body.rotation.x*=1-.66*w;
+  const shoulderX=advance+c*.085-s*.049,shoulderY=lift+s*.085+c*.049;
+  const palmY=Math.min(shoulderY-.021,1.48*r);
+  const width=Math.min(.095,.52*r);
+  const edge=pose.gap-Math.sqrt(Math.max(0,r*r-width*width-(palmY-r)**2));
+  for(const [j,leg] of t.legs.entries()){
+    const side=LSIDE[j],front=j<2;
+    const beat=side*Math.sin(phase);
+    const dx=front?Math.max(-.04,Math.min(.12,edge-(S.egg==='giant'?.109:.101)-shoulderX)):.025*beat;
+    const dy=front?Math.max(-.092,palmY+.022-shoulderY):.044+.015*Math.max(0,beat)-(lift-.085*s+.049*c);
+    leg.position.x+=(dx*c+dy*s)*w;
+    leg.position.y+=(dy*c-dx*s)*w;
+    if(front)leg.position.z+=(width-.115)*side*w;
+    leg.rotation.order='ZYX';
+    leg.rotation.x*=1-w;
+    leg.rotation.y+=((front?1.02:-.57)*side-leg.rotation.y)*w;
+    leg.rotation.z=-angle+(front?-.05:.12*beat)*w;
+    if(front)leg.scale.setScalar(1+.32*w)
+  }
+}
 function idleStepClear(p,q){return WK.roads.contains(q.x,q.z)&&streetClear(p,q)}
 function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData.focus=V())).set(WK.x,WK.y+.14,WK.z);const t=VW.t,z=size();
   const free=!tipsyNow()&&!ovOn()&&!pinchLock&&!VW.neighbors.offer;
-  const act=stroll.step(WK,S.bond,dt,free,z,idleStepClear);
+  const act=stroll.step(WK,S.bond,dt,free&&!WK.push,z,idleStepClear);
+  if(!t.restFeet)t.restFeet=t.legs.map(l=>l.position.clone());
+  if(t.wasPushing)for(const [i,leg] of t.legs.entries()){
+    leg.position.copy(t.restFeet[i]);leg.rotation.order='XYZ';leg.scale.setScalar(1)
+  }
+  t.wasPushing=!!WK.push;
   const {x,a,z:depth}=act||WK,pace=act?.pace??WK.v,cycle=WK.cyc+(act?.cycle||0);
   t.o.scale.setScalar(z);const yo=animTurtle(t,cycle,pace,WK.turn,dt,WK.micro,tm,WK.turnRate*.095);
   const slope=Footing.attitude(x,depth,a,z,groundY);
   t.o.position.set(x,slope.y+yo,depth);t.o.rotation.set(slope.roll,a,slope.pitch,'YXZ');
+  snowPushPose(t,z,cycle);
   Footing.tick(VW.scene,tm);
   Footing.track(t.o,t.legs,groundY,cycle,pace,gaitDuty(pace),{
-    scene:VW.scene,now:tm,weather:VW.climate.state?.weather,skip:!!WK.micro,
+    scene:VW.scene,now:tm,weather:VW.climate.state?.weather,skip:!!WK.micro,pushing:!!WK.push,
     powder:S.place.weather.depth,wet:WK.inPool
   });
   t.eyes.forEach(e=>{e.scale.y=T.blink<0?.12:1});
   Feelings.pose(t,S,tm,!act&&WK.v<.04&&!WK.turn,WK.micro||tipsyNow());
   Trust.lookBack(t,act);
   VW.blob.position.set(x,groundY(x,depth)+.004,depth);VW.blob.rotation.z=a;VW.blob.scale.setScalar(z*(1-yo*3));
-  if(WK.rolling){
-    for(const n of VW.neighbors.actors)n.o.visible=n.shadow.visible=false
-  }else VW.neighbors.draw(dt,WK);
+  VW.neighbors.draw(dt,WK);
   VW.climate.update(dt,QS.lv,ren.domElement.height,DN.force,shadeAt(WK.x,WK.z));
   VW.weatherScene.update(S.place.weather,dt,VW.climate.state?.rainbow,!!WK.rolling);
   VW.blob.material.opacity=.8-.23*VW.climate.state.cloud;
@@ -40254,7 +40554,7 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
     const dx=cam.position.x-c.x,dz=cam.position.z-c.z;
     c.m.rotation.y=Math.atan2(dx,dz)+.54*Math.sin(tm*2+c.s);
     c.m.position.y=groundY(c.x,c.z)+.16+Math.sin(tm*3+c.s)*.025;
-    c.m.visible=!WK.rolling&&Math.hypot(dx,dz)>.7
+    c.m.visible=Math.hypot(dx,dz)>.7
   }
   for(const g of VW.tags){const d=Math.hypot(g.x-WK.x,g.z-WK.z);g.sp.material.opacity=Math.max(0,Math.min(1,(34-d)/10));g.sp.visible=d<34}
   camAim(dt,false);tipsyView(t,WK,true);VW.sky.position.copy(cam.position);vlifeDraw();
@@ -40302,7 +40602,7 @@ function tapWalk(e){if(WK.phase!=='go'||ovOn())return;const r=cv.getBoundingClie
 }
 cv.addEventListener('pointerdown',e=>{if(RC.on||!WK.on&&!pxOn())return;e.stopImmediatePropagation();e.preventDefault();SND.wake();closeTrays();if(MG.on||MG.opening){if(e.button===0&&e.isPrimary)mgTap(e);return}if(pxOn()){pxDown(e);return}if(pinchLock||PT.size>1){WK.drag=null;return}try{cv.setPointerCapture(e.pointerId)}catch(_){}WK.drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0}},true);
 cv.addEventListener('pointermove',e=>{if(RC.on||!WK.on&&!pxOn())return;e.stopImmediatePropagation();if(pxOn()){pxMove(e);return}const d=WK.drag;if(!d||d.id!==e.pointerId)return;if(!e.buttons){WK.drag=null;return}
-  if(WK.phase==='home'||WK.rolling)return;
+  if(WK.phase==='home')return;
   const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.abs(dx)+Math.abs(dy);if(!WK.steer&&d.m>8)WK.yawOff-=dx*.007;WK.pitch=Math.max(-.2,Math.min(.7,WK.pitch+dy*.003));},true);
 cv.addEventListener('pointerup',e=>{if(RC.on||!WK.on&&!pxOn())return;e.stopImmediatePropagation();if(pxOn()){pxUp(e);return}const d=WK.drag;WK.drag=null;if(d&&d.id===e.pointerId&&d.m<8&&VW)tapWalk(e)},true);
 cv.addEventListener('pointercancel',e=>{if(WK.on||pxOn()){e.stopImmediatePropagation();WK.drag=null;if(pxOn())PX.drag=null}},true);
@@ -41283,7 +41583,6 @@ document.addEventListener('keydown',e=>{
   if(MG.reservoir&&MG.on&&e.key==='Escape'&&!ovOn()){e.preventDefault();mgClose();return}
   if(MG.on&&(e.code==='Space'||e.key===' ')&&!ovOn()){e.preventDefault();if(!e.repeat)mgTap(e);return}
   if(e.key==='Escape'&&!PX.mini){
-    if(WK.rolling&&!ovOn()){e.preventDefault();quitRoll();return}
     if(PX.on&&!$('pact').hidden&&!ovOn()){e.preventDefault();dismissPanel();return}
     if(PX.training&&!ovOn()){cancelPractice();resetSteer();return}
     if($('ov-snail').classList.contains('on')&&$('ov-stat').classList.contains('on')){$('ov-stat').classList.remove('on');return}
@@ -42435,7 +42734,7 @@ function steerPlaceInput(x,z){
   const input=Streets.controls(x,z);
   if(!input){PX.steer=WK.steer=null;stick.firstElementChild.style.transform='';return}
   if(RC.on)return;
-  if(!PX.on&&WK.on&&(WK.phase==='go'||WK.phase==='snow')&&!ovOn())WK.steer=input;
+  if(!PX.on&&WK.on&&WK.phase==='go'&&!ovOn())WK.steer=input;
   else{
     if(!pxOn()||PX.leaving||PX.busy||ovOn()||!$('pact').hidden)return;
     if(PX.mini){
@@ -42988,7 +43287,7 @@ function showHowTo(kind){
   if(PX.on){closePanel();resetSteer();PX.drag=null;PX.v=PX.want=0}
   noteOff();T.sayT=0;
   $('ov-howto').dataset.kind=kind;
-  PlayGuide.render(kind,kind==='pump'&&!!MG.reservoir);
+  PlayGuide.render(kind,kind==='snow'?snowTrack().short:kind==='pump'&&!!MG.reservoir);
   if(kind==='fishing'&&!developer){
     $('howTitle').textContent+=' · 배부름 −'+Fishing.cost;
     const daily=fishingDay();
