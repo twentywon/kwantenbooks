@@ -1704,7 +1704,7 @@ body.cutting .bub{pointer-events:none}
 /* Live coverage */
 #rhud:not([data-sport=swim]) :is(.rtop,#raceDist,#lapmap),
 #rhud:not([data-sport=swim]):not(.fieldSwim) :is(.rjudge,.rpad),
-#rhud.fieldSwim #courseMap,
+#rhud.fieldSwim :is(#rbeat,.rcombo,.rsta),
 #rhud.podium :is(.rtop,.rjudge,.rpad,#raceDist,#lapmap,.rcount,#rquit){display:none}
 #rhud #rquit{min-height:41px;font-size:14px;background:#072446d9;color:white;padding:0 11px}
 #rhud[data-sport=swim] #rquit{top:var(--fy);right:var(--fx)}
@@ -2438,7 +2438,7 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
 }
 /* Outdoor agility uses the field itself as the touch surface. */
 #fieldHud{--mapSize:clamp(86px,22vh,143px)}
-#courseMap{position:absolute;inset:auto var(--fx) var(--fy) auto;pointer-events:none;width:var(--mapSize);height:auto;border-radius:14px;background:#133d30b8;border:1px solid #faffdcad;box-shadow:0 2px 6px #17362830}
+#courseMap{position:absolute;inset:calc(var(--fy) + 48px) var(--fx) auto auto;pointer-events:none;width:var(--mapSize);height:auto;border-radius:14px;background:#133d30b8;border:1px solid #faffdcad;box-shadow:0 2px 6px #17362830}
 #fieldArrow{position:absolute;transform:translate(-50%,-100%);display:grid;place-items:center;padding:0;min-height:0;width:50px;height:48px;background:none;pointer-events:none}
 #fieldArrow svg{pointer-events:none;width:clamp(28px,7vmin,39px);filter:drop-shadow(0 2px 2px #32230665)}
 #guideTip{position:absolute;left:var(--fx);bottom:var(--fy);padding:8px 11px;background:#14382eeb;border-radius:11px;color:white;font:clamp(14px,3vmin,18px)/1.3 Jua,sans-serif;max-width:calc(100% - var(--mapSize) - 2 * var(--fx) - 8px);word-break:keep-all}
@@ -15111,11 +15111,12 @@ const Agility=(()=>{
       ...course.start,a:course.stations[0].a,cyc:0,t:0,v:0,speed:2.24*(1+fitness*.0012)*pace,
       next:0,passed:0,penalty:0,failures:0,height:0,pitch:0,tilt,wet:false,wait:0,braked:false,
       crossing:null,route:[],target:null,selected:null,jump:null,done:false,idle:0,aim:0,
-      travel:0,drift:false,until:0,notice:'',moving:false,retry:0,missed:new Set(),random:Math.random,drillTime:0}
+      travel:0,drift:false,until:0,notice:'',moving:false,missed:new Set(),random:Math.random,drillTime:0,
+      impact:0,stumble:0,immersion:0,landing:null,follow:null}
   }
   function face(g,a,dt){
     const delta=Math.atan2(Math.sin(a-g.a),Math.cos(a-g.a));
-    g.a+=clamp(delta,-dt*13,dt*13)
+    g.a+=clamp(delta*(1-Math.exp(-26*dt)),-dt*10,dt*10)
   }
   const waitTime=1.35;
   const ease=t=>t*t*(3-2*t);
@@ -15190,83 +15191,99 @@ const Agility=(()=>{
   function note(g,text,time=1){
     g.notice=text;g.until=g.t+time
   }
-  // A practice attempt owns no part of the floor after it ends. Release
-  // its controls in place and smoothly settle any remaining vertical drop.
+  // Only release the obstacle. Position, heading, cadence and momentum
+  // belong to the runner throughout a session, including missed attempts.
   function leave(g){
     dismount(g);
     if(g.height>0)g.landing={height:g.height,pitch:g.pitch,at:g.t};
-    g.travel=g.wait=g.aim=g.v=0;
-    g.braked=g.reverse=g.moving=false;
-    g.steer=g.crossing=g.jump=g.target=null;
-    g.route=[];g.drillTime=0;
+    g.travel=g.wait=g.aim=0;
+    g.braked=g.reverse=g.fault=g.wet=false;
+    g.steer=g.crossing=g.jump=g.target=g.follow=null;
+    g.route=[];
     attend(g)
   }
-  function fail(g,why){
-    g.failures++;g.missed.add(g.crossing);
-    if(g.practice){
-      const st=g.crossing,steppingOff=st.kind==='board'&&g.travel>=st.length;
-      leave(g);
-      // Land beyond the low end rather than coming to rest inside its
-      // footprint. Player input can replace this short stride at once.
-      if(steppingOff)g.route=[st.exit];
-      note(g,why,.85);
-      return
+  function walk(g,p){
+    // While leaving a tube, a new tap redirects the walk from the mouth
+    // onwards. Going straight to the nearest turf would cut through a wall.
+    const exit=g.tubeExit||[];
+    const route=g.nav.route(exit.at(-1)||g,p);
+    if(!route.length)return false;
+    g.route=exit.concat(route);g.target=route.at(-1);
+    attend(g);return true
+  }
+  function exitTube(g,st,back){
+    const exit=[];
+    if(back){
+      for(let i=st.path.length-1;i>=0;i--)if(st.lengths[i]<g.travel)exit.push(st.path[i]);
+      exit.push(st.entry)
+    }else{
+      for(const [i,q] of st.path.entries())if(st.lengths[i]>g.travel)exit.push(q);
+      exit.push(st.exit)
     }
-    dismount(g);
-    g.penalty+=3;
-    g.steer=null;g.retry=.74;g.moving=false;g.v=0;g.target=g.jump=null;
-    note(g,why+'  +3초',1.55)
+    g.tubeExit=exit
   }
-  function reset(g){
+  function finish(g,why){
     const st=g.crossing;
-    const start=mouth(st,g.reverse);
-    g.x=start.x;g.z=start.z;g.a=st.a+(g.reverse?pi:0);
-    g.travel=g.height=g.pitch=g.wait=g.aim=g.retry=g.v=0;
-    g.braked=g.moving=false;g.tilt=tilt;g.crossing=null;
-    attend(g)
+    const next=g.follow||g.steer;
+    const steppedOff=st.kind==='board'&&g.travel>=st.length;
+    if(why&&st.kind==='tunnel'&&g.travel<st.length+st.pad-1e-7)exitTube(g,st,false);
+    if(why){
+      g.failures++;g.missed.add(st);g.drillTime=0;
+      if(!g.practice)g.penalty+=3;
+      note(g,why+(g.practice?'':'  +3초'),1);
+      if(!g.jump)g.stumble=1
+    }else{
+      g.lastPassed=st;g.recovered=g.missed.delete(st);g.passed++
+    }
+    leave(g);
+    if(!g.practice)g.done=++g.next===g.course.stations.length;
+    if(g.done)return;
+    // Follow a held finger past the exit or use the floor tap buffered
+    // in flight. A rider who steps off early still lands beyond the tip.
+    if(g.tubeExit)g.route=g.tubeExit.slice();
+    else if(next&&dist(g,next)>.01)walk(g,next);
+    else if(steppedOff&&why)g.route=[st.exit]
   }
   function select(g,st,reverse=false){
     g.next=g.course.stations.indexOf(st);g.selected=st;g.reverse=reverse;
-    g.route=[mouth(st,reverse)];g.target=null;g.drillTime=g.until=0;
+    const start=mouth(st,reverse);
+    // Keep a lateral lead into the weave. Either side of the first
+    // pole is valid, so pulling back to the centre would undo the turn.
+    const line=st.poles?offset(start,st.a-pi/2,right(g,st)):start;
+    g.route=[g.nav.visible(g,line)?line:start];
+    g.target=null;g.drillTime=g.until=0;
     attend(g);return true
   }
   function point(g,p,index=-1){
-    if(!g.field||g.done||g.retry>0||g.jump||g.wet||g.selected)return false;
+    if(!g.field||g.done||g.wet)return false;
+    const active=g.crossing||g.selected;
+    if(active&&!guided(active)){
+      if(index>=0||!p||!Number.isFinite(p.x+p.z))return false;
+      g.follow={x:p.x,z:p.z};
+      return true
+    }
+    if(g.selected)return false;
     if(g.crossing){
       if(!g.practice||index>=0||!p||!Number.isFinite(p.x+p.z)||!g.nav.clear(p))return false;
       // A tap on open turf leaves the station. Walk out of a tube via
       // its nearer mouth rather than cutting through its fabric.
       const st=g.crossing;
-      const exit=[];
-      if(st.kind==='tunnel'){
-        if(g.travel<st.length/2){
-          for(let i=st.path.length-1;i>=0;i--)if(st.lengths[i]<g.travel)exit.push(st.path[i]);
-          exit.push(st.entry)
-        }else{
-          for(const [i,q] of st.path.entries())if(st.lengths[i]>g.travel)exit.push(q);
-          exit.push(st.exit)
-        }
-      }
-      leave(g);
-      g.route=exit.concat(g.nav.route(exit.at(-1)||g,p));
-      g.target=g.route.at(-1);g.until=0;
-      return true
+      if(st.kind==='tunnel')exitTube(g,st,g.travel<st.length/2);
+      leave(g);g.drillTime=g.until=0;
+      return walk(g,p)
     }
     if(index>=0){
       const st=g.course.stations[index];
-      if(!st||guided(st))return false;
+      if(g.tubeExit||!st||guided(st))return false;
       if(!g.practice&&index!==g.next){note(g,'순서대로 통과해요');return false}
       if(!ready(g,st)){note(g,'장애물 입구 앞으로 더 가까이 가요');return false}
       return select(g,st)
     }
     if(!p||!Number.isFinite(p.x+p.z))return false;
-    const path=g.nav.route(g,{x:p.x,z:p.z});
-    if(!path.length)return false;
-    g.route=path;g.target=path.at(-1);g.until=0;
-    attend(g);return true
+    return walk(g,{x:p.x,z:p.z})
   }
   function drag(g,p){
-    if(!g.field||g.done||g.retry||g.jump||g.wet)return false;
+    if(!g.field||g.done||g.wet)return false;
     let st=g.crossing||g.selected;
     if(!p){
       if(!st||!guided(st))return false;
@@ -15278,7 +15295,7 @@ const Agility=(()=>{
       // Crossing a mouth with a held drag commits the attempt. Ordinary
       // taps and paths beside the equipment stay on the walking surface.
       st=nearby(g);
-      if(!guided(st)||!ready(g,st))return point(g,p);
+      if(g.tubeExit||!guided(st)||!ready(g,st))return point(g,p);
       const start=approach(g,st),reverse=start===st.exit;
       const dx=p.x-start.x,dz=p.z-start.z;
       const along=(dx*Math.cos(st.a)-dz*Math.sin(st.a))*(reverse?-1:1);
@@ -15286,7 +15303,7 @@ const Agility=(()=>{
       if(along<.12||side>(st.poles?1.52:.61)+.32*along)return point(g,p);
       select(g,st,reverse)
     }
-    if(!guided(st))return false;
+    if(!guided(st))return point(g,p);
     g.steer={x:p.x,z:p.z};
     if(st.kind==='board'){
       g.braked=forward(p,st)<=forward(g,st);
@@ -15297,24 +15314,17 @@ const Agility=(()=>{
   function enter(g){
     const st=g.crossing=g.selected;
     g.selected=null;g.travel=-st.pad;g.aim=g.wait=g.idle=g.lastSide=0;
-    // A stumble is possible on the first try. Allow a clean retry, even
-    // for a beginner. Steering, braking and swimming still require input.
+    // A novice may catch the bar or lose footing. Score it once on
+    // landing, so a held gesture keeps steering the very same attempt.
     const risk=(st.cross?.31:st.kind==='hurdle'?.25:.16)*(1-mastery(g,st)/100)**2;
-    if(st.kind!=='pool'&&!g.missed.has(st)&&g.random()<risk){
-      fail(g,st.kind==='hurdle'?'허들에 걸렸어요':names[key(st)]+' 진입 실패');return
-    }
+    g.fault=st.kind!=='pool'&&!g.missed.has(st)&&g.random()<risk;
     if(st.kind==='hurdle')g.jump=st;
-    g.moving=!guided(st);
-    g.goal=st.kind==='pool'?0:st.length+st.pad
+    g.moving=!guided(st)||!!g.steer;
+    g.goal=st.kind==='pool'?0:st.length+st.pad-(g.jump&&g.fault?.15:0)
   }
   function complete(g){
-    const st=g.lastPassed=g.crossing;
-    dismount(g);
-    g.recovered=g.missed.delete(st);
-    g.passed++;g.v=g.height=g.pitch=g.wait=g.aim=g.travel=0;
-    g.wet=g.moving=g.braked=g.reverse=false;g.target=g.steer=g.crossing=g.jump=null;
-    g.tilt=tilt;attend(g);
-    if(!g.practice)g.done=++g.next===g.course.stations.length
+    const reason=g.fault&&(g.jump?'허들에 걸렸어요':names[key(g.crossing)]+'에서 발을 헛디뎠어요');
+    finish(g,reason)
   }
   // On a weave the actual floor coordinates decide progress. A pole
   // counts once the turtle crosses its centre line on a clear flank.
@@ -15354,21 +15364,19 @@ const Agility=(()=>{
       g.aim++
     }
     const out=Math.abs(y)>1.22||x< -half-.08||x>=half-1e-6&&g.aim<poles.length;
-    if(out){
-      if(g.practice){
-        const p=g.steer;
-        leave(g);point(g,p)
-      }else fail(g,'지그재그 이탈');
-      return
-    }
     x=Math.min(half,x);
     const p=offset(offset(st,st.a,x*dir),st.a-pi/2,y);
+    const last=g.v;
     g.v=dt?dist(g,p)/dt:0;
     if(g.v>.001)face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
     g.x=p.x;g.z=p.z;
     g.travel=clamp((x+half)/(2*half),0,1)*st.length;
     g.moving=g.v>.001;
-    if(g.aim===poles.length&&x>=half-1e-6)complete(g)
+    if(out||x>=half-1e-6){
+      g.v=Math.max(last,g.v);
+      if(out)finish(g,'지그재그 이탈');
+      else complete(g)
+    }
   }
   // A tube constrains lateral movement. Project the held position onto
   // the entrance, curved centreline and exit so dragging around the
@@ -15390,14 +15398,16 @@ const Agility=(()=>{
   function cross(g,dt){
     const st=g.crossing,d0=g.travel,len=st.length;
     const board=st.kind==='board',jump=st.kind==='hurdle';
-    const speed=jump?len/.62:g.speed*({tunnel:.8,weave:.71,board:.66,pool:.73}[st.kind]);
+    const speed=jump?g.goal/(g.fault?.71:.62):g.speed*(board?.66:st.kind==='pool'?.73:.8);
+    let stride=0;
     if(st.poles){
       if(g.steer)weaveMove(g,st,dt);
       if(!g.crossing)return
     }else if(st.kind==='tunnel'){
       if(g.steer){
         const limit=len+st.pad,goal=tunnelGoal(st,g.steer);
-        g.travel=Math.min(goal>limit-.015?limit:Math.max(d0,goal),d0+speed*dt)
+        stride=Math.min(speed,g.v+dt*10);
+        g.travel=Math.min(goal>limit-.015?limit:Math.max(d0,goal),d0+stride*dt)
       }
     }else if(board){
       if(d0>=len/2&&g.wait<waitTime){
@@ -15409,26 +15419,28 @@ const Agility=(()=>{
       }
       if(g.steer&&!g.braked){
         const goal=forward(g.steer,st)+len/2;
-        const stride=Math.min(speed,g.v+dt*7.5);
+        stride=Math.min(speed,g.v+dt*7.5);
         g.travel=Math.min(len+st.pad,Math.max(d0,goal),d0+stride*dt);
         if(g.travel>=goal-.001)g.braked=true
       }
     }else if(g.wet){
       swim.advance(g.swimmer,dt);g.swimTime+=dt;
-      g.travel=Math.min(len,g.swimmer.x);
+      g.travel=g.swimmer.x;stride=g.swimmer.v;
       if(g.travel>=len){g.wet=false;g.goal=len+st.pad;g.moving=true}
-    }else if(g.moving){
-      g.travel=Math.min(g.goal,d0+dt*speed);
-      if(g.travel>=g.goal){
-        g.moving=false;g.target=null;g.idle=0;
-        if(st.kind==='pool'&&g.travel===0){
-          g.swimmer={x:0,v:0,driveLeft:0,target:0};
-          g.swimTime=0;g.wet=true
-        }
+    }else{
+      stride=jump?speed:Math.min(speed,g.v+dt*6);
+      g.travel=Math.min(g.goal,d0+dt*stride);
+      if(st.kind==='pool'&&g.travel===0){
+        // Carry the approach into a short glide. No strokes means
+        // coasting to rest just beyond the first submerged step.
+        g.swimmer={x:0,v:stride*.6,driveLeft:0,target:0};
+        g.swimTime=0;g.wet=true;g.idle=0
       }
     }
     const d=g.travel;
-    if(!st.poles)g.v=dt>0?(d-d0)/dt:0;
+    const end=jump?g.goal:len+st.pad;
+    const reached=d>=end-1e-7;
+    if(!st.poles)g.v=reached||st.kind==='pool'?stride:dt>0?(d-d0)/dt:0;
     if(guided(st))g.moving=g.v>.001;
     if(d>d0&&!st.poles&&!board){
       const p=sample(st,d);
@@ -15446,15 +15458,27 @@ const Agility=(()=>{
       face(g,st.a,dt);
       g.height=k*(.03+len*.5*Math.sin(tilt)+along*Math.sin(g.tilt));
       g.pitch=g.tilt*k;
-      if(d>=len&&g.wait<waitTime){fail(g,'시소 조기 하차 실패');return}
+      if(d>=len&&g.wait<waitTime){finish(g,'시소 조기 하차 실패');return}
     }else if(jump){
-      const f=d/len;g.height=2.04*f*(1-f);g.pitch=.21*Math.sin(2*pi*f)
+      // A missed leap clips the bar, dips nose-first, then lands just
+      // beyond it. The shorter arc finishes on clear, walkable ground.
+      const f=d/g.goal;
+      if(g.fault)g.stumble=Math.sin(pi*f)**6;
+      g.height=(g.fault?1.66:2.12)*f*(1-f);
+      g.pitch=.23*Math.sin(2*pi*f)-.15*g.stumble;
+      if(reached){g.pitch=g.height=0;g.impact=1}
+    }else if(st.kind==='pool'){
+      const rim=clamp(Math.min(d,len-d)/.35,0,1);
+      g.immersion=ease(rim);
+      g.pitch=(d<len/2?-.1:.14)*Math.sin(pi*rim)
     }
-    if(!st.poles&&d>=len+st.pad-1e-7){complete(g);return}
+    if(g.fault&&!jump)g.stumble=ease(clamp(1-(end-d)/.37,0,1));
+    if(!st.poles&&reached){complete(g);return}
     if(!g.practice&&!g.wet&&!g.moving&&!(board&&g.braked&&d>=len/2&&g.wait<waitTime)){
       g.idle+=dt;
       if(g.idle>focusTime(g,st)){
-        fail(g,names[key(st)]+' 이탈')
+        g.steer=null;
+        finish(g,names[key(st)]+' 이탈')
       }
     }else g.idle=0
   }
@@ -15470,50 +15494,57 @@ const Agility=(()=>{
   function step(g,dt){
     if(g.done)return;
     g.t+=dt;
+    g.impact=Math.max(0,g.impact-dt/.2);
+    g.stumble=Math.max(0,g.stumble-dt/.32);
     if(g.landing){
       const f=clamp((g.t-g.landing.at)/.23,0,1);
       g.height=g.landing.height*(1-f*f);
       g.pitch=g.landing.pitch*(1-ease(f));
-      if(f===1)g.landing=null
-    }
-    if(g.retry>0){
-      g.retry-=dt;
-      const st=g.crossing,t=Math.max(0,g.retry/.74);
-      // A novice takes a short, visibly lower hop on a missed entry.
-      if(g.travel===-st.pad){
-        const f=Math.sin(pi*t),p=offset(mouth(st,g.reverse),st.a,g.reverse?-.32*f:.32*f);
-        g.x=p.x;g.z=p.z;g.height=.115*f;g.pitch=-.22*f
-      }
-      if(g.retry<=0)reset(g);
-      return
+      if(f===1){g.landing=null;g.impact=1}
     }
     if(g.selected||g.crossing)g.drillTime+=dt;
     if(g.crossing)cross(g,dt);
     else if(g.route.length){
       const p=g.route[0],d=dist(g,p);
-      if(d>.001)face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
+      if(g.selected&&!g.selected.poles&&d<.32)face(g,g.selected.a,dt);
+      else if(d>.001)face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
       g.v=Math.min(g.speed*(g.drift?.34:1),g.v+dt*14);
       const distance=g.v*dt;
       if(d>distance){g.x+=(p.x-g.x)*distance/d;g.z+=(p.z-g.z)*distance/d}
-      else{g.x=p.x;g.z=p.z;g.route.shift()}
+      else{
+        g.x=p.x;g.z=p.z;g.route.shift();
+        if(g.tubeExit){
+          g.tubeExit.shift();
+          if(!g.tubeExit.length)g.tubeExit=null
+        }
+      }
       if(!g.route.length){
-        g.target=null;g.v=g.idle=0;
-        if(g.selected)enter(g)
+        g.target=null;g.idle=0;
+        if(g.selected)enter(g);
+        else g.v=0
       }
     }else{
-      g.v=0;
+      // Let the final stride settle if no next destination was given.
+      // A new command can take over immediately, including on touchdown.
+      if(g.v>0){
+        const v=Math.max(0,g.v-15*dt);
+        const p=offset(g,g.a,(g.v*g.v-v*v)/30);
+        if(g.nav.visible(g,p)){g.x=p.x;g.z=p.z;g.v=v}
+        else g.v=0
+      }
       if(!g.practice){
         g.idle+=dt;
         const st=nearby(g);
         if(g.idle>focusTime(g,st))distract(g,st)
       }
     }
+    g.moving=g.v>.001;
     g.cyc+=dt*g.v*2.25
   }
   function remaining(g){
     if(g.done)return 0;
     if(g.next!==g.course.stations.length-1||!g.jump)return Infinity;
-    return g.crossing.length-g.travel
+    return g.goal-g.travel
   }
   return {courses,drills,names,key,tilt,boardTilt,train,begin,point,drag,approach,step,hit,remaining,waitTime,gym,ready,nearby,hint,mastery,proficiency,average,focusTime}
 })();
@@ -16488,7 +16519,7 @@ const Arenas=(()=>{
     const {pin,ring,arrow}=fieldPin(scene);
     return (g,cam,dt=0,reset=!g)=>{
       const point=g?.steer||g?.target||(g?.pin?.until>g?.t&&g.pin);
-      pin.visible=!!point&&!reset&&!g.done&&!g.wet&&!g.retry;
+      pin.visible=!!point&&!reset&&!g.done&&!g.wet;
       if(pin.visible){
         pin.position.set(point.x,.019,point.z);
         ring.rotation.set(-pi/2,0,0);
@@ -16674,26 +16705,20 @@ const Arenas=(()=>{
     shade.rotation.x=-pi/2;
     let last=0;
     bake();
-    return {scene,labels,draw(cam,r,g,t,intro,walk){
+    return {scene,labels,draw(cam,r,g,t,intro,pose){
       if(r.o.parent!==scene)scene.add(r.o);
       r.o.visible=true;r.o.scale.setScalar(1.41);
       const dt=Math.max(0,Math.min(.06,t-last));last=t;
       for(const run of landscape.live)run(dt);
       poolUniforms.time.value=t;
       obstacles(g,cam,dt,intro);
-      const dip=g.wet?smooth(Math.min(pool.length/2-Math.abs(g.x-pool.x),.29)/.29):0;
-      const draft=g.wet?.063+Swim.sink(r.o,.063)-.009*Math.sin(t*6):0;
+      const dip=g.immersion||0;
+      const draft=.063+Swim.sink(r.o,.063)-.009*Math.sin(t*6);
       r.o.position.set(g.x,g.height-dip*draft,g.z);
       r.o.rotation.set(0,g.a,g.pitch||0,'YXZ');
-      walk(r,g.cyc,g.v,g.turn,dt,'',t,0);
-      const effort=g.wet?smooth(g.v/1.2):0;
-      if(g.wet){
-        r.legs.forEach((l,i)=>{
-          const ph=2.85*g.cyc+((i===0||i===3)?0:pi);
-          l.rotation.y=Math.sin(ph)*.77*effort;l.rotation.z=Math.cos(ph)*.24*effort
-        });
-        if(effort>.01)WaterFX.stroke(scene,r,waterY,contains)
-      }
+      pose(r,g,dt,t);
+      const effort=dip*smooth(g.v/1.2);
+      if(effort>.01)WaterFX.stroke(scene,r,waterY,contains);
       WaterFX.frame(scene,dt);
       wake.forEach((m,i)=>{
         const u=(g.cyc*.5+.5*i)%1,k=.52+u*.82;
@@ -16703,9 +16728,9 @@ const Arenas=(()=>{
           m.scale.set(k*.72,k,1);m.material.opacity=.66*effort*(1-u)
         }
       });
-      shade.visible=!g.wet;
+      shade.visible=dip<1;
       shade.rotation.set(-pi/2,0,g.a);
-      shade.material.opacity=1-Math.min(.6,g.height);
+      shade.material.opacity=(1-dip)*(1-Math.min(.6,g.height));
       const onBoard=g.crossing?.kind==='board'&&g.travel>=0&&g.travel<=g.crossing.length;
       if(onBoard){
         shade.position.set(g.x,g.height+.005,g.z);
@@ -24983,91 +25008,27 @@ const VillageWeather=(()=>{
     if(run.step===3)delete state.redo;
     return true
   }
-  // The course is a measuring tape for the snowball and the map. It
-  // never supplies the position or direction of either moving body.
-  function circuit({nodes},short=false){
-    const parts=[],stops=[];
-    let [x,z]=nodes.H,length=0,a=Math.PI/2;
-    function line([u,v]){
-      const start=length;length+=Math.hypot(u-x,v-z);
-      parts.push({x,z,a,start,end:length});
-      x=u;z=v
-    }
-    function corner([u,v]){
-      const r=1.48;
-      line([u-r*Math.cos(a),v+r*Math.sin(a)]);
-      const cx=x+r*Math.sin(a),cz=z+r*Math.cos(a);
-      const start=length;length+=r*Math.PI/2;
-      parts.push({cx,cz,r,a,start,end:length});
-      a-=Math.PI/2;x=cx-r*Math.sin(a);z=cz-r*Math.cos(a)
-    }
-    function visit(node,name){line(nodes[node]);stops.push({at:length,name})}
-    corner(nodes.J2);visit('B','거북상점');
-    if(!short){
-      visit('GY','정자나무');corner(nodes.J4);corner(nodes.J8);
-      visit('K','페더스의 집');corner(nodes.J3);visit('H','우리 집')
-    }
-    const outbound=length;
-    if(short){
-      length*=2;
-      stops.push({at:length,name:'우리 집'})
-    }
-    function sample(d,lane=0){
-      if(short&&d>outbound){
-        const q=sample(Math.max(0,length-d),-lane);
-        return {x:q.x,z:q.z,a:q.a+Math.PI,dx:-q.dx,dz:-q.dz}
-      }
-      const p=parts.find(p=>p.end>=d)||parts[parts.length-1],t=d-p.start;
-      const a=p.r?p.a-t/p.r:p.a,dx=Math.cos(a),dz=-Math.sin(a);
-      const x=p.r?p.cx+(p.r-lane)*dz:p.x+dx*t-dz*lane;
-      const z=p.r?p.cz-(p.r-lane)*dx:p.z+dz*t+dx*lane;
-      return {x,z,a,dx,dz}
-    }
-    // Measure only forward progress on the current leg. This prevents
-    // shortcuts, doubling back for points, and taking the finish first.
-    function measure(ball,d){
-      const limit=short&&d<outbound?outbound:length;
-      const q=sample(d);
-      if(Math.hypot(ball.x-q.x,ball.z-q.z)>2.2)return d;
-      if(short&&limit===outbound&&ball.x>=nodes.B[0]-.12)return outbound;
-      if(short&&d===outbound&&ball.x>=nodes.B[0]-.12)return d;
-      if(d>length-2&&Math.hypot(ball.x-nodes.H[0],ball.z-nodes.H[1])<1.02)return length;
-      // Reproject in short steps to follow both the inside and the
-      // outside of a bend, even when the player cuts the corner tightly.
-      let next=d;
-      for(let i=0;i<12&&next<limit;i++){
-        const p=sample(short&&next===outbound?next+.001:next);
-        const along=(ball.x-p.x)*p.dx+(ball.z-p.z)*p.dz;
-        if(along<.0001)break;
-        next=Math.min(limit,next+Math.min(.25,along))
-      }
-      return next
-    }
-    const points=[];
-    for(let d=0;d<length;d+=.5){
-      const q=sample(d);
-      points.push(q.x.toFixed(2)+','+q.z.toFixed(2))
-    }
-    points.push(nodes.H.join(','));
-    return {length,stops,sample,measure,short,points:points.join(' ')}
-  }
-
-  // Only a walk step can transfer force to the ball. Looking around,
-  // teleporting on the map and crossing a doorway have no momentum.
-  function rolling(track,state,actor){
+  // A new head starts wherever the body finished. Only real ball
+  // movement counts, including turns and retracing the same patch.
+  function rolling(state,actor,origin){
     if(state.step===3)state.redo??={step:0};
-    const run=progress(state),lap=run.step,length=track.length;
-    let d=Number.isFinite(run.roll)?Math.min(length,Math.max(0,run.roll)):0;
-    const radius=()=>lap ? .133+.176*d/length : .177+.258*d/length;
+    const run=progress(state),lap=run.step,length=lap?4:6;
     const cached=run.ball;
-    if(!cached||!Number.isFinite(cached.x)||!Number.isFinite(cached.z)){
-      const p=track.sample(d);
-      // A new ball needs to leave space if the player is on the start.
-      if(!d&&actor&&Math.hypot(p.x-actor.x,p.z-actor.z)<.78)
-        p.z+=actor.z>=p.z ? -.82 : .82;
-      run.ball={x:p.x,z:p.z,short:track.short}
+    let d=Number.isFinite(run.roll)?Math.max(0,run.roll):0;
+    if(d&&cached?.goal!==length){
+      // Preserve the completed fraction of old full and shop-only
+      // courses. Their rounded corners each cut off this many metres.
+      const corner=1.48*(2-Math.PI/2);
+      const old=cached?.goal||(cached?.short?36-2*corner:88-4*corner);
+      d=length*clamp(d/old)
     }
-    const ball=run.ball;
+    run.roll=d=Math.min(length,d);
+    const radius=()=>lap ? .133+.176*d/length : .177+.258*d/length;
+    const saved=Number.isFinite(cached?.x)&&Number.isFinite(cached?.z);
+    const start=saved?cached:origin||{x:-24,z:8};
+    const ball=run.ball={x:start.x,z:start.z,goal:length};
+    if(!saved&&!origin&&actor&&Math.hypot(ball.x-actor.x,ball.z-actor.z)<.78)
+      ball.z+=actor.z>=ball.z ? -.82 : .82;
     let vx=0,vz=0;
     function move(from,to,dt,roads,body=.18,nose=.3){
       const x=ball.x,z=ball.z,r=radius();
@@ -25114,16 +25075,15 @@ const VillageWeather=(()=>{
           }
           if(q.x===ball.x)vx=0;
           if(q.z===ball.z)vz=0;
-          ball.x=q.x;ball.z=q.z;
-          d=run.roll=track.measure(ball,d)
+          d=run.roll=Math.min(length,d+Math.hypot(q.x-ball.x,q.z-ball.z));
+          ball.x=q.x;ball.z=q.z
         }
       }
       const delta=Math.hypot(ball.x-x,ball.z-z);
-      const stop=track.stops.find(s=>s.at>d)||track.stops.at(-1);
       return {x:ball.x,z:ball.z,d,delta,blocked,pushing,dx:(ball.x-x)/(delta||1),dz:(ball.z-z)/(delta||1),
-        progress:d/length,radius:radius(),stop,done:d===length}
+        progress:d/length,radius:radius(),done:d===length}
     }
-    return {lap,move,ball,track}
+    return {lap,move,ball,length}
   }
 
   // Cached per village. The snowy surface has small ridges and flecks so
@@ -25142,29 +25102,13 @@ const VillageWeather=(()=>{
     const ball=new T.Mesh(geometry,new T.MeshStandardMaterial({roughness:.98,vertexColors:true,envMapIntensity:.26}));
     ball.castShadow=ball.receiveShadow=true;root.add(ball);
     const shade=shadow(root,0,0,3.8,3.6),axis=new T.Vector3();
-    const shape=new T.Shape();
-    shape.moveTo(.22,0);shape.lineTo(-.04,.29);shape.lineTo(-.2,.29);
-    shape.lineTo(.03,0);shape.lineTo(-.2,-.29);shape.lineTo(-.04,-.29);shape.closePath();
-    const arrow=new T.ShapeGeometry(shape).rotateX(-Math.PI/2);
-    const mint=new T.MeshBasicMaterial({color:new T.Color(0x148879).convertSRGBToLinear(),transparent:true,opacity:.84,depthWrite:false});
-    const arrows=Array.from({length:6},()=>{
-      const m=new T.Mesh(arrow,mint);root.add(m);return m
-    });
-    function draw(track,p,flight,to,near=true,ground=0){
+    function draw(p,finish=0,ground=0){
       if(p.delta)ball.rotateOnWorldAxis(axis.set(p.dz,0,-p.dx),p.delta/p.radius);
-      const f=flight*flight*(3-2*flight);
-      root.visible=true;
-      ball.position.set(p.x+(to.x-p.x)*f,p.radius+ground+(to.y-p.radius-ground)*f+.48*Math.sin(Math.PI*f),p.z+(to.z-p.z)*f);
-      ball.scale.setScalar(p.radius);
-      shade.position.set(ball.position.x,ground+.008,ball.position.z);
-      shade.scale.setScalar(p.radius*(1-.4*Math.sin(Math.PI*f)));
-      const next=Math.floor((p.d+.86)/3)*3+3;
-      for(let i=0;i<arrows.length;i++){
-        const d=next+3*Math.floor(i/2)+.26*(i%2),m=arrows[i];
-        if(!(m.visible=near&&d<track.length-.45&&!flight))continue;
-        const q=track.sample(d);
-        m.position.set(q.x,.014,q.z);m.rotation.y=q.a
-      }
+      const r=p.radius*(1-finish*finish*(3-2*finish));
+      root.visible=r>0;
+      ball.position.set(p.x,ground+r+.15*Math.sin(Math.PI*finish),p.z);
+      ball.scale.setScalar(r);
+      shade.position.set(p.x,ground+.008,p.z);shade.scale.setScalar(r)
     }
     return {draw,hide(){root.visible=false}}
   }
@@ -25341,7 +25285,7 @@ const VillageWeather=(()=>{
     }
     return {update}
   }
-  return {spot,pile,actions,action,progress,circuit,rolling,rollView,advance,inPuddle,build,canBuild,map,create,place}
+  return {spot,pile,actions,action,progress,rolling,rollView,advance,inPuddle,build,canBuild,map,create,place}
 })();
 if(typeof module!=='undefined')module.exports=VillageWeather;
 
@@ -28548,7 +28492,7 @@ const Practice=(()=>{
   // Keep independent times and replays in the actual gym coordinates,
   // separate from the old straight practice lane.
   function drillStep(run,g){
-    if(g.retry)return;
+    if(!g.drillTime)return;
     const st=g.selected||g.crossing||g.lastPassed;
     if(!st||field.key(st)!==run.id)return;
     const finished=!g.selected&&!g.crossing;
@@ -30429,26 +30373,24 @@ const PlayGuide=(()=>{
         twinkle(49,38,.85)+twinkle(163,39,.8),'물이 콸콸 나와요.','<strong>물동이</strong>를 가득 채워요!']
     ]
   }
-  function snow(short){
+  function snow(){
     const winter=grad('snowSky','#82bfdf','#d7f4fc')+rect(0,0,220,120,0,paint('snowSky'))+
       shape('M0 65 Q55 43 130 68 Q191 40 220 47 V120 H0Z','#effaff')+
       line('M16 45h.5 M62 22h.5 M120 34h.5 M195 17h.5 M177 64h.5 M206 47h.5',white,4);
     const ball=(x,y,r)=>dot(x,y,r,'#c9e1f5')+dot(x-1,y-2,r-2,white)+oval(x-r*.47,y+r*.28,r*.23,r*.1,'#e7f3fd');
-    const track=short?'M44 91V40Q44 26 58 26H162Q179 26 179 40V47Q179 60 162 60H83Q70 60 70 73V91':'M44 61V31Q44 23 52 23H171Q179 23 179 31V86Q179 94 171 94H52Q44 94 44 86Z';
     return [
       [winter+shadow(108,96,74)+turtle(72,74,.93)+ball(141,70,29)+
         line('M131 29q38-5 52 32l-13-6m13 6 4-15','#157569',4),
         '눈덩이 뒤로 걸어가서','<strong>몸으로 밀어</strong> 굴려요.'],
-      [winter+line(track,white,19)+line(track,'#18947a',4,'6 6')+
-        shape(short?'M99 16l18 10-18 10zM123 50l-18 10 18 10z':'M99 13l18 10-18 10zM123 84l-18 10 18 10z',ink)+
-        ball(44,59,14)+(short?dot(179,44,6,red):dot(179,57,6,red)+dot(143,23,6,red)+dot(77,94,6,red))+
-        turtle(short?134:100,short?87:60,.73),short?'거북상점 앞까지 밀고':'거북상점과 정자나무를 지나',short?'<strong>집 앞까지</strong> 돌아와요.':'<strong>페더스의 집 쪽으로</strong> 돌아요.'],
+      [winter+shadow(110,91,86)+ball(40,77,14)+ball(95,68,23)+ball(165,57,34)+
+        twinkle(73,37)+twinkle(123,58)+twinkle(195,25),
+        '<strong>몸통은 6m, 머리는 4m</strong>', '어느 방향으로 굴려도 돼요.'],
       [winter+shadow(110,105,41)+line('M65 54l94 1m-83 0-5-10m76 9 6-9','#955e38',4)+
         ball(110,79,30)+ball(110,42,22)+dot(103,39,2.4,ink)+dot(115,39,2.4,ink)+
         shape('M108 43l11 3-11 2Z','#f38532')+dot(110,75,3,ink)+dot(110,86,3,ink)+
         rect(86,55,48,9,4,red)+rect(121,59,9,19,4,red)+
         g(111,26,1,dot(0,-4,17,'#188978')+rect(-23,-4,46,10,4,red)+dot(0,-21,6,white),9)+
-        twinkle(65,29)+twinkle(149,77)+hit(184,35),short?'몸통과 머리를 <strong>한 번씩</strong> 굴리면':'몸통과 머리를 <strong>한 바퀴씩</strong> 굴리면','자동으로 꾸며져요.']
+        twinkle(65,29)+twinkle(149,77)+hit(184,35),'두 눈덩이를 다 굴리면','<strong>집 앞에 눈사람</strong>이 생겨요.']
     ]
   }
   const games={
@@ -37113,7 +37055,7 @@ function startRecording(id){
 }
 function recordStation(g,passed){
   if(!RC.drillRun)return;
-  if(g.retry||!g.crossing&&!g.selected&&g.passed===passed){endRecording();return}
+  if(!g.crossing&&!g.selected&&g.passed===passed){endRecording();return}
   Practice.drillStep(RC.drillRun,g);
   if(g.passed===passed)return;
   const key=RC.drillRun.id,score=Practice.finish(S.practiceData,RC.drillRun);
@@ -37615,7 +37557,8 @@ function stroke(){
   }
   Swim.stroke(me,c,grade,RC.stam,RC.combo,time,ci);
   RC.stam=Math.max(0,RC.stam-({p:2.7,g:3.6,m:8,x:12})[q]);
-  judge(q);if(!pool&&q!=='x')spray(me,q==='p'?7:3,q==='p');
+  if(pool)return;
+  judge(q);if(q!=='x')spray(me,q==='p'?7:3,q==='p');
   $('rcombo').textContent=RC.combo>=2?'콤보 '+RC.combo:''
 }
 function swimBeat(time,c){
@@ -37636,8 +37579,7 @@ function fieldSwimming(g,wasWet,dt){
   }
   if(!g.wet)return;
   swimBeat(g.swimTime,RC.poolCup);strokeCue();restoreStamina(dt);
-  $('rsta').style.width=RC.stam.toFixed(0)+'%';
-  if(RC.combo&&!g.swimmer.driveLeft){RC.combo=0;$('rcombo').textContent=''}
+  if(RC.combo&&!g.swimmer.driveLeft)RC.combo=0
 }
 function stepRace(dt){
   if(!RC.on||RC.phase==='res')return;
@@ -37722,7 +37664,7 @@ function stepEvent(dt){
     RC.tr+=dt;
     if(RC.id==='agility'){
       const wet=g.wet,jump=g.jump,passed=g.passed;
-      if(fieldPress?.drag&&!g.retry)updateFieldDrag(g);
+      if(fieldPress?.drag&&!g.wet)updateFieldDrag(g);
       Tournament.stepCourse(g,dt);
       if(g.field&&(wet||g.wet))fieldSwimming(g,wet,dt);
       if(RC.practice)recordStation(g,passed);
@@ -37730,9 +37672,6 @@ function stepEvent(dt){
       if(!wet&&g.wet)SND.splash(.1);
       else if(jump&&!g.jump&&!g.wet)SND.agilityLand();
       if(g.passed>passed)SND.flagPass();
-      if(g.retry||g.passed>passed||g.failures!==(RC.faults||0)){
-        releaseField();g.pin=null
-      }
       if(g.failures!==(RC.faults||0)){RC.faults=g.failures;SND.beep(false)}
     }else{
       const reminding=g.remind,stage=g.round;
@@ -37752,32 +37691,54 @@ function stepEvent(dt){
     if(RC.tr-RC.endT>1.18)results()
   }
 }
-// Keep the camera just behind and to the side. Use the direction of
-// the slalom, not each individual change in the turtle's heading.
-function fieldCamera(g,dt){
-  const st=Agility.nearby(g);
-  let angle=g.viewAngle??g.a;
-  if(st){
-    const goal=Agility.approach(g,st);
-    const axis=st.a+(goal===st.exit?Math.PI:0);
-    let a=g.practice?g.a:Math.atan2(g.z-goal.z,goal.x-g.x);
-    if(g.crossing)a=st.kind==='tunnel'?g.a:axis;
-    else if(fieldPress?.drag)a=angle;
-    else if(g.selected||Agility.ready(g,st)){
-      const leaving=g.practice&&st.poles&&g.lastPassed===st&&Math.cos(g.a-axis)<0;
-      if(!leaving)a=axis
-    }
-    const delta=Math.atan2(Math.sin(a-angle),Math.cos(a-angle));
-    angle=g.viewAngle==null?a:angle+delta*(1-Math.exp(-6.4*dt))
-  }
-  g.viewAngle=angle;
-  const heading=angle+.22,dx=Math.cos(heading),dz=-Math.sin(heading);
+// Translate with the turtle. Keep the same axes as the map and floor
+// input, including the water and both approaches to a station.
+function fieldCamera(g){
   const wide=cam.aspect<1.25?Math.max(1.23,1.03/cam.aspect):1;
-  const back=2.43*wide;
-  cam.position.set(g.x-back*dx,2.58*wide,g.z-back*dz);
-  RC.look.set(g.x+.49*dx,.05,g.z+.49*dz);
+  cam.position.set(g.x,2.58*wide,g.z+2.43*wide);
+  RC.look.set(g.x,.05,g.z);
   cam.lookAt(RC.look);
-  cam.updateMatrixWorld();
+  cam.updateMatrixWorld()
+}
+// Both fields use the same articulated gait. Only modify joints that
+// animTurtle resets, so leaving practice mid-jump restores the walking pose.
+function fieldPose(r,g,dt,t){
+  animTurtle(r,g.cyc,g.v,false,dt,'',t,0);
+  const st=g.crossing,body=r.body,head=r.head;
+  const water=g.immersion||0,trip=g.stumble||0;
+  const speed=sm01(g.v/1.3);
+  const turn=dt>0?angD(g.a,g.lastYaw??g.a)/dt:0;
+  g.lastYaw=g.a;
+  const bank=Math.max(-1,Math.min(1,turn*.14))*speed;
+  g.lean=(g.lean||0)+(bank-(g.lean||0))*(1-Math.exp(-13*dt));
+  const edge=st?sm01((g.travel+st.pad)/.42)*sm01((st.length+st.pad-g.travel)/.42):0;
+  const low=st?.kind==='tunnel'?edge:0,careful=st?.kind==='board'?edge:0;
+  const takeoff=g.selected?.kind==='hurdle'?sm01(1-Math.hypot(g.x-g.selected.entry.x,g.z-g.selected.entry.z)/.38):0;
+  const u=g.jump?g.travel/g.goal:0;
+  const air=sm01(u/.19)*sm01((1-u)/.18);
+  const tuck=Math.sin(Math.PI*u),reach=sm01((u-.48)/.41);
+  const load=takeoff+(g.jump?1-sm01(u/.16):0)+Math.sin(Math.PI*(g.impact||0));
+  const press=.012*load+.008*low+.008*trip;
+  const paddle=g.cyc*2.85+g.t*2;
+  const walk=1-Math.max(air,water);
+  body.position.y=W.bodyY+(body.position.y-W.bodyY)*walk-press;
+  body.rotation.x=body.rotation.x*walk-g.lean*.12+trip*.13+water*.045*Math.sin(paddle);
+  body.rotation.z+=.06*tuck-.05*load-.06*trip;
+  head.rotation.y+=.24*g.lean;
+  head.rotation.z=head.rotation.z*walk-.62*g.pitch-.11*low-.1*trip+water*.18;
+  head.position.x+=.014*tuck-.018*trip-.01*low;
+  for(let i=0;i<4;i++){
+    const leg=r.legs[i],rot=leg.rotation,side=LSIDE[i],front=i<2;
+    // Push off with the hind feet, fold under the shell at the bar,
+    // then reach forward to take the weight on landing.
+    const stride=front?.51-.72*tuck+.49*reach:-.89+.78*tuck+.22*reach;
+    const phase=paddle+(i===0||i===3?0:Math.PI);
+    leg.position.y+=press*.7;
+    rot.x=rot.x*walk-side*(air*(.16+.63*tuck)+.27*load+.16*low);
+    rot.y=rot.y*walk*(1-.39*careful-.19*low)+side*(stride*air+.29*trip)+
+      water*Math.sin(phase)*(.2+.57*speed);
+    rot.z=water*Math.cos(phase)*.24
+  }
 }
 function fieldMap(g){
   const map=$('courseMap'),ctx=map.getContext('2d');
@@ -37805,17 +37766,16 @@ function fieldHud(g){
   const count=g.course.stations.length;
   const name=Agility.names[Agility.key(st)],skill=Agility.mastery(g,st);
   uiText($('roundLabel'),RC.practice?'자유 연습':RC.cup.n);
-  uiText($('roundStat'),g.wet?'수영  '+g.travel.toFixed(1)+' / '+st.length+' m':
-    RC.practice?name+'  ·  숙련도 '+skill:st.number+' / '+count+'  ·  '+name);
+  uiText($('roundStat'),RC.practice?name+'  ·  숙련도 '+skill:st.number+' / '+count+'  ·  '+name);
   uiText($('roundTime'),RC.practice?g.passed+'회 통과':(g.t+g.penalty).toFixed(1)+'초');
   const progress=g.crossing?Math.max(0,(g.travel+st.pad)/(st.length+2*st.pad)):0;
   $('gameTape').style.setProperty('--progress',(RC.practice?skill:(g.next+progress)/count*100)+'%');
-  if(!g.wet)fieldMap(g);
+  fieldMap(g);
   const active=RC.phase==='run',warn=g.until>g.t,focus=$('focusMeter');
   const msg=warn?g.notice:g.praiseUntil>g.t&&!g.crossing&&!g.selected?g.praise:Agility.hint(g,st);
   uiHidden(tip,!active||!msg||g.wet);
   if(!tip.hidden){tip.classList.toggle('alert',warn);uiText(tip,msg)}
-  uiHidden(focus,!active||g.practice||g.wet||g.jump||g.braked&&g.travel>=st.length/2||!!g.retry);
+  uiHidden(focus,!active||g.practice);
   if(!focus.hidden){
     const amount=g.drift?0:Math.max(0,1-g.idle/Agility.focusTime(g,st));
     uiText(focus.firstElementChild,g.drift?'한눈팔기':'집중');
@@ -37825,12 +37785,23 @@ function fieldHud(g){
   uiHidden(arrow,!active||g.practice||!!g.selected||!!g.crossing);
   if(arrow.hidden)return;
   const p=fieldAim(st,Agility.approach(g,st)===st.exit),w=cv.clientWidth,h=cv.clientHeight;
-  const x=Math.min(w-28,Math.max(28,(1+p.x)*w/2)),z=Math.min(h-14,Math.max(68,(1-p.y)*h/2));
-  arrow.style.left=x+'px';arrow.style.top=z+'px'
+  // Keep the direction to an off-screen marker when it passes behind
+  // the camera. Clamp along that line instead of snapping to a corner.
+  const dx=p.x*w/2,dy=-p.y*h/2;
+  const scale=Math.max(1,Math.abs(dx)/(w/2-28),dy/(h/2-14),-dy/(h/2-98));
+  let x=w/2+dx/scale,y=h/2+dy/scale;
+  if(x>w-210&&y<246){
+    const map=$('courseMap').getBoundingClientRect();
+    if(y<map.bottom+47)x=Math.min(x,map.left-22)
+  }
+  arrow.style.left=x+'px';arrow.style.top=y+'px'
 }
 function fieldAim(st,reverse){
   const p=st.kind==='weave'?st.poles.at(reverse?-1:0):st.kind==='tunnel'?st.path[1]:st.kind==='pool'?st.path[0]:st;
-  return new THREE.Vector3(p.x,{hurdle:.51,board:.38,pool:.17,tunnel:.66,weave:.94}[st.kind],p.z).project(cam)
+  const point=new THREE.Vector3(p.x,{hurdle:.51,board:.38,pool:.17,tunnel:.66,weave:.94}[st.kind],p.z);
+  point.applyMatrix4(cam.matrixWorldInverse);
+  point.z=Math.min(-cam.near,point.z);
+  return point.applyMatrix4(cam.projectionMatrix)
 }
 function onField(){return RC.on&&RC.phase==='run'&&RC.id==='agility'}
 function fieldRay(e){
@@ -37846,7 +37817,7 @@ function fieldPick(g,e,at){
   const pad=e.pointerType==='touch'?.08:.045;
   for(const [i,st] of g.course.stations.entries()){
     if(!g.practice&&i!==g.next||st.kind!=='hurdle'&&st.kind!=='pool')continue;
-    if(!arrow.hidden){
+    if(!arrow.hidden&&Agility.ready(g,st)){
       const r=arrow.getBoundingClientRect();
       if(Math.abs(e.clientX-r.left-r.width/2)<18&&e.clientY>=r.top&&e.clientY<=r.bottom)return i
     }
@@ -37882,7 +37853,7 @@ function guideField(g,at){
   Agility.drag(g,p);
   if(free&&g.practice&&g.selected)startRecording(Agility.key(g.selected))
 }
-// Reproject a held finger as the chase camera moves. A stationary finger
+// Reproject a held finger as the camera moves. A stationary finger
 // can keep guiding forward, and a single drag can enter and clear a tube.
 function updateFieldDrag(g){
   const at=fieldRay(fieldPress);
@@ -37892,11 +37863,12 @@ cv.addEventListener('pointerdown',e=>{
   if(!onField()||e.button!==0||e.isPrimary===false)return;
   e.preventDefault();e.stopImmediatePropagation();
   const g=RC.game,at=fieldRay(e);
-  if(!at||g.wet||g.selected||g.retry||g.jump)return;
-  const index=g.crossing?-1:fieldPick(g,e,at);
+  if(!at||g.wet)return;
+  const station=g.crossing||g.selected;
+  const index=station?-1:fieldPick(g,e,at);
   fieldPress={id:e.pointerId,x:e.clientX,y:e.clientY,index};
   try{cv.setPointerCapture(e.pointerId)}catch{}
-  if(index<0&&!g.crossing)guideField(g,at);
+  if(index<0&&(!station||station.kind==='hurdle'||station.kind==='pool'))guideField(g,at);
   else{
     const st=g.course.stations[index];
     const p=at(st?.kind==='hurdle'?.34:0);
@@ -37913,7 +37885,7 @@ cv.addEventListener('pointermove',e=>{
   if(!press.drag&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<5)return;
   press.drag=true;
   press.clientX=e.clientX;press.clientY=e.clientY;
-  updateFieldDrag(RC.game)
+  if(!RC.game.wet)updateFieldDrag(RC.game)
 },true);
 cv.addEventListener('pointerup',e=>{
   const press=fieldPress;
@@ -38030,8 +38002,8 @@ function drawMeet(dt){
   }
   if(RC.id==='swim'){drawSwim(dt*RC.speed);return}
   const venue=Arenas.get(RC.id,scene.environment,RC.ci,PIM.grass,(P,s,seed)=>{pbackdrop(P,s,seed);pplants(s)});
-  if(RC.game.field&&!intro)fieldCamera(RC.game,dt);
-  venue.draw(cam,RC.rs[0],RC.game,RC.t,intro,animTurtle,RC.finishView);
+  if(RC.game.field&&!intro)fieldCamera(RC.game);
+  venue.draw(cam,RC.rs[0],RC.game,RC.t,intro,RC.game.field?fieldPose:animTurtle,RC.finishView);
   ren.render(venue.scene,cam);
   if(intro)RaceTV.draw(ren,RC.t,cam.aspect);
   else if(RC.phase==='run'||RC.phase==='count')updateEventHud()
@@ -38074,10 +38046,10 @@ function drawPractice(dt){
     $('rprog').firstElementChild.style.left=r.x/RC.cup.len*100+'%'
   }else{
     const g=RC.game;
-    fieldCamera(g,dt);
+    fieldCamera(g);
     r.o.scale.setScalar(1.41);
     r.o.position.set(g.x,g.height+.009,g.z);r.o.rotation.set(0,g.a,g.pitch,'YXZ');
-    animTurtle(r,g.cyc,g.v,false,dt,'',RC.t,0);
+    fieldPose(r,g,dt,RC.t);
     P.drill(g,cam,dt,RC.phase!=='run');
     if(RC.phase==='count'||RC.phase==='run')updateEventHud()
   }
@@ -39107,7 +39079,7 @@ $('marketGoods').onclick=e=>{
 function mapStops(small){
   const travel=!small&&canMapTravel(),lesson=toyLesson();
   const unit=small?.18:Math.max(.083,Math.min(.185,76/($('msvg').clientWidth||650)));
-  return (VW?.sandPlan||'')+snowPath(small)+VillageWeather.map(S.place?.weather,unit)+(WK.doors||roads.doors).map(d=>{
+  return (VW?.sandPlan||'')+snowBallMarker(small)+VillageWeather.map(S.place?.weather,unit)+(WK.doors||roads.doors).map(d=>{
     const shop=(lesson||WK.shopOnly)&&d.id==='bakery';
     const color=shop?'#ef9c22':d.id==='hospital'?'#bd4644':'#1d6453';
     const x=d.id==='home'?-31:d.x,z=d.z;
@@ -40215,29 +40187,18 @@ function atSnowman(){
   return !toyLesson()&&state&&VillageWeather.canBuild(state)&&
     Math.hypot(WK.x-spot.x,WK.z-spot.z)<spot.r
 }
-const snowRoute=VillageWeather.circuit(VG),shopSnowRoute=VillageWeather.circuit(VG,true);
 function snowReset(){
   WK.rolling=null;VW?.rollView?.hide();
   $('snowHud').hidden=true
 }
-function snowTrack(){
-  const run=VillageWeather.progress(S.place.weather);
-  return WK.shopOnly||run.ball?.short?shopSnowRoute:snowRoute
+function snowBallMarker(small){
+  const ball=WK.rolling?.ball;
+  if(!ball)return '';
+  return '<circle pointer-events="none" '+(small?'id="snowDot" ':'')+'cx="'+f2(ball.x)+'" cy="'+f2(ball.z)+'" r=".86" stroke="#2b6682" stroke-width=".3" fill="#fff"/>'
 }
-function snowPath(small){
-  const roll=WK.rolling;
-  if(!roll)return '';
-  const {track,ball}=roll;
-  return '<g fill="none" stroke-linecap="round" pointer-events="none">'+
-    '<polyline points="'+track.points+'" stroke="#11856b" stroke-width=".52" stroke-dasharray=".9 .8"/>'+
-    '<circle '+(small?'id="snowDot" ':'')+'cx="'+f2(ball.x)+'" cy="'+f2(ball.z)+'" r=".86" stroke="#2b6682" stroke-width=".3" fill="#fff"/></g>'
-}
-function spawnSnowball(){
+function spawnSnowball(origin){
   VW.rollView??=VillageWeather.rollView(THREE,VW.scene,pao);
-  const track=snowTrack(),state=S.place.weather,run=VillageWeather.progress(state);
-  // Juvenile saves from the former full route retain their percentage.
-  if(track.short&&run.roll&&!run.ball)run.roll*=track.length/snowRoute.length;
-  WK.rolling=VillageWeather.rolling(track,state,WK)
+  WK.rolling=VillageWeather.rolling(S.place.weather,WK,origin)
 }
 function startRoll(){
   if(!WK.on||WK.phase!=='go'||PX.on||WK.rolling||!atSnowman())return;
@@ -40248,7 +40209,7 @@ function snowRollStep(dt,from){
   if(!VillageWeather.canBuild(state)||VillageWeather.progress(state).ball!==roll.ball){
     snowReset();refreshMini();return
   }
-  const scale=size(),track=roll.track;
+  const scale=size();
   const p=roll.move(from,WK,dt,WK.roads,.18*scale,grazeReach(VW.t)*scale);
   if(p.blocked>0&&from){
     const f=Math.min(1,p.blocked/(Math.hypot(WK.x-from.x,WK.z-from.z)||1));
@@ -40265,11 +40226,12 @@ function snowRollStep(dt,from){
   }
   if(p.done&&roll.landed==null)roll.landed=WK.t;
   const time=p.done?WK.t-roll.landed:0;
-  const f=Math.min(time/.76,1);
-  VW.rollView.draw(track,p,f,{x,z,y:roll.lap?.877:.343},near,groundY(p.x,p.z));
+  const f=p.done&&!roll.lap?1:Math.min(time/.34,1);
+  const ground=groundY(p.x,p.z);
+  VW.rollView.draw(p,f,ground);
   if(p.delta){
     roll.powder=(roll.powder||0)+p.delta;
-    if(roll.powder>.43){roll.powder=0;wfx('powder',p.x,.025,p.z,2)}
+    if(roll.powder>.43){roll.powder=0;wfx('powder',p.x,ground+.025,p.z,2)}
     const dot=$('snowDot');
     if(dot){uiAttr(dot,'cx',f2(p.x));uiAttr(dot,'cy',f2(p.z))}
   }
@@ -40277,11 +40239,11 @@ function snowRollStep(dt,from){
     VillageWeather.build(state);
     if(roll.lap)VillageWeather.build(state);
     snowReset();
-    wfx('powder',x-.13,roll.lap?.91:.52,z,11);
+    wfx('powder',p.x,ground+.16,p.z,11);
     if(roll.lap){
-      wfx('spark',x-.14,1.11,z,12);SND.happy();arrival('눈사람 완성!')
+      wfx('spark',x-.14,1.11,z,12);SND.happy();arrival('집 앞에 눈사람 완성!')
     }else{
-      SND.boop();spawnSnowball();arrival('이제 머리를 굴려요')
+      SND.boop();spawnSnowball(p);arrival('이제 머리를 굴려요')
     }
     refreshMini();save();return
   }
@@ -40294,7 +40256,8 @@ function snowRollStep(dt,from){
     if(behind)bearing.style.transform='rotate('+(-angle).toFixed(2)+'rad)';
     uiText($('snowLap'),roll.lap?'머리':'몸통');
     uiText($('snowPct'),Math.floor(100*p.progress)+'%');
-    uiText($('snowNext'),behind?'눈덩이 '+Math.ceil(distance)+'m':p.done?(roll.lap?'꾸미는 중':'몸통 완성!'):p.stop.name+'까지 '+Math.ceil(p.stop.at-p.d)+'m')
+    const left=Math.ceil((roll.length-p.d)*10)/10;
+    uiText($('snowNext'),behind?'눈덩이 '+Math.ceil(distance)+'m':p.done?'꾸미는 중':left+'m 남음')
   }
 }
 function snowActions(free){
@@ -43287,7 +43250,7 @@ function showHowTo(kind){
   if(PX.on){closePanel();resetSteer();PX.drag=null;PX.v=PX.want=0}
   noteOff();T.sayT=0;
   $('ov-howto').dataset.kind=kind;
-  PlayGuide.render(kind,kind==='snow'?snowTrack().short:kind==='pump'&&!!MG.reservoir);
+  PlayGuide.render(kind,kind==='pump'&&!!MG.reservoir);
   if(kind==='fishing'&&!developer){
     $('howTitle').textContent+=' · 배부름 −'+Fishing.cost;
     const daily=fishingDay();
