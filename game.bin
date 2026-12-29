@@ -469,10 +469,6 @@ h3{font:400 18px/1.2 Jua,sans-serif;margin:14px 0 4px;color:var(--soft)}
 .rrank,.rtime{background:var(--cream);border:3px solid var(--line);border-radius:16px;padding:2px 12px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rrank{font-size:26px;min-width:70px}
 .rtime{font-size:19px;min-width:82px}
-.rprog{position:relative;flex:1;height:14px;border-radius:99px;background:rgba(255,251,239,.9);border:3px solid var(--line);margin:0 10px}
-.rprog i{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 2px rgba(0,0,0,.35)}
-.rprog i.me{width:22px;height:22px;border:3px solid var(--ink);z-index:2}
-.rprog::after{content:"";position:absolute;right:-6px;top:-10px;width:8px;height:28px;background:repeating-linear-gradient(0deg,#173a33 0 6px,#fff 6px 12px);border:1px solid #173a33}
 .rcount{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font-size:clamp(60px,13vw,130px);line-height:1;color:#fff;-webkit-text-stroke:4px var(--line);paint-order:stroke;text-shadow:0 6px 0 rgba(23,58,51,.35);white-space:nowrap;opacity:0}
 .rcount.on{animation:pop 1s ease-out forwards}
 .rcount.small{font-size:clamp(40px,8vw,72px)}
@@ -726,7 +722,7 @@ button.hcard:hover{background:var(--glass2)}
 .wa.wl{background:var(--coral);border-color:transparent;color:#fff}
 .wa.on{background:var(--sun);color:#3a2a00}
 .rrank,.rtime,.wnext,.wcoin{border-radius:16px}
-.rprog,.rsta,.wbar{border:1px solid var(--edge);background:rgba(17,42,37,.5)}
+.rsta,.wbar{border:1px solid var(--edge);background:rgba(17,42,37,.5)}
 .mini{border:1px solid var(--edge);box-shadow:var(--lift)}
 .homeSpeed,.rquit,.pquit{border-radius:16px}
 /* title screen */
@@ -956,7 +952,7 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #raceDist span{font-size:.72em}
 #swimLeft{font:800 1em/1 Arial,sans-serif;letter-spacing:-.025em}
 #swimRanks{position:absolute;top:calc(var(--fy) + 51px);left:var(--fx);display:flex;flex-direction:column;gap:1px;
- padding:0;margin:0;width:12.5em;max-width:calc(100% - 140px);list-style:none;color:#fff;
+ padding:0;margin:0;width:12.5em;max-width:calc(100% - var(--lapWidth) - 2 * var(--fx) - 10px);list-style:none;color:#fff;
  font-size:clamp(14px,3vmin,19px);line-height:1;filter:drop-shadow(0 2px 4px #03182d70)}
 #swimRanks li{position:relative;display:flex;align-items:center;gap:.36em;height:1.7em;padding-right:.6em;
  background:linear-gradient(100deg,#146eae 0,#0d4376 20%,#0a294def 55%,#03213cf5);
@@ -971,8 +967,6 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #swimRanks li.me{background:linear-gradient(100deg,#147ebc,#065383 55%,#084268);color:#ffe694;box-shadow:inset -3px 0 #ffcf53}
 #swimRanks li.me b{background:linear-gradient(155deg,#fff4ae,#ffbd37);color:#062f4a;text-shadow:none}
 #swimRanks li.me svg{color:white}
-#rprog{background:repeating-linear-gradient(90deg,#c0f9ff9c 0 2px,#20779c 2px 10%);height:12px}
-#rprog .me{box-shadow:0 0 0 4px #ffe78c,0 0 16px #ffca34}
 :root{
   --stick-size:100px;
   --stick-left:calc(max(18px,env(safe-area-inset-left,0px)) + 14px);
@@ -1125,12 +1119,12 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 :is(#fitting,#decorView){height:40dvh}.dinfo{padding:3px}:is(#dname,#decorName){font-size:18px}
 :is(#dlist,#decorList){max-height:69dvh}.ditem{font-size:13px}
 }
-#lapmap{position:absolute;inset:auto;height:auto;aspect-ratio:1.5;right:15px;top:72px;width:clamp(94px,19dvh,158px);border-radius:38% / 50%;background:#053953de;box-shadow:0 3px 14px #07395555;border:2px solid #ffffffa1}
+#rhud{--lapWidth:min(38vw,30dvh,240px)}
+#lapmap{position:absolute;inset:auto;height:auto;aspect-ratio:1.5;right:var(--fx);top:calc(var(--fy) + 51px);
+ width:var(--lapWidth);pointer-events:none;border-radius:38% / 50%;background:#053953de;box-shadow:0 3px 14px #07395555;border:2px solid #ffffffa1}
 #rfit{color:var(--ink);margin:5px 0;padding:10px 16px;display:flex;gap:14px;align-items:center;font:21px Jua,sans-serif}
 #rinfo{font-size:15px;line-height:1.4;word-break:keep-all}
-@media(max-height:550px){#lapmap{top:55px;width:70px}}
 @media(max-width:500px){
- #lapmap{right:9px;top:60px;max-width:31vw}
  .rtop{gap:4px}.rrank,.rtime{min-width:0;padding-inline:6px}
 }
 .fittingRoom .sh>*{white-space:nowrap}
@@ -1139,6 +1133,9 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 /* The largest approach ring extends 28% of the button diameter on each side. */
 #rhud .rpad{--reach:calc(.28 * var(--actionSize));left:auto;right:max(var(--fx),calc(var(--reach) + 9px));bottom:max(var(--actionBottom),calc(var(--reach) + 9px));transform:none;width:var(--actionSize);grid-template-columns:100%;gap:4px}
 #rhud .rsta{width:100%}
+@media(max-height:315px){
+ #rhud[data-sport=swim] .rcombo{position:absolute;right:calc(100% + 10px);top:-8px;white-space:nowrap}
+}
 #rbtn{height:auto;margin-top:calc(var(--reach) + 7px);touch-action:none}
 #rbtn:active svg{transform:translateY(2px)}
 /* Draw the white stroke outside the measured circle so its inner edge
@@ -1171,15 +1168,16 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #tvTitle svg{display:block;width:2.5em;margin:auto}
 #tvCup{color:#ffefb3;text-shadow:0 .055em 0 #0a385c,0 .09em 0 #001d36;-webkit-text-stroke:.085em #042845;paint-order:stroke fill}
 #tvTitle small{display:block;margin-top:.49em;background:linear-gradient(112deg,#114870,#04223f);font-size:.32em;padding:.45em 1.42em;letter-spacing:.11em;border-block:2px solid #ffd97d;transform:skewX(-9deg)}
-#tvSub{position:absolute;bottom:11%;left:50%;transform:translateX(-50%);width:min(78%,820px);filter:drop-shadow(0 4px 10px #00193957);font-size:clamp(18px,3.25vmin,30px);line-height:1.36;word-break:keep-all}
-#tvWho{display:inline-block;padding:.19em 1.25em;color:#042344;background:#ffd36c;border-radius:.35em .35em 0 0}
-#tvSub.analyst #tvWho{background:#5feacc}
-#tvLine{background:linear-gradient(95deg,#05233efc,#0b3756ef);padding:.62em .95em;border-radius:0 .4em .4em .4em;border-bottom:3px solid #64dfed}
-@media(max-width:760px){#tvSub{width:92%;bottom:16%}}
-@media(max-height:520px){#tvSub{font-size:15px;width:72%;bottom:5%}#tvLive,#skipIntro{top:8px}#tvLine{padding:.4em .8em}}
-#rhud[data-sport=agility] #tvSub.analyst{display:flex;justify-content:center;bottom:max(2%,env(safe-area-inset-bottom));width:96%;font-size:clamp(13px,3vmin,22px)}
-#rhud[data-sport=agility] #tvSub.analyst #tvWho{display:flex;align-items:center;flex:none;border-radius:.45em 0 0 .45em;padding:.36em .8em}
-#rhud[data-sport=agility] #tvSub.analyst #tvLine{padding:.36em .8em;border:0;border-radius:0 .45em .45em 0}
+/* Keep the speaker and commentary together at the foot of the picture. */
+#tvSub,#liveLine{position:absolute;left:50%;transform:translateX(-50%);bottom:max(clamp(10px,3dvh,24px),env(safe-area-inset-bottom));
+ display:flex;align-items:center;width:max-content;max-width:calc(100% - 2 * var(--fx));overflow:hidden;
+ background:linear-gradient(105deg,#05233efc,#0b3756f2);color:white;box-shadow:0 3px 10px #06123352;
+ font-size:clamp(15px,3.2vmin,26px);line-height:1.3;border-radius:.55em;text-align:center;pointer-events:none}
+#tvWho,#liveLine b{display:grid;place-items:center;align-self:stretch;flex:none;white-space:nowrap;
+ background:#ffcf60;color:#12364e;padding:.4em .75em;font-weight:400}
+#tvSub.analyst #tvWho,#liveLine.analyst b{background:#66e1cb}
+#tvLine,#liveLine span{padding:.5em .85em;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+@media(max-height:520px){#tvLive,#skipIntro{top:8px}}
 #miniMap{cursor:zoom-in;pointer-events:auto;padding:0;box-shadow:0 3px 14px #14342d4a;border:3px solid #fff9df}
 #miniMap span{position:absolute;bottom:5px;right:5px;font:13px Jua,sans-serif;color:white;padding:3px 8px;border-radius:12px;background:#0f443ee0}
 #whud #homeSpeed[aria-pressed=true]{background:#145848;color:white}
@@ -1680,12 +1678,19 @@ body.cutting .bub{pointer-events:none}
 #rhud.broadcasting #rquit{display:none}
 #tvTitle{font-size:clamp(36px,min(11vmin,14vw),96px)}
 #tvVenue{font-weight:400}
-#liveLine,#gameTape,#applause,#showMic{position:absolute;font:clamp(16px,2.6vmin,21px)/1.28 Jua,sans-serif;color:white;background:#0a2648ee;border-radius:14px}
-#liveLine{left:50%;transform:translateX(-50%);bottom:18px;display:flex;align-items:center;max-width:60%;width:max-content;overflow:hidden;box-shadow:0 3px 10px #06123352;font-size:clamp(15px,2.15vmin,19px)}
-#liveLine b{display:grid;place-items:center;align-self:stretch;background:#ffcf60;color:#12364e;white-space:nowrap;padding:7px 10px;font-weight:400}
-#liveLine span{padding:8px 13px;word-break:keep-all}
-#liveLine.analyst b{background:#66e1cb}
-#rhud[data-sport=swim] #liveLine{bottom:calc(var(--actionBottom) + 42px);left:var(--fx);transform:none;max-width:40%}
+#gameTape,#applause,#showMic{position:absolute;font:clamp(16px,2.6vmin,21px)/1.28 Jua,sans-serif;color:white;background:#0a2648ee;border-radius:14px}
+/* Leave room for both the remaining distance and the full approach ring. */
+#liveLine{font-size:clamp(14px,2.15vmin,19px);
+ --side:max(1.56 * var(--actionSize) + 19px,var(--fx) + 1.28 * var(--actionSize) + 10px);
+ max-width:calc(100% - 2 * var(--side))}
+/* Reserve a caption row below the controls throughout a narrow-screen race. */
+@media(max-width:620px) and (orientation:portrait){
+ #rhud[data-sport=swim]:not(.solo){--captionBottom:max(9px,env(safe-area-inset-bottom));
+  --actionBottom:calc(var(--captionBottom) + 43px);--actionSize:clamp(80px,14.5dvh,126px)}
+ #rhud[data-sport=swim]:not(.solo) .rpad{bottom:calc(var(--actionBottom) + var(--reach) + 4px)}
+ #liveLine{bottom:var(--captionBottom);max-width:calc(100% - 2 * var(--fx));font-size:clamp(13px,3.7vw,16px)}
+ #liveLine b,#liveLine span{padding:.4em .55em}
+}
 #rhud[data-sport=swim] #rrank{font-size:clamp(14px,2.9vmin,19px)}
 
 #gameTape{top:12px;left:12px;display:flex;align-items:center;text-align:center;overflow:hidden;max-width:calc(100% - 110px);min-height:41px;font-size:17px}
@@ -1748,12 +1753,6 @@ body.cutting .bub{pointer-events:none}
  #gameTape>*{padding:11px 7px;font-size:14px}
 
 
- #rhud[data-sport=agility] #liveLine{bottom:134px;max-width:91%}
- @media(orientation:portrait){
-  #rhud[data-sport=swim] #liveLine{top:184px;left:50%;transform:translateX(-50%);bottom:auto;max-width:92%}
- }
-
-
  #podNames span{min-width:27%;padding:7px 6px}#podNames span b{display:block;margin:0}
 }
 @media(max-height:540px){
@@ -1761,7 +1760,8 @@ body.cutting .bub{pointer-events:none}
 
 
 
- #liveLine{font-size:13px;max-width:56%}
+ #liveLine{font-size:13px}
+ #liveLine b,#liveLine span{padding:.42em .55em}
  #podNames{bottom:17%}#podNames span{font-size:14px}#awardHud header{top:2%}
 }
 #scoreReveal{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:min(174vh,94%);text-align:center;color:#fff4c9}
@@ -2044,7 +2044,7 @@ html.nur #careRail{bottom:100px}
  html[data-mobile-play] #hudb{bottom:var(--safeB)}
  #careWarn{position:absolute;right:calc(100% + 8px);top:0;width:113px;min-height:41px;white-space:pre-line;word-break:keep-all;text-wrap:balance;box-shadow:var(--lift)}
  html.nur #careRail{top:208px;bottom:calc(var(--safeB) + 72px)}
- #lapmap,#careRail{right:var(--safeX)}
+ #careRail{right:var(--safeX)}
  html[data-mobile-play] #stage #streetHint{bottom:var(--safeB);max-width:calc(100vw - 2 * var(--safeX) - 346px)}
  html[data-mobile-play] #stage #streetHint:not([hidden]){left:calc(50% + 38px)}
  html[data-mobile-play] .hvoice #vbar{margin-right:0;max-width:calc(100vw - 2 * var(--safeX) - 16px)}
@@ -2350,7 +2350,7 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
  #rhud.solo[data-sport=agility] #roundLabel{display:none}
  #rhud.solo[data-sport=agility] #gameTape>*{padding:7px 6px;font-size:13px}
 }
-#rhud[data-sport=agility] #liveLine{bottom:var(--fy);left:var(--fx);max-width:min(47vw,415px);transform:none;background:#163627ce;font-size:clamp(13px,2.8vmin,17px);border-radius:11px}
+#rhud[data-sport=agility] #liveLine{background:#163627ce;font-size:clamp(13px,2.8vmin,17px);border-radius:11px}
 #rhud[data-sport=agility] #liveLine b{display:none}
 #rhud[data-sport=agility] #liveLine span{padding:6px 10px}
 #rhud[data-sport=agility] #gameTape{min-height:0;background:#173b30da;border-radius:12px;box-shadow:0 2px 6px #17362820}
@@ -4177,7 +4177,7 @@ html.reduceMotion #memoryFinder.flash{background:transparent}
     <canvas id="lapmap" width="300" height="200" aria-label="경주 위치"></canvas>
     <ol id="swimRanks" aria-label="수영 순위와 선두와의 시간 차이(초)" hidden></ol>
     <div id="raceDist"><span>남은 거리</span><b id="swimLeft">23.0</b><span>m</span></div>
-    <div class="rtop"><div class="rrank" id="rrank">-</div><div class="rprog" id="rprog"></div><div class="rtime" id="rtime">0.0초</div></div>
+    <div class="rtop"><div class="rrank" id="rrank">-</div><div class="rtime" id="rtime">0.0초</div></div>
     <div class="rcount" id="rcount"></div>
     <div class="rpad">
       <div id="rbeat">
@@ -46935,7 +46935,6 @@ function startRace(ci){
   $('courseMap').hidden=!course;
   $('fieldArrow').hidden=true;
   $('showControls').hidden=sport!=='talent';
-  $('rprog').innerHTML=RC.rs.map(r=>'<i class="'+(r.me?'me':'')+'" style="background:'+r.col+';left:0%"></i>').join('');
   if(practice){
     if(swim)startRecording();
     $('matchHud').hidden=!course;stepRace(0)
@@ -47623,7 +47622,6 @@ function drawPractice(dt){
     uiText($('rtime'),(r.fin||RC.tr).toFixed(1)+'초');
     $('rsta').style.width=RC.stam.toFixed(0)+'%';
     swimRemaining(RC.cup.len-r.x);
-    $('rprog').firstElementChild.style.left=r.x/RC.cup.len*100+'%'
   }else{
     const g=RC.game;
     fieldCamera(g);
@@ -47731,7 +47729,8 @@ function drawSwim(dt){
     r.lab.position.set(p.x,labelY*r.o.scale.x-sink,p.z);r.lab.visible=RC.phase!=='intro'&&Math.abs(r.x-me.x)<3.5;
     if(r.v>.1&&Math.random()<dt*r.v*12)spray(r,1,false)
   }
-  $('lapmap').hidden=RC.phase==='intro';
+  const map=$('lapmap');
+  map.hidden=RC.phase==='intro';
   const t=RC.t;
   if(RC.phase==='intro'){
     const distance=Math.max(5.26,7.22/cam.aspect)/Math.tan(cam.fov*Math.PI/360);
@@ -47749,12 +47748,12 @@ function drawSwim(dt){
   }
   cam.lookAt(RC.look);cam.updateMatrixWorld();RS.tick(RC.t);
   // Avoid floating name tags over the controls or off the edge on narrow screens.
-  const occupied=[];
+  const occupied=[],mapLeft=map.offsetLeft-35,mapBottom=map.offsetTop+map.offsetHeight+14;
   for(const r of RC.rs)if(r.lab.visible){
     const p=tmp.copy(r.lab.position).project(cam);
     const x=(1+p.x)*stage.clientWidth/2,y=(1-p.y)*stage.clientHeight/2;
     const hidden=x<32||x>stage.clientWidth-32||y<112||
-      x>stage.clientWidth-175&&y<200||occupied.some(a=>Math.abs(a.x-x)<70&&Math.abs(a.y-y)<27);
+      x>mapLeft&&y<mapBottom||occupied.some(a=>Math.abs(a.x-x)<70&&Math.abs(a.y-y)<27);
     if(!r.me&&hidden)r.lab.visible=false;else occupied.push({x,y})
   }
   for(const r of RC.rs)WaterFX.stroke(RS.scene,r,0,laneWater);
@@ -47766,19 +47765,24 @@ function drawSwim(dt){
   if(RC.phase!=='count')drawSwimRanks();
   uiText($('rtime'),(me.fin||RC.tr).toFixed(1)+'초');$('rsta').style.width=RC.stam.toFixed(0)+'%';
   swimRemaining(c.len-me.x);
-  const dots=$('rprog').children,map=$('lapmap'),ctx=map.getContext('2d');ctx.clearRect(0,0,map.width,map.height);
+  const ctx=map.getContext('2d'),scale=20.9,half=scale*Swim.half;
+  ctx.clearRect(0,0,map.width,map.height);
+  ctx.strokeStyle='#b5edf0bd';ctx.lineWidth=2;
   for(const r of RC.rs){
-    dots[r.i].style.left=(r.x/c.len*100)+'%';
-    const scale=20.9,rad=scale*Swim.lane(r.i),half=scale*Swim.half;
-    ctx.strokeStyle='#b5edf0bd';ctx.lineWidth=2;ctx.beginPath();
+    const rad=scale*Swim.lane(r.i);
+    ctx.beginPath();
     ctx.moveTo(150-half,100+rad);ctx.lineTo(150+half,100+rad);
     ctx.arc(150+half,100,rad,Math.PI/2,-Math.PI/2,true);
     ctx.lineTo(150-half,100-rad);ctx.arc(150-half,100,rad,-Math.PI/2,-1.5*Math.PI,true);ctx.stroke();
-    const pt=Swim.point(r.i,r.x);
-    ctx.beginPath();ctx.fillStyle=r.col;ctx.strokeStyle='#fff';ctx.arc(150+pt.x*scale,100+pt.z*scale,r.me?9:6,0,Math.PI*2);ctx.fill();ctx.stroke()
   }
-  ctx.fillStyle='#fff';ctx.fillRect(148-Swim.half*20.9,130,4,53);
-  ctx.font='25px Jua,sans-serif';ctx.textAlign='center';ctx.fillText('23 m',150,109)
+  ctx.fillStyle='#fff';ctx.fillRect(148-half,130,4,53);
+  ctx.font='27px Jua,sans-serif';ctx.textAlign='center';ctx.fillText(c.len+' m',150,109);
+  // Paint markers over the lanes and finish line, with the player's marker last.
+  for(let i=RC.rs.length-1;i>=0;i--){
+    const r=RC.rs[i],pt=Swim.point(r.i,r.x);
+    ctx.beginPath();ctx.fillStyle=r.col;ctx.strokeStyle='#fff';ctx.lineWidth=r.me?3.5:2.5;
+    ctx.arc(150+pt.x*scale,100+pt.z*scale,r.me?10:6.5,0,Math.PI*2);ctx.fill();ctx.stroke()
+  }
 }
 $('cups').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
