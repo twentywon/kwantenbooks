@@ -483,8 +483,6 @@ h3{font:400 18px/1.2 Jua,sans-serif;margin:14px 0 4px;color:var(--soft)}
 .rbtn .core{position:absolute;inset:22px;border-radius:50%;background:var(--coral);border:4px solid var(--cream);box-shadow:0 5px 0 #a8321f;color:#fff;font:25px Jua,sans-serif;display:grid;place-items:center}
 .rbtn:active .core{transform:translateY(3px);box-shadow:0 2px 0 #a8321f}
 .rbtn .ring{position:absolute;inset:22px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 2px var(--line),inset 0 0 0 2px var(--line);pointer-events:none}
-.rsta{width:150px;height:10px;border-radius:99px;background:rgba(255,251,239,.9);border:2px solid var(--line);overflow:hidden}
-.rsta i{display:block;height:100%;background:var(--leaf);transition:width .15s}
 .rcombo{font-size:18px;color:#fff;-webkit-text-stroke:2px var(--line);paint-order:stroke;min-height:24px}
 .rquit{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));pointer-events:auto}
 body.racing .tag,body.racing .clock,body.racing .date,body.racing .dock,body.racing .bub,body.racing .hand{display:none!important}
@@ -722,7 +720,7 @@ button.hcard:hover{background:var(--glass2)}
 .wa.wl{background:var(--coral);border-color:transparent;color:#fff}
 .wa.on{background:var(--sun);color:#3a2a00}
 .rrank,.rtime,.wnext,.wcoin{border-radius:16px}
-.rsta,.wbar{border:1px solid var(--edge);background:rgba(17,42,37,.5)}
+.wbar{border:1px solid var(--edge);background:rgba(17,42,37,.5)}
 .mini{border:1px solid var(--edge);box-shadow:var(--lift)}
 .homeSpeed,.rquit,.pquit{border-radius:16px}
 /* title screen */
@@ -946,8 +944,8 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
   #journal .fb{padding:3px 1px;min-width:32px;font-size:11px}
   #journal #reqt{white-space:pre-line;max-width:29px;line-height:1}
 }
-#raceDist{position:absolute;bottom:var(--actionBottom);left:var(--fx);display:flex;align-items:baseline;gap:.22em;
- color:white;line-height:1;font-size:clamp(21px,4.5vmin,34px);font-variant-numeric:tabular-nums;
+#raceDist{display:flex;align-items:baseline;gap:.22em;white-space:nowrap;
+ color:white;line-height:1;font-variant-numeric:tabular-nums;
  -webkit-text-stroke:2.5px #062542;paint-order:stroke;text-shadow:0 2px 4px #062542,0 0 9px #062542}
 #raceDist span{font-size:.72em}
 #swimLeft{font:800 1em/1 Arial,sans-serif;letter-spacing:-.025em}
@@ -1120,8 +1118,14 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 :is(#dlist,#decorList){max-height:69dvh}.ditem{font-size:13px}
 }
 #rhud{--lapWidth:min(38vw,30dvh,240px)}
-#lapmap{position:absolute;inset:auto;height:auto;aspect-ratio:1.5;right:var(--fx);top:calc(var(--fy) + 51px);
- width:var(--lapWidth);pointer-events:none;border-radius:38% / 50%;background:#053953de;box-shadow:0 3px 14px #07395555;border:2px solid #ffffffa1}
+/* The active map and its live distance share the same centre. In the
+   practice pool the map is absent, leaving the distance under Quit. */
+#raceMap{position:absolute;right:var(--fx);top:calc(var(--fy) + 51px);width:var(--lapWidth);
+ display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;
+ font-size:clamp(16px,calc(var(--lapWidth) * .18),30px)}
+#raceMap canvas{position:static;width:100%;height:auto}
+#rhud.solo[data-sport=swim] #raceMap{width:max-content}
+#lapmap{aspect-ratio:1.5;border-radius:38% / 50%;background:#053953de;box-shadow:0 3px 14px #07395555;border:2px solid #ffffffa1}
 #rfit{color:var(--ink);margin:5px 0;padding:10px 16px;display:flex;gap:14px;align-items:center;font:21px Jua,sans-serif}
 #rinfo{font-size:15px;line-height:1.4;word-break:keep-all}
 @media(max-width:500px){
@@ -1132,9 +1136,8 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #rhud .rpad:has(#rbtn[hidden]){display:none}
 /* The largest approach ring extends 28% of the button diameter on each side. */
 #rhud .rpad{--reach:calc(.28 * var(--actionSize));left:auto;right:max(var(--fx),calc(var(--reach) + 9px));bottom:max(var(--actionBottom),calc(var(--reach) + 9px));transform:none;width:var(--actionSize);grid-template-columns:100%;gap:4px}
-#rhud .rsta{width:100%}
-@media(max-height:315px){
- #rhud[data-sport=swim] .rcombo{position:absolute;right:calc(100% + 10px);top:-8px;white-space:nowrap}
+@media(max-height:340px){
+ #rhud[data-sport=swim] .rcombo{position:absolute;right:calc(100% + var(--reach) + 13px);top:-10px;white-space:nowrap}
 }
 #rbtn{height:auto;margin-top:calc(var(--reach) + 7px);touch-action:none}
 #rbtn:active svg{transform:translateY(2px)}
@@ -1158,7 +1161,7 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #toyShelf .ic{width:42px;height:38px;object-fit:contain}
 #toyShelf{margin:4px 0 12px}
 /* Meet broadcast */
-#rhud.broadcasting :is(.rtop,.rcount,.rjudge,.rpad,#raceDist,#swimRanks){display:none}
+#rhud.broadcasting :is(.rtop,.rcount,.rjudge,.rpad,#raceMap,#swimRanks){display:none}
 #raceTV{position:absolute;inset:0;background:linear-gradient(#02254273,transparent 18%,transparent 65%,#01172c99);color:white}
 #tvLive,#skipIntro{position:absolute;top:max(16px,env(safe-area-inset-top));border-radius:8px;color:#fff;background:#052947eb;font:clamp(14px,2.1vmin,19px)/1 Jua,sans-serif}
 #tvLive{left:4%;display:flex;align-items:center;overflow:hidden;padding-right:12px}
@@ -1671,15 +1674,15 @@ body.cutting .bub{pointer-events:none}
 /* Live coverage */
 #rhud:not([data-sport=swim]) :is(.rtop,#lapmap),
 #rhud:not([data-sport=swim]):not(.fieldSwim) :is(.rjudge,.rpad,#raceDist),
-#rhud.fieldSwim :is(#rhint,.rcombo,.rsta),
-#rhud.podium :is(.rtop,.rjudge,.rpad,#raceDist,#swimRanks,#lapmap,.rcount,#rquit){display:none}
+#rhud.fieldSwim :is(#rhint,.rcombo),
+#rhud.podium :is(.rtop,.rjudge,.rpad,#raceMap,#swimRanks,.rcount,#rquit){display:none}
 #rhud #rquit{min-height:41px;font-size:14px;background:#072446d9;color:white;padding:0 11px}
 #rhud[data-sport=swim] #rquit{top:var(--fy);right:var(--fx)}
 #rhud.broadcasting #rquit{display:none}
 #tvTitle{font-size:clamp(36px,min(11vmin,14vw),96px)}
 #tvVenue{font-weight:400}
 #gameTape,#applause,#showMic{position:absolute;font:clamp(16px,2.6vmin,21px)/1.28 Jua,sans-serif;color:white;background:#0a2648ee;border-radius:14px}
-/* Leave room for both the remaining distance and the full approach ring. */
+/* Keep the centred caption clear of the full approach ring. */
 #liveLine{font-size:clamp(14px,2.15vmin,19px);
  --side:max(1.56 * var(--actionSize) + 19px,var(--fx) + 1.28 * var(--actionSize) + 10px);
  max-width:calc(100% - 2 * var(--side))}
@@ -2341,8 +2344,9 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
  #memoryBook h2{font-size:17px}
 }
 /* Outdoor agility uses the field itself as the touch surface. */
-#fieldHud{--mapSize:clamp(86px,22vh,143px)}
-#courseMap{position:absolute;inset:calc(var(--fy) + 48px) var(--fx) auto auto;pointer-events:none;width:var(--mapSize);height:auto;border-radius:14px;background:#133d30b8;border:1px solid #faffdcad;box-shadow:0 2px 6px #17362830}
+#rhud[data-sport=agility] #raceMap{--lapWidth:clamp(86px,22dvh,143px);top:calc(var(--fy) + 48px)}
+#rhud[data-sport=agility]:has(#matchHud[hidden]) #raceMap{display:none}
+#courseMap{border-radius:14px;background:#133d30b8;border:1px solid #faffdcad;box-shadow:0 2px 6px #17362830}
 #fieldArrow{position:absolute;transform:translate(-50%,-100%);display:grid;place-items:center;padding:0;min-height:0;width:50px;height:48px;background:none;pointer-events:none}
 #fieldArrow svg{pointer-events:none;width:clamp(28px,7vmin,39px);filter:drop-shadow(0 2px 2px #32230665)}
 #rhud.solo[data-sport=agility] #gameTape{max-width:calc(100% - 140px)}
@@ -2362,6 +2366,10 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
 @media(max-height:440px){
  #rhud[data-sport=agility] #gameTape>*{padding:8px 11px;font-size:15px}
  #rhud[data-sport=agility] #rquit{min-height:35px}
+}
+@media(max-height:304px){
+ #rhud[data-sport=swim] #rquit{top:5px;min-height:35px}
+ #rhud[data-sport] #raceMap{top:46px}
 }
 </style>
 <style>
@@ -4174,9 +4182,12 @@ html.reduceMotion #memoryFinder.flash{background:transparent}
       </div>
       <div id="tvSub" hidden aria-live="polite"><span id="tvWho"></span><div id="tvLine"></div></div>
     </div>
-    <canvas id="lapmap" width="300" height="200" aria-label="경주 위치"></canvas>
+    <div id="raceMap">
+      <canvas id="lapmap" width="300" height="200" aria-label="경주 위치"></canvas>
+      <canvas id="courseMap" width="260" height="206" aria-label="어질리티 코스 지도" hidden></canvas>
+      <div id="raceDist"><span>남은 거리</span><b id="swimLeft">23.0</b><span>m</span></div>
+    </div>
     <ol id="swimRanks" aria-label="수영 순위와 선두와의 시간 차이(초)" hidden></ol>
-    <div id="raceDist"><span>남은 거리</span><b id="swimLeft">23.0</b><span>m</span></div>
     <div class="rtop"><div class="rrank" id="rrank">-</div><div class="rtime" id="rtime">0.0초</div></div>
     <div class="rcount" id="rcount"></div>
     <div class="rpad">
@@ -4185,7 +4196,6 @@ html.reduceMotion #memoryFinder.flash{background:transparent}
         <div class="rjudge" id="rjudge"></div>
       </div>
       <div class="rcombo" id="rcombo"></div>
-      <div class="rsta" title="기운"><i id="rsta"></i></div>
       <button class="rbtn" id="rbtn" aria-label="헤엄치기" aria-description="흰 원이 버튼에 닿을 때 한 번 누르세요." aria-keyshortcuts="Space">
         <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
           <circle cx="34" cy="16" r="5.6"/>
@@ -4198,7 +4208,6 @@ html.reduceMotion #memoryFinder.flash{background:transparent}
     <div id="matchHud" hidden>
       <div id="gameTape"><b id="roundLabel"></b><span id="roundStat"></span><strong id="roundTime"></strong></div>
       <div id="fieldHud" hidden>
-        <canvas id="courseMap" width="260" height="206" aria-label="어질리티 코스 지도"></canvas>
         <div id="fieldArrow" hidden aria-hidden="true">
           <svg viewBox="0 0 40 42" aria-hidden="true">
             <path d="M13 3h14v15h10L20 38 3 18h10Z" fill="#f59c34" stroke="#fff9dc" stroke-width="3" stroke-linejoin="round"/>
@@ -4428,9 +4437,12 @@ html.reduceMotion #memoryFinder.flash{background:transparent}
           <g fill="#171311"><circle cx="12.5" cy="17" r="1.55"/><circle cx="19.5" cy="17" r="1.55"/></g>
           <ellipse cx="16" cy="22" rx="6.7" ry="2.5" fill="#f09828"/>
           <path d="M9 22Q10 19 16 19T23 22Z" fill="#ffca43"/>
-          <path d="M6 12Q6 2 16 2T26 12Z" fill="#307de3"/><circle cx="16" cy="2" r="1.4" fill="#1253b2"/>
-          <path d="M7 12Q16 10 25 12" fill="none" stroke="#123d8f" stroke-width="3" stroke-linecap="round"/>
-          <path d="M13 7l2-1 2 1 2-1" stroke="white" stroke-width="1.4" fill="none"/>
+          <path d="M7 23Q16 31 25 23" stroke="#29232a" fill="none" stroke-width="1.8"/>
+          <path d="M4 24V14Q4 1 16 1T28 14V24H24Q24 12 21 12H11Q8 12 8 24Z" fill="#e02032"/>
+          <path d="M4 24H8Q8 12 11 12H21Q24 12 24 24H28" stroke="#281f28" stroke-width="2.5" fill="none"/>
+          <path d="M4 23H7Q7 11 11 11H21Q25 11 25 23H28" stroke="#fff4dc" fill="none"/>
+          <path d="M10 6Q12 3.5 16 3.5" stroke="#ffbdb8" stroke-linecap="round" stroke-width="1.6" fill="none"/>
+          <g fill="#ffedd3"><circle cx="11" cy="8.5" r=".9"/><circle cx="16" cy="8.5" r=".9"/><circle cx="21" cy="8.5" r=".9"/></g>
         </svg>곽곽이가 술래
       </button>
       <button id="howStart">시작하기<svg width="15" height="16" viewBox="0 0 15 16" aria-hidden="true"><path d="M2 3Q2 0 5 2L13 7Q15 8 13 9L5 14Q2 16 2 13Z" fill="currentColor"/></svg></button>
@@ -16931,51 +16943,61 @@ function makeWhiteDuckRig({lc,canvasTex,clock}){
         .addScaledVector(k,wide*sin(a)*taper).toArray()
     },true)
   }
-  // The cap follows the same joint as the eyes and bill. Its visor curves
-  // down at the temples, leaving the centre high enough to see the eyes.
-  function baseballCap(pivot,M){
-    const hat=group(pivot,-.0008,.061,0);
-    hat.name='whiteDuckCap';
-    hat.rotation.z=.045;
-    const blue=mat('#1768d4'),trim=mat('#104aab'),piping=mat('#418eeb'),accent=mat('#fff6d3');
-    const crown=(a,t)=>{
-      const r=Math.cos(t*PI*.5)*(1+.058*Math.sin(PI*t));
-      return [.0388*r*cos(a),.0342*sin(t*PI*.5),.0378*r*sin(a)]
+  // Open-face shell on the head bone. The brow sits above the eyes and
+  // sweeps down in front of the ears, then rises slightly at the nape.
+  function helmet(pivot,M){
+    const hat=group(pivot,-.001,.046,0);
+    hat.name='whiteDuckHelmet';
+    const enamel=new T.MeshPhysicalMaterial({color:lc('#cb071d'),roughness:.27,
+      clearcoat:.68,clearcoatRoughness:.22,metalness:.08});
+    const padding=mat('#191a22',.7),chrome=mat('#dededb',.29);
+    chrome.metalness=.43;
+    const lower=a=>{
+      const t=Math.min(1,Math.max(0,(Math.abs(a)-.63)/.83));
+      return .017-.066*t*t*(3-2*t)+.009*Math.max(0,-cos(a))
     };
-    patch(hat,blue,54,17,(u,v)=>crown(2*PI*u,v));
-    patch(hat,trim,54,2,(u,v)=>[.0389*cos(u*2*PI),-.0032+.0033*v,.0379*sin(u*2*PI)]);
-    for(let i=0;i<6;i++){
-      const a=PI*(i+.5)/3;
-      thread(hat,piping,.00043,Array.from({length:12},(_,j)=>crown(a,j/11)),13);
-      if(i===5)continue;
-      const b=a+PI/6,p=crown(b,.46);
-      oval(hat,trim,...p,.00112,.00113,.00112,9)
+    const shell=(a,y,offset=0)=>{
+      const r=y>0?Math.sqrt(Math.max(0,1-(y/.049)**2)):1-.065*(y/.048)**2;
+      return [(.045*r+offset)*cos(a),y,(.044*r+offset)*sin(a)]
+    };
+    const around=u=>(u-.5)*2*PI;
+    const dome=patch(hat,enamel,80,30,(u,v)=>{
+      const a=around(u),y=lower(a),k=sin(v*PI*.5);
+      return shell(a,y+(.049-y)*k)
+    });
+    // Use the same normals on both sides of the seam at the back.
+    const normal=dome.geometry.attributes.normal;
+    for(let i=0;i<normal.count;i+=81){
+      const n=vec().fromBufferAttribute(normal,i).add(vec().fromBufferAttribute(normal,i+80)).normalize();
+      normal.setXYZ(i,n.x,n.y,n.z);normal.setXYZ(i+80,n.x,n.y,n.z)
     }
-    oval(hat,trim,0,.0341,0,.004,.0024,.004,14);
-    const visor=(u,v,h=0)=>{
-      const k=2*u-1,hump=Math.sqrt(Math.max(0,1-k*k));
-      return [.011+(.026+.031*v)*hump,.0017-.006*k*k+.0007*v-.0022*v*v+h,k*.0368]
-    };
-    patch(hat,blue,42,10,visor,true);
-    patch(hat,trim,42,10,(u,v)=>visor(u,v,-.0026));
-    patch(hat,trim,42,3,(u,v)=>visor(u,1,-.0026*v),true);
-    thread(hat,piping,.00055,Array.from({length:43},(_,i)=>visor(i/42,.904,.00022)),52);
-    // Two short embroidered ripples form the village pond emblem.
-    for(const y of [.009,.014]){
-      const row=[-1,-.5,0,.5,1].map(k=>{
-        const t=Math.asin((y+.0016*cos(2*PI*k))/.0342)*2/PI;
-        const [x,h,z]=crown(.25*k,t);
-        return [x+.00035,h,z]
+    function rim(m,offset,drop,r){
+      const points=Array.from({length:96},(_,i)=>{
+        const a=around(i/96),p=vec(...shell(a,lower(a),offset));p.y-=drop;return p
       });
-      thread(hat,accent,.00106,row,18)
+      mesh(hat,new T.TubeGeometry(new T.CatmullRomCurve3(points,true),144,r,8,true),m)
     }
-    batch(hat,M.satin)
+    rim(padding,-.003,.0013,.0046);
+    rim(chrome,.001,0,.00125);
+    const fittings=group(hat);
+    // A narrow strap wraps around the neck just below the bill.
+    patch(fittings,padding,38,3,(u,v)=>{
+      const a=around(u)*.5;
+      return [.035*cos(a),-.057+.023*(1-cos(a))+.006*v,.035*sin(a)]
+    });
+    for(const a of [-.64,0,.64,-1.55,1.55]){
+      const y=Math.abs(a)>1?-.031:.023;
+      oval(fittings,padding,...shell(a,y),.0031,.0031,.0031,12);
+      oval(fittings,chrome,...shell(a,y,.0009),.00255,.00255,.00255,12);
+      oval(fittings,padding,...shell(a,y,.002),.0018,.0018,.0018,10)
+    }
+    batch(fittings,M.satin)
   }
   function makeHead(body,M){
     const pivot=new T.Bone();body.add(pivot);pivot.position.set(.012,.271,0);
     const head=group(pivot),eyes=[];
     head.scale.set(.455,.563,.414);
-    baseballCap(pivot,M);
+    helmet(pivot,M);
     for(const s of [-1,1]){
       const eye=group(head,.0706,.073,s*.036);
       eye.rotation.set(0,-s*.39,.056,'YXZ');
@@ -19357,16 +19379,13 @@ const RaceTV=(()=>{
       const duck=buildWhiteDuck(false),{o,head}=duck;
       o.name='곽곽이';o.position.set(1.025,-2.26,-.16);o.scale.setScalar(8.92);
       o.rotation.y=-Math.PI/2-.13;scene.add(o);
-      // The studio headset sits on the head joint, leaving the cap and
-      // bill clear as the analyst turns from the host to the camera.
-      const band=arc(head,navy,-.005,.042,0,.041,.0029,Math.PI);
-      band.rotation.y=Math.PI/2;
+      // The ear cups clip to the helmet so the boom follows head turns.
       for(const s of [-1,1]){
-        ball(head,navy,-.005,.042,s*.036,.018,.022,.009);
-        ball(head,0x30536a,-.005,.042,s*.042,.014,.017,.006);
-        ball(head,gold,-.005,.042,s*.047,.008,.011,.002)
+        ball(head,navy,-.005,.036,s*.044,.017,.021,.007);
+        ball(head,0x30536a,-.005,.036,s*.049,.014,.017,.005);
+        ball(head,gold,-.005,.036,s*.053,.008,.011,.002)
       }
-      line(head,navy,.0019,[[0,.036,.045],[.019,.015,.046],[.041,.007,.043],[.054,.006,.038]]);
+      line(head,navy,.0019,[[0,.03,.051],[.021,.014,.049],[.043,.007,.043],[.054,.006,.038]]);
       ball(head,ink,.055,.006,.038,.007,.007,.011);
       const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
       return (t,talking)=>{
@@ -26247,7 +26266,7 @@ const Instincts=(()=>{
     '신난다!':'제대로 놀아 보자.',
     '농지다!':'농지 일은 내게 맡겨.',
     '그늘이 좋아요':'그늘 좋다. 쉬었다 가자.',
-    '곽곽이야, 안녕!':'곽곽이야, 잘 지냈어?',
+    '곽곽아, 안녕!':'곽곽아, 잘 지냈어?',
     '다녀왔어요!':'다녀왔어. 수고했어.',
     '좋아요!':'좋아. 마음에 들어.',
     '여기 재밌어요':'여기, 꽤 재밌는데?',
@@ -26339,7 +26358,7 @@ const Instincts=(()=>{
     '히히':['모두 모여!','헤… 따라갈게요.','히히, 기다려 줘요~'],
     '같이 걸어요':['우리 어디 놀러 갈까?!','저기… 나도 가도 돼?','꼭 붙어서 걸어요~'],
     '준비됐어요!':['다들 준비됐지?!','준비… 됐어요.','응원해 줄 거죠?'],
-    '곽곽이야, 안녕!':['곽곽이야! 같이 놀자!','곽곽이야… 안녕.','곽곽이야아~ 안녕!'],
+    '곽곽아, 안녕!':['곽곽아! 같이 놀자!','곽곽아… 안녕.','곽곽아~ 안녕!'],
     '다녀왔어요!':['다녀왔다! 다들 보고 싶었어!','휴… 우리 집이다.','나 왔어요~ 안아 줘요!'],
     '여기 재밌어요':['다들 여기 와 봐!','여기… 또 오고 싶어요.','다음에도 같이 와요~'],
     '들어줬어요. 고마워요!':['최고야! 고마워!','부탁 들어줘서 고마워요…','고마워요오~ 쪽!'],
@@ -32495,7 +32514,7 @@ const PlayGuide=(()=>{
         '한 바퀴 돌아도','<strong>아래에서</strong> 또 눌러요.']
     ]
   }
-  // Match the white duck’s blue cap, plain bill and black dot eyes.
+  // Match the white duck’s red helmet, plain bill and black dot eyes.
   const duck=(x,y,k)=>shadow(x,y+3,23*k)+g(x,y,k,
     g(-10,-2,1,oval(0,0,9,4,'#f7962c'),19)+g(11,-2,1,oval(0,0,10,4,'#ffab35'),-18)+
     shape('M-10-20Q-24-17-28-26Q-32-11-12-10Z','#f8f7ee')+
@@ -32506,8 +32525,13 @@ const PlayGuide=(()=>{
     shape('M-13-34Q-24-31-20-16Q-13-19-12-32',white)+
     oval(13,-50,10,3.4,'#e98b20')+shape('M5-50Q8-57 15-53L23-51L23-50Z',sun)+
     dot(2,-56,1.85,'#141115')+dot(11,-56,1.7,'#141115')+
-    shape('M-8-62Q-8-74 2-74T14-62Z','#1b6fd6')+dot(2,-74,1.4,'#164d9f')+
-    line('M-7-62Q10-64 21-62','#12499a',3.4)+line('M0-67l2-1 2 1 2-1',white,1.3));
+    line('M-5-48Q6-43 12-48','#28262c',1.6)+
+    shape('M-10-47C-14-64-10-74 2-74Q14-74 15-61H2Q-2-60-3-47Z','#bc1025')+
+    shape('M-10-58Q-10-73 2-73Q11-73 14-62H1Q-4-62-5-51Z','#e42035')+
+    line('M-9-47L-3-47Q-2-61 2-61H14','#281e24',2.5)+
+    line('M-9-48L-4-48Q-3-62 2-62H14','#f0e9da',1)+
+    line('M-5-68Q-3-71 2-71','#ffb7b2',1.6)+
+    dot(-6,-52,1.1,'#351f22')+dot(5,-65,1,'#ffdfba')+dot(11,-65,1,'#ffdfba'));
   function tag(){
     const speed=line('M-73-10h21m-11 11h12m-21 12h17',white,3);
     const runner=(x,y,k)=>shadow(x,y+20*k,39*k)+g(x,y,k,speed)+turtle(x,y,k,-8);
@@ -44532,7 +44556,7 @@ const rare=Surprises.create({
   door:open=>gallery.setEntry(open),
   announce(kind){
     const lines={
-      stack:'우리가 제일 높아요!',snail:'달팽이야, 뭐 해?',feathers:'곽곽이야, 안녕!',
+      stack:'우리가 제일 높아요!',snail:'달팽이야, 뭐 해?',feathers:'곽곽아, 안녕!',
       mirror:'어? 나랑 똑같은 친구다!',toy:'같이 놀아요!'
     };
     say(lines[kind]);puff('h',headPos(),3);
@@ -47620,7 +47644,6 @@ function drawPractice(dt){
     followSwimmer(p,indoorPoint(r.x+1.13),extra*.45);
     uiText($('rrank'),RC.drillRun.previous?RC.drillRun.comparison:'수영 연습');
     uiText($('rtime'),(r.fin||RC.tr).toFixed(1)+'초');
-    $('rsta').style.width=RC.stam.toFixed(0)+'%';
     swimRemaining(RC.cup.len-r.x);
   }else{
     const g=RC.game;
@@ -47748,7 +47771,7 @@ function drawSwim(dt){
   }
   cam.lookAt(RC.look);cam.updateMatrixWorld();RS.tick(RC.t);
   // Avoid floating name tags over the controls or off the edge on narrow screens.
-  const occupied=[],mapLeft=map.offsetLeft-35,mapBottom=map.offsetTop+map.offsetHeight+14;
+  const occupied=[],panel=$('raceMap'),mapLeft=panel.offsetLeft-35,mapBottom=panel.offsetTop+panel.offsetHeight+14;
   for(const r of RC.rs)if(r.lab.visible){
     const p=tmp.copy(r.lab.position).project(cam);
     const x=(1+p.x)*stage.clientWidth/2,y=(1-p.y)*stage.clientHeight/2;
@@ -47763,7 +47786,7 @@ function drawSwim(dt){
   if(RC.phase==='intro'){RaceTV.draw(ren,t,cam.aspect);return}
   if(RC.phase==='res')return;
   if(RC.phase!=='count')drawSwimRanks();
-  uiText($('rtime'),(me.fin||RC.tr).toFixed(1)+'초');$('rsta').style.width=RC.stam.toFixed(0)+'%';
+  uiText($('rtime'),(me.fin||RC.tr).toFixed(1)+'초');
   swimRemaining(c.len-me.x);
   const ctx=map.getContext('2d'),scale=20.9,half=scale*Swim.half;
   ctx.clearRect(0,0,map.width,map.height);
@@ -48549,7 +48572,7 @@ const WEV={
   play:{say:'신난다!',msg:'놀이터 모래밭에서 신나게 뛰어놀았어요.',g:{mood:9},fx:'h'},
   garden:{say:'농지다!',msg:'농지에 도착했어요.',g:{mood:3},fx:'h'},
   tree:{say:'그늘이 좋아요',msg:'정자나무 아래에 다녀왔어요.',g:{mood:4}},
-  friend:{say:'곽곽이야, 안녕!',msg:'곽곽이의 집에 도착했어요.',g:{mood:4},fx:'h'},
+  friend:{say:'곽곽아, 안녕!',msg:'곽곽이의 집에 도착했어요.',g:{mood:4},fx:'h'},
   home:{say:'다녀왔어요!',msg:'',g:{},fx:'h'}};
 const WK={on:false,phase:'',x:0,y:0,z:0,a:0,v:0,t:0,vt:0,coins:[],gain:{},seen:{},zm0:1,yawOff:0,pitch:0,drag:null,cp:V(),cl:V(),fx:[],walked:0};
 let VW=null,VWload=null;
@@ -52701,7 +52724,7 @@ function sceneCamera(P,b,dt,snap){
   const m=PX.mini;
   if(m?.kind==='freeze'){
     // Stay level with the duck’s face. A gradual zoom keeps the final
-    // close-up clear of the cap and bill without looking up from the grass.
+    // close-up clear of the helmet and bill without looking up from the grass.
     const fov=fieldOfView(FOVB-6*m.progress);
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
     const strength=m.speed/Outing.freeze.run,eye=.278;
