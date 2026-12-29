@@ -486,8 +486,6 @@ h3{font:400 18px/1.2 Jua,sans-serif;margin:14px 0 4px;color:var(--soft)}
 /* race entry + results */
 .cup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-top:1px solid #d9e6df}
 .cup b{font:400 21px/1.2 Jua,sans-serif}
-.cup small{display:block;color:var(--soft);font-size:13px}
-.cup .meta{font-size:14px}
 .cup.lock b{color:var(--soft)}
 .res{list-style:none;margin:8px 0 12px;padding:0}
 .res li{display:grid;grid-template-columns:40px 14px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:12px;font:18px Jua,sans-serif}
@@ -1658,7 +1656,6 @@ body.cutting .bub{pointer-events:none}
 #honors button{position:relative;min-height:42px;width:58px;max-width:100%;border:0;background:transparent;cursor:pointer}
 #honors button svg:last-child{position:absolute;right:1px;bottom:2px;width:20px;height:20px;color:#14574b}
 #honors button:hover{background:#eff6e9;border-radius:10px}
-#resl li span small{display:block;color:#427362;font:13px/1.15 Jua,sans-serif}
 #rhud.atFinish .rcount{top:24%;color:#ffdc66}
 #rhud.atFinish #lapmap{opacity:0}
 #meetPhoto{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;background:#185f58}
@@ -1668,7 +1665,6 @@ body.cutting .bub{pointer-events:none}
 #postcard img{display:block;width:auto;max-width:100%;height:auto;max-height:calc(94vh - 88px);margin:auto;border-radius:11px;-webkit-touch-callout:default;user-select:auto}
 #postcard form{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:9px}
 #postcard .tb{display:grid;place-items:center;text-decoration:none;padding:0 24px}
-#ov-race .cup small,#ov-race .meta{line-height:1.26}
 #ov-race .sheet,#ov-res .sheet{width:min(510px,100%);padding:16px 20px}
 #ov-race .sh{gap:7px}
 #ov-race .sh h2{margin-right:auto;font-size:clamp(18px,5.4vw,26px);white-space:nowrap}
@@ -1679,12 +1675,13 @@ body.cutting .bub{pointer-events:none}
 #sports svg{width:25px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 #sports button[aria-pressed=true] svg{color:#ffdf8e}
 .raceTerms{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 10px}
-#rinfo,#raceAllowance{font:16px Jua,sans-serif;margin:0;color:#156251}
-#raceAllowance{font-size:15px;color:#415f57;word-break:keep-all}
+#rinfo,#raceWait{font:16px Jua,sans-serif;margin:0;color:#156251}
+#raceWait{font-size:15px;color:#415f57;word-break:keep-all;font-variant-numeric:tabular-nums}
+#raceWait.waiting{color:#963b1b;background:#ffe5c7;border-radius:9px;padding:4px 8px}
+#cups .cup:not(.lock) button:disabled{background:#dce7df;color:#416556;opacity:1;box-shadow:none}
 #cups .cup{grid-template-columns:38px minmax(0,1fr) auto;gap:9px;padding:10px 0}
 .cup .emblem{width:38px;color:var(--c);filter:drop-shadow(0 2px 0 #45270728)}
 .cup.lock .emblem{filter:saturate(.35);opacity:.72}
-.cup .meta{font-size:13px;display:block;margin-top:2px;color:#386154}
 .cup b{font-size:20px}.cup .tb{min-width:66px}
 #judges{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:12px}
 #judges div{padding:13px 2px;background:#153558;color:white;font:15px Jua,sans-serif;text-align:center;border-radius:14px}
@@ -1692,6 +1689,25 @@ body.cutting .bub{pointer-events:none}
 #detail{font-size:16px;margin:8px 0;color:#4b645b}
 #prize{font-size:19px;word-break:keep-all}
 #resl .tm{white-space:nowrap}
+/* Keep all three cups in reach on a landscape phone. */
+@media(min-width:481px) and (max-height:490px){
+ #ov-race{padding:8px}
+ #ov-race .sheet{position:relative;padding:10px 18px}
+ #ov-race .sh{min-height:44px}
+ #ov-race #rfit{position:absolute;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:0;gap:8px;font-size:16px;white-space:nowrap}
+ #cupMenu #rfit .fitRing{width:44px}
+ #rfit .fitRing span{font-size:15px}
+ #rfit .fitRing small{font-size:10px}
+ #sports{margin:6px 0}
+ #sports button{min-height:42px}
+ .raceTerms{min-height:30px;align-items:center}
+ #ov-race #cups .cup{padding-block:clamp(3px,calc(5vh - 13px),7px)}
+}
+@media(min-width:481px) and (max-height:340px){
+ #ov-race .sheet{padding-block:4px}
+ #ov-race #rfit{top:4px}
+ #sports{margin:2px 0}
+}
 @media(min-width:650px) and (max-height:600px){
  #ov-res.competition .sheet{
    width:min(780px,100%);padding:12px 16px;display:grid;align-items:center;column-gap:16px;
@@ -1715,14 +1731,14 @@ body.cutting .bub{pointer-events:none}
  #ov-race .sh{gap:4px}#ov-race .x{font-size:13px;padding:0 7px}
  #sports button{flex-direction:column;font-size:16px;gap:3px}
  #cups .cup{grid-template-columns:30px minmax(0,1fr) auto;gap:7px}
- .cup .emblem{width:30px}.cup small,.cup .meta{font-size:12px}
+ .cup .emblem{width:30px}
  .cup .tb{padding:0 8px;min-width:55px}
  #resl li{gap:5px;padding:7px 5px;font-size:16px}
 }
 /* Live coverage */
 #rhud:not([data-sport=swim]) :is(.rtop,#raceDist,#lapmap),
 #rhud:not([data-sport=swim]):not(.fieldSwim) :is(.rjudge,.rpad),
-#rhud.fieldSwim :is(#rbeat,.rcombo,.rsta),
+#rhud.fieldSwim :is(#rhint,.rcombo,.rsta),
 #rhud.podium :is(.rtop,.rjudge,.rpad,#raceDist,#lapmap,.rcount,#rquit){display:none}
 #rhud #rquit{min-height:41px;font-size:14px;background:#072446d9;color:white;padding:0 11px}
 #rhud[data-sport=swim] #rquit{top:var(--fy);right:var(--fx)}
@@ -3711,7 +3727,7 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   <div id="rfit"><span class="fitRing" role="meter" aria-label="심폐지구력" aria-valuemin="0" aria-valuemax="100" id="raceEndurance"><span></span><small>/ 100</small></span><div>내 심폐지구력</div></div>
   <div class="raceTerms">
     <p class="sub" id="rinfo"></p>
-    <p id="raceAllowance" hidden></p>
+    <p id="raceWait" hidden></p>
   </div>
   <div id="cups"></div></div>
 </div></div>
@@ -13374,7 +13390,7 @@ const Activities=(()=>{
   function canVisit(s,id){
     if(!Object.hasOwn(stopCost,id)||s.stage<2)return false;
     if(id==='home'||id==='bakery')return true;
-    return s.stage===3&&(s.hunger>0||id==='hospital'||id==='restaurant')
+    return s.stage===3&&(s.hunger>0||id==='gym'||id==='hospital'||id==='restaurant')
   }
   // Visit rewards and costs share the walk's first-visit flag. The caller
   // marks the stop seen when applying its reward. null means entry denied.
@@ -14513,7 +14529,10 @@ const Swim=(()=>{
     {n:'물결컵',goal:70,pace:.88,prize:[42,22,10,5]},
     {n:'챔피언스컵',goal:90,pace:.89,prize:[110,60,30,12]}
   ];
-  const stagePace=stage=>stage===3?1.2:1;
+  // Increase distance per stroke and the free-swim floor together. Keep the
+  // existing adult advantage, cadence, input windows and acceleration curve.
+  const waterPace=1.2;
+  const stagePace=stage=>waterPace*(stage===3?1.2:1);
   function stats(level,pace=1,stage=3){
     const e=Math.min(100,Math.max(0,level));
     // A faster swimmer travels farther on a stroke. Timing stays tied to fitness.
@@ -14521,7 +14540,7 @@ const Swim=(()=>{
   }
   function race(index,level,pace=1){
     const cup=cups[index],ref=stats(cup.goal),speed=ref.distance/ref.beat*cup.pace;
-    return {...cup,...stats(level,pace),len:lap,rivals:[.90*speed,.96*speed,speed]}
+    return {...cup,...stats(level,pace),len:lap,paces:[.90*speed,.96*speed,speed]}
   }
   const perfectWindow=index=>.15-index*.004;
   // The ring touches the rim only at the beat. The next approach starts
@@ -14862,11 +14881,11 @@ function ovalArena(T,environment){
   }}
 }
 
-// Build the three regular rivals on a neutral rig, never on the current pet.
+// Build reusable competition outfits on a neutral rig, never on the current pet.
 const Swimmers=(()=>{
   const cache=new Map();
   function racer(tier,i,cloneTurtle){
-    const key=3*tier+i,{name,species,color,shell,skin,gear}=Rivals.roster[i];
+    const key=3*tier+i,{species,color,shell,skin,gear}=MeetField.kits[i];
     if(!cache.has(key)){
       const model=cloneTurtle(null,species),T=THREE;
       const {o}=model;
@@ -14966,7 +14985,7 @@ const Swimmers=(()=>{
       cache.set(key,o)
     }
     const o=cache.get(key).clone(),get=n=>o.getObjectByName('t_'+n);
-    return {name,color,o,head:get('head'),body:get('body'),legs:['FL','FR','BL','BR'].map(n=>get('leg'+n))}
+    return {color,o,head:get('head'),body:get('body'),legs:['FL','FR','BL','BR'].map(n=>get('leg'+n))}
   }
   return {racer}
 })();
@@ -15220,7 +15239,7 @@ if(typeof module!=='undefined')module.exports=WaterFX;
 // number placements travel together when the player changes cups.
 function cupLayouts({straight,bend,weave,station}){
   const pi=Math.PI;
-  const hurdle=(x,z,a=0,cross=false)=>({...straight('hurdle',x,z,a),cross});
+  const hurdle=(x,z,a=0,cross=false)=>straight('hurdle',x,z,a,cross);
   const board=(x,z,a=0)=>straight('board',x,z,a);
   const pool=z=>straight('pool',0,z,0);
   function westTurn(x,z){
@@ -15244,8 +15263,8 @@ function cupLayouts({straight,bend,weave,station}){
     },
     {
       // Alternate between the outer and inner lines. The upper straight
-      // introduces the first crossed jump before a four-pole slalom.
-      name:'물결 언덕',feature:'교차 허들',limit:51,start:{x:-5.18,z:3.76},
+      // introduces the first wide jump before a four-pole slalom.
+      name:'물결 언덕',feature:'넓은 허들',limit:51,start:{x:-5.18,z:3.76},
       stations:[
         hurdle(-3.73,3.76),
         board(.19,3.76),
@@ -15293,7 +15312,7 @@ function gymDrills({straight,bend,weave}){
   const z=-6.2,front=z+2.35,back=z-1.8;
   return {
     hurdle:straight('hurdle',-5.6,front,0),
-    cross:{...straight('hurdle',.1,front,0),cross:true},
+    cross:straight('hurdle',-.26,front,0,true),
     board:straight('board',-4.84,back,0),
     tunnel:bend(5.55,front-.84,true,1.15,.45),
     weave:weave({x:4.27,z:back},0,6)
@@ -15351,7 +15370,7 @@ const AgilityPath=(()=>{
     for(const {st,points,radius:r} of course.bars){
       // Include the bases of the uprights and the square corners of the pool.
       if(st.poles)for(const p of points)add([p,p],r);
-      else add(points,st.kind==='hurdle'?Math.max(r,.54):r);
+      else add(points,st.kind==='hurdle'?Math.max(r,.54+(st.spread||0)):r);
       if(st.kind==='pool')for(const sign of [-1,1])
         add(points.map(p=>({x:p.x+sign*.8*Math.sin(st.a),z:p.z+sign*.8*Math.cos(st.a)})),.48);
       candidates.push(st.entry,st.exit)
@@ -15466,9 +15485,13 @@ const Agility=(()=>{
     for(let i=1;i<path.length;i++)lengths.push(lengths[i-1]+dist(path[i-1],path[i]));
     return {kind,path,a,...mix(path[0],path.at(-1),.5),lengths,length:lengths.at(-1),...extra}
   }
-  function straight(kind,x,z,a){
-    const half=kind==='board'?1.6:kind==='pool'?3.5:.74;
-    return station(kind,[-half,half].map(d=>offset({x,z},a,d)),a)
+  function straight(kind,x,z,a,cross=false){
+    // The former crossed station keeps its save key. Its horizontal rails
+    // sit either side of the centre, with the usual run-up beyond each rail.
+    const spread=cross?.28:0;
+    const half=kind==='board'?1.6:kind==='pool'?3.5:.74+spread;
+    return station(kind,[-half,half].map(d=>offset({x,z},a,d)),a,
+      kind==='hurdle'?{cross,spread,barHeight:cross?.22:.34}:null)
   }
   function bend(x,z,right,lead=.8,tail=.8){
     const path=Array.from({length:25},(_,i)=>offset({x,z},right?-pi/2+i*pi/48:pi+i*pi/48,1.16));
@@ -15496,7 +15519,7 @@ const Agility=(()=>{
     return station('weave',path,a,{poles})
   }
   const shapes={straight,bend,weave,station,offset};
-  const names={hurdle:'허들',cross:'교차 허들',board:'시소',tunnel:'터널',weave:'지그재그',pool:'수영'};
+  const names={hurdle:'허들',cross:'넓은 허들',board:'시소',tunnel:'터널',weave:'지그재그',pool:'수영'};
   const key=st=>st.cross?'cross':st.kind;
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   function prepare(layout){
@@ -15526,7 +15549,7 @@ const Agility=(()=>{
     const dir=st.kind==='hurdle'?st.a+pi/2:st.a;
     const points=st.kind==='tunnel'?st.path.filter((_,i)=>i%4===0):
       st.kind==='weave'?st.poles:st.kind==='board'||st.kind==='pool'?st.path:[offset(st,dir,-.6),offset(st,dir,.6)];
-    const radius={hurdle:.23,tunnel:.56,board:.44,pool:1.03,weave:clearance}[st.kind];
+    const radius={hurdle:.23+(st.spread||0),tunnel:.56,board:.44,pool:1.03,weave:clearance}[st.kind];
     return {st,points,radius}
   }
   function gap(p,{st,points}){
@@ -15571,7 +15594,7 @@ const Agility=(()=>{
       startSkill:skill,skill,distance:0,...course.start,a:course.stations[0].a,cyc:0,t:0,v:0,
       speed:speed(fitness,pace,skill),next:0,height:0,pitch:0,tilt,wet:false,wait:0,
       crossing:null,route:[],target:null,selected:null,jump:null,done:false,travel:0,
-      moving:false,impact:0,immersion:0,follow:null,reverse:false,weaveFrom:0}
+      moving:false,impact:0,immersion:0,follow:null,weaveFrom:0,weaveCount:0,weaveSide:0,weaveTap:null}
   }
   function face(g,a,dt){
     const delta=Math.atan2(Math.sin(a-g.a),Math.cos(a-g.a));
@@ -15607,7 +15630,7 @@ const Agility=(()=>{
   const mouth=(st,reverse)=>reverse?st.exit:st.entry;
   function approach(g,st){
     if(st.kind!=='weave')return st.entry;
-    const reverse=g.selected||g.crossing?g.reverse:dist(g,st.exit)<dist(g,st.entry);
+    const reverse=g.weaveFrom?g.weaveFrom>0:dist(g,st.exit)<dist(g,st.entry);
     return mouth(st,reverse)
   }
   function nearby(g){
@@ -15618,94 +15641,150 @@ const Agility=(()=>{
     return dist(g,approach(g,st))<1.55
   }
   function hint(g,st){
-    if(g.selected||g.crossing)return '';
-    if(g.practice)return '바닥이나 장애물을 한 번 눌러요';
-    return {board:'시소를 눌러요',tunnel:'터널 안쪽을 눌러요',weave:'기둥이나 기둥 사이의 바닥을 눌러요',
-      hurdle:'허들을 눌러요',pool:'수영장을 눌러요'}[st.kind]
+    if(g.wet)return '박자에 맞춰 헤엄쳐요';
+    if(g.jump||g.selected)return '';
+    return {board:'앞쪽을 눌러 걷고 시소가 내려오면 다시 눌러요',tunnel:'터널 안쪽을 차례로 눌러요',
+      weave:'기둥 양옆을 번갈아 눌러요',hurdle:'허들을 눌러요',pool:'물가로 가서 물을 눌러요'}[st.kind]
   }
-  // One tap sets one destination. An equipment tap includes the walk
-  // to its entrance. A fresh floor tap can change that walk at any time.
+  // Convert the actual tap to a distance along the board or round the
+  // bend. The entrance and landing are walkable extensions of that line.
+  function project(st,p){
+    let best=Infinity,distance=0;
+    for(let i=1;i<st.path.length;i++){
+      const a=st.path[i-1],b=st.path[i],dx=b.x-a.x,dz=b.z-a.z;
+      const len=st.lengths[i]-st.lengths[i-1];
+      const u=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,i===1?-st.pad:0,
+        len+(i===st.path.length-1?st.pad:0));
+      const d=(a.x+dx*u/len-p.x)**2+(a.z+dz*u/len-p.z)**2;
+      if(d<best){best=d;distance=st.lengths[i-1]+u}
+    }
+    return distance
+  }
+  // A tap reaches one part of a long obstacle, never its entire length.
+  // There is no stored sequence of taps. A new one redirects this step.
+  function guide(g,p){
+    const st=g.crossing,board=st.kind==='board';
+    const end=st.length+st.pad,from=g.travel;
+    let to=p?project(st,p):end;
+    if(st.kind==='pool'){
+      if(from>=st.length)return false;
+      to=0
+    }else{
+      // Include the landing when tapping the far lip. A tap on the roof
+      // just above the turtle can be very close to its current position.
+      if(to>=st.length-.17)to=end;
+      else if(Math.abs(to-from)<.14)to=from+.64;
+      to=clamp(to,from-1.4,from+1.4);
+      if(board){
+        const pivot=st.length/2+.16;
+        if(g.wait<waitTime)to=Math.min(pivot,to);
+        if(from>=pivot)to=Math.max(pivot,to)
+      }
+    }
+    g.goal=clamp(to,-st.pad,end);
+    g.target=Math.abs(g.goal-from)>.001?sample(st,g.goal):null;
+    return true
+  }
   function point(g,p,index=-1){
     if(!g.field||g.done||g.wet)return false;
     const st=g.course.stations[index];
     const ground=p&&Number.isFinite(p.x)&&Number.isFinite(p.z)?{x:p.x,z:p.z}:null;
     if(!st&&!ground)return false;
-    if(st&&!g.practice&&index!==g.next+(g.crossing?1:0))return false;
-    if(g.crossing){
-      if(st===g.crossing)return false;
+    if(g.jump){
+      if(st&&(!g.practice&&index!==g.next+1||st===g.jump))return false;
       g.follow={p:ground,index};
       return true
     }
-    const reverse=!!st?.poles&&dist(g,st.exit)<dist(g,st.entry);
-    const dest=st?mouth(st,reverse):ground;
+    if(st&&!g.practice&&index!==g.next)return false;
+    if(g.crossing){
+      const here=g.crossing;
+      // Standing at the lip does not commit the turtle to the obstacle.
+      if(g.travel===-here.pad&&st!==here&&(!ground||project(here,ground)<=-.2||st)){
+        g.crossing=g.target=null
+      }else return guide(g,ground)
+    }
+    const poles=st?.kind==='weave';
+    const dest=poles?(ground||approach(g,st)):st?st.entry:ground;
     const route=g.nav.route(g,dest);
     if(!route.length)return false;
-    g.route=route;g.selected=st||null;g.reverse=reverse;
-    g.target=st?null:route.at(-1);
-    if(st){g.next=index;g.weaveFrom=0}
+    g.route=route;g.selected=st&&!poles?st:null;
+    g.target=st?.kind==='hurdle'?null:route.at(-1);
+    if(st)g.next=index;
     return true
   }
   function enter(g){
     const st=g.crossing=g.selected;
     g.selected=null;g.travel=-st.pad;g.wait=0;
     g.jump=st.kind==='hurdle'?st:null;
-    g.goal=st.kind==='pool'?0:st.length+st.pad
+    g.goal=g.jump?st.length:g.travel;
+    if(!g.jump)g.v=0
   }
   function leave(g){
     dismount(g);
-    g.crossing=g.jump=null;
-    g.reverse=false;g.wait=g.travel=0;
+    g.crossing=g.jump=g.target=null;
+    g.wait=g.travel=0;
     if(!g.practice)g.done=++g.next===g.course.stations.length;
     const next=g.follow;
     g.follow=null;
     if(next&&!g.done)point(g,next.p,next.index)
   }
-  // Manual weaving uses ordinary floor navigation. Either end can be the
-  // start, and no scoring or forced reset interrupts the player's route.
-  function followLine(g,st){
-    const x=forward(g,st),side=Math.abs(right(g,st)),end=dist(st.poles[0],st.poles.at(-1))/2;
-    if(side>1.35){g.weaveFrom=0;return}
+  // Detect actual crossings of the pole planes, in either direction and
+  // starting on either side. A detour planned around a row of poles is
+  // not a slalom. Each successive pole needs its own floor tap.
+  function followLine(g,st,previous){
+    const x=forward(g,st),side=right(g,st),end=dist(st.poles[0],st.poles.at(-1))/2;
+    if(Math.abs(side)>1.45||Math.abs(x)>end+1.5){
+      g.weaveFrom=g.weaveCount=g.weaveSide=0;g.weaveTap=null;return
+    }
+    // A missed pole can be retried in place. Reaching the opposite
+    // landing by a detour also lets the player start from that end.
+    if(g.weaveFrom*x< -end-.38){
+      g.weaveFrom=-g.weaveFrom;
+      g.weaveCount=g.weaveSide=0;g.weaveTap=null
+    }
     if(!g.weaveFrom&&Math.abs(x)>=end-.14)g.weaveFrom=x<0?-1:1;
-    if(g.weaveFrom&&x*g.weaveFrom<=-end+.001){
-      g.weaveFrom=0;g.next++
+    if(!g.weaveFrom)return;
+    const pole=st.poles.at(g.weaveFrom>0?-g.weaveCount-1:g.weaveCount);
+    const at=forward(pole,st);
+    if(g.weaveFrom*(previous-at)<-.001||g.weaveFrom*(x-at)>.001)return;
+    if(g.weaveTap===g.target||side*g.weaveSide>0)return;
+    g.weaveTap=g.target;g.weaveSide=Math.sign(side);
+    if(++g.weaveCount===st.poles.length){
+      g.weaveFrom=g.weaveCount=g.weaveSide=0;g.weaveTap=null;
+      g.done=++g.next===g.course.stations.length
     }
   }
   function cross(g,dt){
     const st=g.crossing,d0=g.travel,len=st.length;
     const board=st.kind==='board',jump=st.kind==='hurdle';
-    const speed=jump?len/.62:g.speed*(board?.66:st.kind==='pool'?.73:.8);
+    const pool=st.kind==='pool',pivot=len/2+.16;
+    const speed=jump?len/(st.spread?.84:.62):g.speed*(board?.66:pool?.73:.8);
     let stride=jump?speed:Math.min(speed,g.v+dt*(board?10:6));
-    if(board){
-      // Brake just past the fulcrum, wait for the end to settle, then
-      // walk down. No second command is needed, even on a slow device.
-      const pause=len/2+.16;
-      if(d0<pause){
-        stride=Math.min(stride,Math.sqrt(12*(pause-d0)));
-        g.travel=Math.min(pause,d0+stride*dt)
-      }else if(g.wait<waitTime){
-        stride=0;
-        g.wait=Math.min(waitTime,g.wait+dt);
-        const f=g.wait/waitTime;
-        g.tilt=tilt*(1-2*ease(f*f*(1.6-.6*f)))
-      }else g.travel=Math.min(g.goal,d0+stride*dt)
+    if(board&&d0===pivot&&g.wait<waitTime){
+      // Only the counterweight moves. Input before the board lands
+      // cannot start the descent, even if aimed past the end.
+      g.wait=Math.min(waitTime,g.wait+dt);
+      const f=g.wait/waitTime;
+      g.tilt=tilt*(1-2*ease(f*f*(1.6-.6*f)))
     }else if(g.wet){
       swim.advance(g.swimmer,dt);g.swimTime+=dt;
       g.travel=g.swimmer.x;stride=g.swimmer.v;
       if(g.travel>=len){g.wet=false;g.goal=len+st.pad}
-    }else{
-      g.travel=Math.min(g.goal,d0+dt*stride);
-      if(st.kind==='pool'&&g.travel===0){
-        // Carry the approach into a short glide. No strokes means
-        // coasting to rest just beyond the first submerged step.
+    }else if(g.goal!==d0){
+      const left=g.goal-d0;
+      if(board)stride=Math.min(stride,Math.sqrt(12*Math.abs(left)));
+      g.travel=Math.abs(left)<=stride*dt?g.goal:d0+Math.sign(left)*stride*dt;
+      if(pool&&g.travel===0){
         g.swimmer={x:0,v:stride*.6,driveLeft:0,target:0};
-        g.swimTime=0;g.wet=true
+        g.swimTime=0;g.wet=true;g.target=null
       }
     }
     const d=g.travel;
     const reached=d>=len+st.pad-1e-7;
-    g.v=reached||st.kind==='pool'?stride:dt>0?(d-d0)/dt:0;
-    if(d>d0&&!board){
-      const p=sample(st,g.reverse?len-d:d);
+    g.v=reached||pool&&(g.wet||d>=len)?stride:Math.abs(d-d0)/dt;
+    if(d===g.goal&&!reached&&!g.wet){g.v=0;g.target=null}
+    if(d!==d0&&!board){
+      const p=sample(st,d);
       face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
       g.x=p.x;g.z=p.z
     }
@@ -15730,7 +15809,8 @@ const Agility=(()=>{
       g.immersion=ease(rim);
       g.pitch=(d<len/2?-.1:.14)*Math.sin(pi*rim)
     }
-    if(reached)leave(g)
+    if(reached)leave(g);
+    else if(d===-st.pad&&d0>d){g.crossing=null;g.target=null}
   }
   function step(g,dt){
     if(g.done||!(dt>0))return;
@@ -15740,13 +15820,14 @@ const Agility=(()=>{
     if(g.crossing)cross(g,dt);
     else if(g.route.length){
       const p=g.route[0],d=dist(g,p);
-      if(g.selected&&g.route.length===1&&d<.32)face(g,g.selected.a+(g.reverse?pi:0),dt);
+      if(g.selected&&g.route.length===1&&d<.32)face(g,g.selected.a,dt);
       else if(d>.001)face(g,Math.atan2(g.z-p.z,p.x-g.x),dt);
       g.v=Math.min(g.speed,g.v+dt*14);
       const distance=g.v*dt;
       if(d>distance){g.x+=(p.x-g.x)*distance/d;g.z+=(p.z-g.z)*distance/d}
       else{g.x=p.x;g.z=p.z;g.route.shift()}
-      if(!g.practice&&!g.selected&&g.course.stations[g.next].poles)followLine(g,g.course.stations[g.next]);
+      const st=g.course.stations[g.next];
+      if(!g.practice&&st.poles)followLine(g,st,forward({x,z},st));
       if(!g.route.length){
         g.target=null;
         if(g.selected)enter(g);
@@ -15781,8 +15862,7 @@ if(typeof module!=='undefined')module.exports=Agility;
 <script>
 // Rules shared by the three competitions. Keep the existing swim save fields.
 const Tournament=(()=>{
-  const {gameDay}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
-  const dailyLimit=200;
+  const cooldown=4*60*60*1000;
   const sports={
     swim:{name:'수영 경주',venue:'거북마을 수영장'},
     agility:{name:'어질리티',venue:'햇살 잔디 경기장'},
@@ -15795,6 +15875,7 @@ const Tournament=(()=>{
     return Object.keys(sports).flatMap(id=>book(s,id).medals.flatMap((rank,ci)=>rank===1?[{id,ci}]:[]))
   }
   function normalize(s,cups){
+    if(s.place?.gym)delete s.place.gym.prizes;
     const prev=s.events,fixed=n=>Number.isFinite(+n)?Math.max(0,Math.trunc(n)):0;
     s.events={};
     for(const id of Object.keys(sports)){
@@ -15824,18 +15905,24 @@ const Tournament=(()=>{
       b.display=b.medals[b.display]===1?Number(b.display):b.medals.lastIndexOf(1)
     }
   }
-  // The gym is shared even when the selected turtle changes. Use the same
-  // local 05:00 boundary as favors and fishing, independently of their rewards.
-  function daily(s,at=Date.now()){
-    const day=gameDay(at);
-    const gym=(s.place??={}).gym??={};
-    const record=gym.prizes;
-    if(record?.day!==day||!Number.isInteger(record.paid)||record.paid<0||record.paid>dailyLimit){
-      gym.prizes={day,paid:0}
-    }
-    return gym.prizes
+  // One clock per sport in the shared gym. Reserve it at entry, never
+  // on the cup picker, instructions, or prize screen.
+  function remaining(s,id,at=Date.now()){
+    const next=s.place?.gym?.nextEntry?.[id];
+    return Number.isFinite(next)?Math.max(0,next-at):0
   }
-  function award(s,id,ci,rank,value,cups,at){
+  function enter(s,id,at=Date.now()){
+    if(!Object.hasOwn(sports,id)||remaining(s,id,at)>0)return false;
+    const gym=(s.place??={}).gym??={};
+    gym.nextEntry={...gym.nextEntry,[id]:at+cooldown};
+    return true
+  }
+  function waitText(ms){
+    const seconds=Math.ceil(ms/1000);
+    const two=n=>String(n).padStart(2,'0');
+    return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(two).join(':')
+  }
+  function award(s,id,ci,rank,value,cups){
     const b=book(s,id),score=Number(value.toFixed(id==='talent'?1:2));
     const old=b.best[ci],record=score>0&&(!old||(id==='talent'?score>old:score<old));
     if(record)b.best[ci]=score;
@@ -15843,11 +15930,9 @@ const Tournament=(()=>{
     const unlock=rank===1&&ci===b.cup&&ci<cups.length-1;
     if(unlock)b.cup++;
     if(rank===1)b.display=ci;
-    const budget=daily(s,at);
-    const prize=Math.min(cups[ci].prize[rank-1],dailyLimit-budget.paid);
-    budget.paid+=prize;
+    const prize=cups[ci].prize[rank-1];
     s.coins+=prize;
-    return {record,prize,unlock,rank,paid:budget.paid}
+    return {record,prize,unlock,rank}
   }
 
   const field=typeof module==='undefined'?Agility:require('./agility.js');
@@ -16039,14 +16124,14 @@ const Tournament=(()=>{
     const judges=[speed,accuracy,diversity];
     return {judges,total:Math.round((speed+accuracy+diversity)*10/3)/10}
   }
-  function rivals(id,tier,random=Math.random){
+  function opponentScores(id,tier,random=Math.random){
     const stage=id==='talent';
     return [0,1,2].map(i=>stage?
       Math.round((targets[tier]-7*(2-i)+random()*4-2)*10)/10:
       courses[tier].limit+(2-i)*(1.7-.18*tier)+(random()-.5)*.6)
   }
-  return {sports,medals,sec,book,trophies,normalize,dailyLimit,daily,award,agility,courses,ahead,
-    stepCourse,talent,canPerform,perform,stepShow,showRules,advanced,targets,score,rivals}
+  return {sports,medals,sec,book,trophies,normalize,cooldown,remaining,enter,waitText,award,agility,courses,ahead,
+    stepCourse,talent,canPerform,perform,stepShow,showRules,advanced,targets,score,opponentScores}
 })();
 if(typeof module!=='undefined')module.exports=Tournament;
 
@@ -17934,6 +18019,12 @@ const Arenas=(()=>{
     }}
   }
 
+  // The long jump has two low, level rails on one pair of runners.
+  // Keep the model, painted shadows and gym floor obstacles in register.
+  function hurdleFrame(st){
+    const spread=st.spread||0;
+    return {rails:spread?[-spread,spread]:[0],height:st.barHeight??.34,foot:spread?spread+.25:.48}
+  }
   // Each cup paints its grass, chalk and contact shadows
   // together so the overhead field is inexpensive even on a phone.
   function meadow({stations,start},grass){
@@ -17978,13 +18069,15 @@ const Arenas=(()=>{
     }
     for(const st of stations){
       if(st.kind==='hurdle'){
-        const ends=[-1,1].map(k=>({x:st.x+k*.6*Math.sin(st.a),z:st.z+k*.6*Math.cos(st.a)}));
-        for(const p of ends){
-          cast(p.x,p.z,.84,.13);
-          const x=Math.cos(st.a)*.44,z=-Math.sin(st.a)*.44;
-          shadowLine([{x:p.x-x,z:p.z-z},{x:p.x+x,z:p.z+z}],.16,0)
+        const {rails,height,foot}=hurdleFrame(st);
+        const sin=Math.sin(st.a),cos=Math.cos(st.a);
+        const at=(u,v)=>({x:st.x+u*cos+v*sin,z:st.z-u*sin+v*cos});
+        for(const v of [-.6,.6])shadowLine([at(-foot,v),at(foot,v)],.135,0);
+        for(const u of rails){
+          const ends=[at(u,-.6),at(u,.6)];
+          for(const p of ends)cast(p.x,p.z,.84,.11);
+          shadowLine(ends,.085,height)
         }
-        shadowLine(ends,.085,.32)
       }
       if(st.kind==='tunnel')shadowLine(st.path,.83,.48);
       if(st.kind==='weave')for(const p of st.poles)cast(p.x,p.z,.8,.095);
@@ -18075,21 +18168,21 @@ const Arenas=(()=>{
 
     function hurdle(st){
       const frame=group(fixed,st.x,0,st.z);frame.rotation.y=st.a;
-      for(const k of [-1,1]){
-        box(frame,red,0,.043,k*.6,.96,.086,.107);
-        for(const d of [-1,1])box(frame,slate,d*.45,.042,k*.6,.078,.084,.115);
-        box(frame,red,0,.421,k*.6,.128,.82,.111);
-        box(frame,chalk,0,.84,k*.6,.14,.05,.128);
-        box(frame,chalk,0,.61,k*.6,.133,.072,.115);
-        const brace=box(frame,red,-.172,.23,k*.6,.513,.059,.072);
-        brace.rotation.z=.79
+      const {rails,height,foot}=hurdleFrame(st);
+      for(const z of [-.6,.6]){
+        box(frame,red,0,.043,z,foot*2-.10,.086,.107);
+        for(const d of [-1,1])box(frame,slate,d*(foot-.03),.045,z,.06,.09,.115);
+        for(const x of rails){
+          box(frame,red,x,.442,z,.105,.754,.105);
+          box(frame,chalk,x,.84,z,.12,.05,.12);
+          box(frame,chalk,x,.61,z,.11,.072,.11);
+          box(frame,slate,x,height,z,.117,.092,.117)
+        }
+        if(rails.length===1)box(frame,red,-.172,.23,z,.513,.059,.072).rotation.z=.79
       }
-      function bar(x,slope){
-        const rail=group(frame,x,.34,0);rail.rotation.x=slope;
-        for(let i=-2;i<=2;i++)pole(rail,i%2?red:chalk,0,0,i*.23,.057,.232).rotation.x=pi/2
+      for(const x of rails){
+        for(let i=-2;i<=2;i++)pole(frame,i%2?red:chalk,x,height,i*.218,.046,.219).rotation.x=pi/2
       }
-      if(st.cross){bar(.058,.38);bar(-.058,-.38)}
-      else bar(.045,0)
     }
     function balance(st){
       const base=group(scene,st.x,0,st.z);base.rotation.y=st.a;
@@ -18535,7 +18628,7 @@ const Arenas=(()=>{
     if(kind==='agility')return cache[kind+tier] ||= course(env,tier,grass,backdrop);
     return cache[kind] ||= ({talent:theatre,ceremony})[kind](env)
   }
-  return {shelf,cabinet,get,equipment}
+  return {shelf,cabinet,get,equipment,hurdleFrame}
 })();
 
 </script>
@@ -18551,12 +18644,14 @@ const RaceTV=(()=>{
       .then(data=>bus.ac.decodeAudioData(b64buf(data)))
       .catch(()=>{score=null;return null});
   }
-  function start(cup,swimmers,bus,id='swim',course,profile){
+  function start(cup,swimmers,bus,id='swim',course){
     const sport=Tournament.sports[id],venue=course?course.name+' 경기장':sport.venue;
     lastCue=-1;
     captions=[
       ['두리',venue+'에 오신 걸 환영합니다! '+cup+' '+sport.name+' 대회가 열립니다.'],
-      ['곽곽이',Rivals.introduction(profile,id)],
+      ['곽곽이',{swim:'흰 원이 헤엄 버튼에 닿는 순간을 노려요!',
+        agility:'허들은 막대를 누르고, 나머지 구간은 가고 싶은 곳을 차례로 눌러요.',
+        talent:'순발력과 정확성, 다양한 재주까지 기대해 볼게요!'}[id]],
       ['두리',swimmers[0].name+' 선수를 비롯한 네 선수가 입장합니다!'+(course?' 승부처는 '+course.feature+' 구간입니다.':'')]
     ];
     el('tvVenue').textContent=course?venue+' · '+course.length+' m':venue;
@@ -20581,8 +20676,9 @@ function buildGymArt({shopArt,pbx,pcy,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,
     for(const st of stations){
       const {x,z}=st;
       if(st.kind==='hurdle'){
-        P.obs.push({x,z,hx:.13,hz:.645,camHeight:.55});
-        for(const k of [-1,1])P.obs.push({x,z:z+k*.6,hx:.48,hz:.068,camHeight:.87})
+        const {rails,foot,height}=Arenas.hurdleFrame(st);
+        for(const u of rails)P.obs.push({x:x+u,z,hx:.13,hz:.645,camHeight:height+.1});
+        for(const k of [-1,1])P.obs.push({x,z:z+k*.6,hx:foot,hz:.068,camHeight:.87})
       }else if(st.kind==='board'){
         P.obs.push({x,z,hx:st.length/2,hz:.34,camHeight:.55})
       }else if(st.kind==='tunnel'){
@@ -20631,8 +20727,9 @@ function buildGymArt({shopArt,pbx,pcy,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,
         const {x,z}=st;
         c.shadowColor='#183e3390';c.shadowBlur=8;
         if(st.kind==='hurdle'){
-          for(const k of [-1,1])stripe([{x:x-.46,z:z+.6*k},{x:x+.46,z:z+.6*k}],.133,'#162b295e');
-          stripe([{x:x-.09,z:z-.58},{x:x-.09,z:z+.58}],.07,'#162b2939')
+          const {rails,foot}=Arenas.hurdleFrame(st);
+          for(const k of [-1,1])stripe([{x:x-foot,z:z+.6*k},{x:x+foot,z:z+.6*k}],.133,'#162b295e');
+          for(const u of rails)stripe([{x:x+u,z:z-.58},{x:x+u,z:z+.58}],.07,'#162b2939')
         }else if(st.poles){
           for(const p of st.poles)stripe([p,{x:p.x-.18,z:p.z-.11}],.16,'#162b294e')
         }else stripe(path,st.kind==='board'?.54:.75,'#162b2948');
@@ -20764,7 +20861,7 @@ function buildGymArt({shopArt,pbx,pcy,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,
       (P.live||(P.live=[])).push(dt=>P.visitTick(dt))
     }
     for(const {o} of P.visitors.values())o.visible=false;
-    const ids=Rivals.roster.map((_,i)=>i);
+    const ids=MeetField.kits.map((_,i)=>i);
     const next=()=>{
       const [id]=ids.splice(Math.floor(Math.random()*ids.length),1);
       if(!P.visitors.has(id)){
@@ -20772,7 +20869,7 @@ function buildGymArt({shopArt,pbx,pcy,pmk,prb,ptex,pao,pmerge,phot,fontThen,rng,
         P.scene.add(r.o);P.visitors.set(id,r)
       }
       const r=P.visitors.get(id);
-      r.o.visible=true;r.o.scale.setScalar(Rivals.roster[id].species==='giant'?1.36:1.08);
+      r.o.visible=true;r.o.scale.setScalar(MeetField.kits[id].species==='giant'?1.36:1.08);
       r.o.rotation.set(0,0,0);r.body.rotation.set(0,0,0);
       for(const leg of r.legs)leg.rotation.set(0,0,0);
       return r
@@ -22574,7 +22671,7 @@ const BabyTrails=(()=>{
     close();
     const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.014,36);
     const pool=kind==='swim',giant=api.S.egg==='giant',paddle=pool&&!giant;
-    const speed=.321*PetFamily.pace(api.S);
+    const speed=.321*PetFamily.pace(api.S)*(paddle?Swim.stagePace(api.S.stage):1);
     const title=pool?(giant?'얕은 물 적응':'첫 수영 연습'):'첫걸음 연습';
     const actor={x:.12,z:1.05,a:Math.PI/2,view:{a:Math.PI/2},steer:null,turnRate:0,turnSlope:0};
     const ui=controls(api.host,title,actor);
@@ -30089,51 +30186,45 @@ if(typeof module!=='undefined')module.exports=Practice;
 
 </script>
 <script>
-// One roster travels between venues. Ability indexes select a finish target
-// in the sport's existing slow-to-fast (or low-to-high score) table.
-const Rivals=(()=>{
-  const roster=[
-    {name:'태양',species:'giant',color:'#d46213',shell:'#ffb52b',skin:'#804527',style:'장애물 돌파의 달인',
-      ability:{swim:0,agility:2,talent:1},beat:.54,gear:[['redSocks'],['beret','redSocks'],['beret','shades','redSocks']]},
-    {name:'백야',species:'pink',color:'#8244bb',shell:'#8651cc',skin:'#ffdfdd',style:'무대 위의 춤꾼',
-      ability:{swim:1,agility:0,talent:2},beat:.42,gear:[['bowtie'],['fedora','bowtie'],['gent','redSocks']]},
-    {name:'혜성',species:'slider',color:'#007e99',shell:'#06a0be',skin:'#27364b',style:'마지막 스퍼트가 강한 수영 선수',
-      ability:{swim:2,agility:1,talent:0},beat:.47,gear:[['red'],['red','muffs'],['red','muffs','socks']]}
+// The three reusable models have no persistent identity or result history.
+const MeetField=(()=>{
+  const kits=[
+    {species:'giant',color:'#d46213',shell:'#ffb52b',skin:'#804527',
+      gear:[['redSocks'],['beret','redSocks'],['beret','shades','redSocks']]},
+    {species:'pink',color:'#8244bb',shell:'#8651cc',skin:'#ffdfdd',
+      gear:[['bowtie'],['fedora','bowtie'],['gent','redSocks']]},
+    {species:'slider',color:'#007e99',shell:'#06a0be',skin:'#27364b',
+      gear:[['red'],['red','muffs'],['red','muffs','socks']]}
   ];
-  const favorite=id=>roster.findIndex(p=>p.ability[id]===2);
-  function series(s,i){
-    const row=s.rivalry?.duels?.[i];
-    const count=n=>Number.isSafeInteger(n)&&n>0?n:0;
-    return {wins:count(row?.wins),losses:count(row?.losses)}
+  const names=['초롱','보리','솔잎','두부','단추','망고','초코','여울','라임','구름','단풍','별이'];
+  function draw(player,targets,random=Math.random){
+    const entrants=names.filter(n=>n!==player),scores=targets.slice();
+    const pick=pool=>pool.splice(Math.floor(random()*pool.length),1)[0];
+    return kits.map(()=>({name:pick(entrants),target:pick(scores),beat:.42+.12*random()}))
   }
-  function introduction(s,id){
-    const i=favorite(id),p=roster[i],{wins,losses}=series(s,i);
-    const call={swim:'마지막까지 속도를 올립니다!',agility:'장애물 앞에서도 속도를 안 줄입니다!',talent:'첫 동작부터 무대를 휘어잡습니다!'};
-    return wins+losses?
-      p.name+' 선수와의 전적은 '+wins+'승 '+losses+'패. 오늘은 누가 앞설까요?':
-      p.name+' 선수를 보세요. '+call[id]
-  }
-  function record(s,order){
-    const rank=order.findIndex(r=>r.me);
-    const duels=roster.map((_,i)=>{
-      const row=series(s,i);
-      row[rank<order.findIndex(r=>r.i===i+1)?'wins':'losses']++;
-      return row
-    });
-    s.rivalry={...s.rivalry,duels}
+  // Copy only the souvenir from saves that also contained head-to-head records.
+  function restorePhotos(dst,src){
+    if(!src?.rivalry?.photos)return;
+    dst.meetPhotos={...src.rivalry.photos,...dst.meetPhotos};
+    const legacyNames=['태양','백야','혜성'];
+    for(const [key,photo] of Object.entries(dst.meetPhotos)){
+      if(!photo?.names&&Array.isArray(photo?.others))
+        dst.meetPhotos[key]={...photo,names:photo.others.map(i=>legacyNames[i])}
+    }
   }
   // Store the pose only on an explicit press of the souvenir button.
   function savePodium(s,id,ci,order,time=Date.now()){
     if(!order[0]?.me)return;
-    const photos=s.rivalry.photos??={};
+    const photos=s.meetPhotos??={};
     photos[id+ci]={time,name:order[0].name,egg:s.egg,wear:{...s.wear},
-      score:order[0].fin,others:order.slice(1,3).map(r=>r.i-1)}
+      score:order[0].fin,names:order.slice(1,3).map(r=>r.name),others:order.slice(1,3).map(r=>r.i-1)}
   }
   function photo(s,id,ci){
-    const p=s.rivalry?.photos?.[id+ci];
+    const p=s.meetPhotos?.[id+ci];
     if(!p||typeof p.name!=='string'||!Number.isFinite(p.time)||!Number.isFinite(p.score)||
+      !Array.isArray(p.names)||p.names.length!==2||!p.names.every(n=>typeof n==='string')||
       !Array.isArray(p.others)||p.others.length!==2||p.others[0]===p.others[1]||
-      !p.others.every(i=>Number.isInteger(i)&&roster[i]))return null;
+      !p.others.every(i=>Number.isInteger(i)&&kits[i]))return null;
     return p
   }
   // Slow both the live action and the race clock. Once triggered it always
@@ -30155,7 +30246,7 @@ const Rivals=(()=>{
     ctx.fillText(title,w/2,64,w-54);
     ctx.font='30px Jua,sans-serif';ctx.fillStyle='#ffdb65';
     ctx.fillText(date+'   ·   우승 기록  '+score,w/2,115);
-    const names=[p.name,...p.others.map(i=>roster[i].name)];
+    const names=[p.name,...p.names];
     for(const [i,x] of [.5,.25,.75].entries()){
       ctx.fillStyle=['#ffdd64','#d8efff','#ffb679'][i];
       ctx.font='29px Jua,sans-serif';
@@ -30166,9 +30257,9 @@ const Rivals=(()=>{
     ctx.shadowBlur=0;ctx.strokeStyle='#ffdc76';ctx.lineWidth=3;
     ctx.strokeRect(14,14,w-28,h-28)
   }
-  return {roster,favorite,series,introduction,record,savePodium,photo,finishSpeed,caption}
+  return {kits,draw,restorePhotos,savePodium,photo,finishSpeed,caption}
 })();
-if(typeof module!=='undefined')module.exports=Rivals;
+if(typeof module!=='undefined')module.exports=MeetField;
 
 </script>
 <script>
@@ -39902,7 +39993,7 @@ const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=(pet=S)=>pet?.tipsyUntil>0&&VillageMarkets.tipsy(pet,marketDate().getTime());
 const INITIAL_HUMIDITY=60;
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},rivalry:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:INITIAL_HUMIDITY,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},meetPhotos:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:INITIAL_HUMIDITY,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{log:false},req:{day:'',list:[]},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},favors:0,closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -41174,6 +41265,12 @@ function boot(hot,switching=false){
   if(src&&typeof src==='object')for(const k in S){const v=src[k];if(v==null)continue;if(Array.isArray(S[k])){if(Array.isArray(v))S[k]=v.slice(0,4).map(n=>+n||0)}else if(typeof S[k]==='object'){if(typeof v==='object')Object.assign(S[k],v)}else S[k]=v}
   if(src&&typeof src==='object'&&src.stage==null&&(src.name||src.tut)){S.stage=3;S.egg='green'}   // a turtle from before the eggs: already grown
   S.stage=Math.max(0,Math.min(3,Math.floor(+S.stage||0)));if(!EGG[S.egg])S.egg=S.stage>0?'green':'';S.grow=Math.max(0,+S.grow||0);nurFix();
+  MeetField.restorePhotos(S,src);
+  for(const [id,pet] of Object.entries(S.family))if(pet?.rivalry){
+    const copy=S.family[id]={...pet};
+    MeetField.restorePhotos(copy,pet);
+    delete copy.rivalry
+  }
   const imported=src&&src===hot,previous=S.petId;
   if(src)S.growthVersion=Number(src.growthVersion)||0;
   S.bowls=WingFood.dishes(src);
@@ -45679,9 +45776,9 @@ function ensureRace(){
 }
 // Competition models use a common scale, capped to keep paddles inside a lane.
 const racerScale=o=>Math.min(1.34,PetFamily.buildScale(o.userData.species,3));
-function makeRacer(i,target,venue=RS.scene,local=null){
+function makeRacer(i,entrant,venue=RS.scene,local=null){
   const me=i===0,model=local||(me?cloneTurtle():Swimmers.racer(RC.ci,i-1,cloneTurtle));
-  const col=me?'#169653':model.color,name=me?NM():model.name,lab=local?null:nameTag(name,col);
+  const col=me?'#169653':model.color,name=me?NM():entrant.name,lab=local?null:nameTag(name,col);
   const wake=new THREE.Group();
   // Two partial, fading rings trail each swimmer. They follow the tangent as it turns.
   for(let j=0;j<2;j++){
@@ -45699,7 +45796,7 @@ function makeRacer(i,target,venue=RS.scene,local=null){
     lab.material.depthTest=false;lab.renderOrder=8;venue.add(lab)
   }
   return {...model,i,me,wake,name,col,lab,x:0,v:0,ph:Math.random()*6,target:0,driveLeft:0,fin:0,
-    ai:me?null:{beat:Rivals.roster[i-1].beat,target:target*(.985+Math.random()*.03),next:.13+Math.random()*.16}}
+    ai:me?null:{beat:entrant.beat,target:entrant.target*(.985+Math.random()*.03),next:.13+Math.random()*.16}}
 }
 function practiceRun(){
   return Practice.begin(S.practiceData,'swim',Swim.lap)
@@ -45754,7 +45851,7 @@ function raceMenu(practice){
   $('ov-race').classList.toggle('practice',RC.practice);
   show('race');
   $('sports').hidden=RC.practice;
-  $('raceAllowance').hidden=RC.practice||developer;
+  $('raceWait').hidden=RC.practice||developer;
   if(RC.practice){
     // Practice happens in the hall itself. There are no cups or locked drills.
     $('rinfo').hidden=true;$('rfit').hidden=false;fitnessRing();
@@ -45780,33 +45877,33 @@ function cupEmblem(i){
 }
 // Share the same entry rules between buttons, retries and direct calls.
 // Developer trials don't need to change progression to unlock a cup.
-const tooHungryToRace=()=>!developer&&Math.round(S.hunger)<Activities.entryCost;
 const cupLocked=(book,i)=>!developer&&i>book.cup;
 const showTricks=()=>Object.keys(TRK).filter(k=>developer||trainedTrick(k));
-function raceAllowance(){
-  if(developer||RC.practice)return;
-  const {paid}=Tournament.daily(S,now());
-  uiText($('raceAllowance'),'오늘 상금 '+paid+'/'+Tournament.dailyLimit+'쉘 · 새벽 5시 초기화')
+function refreshRaceEntry(){
+  if(RC.practice||developer||!$('ov-race').classList.contains('on'))return;
+  const left=Tournament.remaining(S,sport,now()),waiting=left>0;
+  const clock=$('raceWait');
+  uiText(clock,waiting?'재출전까지 '+Tournament.waitText(left):'같은 종목은 4시간 후 재출전');
+  clock.classList.toggle('waiting',waiting);
+  for(const b of $('cups').querySelectorAll('.cup:not(.lock) button')){
+    uiDisabled(b,waiting);
+    uiText(b,waiting?'대기 중':'출전')
+  }
 }
 function selectSport(id){
   if(RC.practice||!Object.hasOwn(Tournament.sports,id))return;
   sport=id;
-  const book=Tournament.book(S,id),hungry=tooHungryToRace();
+  const book=Tournament.book(S,id);
   for(const btn of $('sports').children)btn.setAttribute('aria-pressed',btn.dataset.sport===id);
   $('cups').innerHTML=CUPS.map((cup,i)=>{
     const lock=cupLocked(book,i);
-    const best=book.best[i]?'최고 기록 '+Tournament.sec(id,book.best[i]):
-      id==='agility'&&(book.circuitBest?.[i]||book.laneBest?.[i])?'이전 코스 '+Tournament.sec(id,book.circuitBest?.[i]||book.laneBest[i]):'기록 없음';
-    const layout=Tournament.courses[i];
-    const info=id==='agility'?' · '+layout.stations.length+'개 · '+Math.round(layout.length)+'m':'';
     return `<div class="cup${lock?' lock':''}">${cupEmblem(i)}
-      <div><b>${cup.n}${info}</b><span class="meta">${best}</span></div>
-      <button class="tb" data-cup="${i}" ${lock||hungry?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
+      <b>${cup.n}</b>
+      <button class="tb" data-cup="${i}" ${lock?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
   }).join('');
   $('rinfo').hidden=false;
-  $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':hungry?'배부름 부족 · '+Math.round(S.hunger)+' / '+Activities.entryCost:
-    '배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost;
-  raceAllowance();
+  $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':'배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost;
+  refreshRaceEntry();
   $('rfit').hidden=id!=='swim';fitnessRing()
 }
 function trophyList(p=S){
@@ -45823,7 +45920,7 @@ function trophyList(p=S){
   $('honors').innerHTML=`<thead><tr><td></td>${CUPS.map(c=>'<th scope="col">'+c.n+'</th>').join('')}</tr></thead>
     <tbody>${sports.map(id=>`<tr><th scope="row">${Tournament.sports[id].name}</th>${CUPS.map((cup,i)=>{
       const won=Tournament.book(p,id).medals[i]===1;
-      if(won&&Rivals.photo(p,id,i)){
+      if(won&&MeetField.photo(p,id,i)){
         const label=Tournament.sports[id].name+' '+cup.n+' 기념사진';
         return `<td class="won"><button data-event="${id}" data-picture="${i}" aria-label="${label}">${cupEmblem(i)}<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#meetLens"/></svg></button></td>`
       }
@@ -45835,7 +45932,7 @@ function trophyList(p=S){
   }
 }
 function showMeetPhoto(profile,id,ci){
-  const p=Rivals.photo(profile,id,ci);
+  const p=MeetField.photo(profile,id,ci);
   if(!p)return;
   const venue=Arenas.get('ceremony',scene.environment),cv=document.createElement('canvas');
   cv.width=1280;cv.height=720;
@@ -45857,14 +45954,14 @@ function showMeetPhoto(profile,id,ci){
     renderPortrait(venue.scene,camera,cv)
   }finally{if(!RC.on)for(const r of actors)r.o.removeFromParent()}
   const title=CUPS[ci].n+' · '+Tournament.sports[id].name;
-  Rivals.caption(cv,p,title,Tournament.sec(id,p.score));
+  MeetField.caption(cv,p,title,Tournament.sec(id,p.score));
   $('saveMeetPhoto').download='거북마을-'+title+'.png';
   $('saveMeetPhoto').href=$('meetImage').src=cv.toDataURL('image/png');
   $('postcard').showModal()
 }
 $('meetPhoto').onclick=()=>{
   if(!RC.on||RC.phase!=='res'||RC.practice||!RC.order?.[0]?.me)return;
-  Rivals.savePodium(S,RC.id,RC.ci,RC.order);
+  MeetField.savePodium(S,RC.id,RC.ci,RC.order);
   save();showMeetPhoto(S,RC.id,RC.ci)
 };
 $('postcard').onkeydown=e=>e.stopPropagation();
@@ -45881,10 +45978,10 @@ $('sports').onclick=e=>{
   if(b)selectSport(b.dataset.sport)
 };
 function count(t){const e=$('rcount');e.textContent=t;e.classList.toggle('small',t.length>2);e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
-function makeEntrant(i,target){
-  if(sport==='swim')return makeRacer(i,target);
+function makeEntrant(i,entrant){
+  if(sport==='swim')return makeRacer(i,entrant);
   const model=i?Swimmers.racer(RC.ci,i-1,cloneTurtle):cloneTurtle();
-  return {...model,i,me:i===0,col:model.color||'#169653',name:i?model.name:NM(),fin:target}
+  return {...model,i,me:i===0,col:model.color||'#169653',name:i?entrant.name:NM(),fin:i?entrant.target:0}
 }
 // Practice is a destination until the player walks into its start ring.
 const startRadius=.25;
@@ -45919,7 +46016,7 @@ function startRace(ci){
   }else{
     if(gymStation()!=='competition'||(RC.on?RC.phase!=='res':!$('ov-race').classList.contains('on')))return;
     if(!c||cupLocked(Tournament.book(S,sport),ci))return;
-    if(tooHungryToRace()){note(jo(NM(),'이','가')+' 배가 고파요. 먹이를 먼저 주세요.');return}
+    if(!developer&&!Tournament.enter(S,sport,now())){refreshRaceEntry();return}
   }
   noteOff();
   const swim=sport==='swim',course=sport==='agility';
@@ -45935,7 +46032,7 @@ function startRace(ci){
       recordWalkGain('hunger',S.hunger-RC.startHunger)
     }
     save();
-    RC.cup=swim?Swim.race(ci,S.endurance,PetFamily.pace(S)):{...c,rivals:Tournament.rivals(sport,ci)}
+    RC.cup=swim?Swim.race(ci,S.endurance,PetFamily.pace(S)):c
   }
   if(!RC.on){
     resetSteer();PX.drag=null;$('phud').hidden=true;
@@ -45956,7 +46053,11 @@ function startRace(ci){
     for(const {h} of PX.P.tags)h.aura.visible=false;
     $('bub').classList.remove('on');
     RC.phase='count'
-  }else RC.rs=[makeEntrant(0,0),...Rivals.roster.map((p,i)=>makeEntrant(i+1,RC.cup.rivals[p.ability[sport]]))];
+  }else{
+    const targets=swim?RC.cup.paces:Tournament.opponentScores(sport,ci);
+    const field=MeetField.draw(NM(),targets);
+    RC.rs=[makeEntrant(0),...field.map((entrant,i)=>makeEntrant(i+1,entrant))]
+  }
   if(course){
     RC.game=Tournament.agility(ci,S.endurance,PetFamily.pace(S),S.practiceData.agilitySkill);
   }else if(!swim)prepareShow(ci);
@@ -45983,7 +46084,7 @@ function startRace(ci){
     if(swim)startRecording();
     $('matchHud').hidden=!course;stepRace(0)
   }
-  else RaceTV.start(c.n,RC.rs,SND.soundtrack(),sport,RC.game?.course,S)
+  else RaceTV.start(c.n,RC.rs,SND.soundtrack(),sport,RC.game?.course)
 }
 function stopMeetInput(){
   closeStageInput();clearPuzzle();
@@ -46194,8 +46295,9 @@ function stroke(){
   }
   Swim.stroke(me,c,grade,RC.stam,RC.combo,time,ci);
   RC.stam=Math.max(0,RC.stam-({p:2.7,g:3.6,m:8,x:12})[q]);
+  judge(q);
   if(pool)return;
-  judge(q);if(q!=='x')spray(me,q==='p'?7:3,q==='p');
+  if(q!=='x')spray(me,q==='p'?7:3,q==='p');
   $('rcombo').textContent=RC.combo>=2?'콤보 '+RC.combo:''
 }
 function swimBeat(time,c){
@@ -46226,7 +46328,7 @@ function stepRace(dt){
     if(left<.20||RC.finishClock){
       if(!RC.finishClock)$('rhud').classList.add('atFinish');
       RC.finishClock+=dt;
-      RC.speed=Rivals.finishSpeed(RC.finishClock);
+      RC.speed=MeetField.finishSpeed(RC.finishClock);
       dt*=RC.speed
     }
   }
@@ -46388,8 +46490,11 @@ function fieldMap(g){
     ctx.lineWidth=s.kind==='pool'?1.15:s.kind==='tunnel'?.69:.35;
     ctx.beginPath();
     if(s.kind==='hurdle'){
-      const x=.64*Math.sin(s.a),z=.64*Math.cos(s.a);
-      ctx.moveTo(s.x-x,s.z-z);ctx.lineTo(s.x+x,s.z+z)
+      const sn=Math.sin(s.a),cs=Math.cos(s.a);
+      for(const d of s.spread?[-s.spread,s.spread]:[0]){
+        const x=s.x+d*cs,z=s.z-d*sn;
+        ctx.moveTo(x-.64*sn,z-.64*cs);ctx.lineTo(x+.64*sn,z+.64*cs)
+      }
     }else for(const p of s.path)ctx.lineTo(p.x,p.z);
     ctx.stroke()
   }
@@ -46406,7 +46511,7 @@ function fieldHud(g){
   fieldMap(g);
   uiHidden(arrow,!st||RC.phase!=='run'||g.practice||!!g.selected||!!g.crossing);
   if(arrow.hidden)return;
-  const p=fieldAim(st,Agility.approach(g,st)===st.exit),w=cv.clientWidth,h=cv.clientHeight;
+  const p=fieldAim(st,Agility.approach(g,st)===st.exit,g.weaveCount),w=cv.clientWidth,h=cv.clientHeight;
   // Keep the direction to an off-screen marker when it passes behind
   // the camera. Clamp along that line instead of snapping to a corner.
   const dx=p.x*w/2,dy=-p.y*h/2;
@@ -46418,8 +46523,8 @@ function fieldHud(g){
   }
   arrow.style.left=x+'px';arrow.style.top=y+'px'
 }
-function fieldAim(st,reverse){
-  const p=st.kind==='weave'?st.poles.at(reverse?-1:0):st.kind==='tunnel'?st.path[1]:st.kind==='pool'?st.path[0]:st;
+function fieldAim(st,reverse,count=0){
+  const p=st.kind==='weave'?st.poles.at(reverse?-1-count:count):st.kind==='tunnel'?st.path[1]:st.kind==='pool'?st.path[0]:st;
   const point=new THREE.Vector3(p.x,{hurdle:.51,board:.38,pool:.17,tunnel:.66,weave:.94}[st.kind],p.z);
   point.applyMatrix4(cam.matrixWorldInverse);
   point.z=Math.min(-cam.near,point.z);
@@ -46436,7 +46541,7 @@ function fieldRay(e){
 // of a curved tunnel. Leave the walkable gaps between poles selectable.
 function fieldPick(g,e,at){
   const arrow=$('fieldArrow');
-  if(!arrow.hidden){
+  if(!arrow.hidden&&!g.weaveFrom){
     const r=arrow.getBoundingClientRect();
     if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)
       return {index:g.next,p:Agility.approach(g,g.course.stations[g.next])}
@@ -46447,17 +46552,20 @@ function fieldPick(g,e,at){
     const p=at(h);
     for(let index=0;index<stations.length;index++){
       const st=stations[index];
-      if(!g.practice&&index!==g.next+(g.crossing?1:0)||st===g.crossing)continue;
+      if(g.crossing?st!==g.crossing:!g.practice&&index!==g.next)continue;
       const dx=p.x-st.x,dz=p.z-st.z;
       const u=dx*Math.cos(st.a)-dz*Math.sin(st.a),v=Math.abs(dx*Math.sin(st.a)+dz*Math.cos(st.a));
       let hit;
       switch(st.kind){
-        case 'hurdle':
-          hit=v<.68+pad&&Math.abs(u)<.14+pad;
-          break;
+        case 'hurdle':{
+          const spread=st.spread||0;
+          hit=h<=st.barHeight+.12+pad&&v<.68+pad&&Math.abs(u)<spread+.14+pad||
+            h<.87+pad&&Math.abs(v-.6)<.07+pad&&Math.abs(Math.abs(u)-spread)<.07+pad;
+          break
+        }
         case 'weave':
-          hit=st.poles.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<(.083+pad)**2);
-          break;
+          // Never snap a floor tap onto the front or centre of a pole.
+          continue;
         case 'board':
           hit=v<.31+pad&&Math.abs(u)<st.length*.5+pad&&
             Math.abs(h-(.03+st.length*.08+u*Math.tan(Agility.boardTilt(g,st))))<.07+pad;
@@ -46526,10 +46634,9 @@ function results(){
   const order=[...RC.rs].sort((a,b)=>(talent?-1:1)*(score(a)-score(b)));
   const me=RC.rs[0],rank=order.indexOf(me)+1;
   RC.order=order;
-  const result=Tournament.award(S,id,ci,rank,me.fin,CUPS,now());
+  const result=Tournament.award(S,id,ci,rank,me.fin,CUPS);
   RC.record=result.record;
   recordWalkGain('coins',result.prize);
-  Rivals.record(S,order);
   const crown=Wardrobe.unlockCrown(S);
   $('meetPhoto').hidden=rank!==1;
   if(swim){S.races++;if(rank===1)S.wins++}
@@ -46546,11 +46653,6 @@ function results(){
     for(const [j,t] of [i+1+'등','',r.name,Tournament.sec(id,score(r))+(swim&&!r.fin?' 예상':'')].entries()){
       const s=document.createElement('span');s.textContent=t;
       if(j===1){s.className='dot';s.style.background=r.col}
-      if(j===2&&!r.me){
-        const line=document.createElement('small'),{wins,losses}=Rivals.series(S,r.i-1);
-        line.textContent=(r.i-1===Rivals.favorite(id)?'라이벌 · ':'')+'내 전적 '+wins+'승 '+losses+'패';
-        s.append(line)
-      }
       if(j===3)s.className='tm';
       li.append(s)
     }
@@ -46568,10 +46670,9 @@ function results(){
     const missing=new Set(g.rounds.flatMap(r=>r.seq||[]).filter(k=>!g.moves.includes(k)));
     if(missing.size)$('detail').append(document.createElement('br'),'아직 못 배운 재주 · '+[...missing].map(k=>TRK[k].n).join(', '))
   }
-  $('again').hidden=false;$('again').disabled=tooHungryToRace();
+  $('again').hidden=$('again').disabled=!developer;
   $('prize').hidden=false;
   $('prize').textContent=(rank<4?Tournament.medals[rank]+'메달':'4위')+' · '+result.prize+'쉘'+
-    (result.paid===Tournament.dailyLimit?' · 오늘 상금 한도 도달':'')+
     (result.record?' · 개인 신기록!':'')+(rank===1?' 우승 트로피를 방에 전시했어요.':'')+
     (result.unlock?' '+jo(CUPS[ci+1].n,'이','가')+' 열렸어요!':'')+
     (crown?' 세 종목의 왕관을 받았어요! 꾸미기에서 착용해 보세요.':'');
@@ -47402,7 +47503,6 @@ function reqEnsure(quiet){
   if(S.place){delete S.place.bridge;delete S.place.flower}
   if(S.stage<2)return;
   const day=reqDay(),old=S.req?.day,r=rng(parseInt(hash5(day+'|'+S.born),36));
-  if(old!==day&&$('ov-race').classList.contains('on'))raceAllowance();
   S.req=Favors.daily(REQD,S,day,r,{
     serving:!!(T.handFood||F.length||S.bowls.includes(BOWLN)),washing:bathPaid,
     dress:!!Wardrobe.items(S.closet,false).length,
@@ -47799,7 +47899,7 @@ function finishHomePlay(){
 function openWalk(){
   if(S.stage<2||!ready||RC.on||WK.on||PX.on||ovOn()||document.body.classList.contains('walking'))return;
   uiText($('departTitle'),S.stage===2?'거북상점까지 산책할까요?':
-    hasWalkEnergy()?'산책을 떠나시겠습니까?':'거북상점, 식당, 병원에 들를 수 있어요. 출발할까요?');
+    hasWalkEnergy()?'산책을 떠나시겠습니까?':'거북상점, 식당, 체육관, 병원에 들를 수 있어요. 출발할까요?');
   show('depart');$('departNo').focus({preventScroll:true})
 }
 $('departYes').onclick=()=>{
@@ -48020,7 +48120,7 @@ function placeTag(text){const c=document.createElement('canvas');c.width=512;c.h
     x.fillStyle='rgba(255,251,239,.94)';x.strokeStyle='#1f5a4e';x.lineWidth=8;const l=(512-w)/2;x.beginPath();x.moveTo(l+40,10);x.arcTo(l+w-4,10,l+w-4,108,40);x.arcTo(l+w-4,108,l+4,108,40);x.arcTo(l+4,108,l+4,10,40);x.arcTo(l+4,10,l+w,10,40);x.closePath();x.fill();x.stroke();
     x.fillStyle='#173a33';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,62);t.needsUpdate=true});
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false}));sp.scale.set(2.4,.6,1);return sp}
-// An explicit species alone denotes an NPC or rival, never the selected pet.
+// An explicit species alone denotes an NPC or competitor, never the selected pet.
 function cloneTurtle(shell,key,personality=key?null:S.personality){
   const o=W.base.clone(true);o.visible=true;
   if(!shell){
@@ -48806,7 +48906,7 @@ function streetActions(){
   const shortfall=lesson&&!canAfford(TOYS.ball.price);
   uiHidden(hint,!returning&&(!free||!$('pinteract').hidden||!!VW.neighbors.offer||!hungry&&!shortfall));
   if(!returning)uiText(hint,hungry?(WK.shopOnly?'배부름이 0이에요. 거북상점에 가거나 집으로 돌아가요.':
-    '배부름이 0이에요. 거북상점, 식당, 병원에 들르거나 귀가해요.'):
+    '배부름이 0이에요. 거북상점, 식당, 체육관, 병원에 들르거나 귀가해요.'):
     shortfall?'첫 장난감을 사려면 길에 있는 쉘을 '+(TOYS.ball.price-S.coins)+'개 더 모아요.':'');
   for(const d of WK.doors){
     const show=(free||returning&&d.id==='home')&&(developer||Activities.canVisit(S,d.id))&&(!lesson||d.id==='bakery'||d.id==='home')&&Math.hypot(WK.x-d.x,WK.z-d.z)<15;
@@ -49593,7 +49693,7 @@ function lessonCard(key){
     notebook:['훈련 수첩','왼쪽 아래 ‘훈련’을 눌러 수첩을 열어 보세요. 기본 동작과 고급 동작을 볼 수 있어요. 아직 배우지 않은 동작은 ???로 표시돼요. 친밀도가 40이 되면 훈련을 시작해요.','#bookb','훈련 수첩 열기'],
     trophies:['모아 둔 트로피','이름 옆 ⓘ를 눌러 상태 창을 열어 보세요. 체육관에서 딴 경주, 어질리티, 장기자랑 트로피는 이곳에서 볼 수 있어요.','#petInfo','ⓘ를 눌러 트로피 보기'],
     town:['마을 산책',toyLesson()?'먼저 거북상점에 들러 첫 장난감을 골라요. 장난감을 사면 마을 전체를 둘러볼 수 있어요. 집 앞에서 ‘귀가하기’를 누르면 산책이 끝나요.':'이제 온 마을을 돌아다닐 수 있어요. 가고 싶은 곳의 빛나는 원에서 ‘들어가기’를 누르고, 돌아올 때는 집 앞에서 ‘귀가하기’를 눌러요.','#walkb','산책과 상점'],
-    gym:['체육관과 새 가족','체육관에서 수영과 어질리티를 연습하면 심폐지구력이 올라요. 대회는 장기자랑까지 세 가지예요. 대회마다 배부름이 '+Activities.entryCost+'씩 줄어요. 애완동물샵에서 알을 데려오면 집 안의 수조를 눌러 돌볼 수 있어요.','#walkb','마을 둘러보기']
+    gym:['체육관과 새 가족','체육관에서 수영과 어질리티를 연습하면 심폐지구력이 올라요. 대회는 장기자랑까지 세 가지예요. 출전하면 배부름이 '+Activities.entryCost+' 줄고 같은 종목에는 4시간 후 다시 나갈 수 있어요. 애완동물샵에서 알을 데려오면 집 안의 수조를 눌러 돌볼 수 있어요.','#walkb','마을 둘러보기']
   };
   const [title,x,target,c]=cards[key],list=course(),number=list.indexOf(key)+1;
   const pet=key==='youngPet'&&FM.on;
@@ -50229,7 +50329,7 @@ function frame(n){
   if(speechPuzzle.on)puzzlePosition();
   snailBubble();stoveBubble();movementAudio(dt);flushReward();drawStatFeedback(performance.now());
   if(n>=alertCheck){alertCheck=n+3000;notifyCare()}
-  acc+=dt;if(acc>.4){acc=0;if(!RC.on&&!WK.on)ui();checkFarewell()}requestAnimationFrame(frame)}
+  acc+=dt;if(acc>.4){acc=0;refreshRaceEntry();if(!RC.on&&!WK.on)ui();checkFarewell()}requestAnimationFrame(frame)}
 /* ============ places: each stop on a walk opens into a little map of its own, with things to do inside ============ */
 
 const PX={on:false,id:null,P:null,x:0,z:0,a:0,v:0,want:0,cyc:0,turn:false,follow:false,hot:null,busy:null,t:0,yaw:0,drag:null,fx:[],gl:0,glT:2,
