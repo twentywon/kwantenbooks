@@ -728,8 +728,7 @@ button.hcard:hover{background:var(--glass2)}
 .hvoice{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:100%;pointer-events:none!important}
 .hvoice>*{pointer-events:auto}
 #namePrompt{display:flex;align-items:center;gap:10px;max-width:100%;background:var(--glass2);border:1px solid var(--edge);border-radius:18px;color:var(--hi);padding:6px 8px 6px 13px;font:16px/1.3 Jua,sans-serif;text-align:center;word-break:keep-all}
-#namePrompt:has(#nameType[hidden]){padding:9px 14px}
-#nameHelp small{display:block;font-size:13px;color:var(--dim)}
+#nameHelp{max-width:15em;text-wrap:balance}
 .hvoice:not(:has(>:not([hidden]))){display:none}
 .dock{position:relative;left:auto;bottom:auto;align-items:center;gap:4px;padding:6px;border-radius:24px;box-shadow:0 8px 22px rgba(6,22,19,.34)}
 .menu{width:58px;height:58px;border-radius:18px;border:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
@@ -1070,6 +1069,11 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 #vbar button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #vbar .vdot{display:none}
 #vbar.lis .vdot{display:block;margin-right:4px}
+#vbar.lis:has(#nameDots:not([hidden])) .vdot{display:none}
+#nameDots{display:flex;gap:5px;margin-right:5px}
+#vbar:not(.lis) #nameDots{display:none}
+#nameDots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--hi);transition:background .15s}
+#nameDots i.heard{background:#b8eeab;border-color:#b8eeab}
 #vbar.lis #vtxt{font-size:20px;line-height:1.2;margin-right:6px;flex:none}
 #vbar.prompt{max-width:min(372px,calc(100vw - 94px));padding:12px;flex-wrap:wrap;justify-content:center;gap:7px}
 #vbar.prompt #vtxt{flex:1 0 100%;max-width:100%;white-space:normal;text-align:center;word-break:keep-all;overflow-wrap:anywhere;line-height:1.32}
@@ -3389,6 +3393,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
       <div id="namePrompt" hidden><span id="nameHelp" role="status"></span><button id="nameType" class="vbt">직접 적기</button></div>
       <div class="vbar" id="vbar" role="group" aria-label="거북이에게 말하기" hidden>
         <span class="vdot" aria-hidden="true"></span><span class="vtxt" id="vtxt" aria-live="polite"></span>
+        <span id="nameDots" role="status" hidden><i></i><i></i><i></i></span>
         <button class="vbt go" id="vRetry" hidden>다시 말하기</button>
         <input id="vin" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="거북이에게 할 말">
         <button class="vbt go" id="vsend">말하기</button>
@@ -4208,7 +4213,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 <div class="ov" id="ov-name" role="dialog" aria-modal="true" aria-labelledby="ntt"><div class="sheet">
   <div class="sh"><h2 id="ntt">이름 바꾸기</h2><button class="x" data-close>닫기</button></div>
   <label for="nmi">거북이 이름 (8자까지)</label>
-  <p id="nameHint" hidden>저장한 뒤 홈에서 ‘말하기’를 눌러 새 이름을 세 번 불러 주세요.</p>
+  <p id="nameHint" hidden>저장한 뒤 홈에서 ‘말하기’를 한 번 누르고 잠깐씩 쉬며 새 이름을 세 번 불러 주세요.</p>
   <input id="nmi" maxlength="8" autocomplete="off">
   <div class="row"><button class="tb" id="nms">저장</button></div>
 </div></div>
@@ -34051,7 +34056,7 @@ if(typeof module!=='undefined')module.exports=VoiceMemory;
 
 </script>
 <script>
-// One local utterance. Only the caller receives the mono samples. The
+// One local microphone session. Only the caller receives the mono samples. The
 // microphone never feeds the game's playback graph or a recording service.
 const KeywordMic=(()=>{
   function supported(win){
@@ -34062,24 +34067,26 @@ const KeywordMic=(()=>{
 
   // Keep the quiet /s/ before 손 and 쏘옥, even when only the vowel reaches
   // the onset threshold. Use 10 ms windows regardless of the device rate.
-  function endpoint(rate,speech,end,long){
+  function endpoint(rate,speech,end,long,series){
     // A single example (lead + 2.2 s + tail) fits the 2.5 s feature input.
     // Let a combined command bridge a short breath between words.
-    const frame=Math.round(rate*.01),lead=18,tail=9,hang=long?42:28,max=long?450:220;
+    const frame=Math.round(rate*.01),lead=18,tail=9,hang=series?22:long?42:28,max=long?450:220;
     const ring=new Float32Array((max+lead+hang+2)*frame);
     let cursor=0,frames=0,energy=0,noise=.0025,peak=0,attack=0,first=0,last=0,voiced=0;
     const pole=Math.exp(-2*Math.PI*65/rate);
-    let prev=0,dc=0,lastRms=0;
+    let prev=0,dc=0,lastRms=0,waitingSince=0;
 
     function finish(manual){
       if(!first)return end({reason:manual?'stopped':'no-speech'});
-      if(voiced<7)return end({reason:'no-match'});
-      const from=Math.max(0,first-1-lead)*frame,to=Math.min(frames,last+tail)*frame;
+      // A short bump between calls should not cancel the entire lesson.
+      if(voiced<7&&!series)return end({reason:'no-match'});
+      const from=Math.max(waitingSince?waitingSince-hang+tail:0,first-1-lead)*frame;
+      const to=Math.min(frames,last+tail)*frame;
       const start=from%ring.length,pcm=new Float32Array(to-from);
       const n=Math.min(pcm.length,ring.length-start);
       pcm.set(ring.subarray(start,start+n));
       if(n<pcm.length)pcm.set(ring.subarray(0,pcm.length-n),n);
-      end({pcm,rate})
+      return end({pcm,rate})
     }
     function push(samples){
       for(let i=0;i<samples.length;i++){
@@ -34108,7 +34115,7 @@ const KeywordMic=(()=>{
             first=frames-attack+1;
             last=frames;voiced=attack;peak=rms;
             speech()
-          }else if(frames>=800)return finish(false)
+          }else if(frames-waitingSince>=800)return finish(false)
         }else{
           // Anchor the release threshold to the word's peak. Automatic
           // gain control can leave a long, slowly decaying echo otherwise.
@@ -34120,7 +34127,14 @@ const KeywordMic=(()=>{
             if(nextWord)peak=rms;
             last=frames;voiced++
           }
-          if(frames-last>=hang)return finish(false);
+          if(frames-last>=hang){
+            if(!finish(false))return;
+            // The next call can begin inside this very audio block. Keep the
+            // ambient noise estimate but never reuse the last word as pre-roll.
+            waitingSince=frames;
+            first=last=attack=voiced=peak=0;
+            continue
+          }
           if(last-first+1>max)return end({reason:'no-match'})
         }
       }
@@ -34147,7 +34161,7 @@ const KeywordMic=(()=>{
     }
     registerProcessor('turtle-mic',TurtleMic)`;
 
-  function capture(win,{onReady,onSpeech,onEnd,long=false}){
+  function capture(win,{onReady,onSpeech,onEnd,onClip,long=false}){
     const doc=win.document;
     let done=false,ready=false,ctx,stream,source,node,detector,timer,url;
     const stopTracks=s=>s?.getTracks().forEach(track=>{
@@ -34177,8 +34191,19 @@ const KeywordMic=(()=>{
     const lost=()=>end({reason:'audio-capture'});
     function visibility(){if(doc.hidden)abort()}
     function stop(){
-      if(detector)detector.finish(true);
+      if(detector&&!onClip)detector.finish(true);
       else end({reason:'stopped'})
+    }
+    function clip(result){
+      if(!onClip||result.reason)return end(result);
+      // In a series, the consumer decides synchronously whether it needs
+      // another complete utterance. There is still just one track to close.
+      let more;
+      try{more=onClip(result)}catch{return end({reason:'error'})}
+      if(done)return;
+      if(!more)return end({reason:'stopped'});
+      watch(8500,'no-speech');
+      return true
     }
     function watch(ms,reason){
       clearTimeout(timer);
@@ -34220,7 +34245,7 @@ const KeywordMic=(()=>{
       detector=endpoint(ctx.sampleRate,()=>{
         watch(long?6100:3500,'no-match');
         onSpeech?.()
-      },end,long);
+      },clip,long,!!onClip);
       if(ctx.audioWorklet&&win.AudioWorkletNode){
         try{
           url=win.URL.createObjectURL(new win.Blob([processor],{type:'text/javascript'}));
@@ -34355,7 +34380,7 @@ const VoicePanel=(()=>{
 </script>
 <script>
 // A button press has one owner and one local classifier. The microphone
-// supplies a finished clip, and only the classifier's result reaches the game.
+// supplies finished clips, and only the classifier's result reaches the game.
 const SpeechInput=(()=>{
   function create(win,{mic}={}){
     try{if(!mic?.supported(win))return null}catch{return null}
@@ -34366,13 +34391,14 @@ const SpeechInput=(()=>{
       if(current!==s)return;
       current=null;
       clearTimeout(s.timer);
+      clearTimeout(s.limit);
       doc?.removeEventListener('visibilitychange',visibility);
       win.removeEventListener?.('pagehide',abort);
       // Abort can synchronously invoke the recorder's completion callback.
       // Invalidate this attempt first, including on a watchdog timeout.
       if(cancel)try{s.rec?.abort()}catch{}
       const missed=reason==='no-match'||s.heard&&(reason==='timeout'||reason==='no-speech');
-      if(missed&&!s.retried&&!s.stopping&&!doc?.hidden){
+      if(missed&&!s.series&&!s.retried&&!s.stopping&&!doc?.hidden){
         begin(s.classify,s.long,true);
         return
       }
@@ -34402,8 +34428,8 @@ const SpeechInput=(()=>{
       watch(s,2200,'stopped');
       try{s.rec.stop()}catch{finish(s,'audio-capture',null,true)}
     }
-    function begin(classify,long,retried){
-      const s=current={classify,long,retried,phase:'starting',heard:false,stopping:false};
+    function begin(classify,long,retried,series=false){
+      const s=current={classify,long,retried,series,phase:'starting',heard:false,stopping:false};
       doc?.addEventListener('visibilitychange',visibility);
       win.addEventListener?.('pagehide',abort);
       state({state:s.phase});
@@ -34418,6 +34444,7 @@ const SpeechInput=(()=>{
             if(current!==s||s.phase!=='starting')return;
             if(doc?.hidden)return abort();
             watch(s,10000,'no-speech');
+            if(series)s.limit=setTimeout(()=>finish(s,'timeout',null,true),24000);
             s.phase='listening';state({state:s.phase})
           },
           onSpeech(){
@@ -34425,9 +34452,27 @@ const SpeechInput=(()=>{
             s.heard=true;
             watch(s,long?7000:4500,'no-match')
           },
+          // A series classifier returns null to keep listening. Deliver the
+          // completed result only after the microphone has been released.
+          onClip:series?({pcm,rate})=>{
+            if(current!==s||s.phase!=='listening'||s.result)return false;
+            if(doc?.hidden){abort();return false}
+            if(!pcm?.length||!Number.isFinite(rate)||rate<=0){
+              finish(s,'audio-capture',null,true);return false
+            }
+            try{s.result=classify(pcm,rate)}catch{finish(s,'error',null,true);return false}
+            if(current!==s||s.result)return false;
+            s.heard=false;
+            watch(s,10000,'no-speech');
+            return true
+          }:undefined,
           onEnd({reason,pcm,rate}){
             if(current!==s)return;
             if(doc?.hidden)return abort();
+            if(series){
+              const result=!s.stopping&&reason==='stopped'?s.result:null;
+              return finish(s,reason||'audio-capture',result)
+            }
             if(reason)return finish(s,reason);
             if(!pcm?.length||!Number.isFinite(rate)||rate<=0)return finish(s,'audio-capture');
             processing(s);
@@ -34446,8 +34491,8 @@ const SpeechInput=(()=>{
         finish(s,denied?'not_granted':'audio-capture',null,true)
       }
     }
-    function start({classify,long=false}={}){
-      if(!current)begin(classify,!!long,false)
+    function start({classify,long=false,series=false}={}){
+      if(!current)begin(classify,!!long,false,series)
     }
     return {start,stop,abort,active:()=>!!current,onFinal:f=>final=f,onState:f=>state=f}
   }
@@ -44103,7 +44148,7 @@ function voiceContext(){
 const hasLocalName=()=>personalVoice.get(voiceContext(),'name').length>=2;
 // Keep the first calls provisional until there is a spelling to bind them to.
 // Once a name is known, ordinary calls never change its pronunciation.
-const firstCalls=[];
+let firstCalls=[];
 function learningName(){
   if(!canTeachName()||hasLocalName())return false;
   // An imported adult save may already use the mic for learned tricks.
@@ -44111,13 +44156,11 @@ function learningName(){
 }
 function namePrompt(){
   const show=ready&&S.stage>0&&!TU.intro&&!TU.open&&!MG.on&&!NUR.anim&&!NUR.evo&&
-    VC.st==='idle'&&!VC.typed&&!VC.retry&&!VC.error&&(!S.name||firstCalls.length>0)&&canHear();
+    VC.st==='idle'&&!VC.typed&&!VC.retry&&!VC.error&&!S.name&&canHear();
   uiHidden($('namePrompt'),!show);
   if(!show)return;
-  uiHidden($('nameType'),!!S.name);
-  const count=firstCalls.length;
-  uiText($('nameHelp'),!VC.d?'이름을 지어 주세요':count>=VoiceMemory.need?'불러 준 이름을 적어 주세요':
-    count===2?'마지막으로 한 번 더 불러요':count?'같은 이름을 한 번 더 불러요':'‘말하기’로 이름을 세 번 불러요')
+  uiText($('nameHelp'),!VC.d?'이름을 지어 주세요':firstCalls.length===VoiceMemory.need?'불러 준 이름을 적어 주세요':
+    '‘말하기’를 한 번 누르고 잠깐씩 쉬며 이름을 세 번 불러요')
 }
 function rememberFirstCalls(){
   if(firstCalls.length===VoiceMemory.need){
@@ -44127,18 +44170,29 @@ function rememberFirstCalls(){
   }
   firstCalls.length=0
 }
-function firstCall(v){
-  if(firstCalls.length>=VoiceMemory.need)firstCalls.length=0;
-  const good=VoiceMemory.example(firstCalls,v);
-  if(!good)return puzzled();
+function nameExample(calls,sample){
+  const good=VoiceMemory.example(calls,sample);
+  nameDots(calls.length);
+  if(!good)return null;
   const actor=S.stage===1?NUR.B:T;
   actor.nod=.5;actor.joy=1;actor.sleep=0;
   if(S.stage===1)NUR.cam='tank';
-  puff('h',headPos(),2);SND.call();
-  if(firstCalls.length===VoiceMemory.need){
-    if(S.name){rememberFirstCalls();save()}
-    else{VC.typed=true;vFocus()}
-  }
+  // Keep the whistle out of the next example on devices with loud speakers.
+  puff('h',headPos(),2);
+  return calls.length===VoiceMemory.need?{calls}:null
+}
+function nameDots(count){
+  const dots=$('nameDots');
+  uiHidden(dots,count==null);
+  if(count==null)return;
+  uiAttr(dots,'aria-label','이름 학습 '+count+' / '+VoiceMemory.need);
+  for(let i=0;i<dots.children.length;i++)dots.children[i].classList.toggle('heard',i<count)
+}
+function finishNameCalls(calls){
+  firstCalls=calls;
+  SND.call();
+  if(S.name){rememberFirstCalls();save()}
+  else{VC.typed=true;vFocus()}
   tutShow()
 }
 function vAsk(){
@@ -44164,6 +44218,7 @@ function vbar(){
   $('callb').setAttribute('aria-pressed',String(on));
   $('callt').hidden=on&&mic;
   const label=on&&mic&&VC.ready?micLabels[VC.st]:'';
+  if(!on||!mic)nameDots(null);
   b.classList.toggle('lis',!!label);
   b.classList.toggle('prompt',retry);
   $('vtxt').hidden=!on||!(error||label);
@@ -44235,7 +44290,7 @@ function vInit(){
     if(result.miss)return voiceFailure('no-match');
     if(TR.on)return result.trained===TR.k?trainRep():voiceFailure('training');
     if(!S.stage)return hear('',{});
-    if(result.sample)return firstCall(result.sample);
+    if(result.calls)return finishNameCalls(result.calls);
     const key=result.sequence?.[0];
     if(result.call||key)hear('',{call:!!result.call,key});
     else puzzled()
@@ -44246,6 +44301,10 @@ function startCapture(){
   const part=g?.rounds[g.round],chain=part?.kind==='chain'?part.seq.length-g.index:1;
   const lesson=!g&&TR.on?TR.k:null;
   const enrolling=!g&&!lesson&&learningName();
+  // Unfinished examples belong only to this button press. A cancelled
+  // session cannot contribute a call to the next turtle or next attempt.
+  const calls=enrolling?[]:null;
+  if(enrolling){firstCalls.length=0;nameDots(0)}
   const moves=g?g.moves.slice():S.stage===3&&!needsNameLesson()?
     Object.keys(TRK).filter(k=>developer||trainedTrick(k)):[];
   const long=g?chain>1:!lesson&&moves.length>0&&hasLocalName();
@@ -44261,14 +44320,12 @@ function startCapture(){
         const ok=TR.on&&TR.k===lesson&&personalVoice.teach(ctx,lesson,pcm,rate);
         return ok?{trained:lesson}:{miss:true}
       }
-      if(!S.stage||enrolling){
-        const sample=NameSound.describe(pcm,rate);
-        return sample?{sample}:{miss:true}
-      }
+      if(enrolling)return nameExample(calls,NameSound.describe(pcm,rate));
+      if(!S.stage)return NameSound.describe(pcm,rate)?{egg:true}:{miss:true}
     }
     return personalVoice.recognize(ctx,pcm,rate,{moves,stage:!!g,chain})
   }
-  try{VC.d.start({classify,long})}catch{finishSpeech('error')}
+  try{VC.d.start({classify,long,series:enrolling})}catch{finishSpeech('error')}
 }
 function stopCapture(){VC.d?.stop()}
 function typeInstead(){
