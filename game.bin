@@ -2641,9 +2641,12 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 #chefControls{position:absolute;display:flex;gap:7px;right:calc(max(10px,env(safe-area-inset-right)) + 102px);top:var(--top)}
 #restaurant #chefControls button{min-height:40px;font-size:16px;padding:5px 13px;border-radius:14px}
 #restaurant #chefClose{background:#15655a;color:white}
-#restaurant #chefOpen:disabled{background:#716958;border-color:#5f5849;box-shadow:0 3px #44382c;cursor:default}
+#restaurant #chefClose:disabled,#restaurant #chefOpen:disabled{background:#716958;border-color:#5f5849;box-shadow:0 3px #44382c;cursor:default}
 #phud:has(#chefKitchen:not([hidden])) :is(.wcoin,#pname){display:none}
 #restaurant #chefOpen{color:white;background:#dc4b31;border-color:#963a25;box-shadow:0 3px 0 #843422;min-width:138px;min-height:46px}
+#chefNotice{position:absolute;bottom:calc(100% + 9px);padding:5px 12px;border-radius:15px;color:#fff9ec;
+  font-size:clamp(13px,3.8vw,17px);background:#113f36ed}
+#chefNotice:empty{display:none}
 #chefOpen svg{width:25px;height:25px;vertical-align:middle;margin-right:6px}
 #chefLobby #chefStock,#chefLobby #chefPractice{min-height:46px}
 @media(max-width:490px){
@@ -2834,6 +2837,20 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 .watchHeat[data-zone=hot]{box-shadow:0 0 0 2px #ff896c}
 #restaurant #chefReview:has(>div+div){display:flex;gap:1em;font-size:clamp(14px,2.15vh,20px);top:calc(var(--top) + 47px);max-width:91vw}
 #chefReview>div+div{border-left:1px dashed #bba179;padding-left:1em}
+#restaurant #chefReview:has(>div:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#chefReview>div:nth-child(3){border:0;padding:0}
+#chefTabs .guide .orderPlate:after{content:'';position:absolute;top:calc(100% + 6px);
+  width:.44em;height:.44em;background:linear-gradient(#fff6bc,#ffb52b 68%,#e8891e);
+  clip-path:polygon(50% 0,100% 56%,72% 56%,72% 100%,28% 100%,28% 56%,0 56%)}
+@media(prefers-reduced-motion:no-preference){
+  #chefTabs .guide .orderPlate:after{animation:orderGuide .63s ease-in-out alternate infinite}
+}
+@keyframes orderGuide{to{transform:translateY(17%)}}
+@media(orientation:landscape){
+  #chefKitchen:has(#chefSlip:not([hidden])) #chefTabs:has(button:nth-child(3)){
+    left:max(calc(252px + 5vw),46vw);transform:none;font-size:clamp(42px,min(14vh,9.5vw),120px)
+  }
+}
 @media(max-width:640px) and (orientation:landscape){
   #chefTabs{left:calc(max(252px,39vw) + 3vw);transform:none;font-size:clamp(45px,9.5vw,65px)}
   #restaurant #chefControls button{padding-inline:6px}
@@ -2901,8 +2918,8 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 #restaurant #chefOrder button{
   position:absolute;transform:translate(-50%,-100%);
   width:clamp(58px,min(15vh,16vw),104px);height:clamp(44px,min(9.5vh,11vw),67px);
-  border-radius:50% / 56%;padding:0 0 .36em .12em;
-  font:900 clamp(30px,min(7vh,9vw),52px)/.64 system-ui,sans-serif;letter-spacing:.12em;
+  border-radius:50% / 56%;padding:0;
+  font:clamp(19px,min(5vh,6vw),31px)/1 Jua,sans-serif;
   background:#fffbed;color:#186657;box-shadow:0 3px #174a40,0 6px 12px #40201238;
   touch-action:manipulation
 }
@@ -2954,22 +2971,25 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   #chefReview{top:calc(var(--top) + 70px);max-width:92%}
 }
 /* Speech and notebook belong to the walk HUD, separate from daily requests. */
-.neighbourCall{position:absolute;display:flex;align-items:center;gap:6px;z-index:1;
- transform:translate(-50%,-100%);padding:5px 11px 5px 6px;min-height:40px;white-space:nowrap;
+.neighbourCall{position:absolute;display:grid;place-items:center;z-index:1;
+ transform:translate(-50%,-100%);padding:3px;width:54px;height:50px;box-sizing:border-box;
  background:var(--cream);color:var(--ink);border:2px solid #17473b;border-radius:22px;
  font:18px/1 Jua,sans-serif;filter:drop-shadow(0 3px 1px #17292345);pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .neighbourCall::after{content:"";position:absolute;bottom:-7px;left:calc(50% - 6px + var(--tail,0px));width:11px;height:11px;
  transform:rotate(45deg);background:var(--cream);border:solid #17473b;border-width:0 2px 2px 0}
 .neighbourCall.toRight::after{left:-7px;bottom:10px;transform:rotate(135deg)}
 .neighbourCall.toLeft::after{left:auto;right:-7px;bottom:10px;transform:rotate(-45deg)}
-.neighbourCall svg,.questIcon{display:block;width:28px;height:28px;flex:none}
+.neighbourCall svg{display:block;width:40px;height:40px}
+.questIcon{display:block;width:28px;height:28px;flex:none}
 .neighbourCall[data-state="ready"]{background:#e1fbec;border-color:#146859}
 .neighbourCall[data-state="ready"]::after{background:#e1fbec;border-color:#146859}
 .neighbourCall[data-state="active"]{background:#ecf8ff}
 .neighbourCall[data-state="active"]::after{background:#ecf8ff}
 #walkErrands.ready span,#errandBook.ready #errandCount{background:#90efd0;color:#143b32}
 #errandList .questOwner{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-#errandList button[data-claim]{display:block;min-height:40px;margin:8px 0 0 auto;padding:6px 17px;font-size:17px}
+.errandStep{display:flex;align-items:baseline;justify-content:space-between;gap:6px;word-break:keep-all}
+.errandStep+.errandStep{margin-top:4px}
+.errandStep b{color:var(--leaf);white-space:nowrap;font-weight:normal}
 .errandGoal .questIcon{width:25px;height:25px}
 #neighbourTask{flex:1}
 
@@ -2994,7 +3014,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 #errandList li{padding:12px;background:var(--well);border-radius:14px;font:17px/1.25 Jua,sans-serif}
 #errandList header{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:6px}
 #errandList small{color:var(--soft);font-size:14px}
-#errandList progress{display:block;width:100%;height:9px;accent-color:var(--leaf);margin-top:5px}
+#errandList .errandStep+small{display:block;margin-top:8px;color:#166b58}
 #errandBook{margin-left:auto;display:flex;align-items:center;gap:6px;padding-inline:9px;white-space:nowrap}
 #errandBook+button{margin-left:0}
 @media(max-width:435px){
@@ -3365,7 +3385,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
       <div class="walkTools"><button class="mini" id="miniMap" aria-label="마을 지도 크게 보기"><svg id="minisvg" aria-hidden="true" viewBox="0 0 28 28"></svg><span>지도 보기</span></button></div>
     </div>
     <p id="streetHint" class="phint" hidden></p>
-    <button id="neighbourCall" class="neighbourCall" type="button" aria-haspopup="dialog" aria-controls="ov-errand" hidden><svg aria-hidden="true"><use href="#i-quest-offer"/></svg><span></span></button>
+    <button id="neighbourCall" class="neighbourCall" type="button" aria-haspopup="dialog" aria-controls="ov-errand" hidden><svg aria-hidden="true"><use href="#i-quest-offer"/></svg></button>
     <div id="friendInvite" hidden>
       <div role="status"><b>곽곽이</b><span id="friendLine"></span></div>
       <button class="wa" id="friendNo">다음에</button>
@@ -3392,13 +3412,14 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     <div id="restaurant" hidden>
       <div id="chefControls"><button id="chefClose" hidden>가게 닫기</button><button id="chefExit">나가기</button></div>
       <div id="chefLobby">
+        <span id="chefNotice" role="status"></span>
         <button id="chefStock">식재료와 메뉴</button>
         <button id="chefPractice" hidden>조리 연습</button>
         <button id="chefOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#s-restaurant"/></svg><span>가게 열기</span></button>
       </div>
       <div id="chefOrder" hidden>
-        <button id="chefGuest0" hidden>...</button>
-        <button id="chefGuest1" hidden>...</button>
+        <button id="chefGuest0" hidden>주문</button>
+        <button id="chefGuest1" hidden>주문</button>
       </div>
       <div id="chefWait" role="status" hidden></div>
       <div id="chefCall" role="status" aria-label="곽곽이" hidden><span></span><div></div></div>
@@ -13574,6 +13595,19 @@ const Activities=(()=>{
 })();
 const Favors=(()=>{
   const count=5,level=n=>Math.min(4,Math.floor(n/3));
+  const sports={race:'swim',agility:'agility',talent:'talent'};
+  // Paired activities never consume extra stock or require a second entry
+  // in a timed competition. A hatchling's pair can always be done at home.
+  const pair={
+    eat_pellet:['pet',18,6],eat_lettuce:['hello',2,1],eat_shrimp:['scratch',10,3],eat_berry:['photo',1,.5],
+    hand:['scratch',10,3],fetch:['pet',20,6],fetch_ball:['scratch',12,3],
+    pet:['hello',2,1],scratch:['pet',20,6],shine:['photo',2,.5],call:['scratch',12,3],
+    hello:['call',2,1],photo:['pet',20,6],outfit:['photo',2,.5],trick:['hello',2,1],
+    distance:['stops',2,1],stops:['photo',2,.5],race:['practice',1,.5],agility:['practice',1,.5],
+    talent:['photo',2,.5],practice:['distance',50,25],harvest:['photo',2,.5],greet:['photo',2,.5],
+    walk_gym:['practice',1,.5],walk_play:['photo',2,.5],walk_tree:['photo',2,.5],
+    walk_friend:['greet',1,0],walk_pond:['stops',3,.5]
+  };
   function catalog(stops){
     const defs={
       eat_pellet:{c:'food',t:'사료 먹고 싶어요',how:'먹이에서 사료를 골라 주세요.',goal:2,coins:10},
@@ -13603,6 +13637,10 @@ const Favors=(()=>{
     for(const st of stops)if(st.id!=='home'){
       defs['walk_'+st.id]={c:'visit',out:true,place:st.n,t:st.n+'까지 산책 가요',how:'산책 중 '+st.n+'에 들러 주세요.',goal:1,coins:20}
     }
+    for(const [k,d] of Object.entries(defs)){
+      const [other,base,step]=pair[k]??['distance',55,25];
+      d.also={k:other,base,step}
+    }
     return defs
   }
   function goal(k,base,lv){
@@ -13610,6 +13648,24 @@ const Favors=(()=>{
     if(k==='distance')return base+lv*35;
     if(k.startsWith('walk_')||['shine','photo','outfit','harvest','greet'].includes(k))return base;
     return base+lv*(k==='pet'?12:k==='scratch'?5:1)
+  }
+  // Legacy slots have no extra counter. Keep their exact target until the
+  // daily reset, even when another slot is replaced or a turtle grows up.
+  function targets(q,d,lv){
+    if(!Object.hasOwn(q,'extra'))return {goal:goal(q.k,d.goal,lv)};
+    const {k,base,step}=d.also;
+    return {goal:sports[q.k]?1:goal(q.k,d.goal,lv),also:{k,goal:base+Math.floor(lv*step)}}
+  }
+  function advance(q,d,lv,event,n=1){
+    if(q.done||!Number.isInteger(n)||n<=0)return false;
+    const main=q.k===event;
+    if(!main&&(d.also.k!==event||!Object.hasOwn(q,'extra')))return false;
+    const {goal,also}=targets(q,d,lv);
+    const field=main?'prog':'extra',end=main?goal:also.goal;
+    if(q[field]>=end)return false;
+    q[field]=Math.min(end,q[field]+n);
+    q.done=q.prog===goal&&(!also||q.extra===also.goal);
+    return true
   }
   function available(k,s,remaining,ctx){
     if(k==='fetch_ball')return !!s.toys.ball;
@@ -13635,24 +13691,27 @@ const Favors=(()=>{
     const unlocked=d=>adult||(!d.adult&&!d.out);
     for(const q of old?.list||[]){
       if(!q||!Object.hasOwn(defs,q.k)||list.length===count)continue;
-      const k=q.k,d=defs[k],target=goal(k,d.goal,lv);
+      const k=q.k,d=defs[k],{goal:target,also}=targets(q,d,lv);
       const prog=Math.min(target,Math.max(0,q.prog|0));
       // Inventory is debited when food is served, before its first bite.
-      if(!q.done&&(!unlocked(d)||!(d.c==='food'&&ctx.serving)&&!available(k,s,target-prog,ctx)))continue;
+      if(!q.done&&(!unlocked(d)||prog<target&&!(d.c==='food'&&ctx.serving)&&!available(k,s,target-prog,ctx)))continue;
       const prev=list.find(x=>x.k===k);
-      if(prev){prev.done||=!!q.done;prev.prog=Math.max(prev.prog,prog)}
-      else list.push({k,prog:q.done?target:prog,done:!!q.done})
+      const slot={k,prog:q.done?target:prog,done:!!q.done};
+      if(also)slot.extra=q.done?also.goal:Math.min(also.goal,Math.max(0,q.extra|0));
+      if(!prev)list.push(slot);
+      else if(!prev.done&&(q.done||prog>prev.prog))list[list.indexOf(prev)]=slot
     }
     const outings=adult?(lv>=2?2:1):0;
     let missing=outings-list.filter(q=>defs[q.k].out).length;
     // On reaching adulthood, replace only untouched slots with outings.
     if(adult&&old?.stage===2){
       for(let i=list.length-1;i>=0&&list.length+missing>count;i--){
-        const q=list[i];if(!q.done&&!q.prog&&!defs[q.k].out)list.splice(i,1)
+        const q=list[i];if(!q.done&&!q.prog&&!q.extra&&!defs[q.k].out)list.splice(i,1)
       }
     }
     if(list.length<count){
-      const pool=Object.keys(defs).filter(k=>unlocked(defs[k])&&!list.some(q=>q.k===k)&&available(k,s,goal(k,defs[k].goal,lv),ctx));
+      const pool=Object.keys(defs).filter(k=>unlocked(defs[k])&&!list.some(q=>q.k===k)&&
+        !(sports[k]&&ctx.onCooldown?.(sports[k]))&&available(k,s,goal(k,defs[k].goal,lv),ctx));
       const choose=a=>a[Math.floor(random()*a.length)];
       while(list.length<count){
         // Sample categories first, so a village with many stops doesn't
@@ -13663,14 +13722,14 @@ const Favors=(()=>{
         if(!choices.length)break;
         const category=choose([...new Set(choices.map(k=>defs[k].c))]);
         const k=choose(choices.filter(k=>defs[k].c===category));
-        list.push({k,prog:0,done:false});
+        list.push({k,prog:0,extra:0,done:false});
         pool.splice(pool.indexOf(k),1);
         if(defs[k].out)missing--
       }
     }
     return {day,stage:s.stage,level:lv,list}
   }
-  return {count,level,goal,catalog,daily}
+  return {count,level,goal,catalog,daily,targets,advance}
 })();
 if(typeof module!=='undefined')module.exports={Activities,GroundPath,Favors};
 
@@ -16401,10 +16460,10 @@ const Tournament=(()=>{
   const chain=(...levels)=>({kind:'chain',name:levels.every(n=>n===0)?'기본 연계':
     levels.every(n=>n===1)?'고급 연계':'기본+고급 연계',levels});
   const showRules=[
-    {parts:[demo(0),demo(0),chain(0,0)],limit:12,pair:14,free:15,goal:4},
-    {parts:[demo(0),demo(1),chain(0,1)],limit:10,pair:12,free:20,goal:5},
-    {parts:[demo(0,2),chain(0,1),chain(1,1),chain(1,1,1)],limit:8,pair:10,triple:14,free:25,goal:6}
-  ];
+    [demo(0),demo(0),chain(0,0)],
+    [demo(0),demo(1),chain(0,1)],
+    [demo(0,2),chain(0,1),chain(1,1),chain(1,1,1)]
+  ].map(parts=>({parts,limit:20,free:60}));
   const stat=n=>Math.max(0,Math.min(100,n||0))/100;
   function failRate(k,mood,bond){
     const risk=1-(stat(mood)+stat(bond))/2;
@@ -16420,8 +16479,7 @@ const Tournament=(()=>{
         previous=pool[Math.floor(random()*pool.length)];
         seq.push(previous)
       }
-      const seconds=kind==='demo'?rules.limit:seq.length===3?rules.triple:rules.pair;
-      return {kind,name,seq,seconds}
+      return {kind,name,seq,seconds:rules.limit}
     });
     const required=rounds.reduce((sum,r)=>sum+r.seq.length,0);
     rounds.push({kind:'free',name:'자유 연기',seconds:rules.free});
@@ -16441,16 +16499,13 @@ const Tournament=(()=>{
     g.feedback='';g.until=0;g.retryAt=0;g.cueId++;
     g.target=part.seq?.[g.index]||null;
     g.cuedAt=g.t;
-    // Only a new round or an independent assignment starts a fresh clock.
-    if(!g.index||part.kind!=='chain'){
+    // Every cue in a round shares one clock, including the two basic assignments.
+    if(!g.index){
       g.since=g.t;g.deadline=g.t+part.seconds
     }
     if(g.target?!g.moves.includes(g.target):!g.moves.length){
       g.mode='miss';g.skipAt=Math.min(g.deadline,g.t+2.1)
     }else g.mode=part.kind==='free'?'free':'ask'
-  }
-  function respond(g,text,seconds=1.1){
-    g.feedback=text;g.until=g.t+seconds
   }
   function advanceRound(g){
     if(g.round+1===g.rounds.length){
@@ -16475,14 +16530,12 @@ const Tournament=(()=>{
       g.errors++;
       g.retryAt=g.t+.75;
       if(!g.motion)g.motion={k,t:g.t,duration:.75};
-      respond(g,'다른 재주예요. 다시!',.75);
       return 0
     }
     if(g.random()<failRate(k,g.mood,g.bond)){
       // A slip is not a misunderstood word. The original cue remains live.
       g.retryAt=g.t+.7;
       if(!g.motion)g.motion={k:'slip',t:g.t,duration:.7};
-      respond(g,'아차! 한 번 더',.7);
       return 0
     }
     const motion={k,t:motionEnd(g),duration:durations[k]};
@@ -16496,8 +16549,6 @@ const Tournament=(()=>{
       const repeat=g.unique.has(k);
       g.freeMoves.push(k);g.unique.add(k);
       if(!repeat&&advanced.includes(k))g.expert++;
-      if(repeat&&g.unique.size<g.moves.length)respond(g,'다른 재주도 보여 주세요');
-      else respond(g,advanced.includes(k)?'고급 재주 성공!':'멋져요!');
       return 1
     }
     g.hits++;g.precision+=.92+.08*stat(g.bond);
@@ -16513,11 +16564,7 @@ const Tournament=(()=>{
       while(g.motion&&g.t>=g.motion.t+g.motion.duration)g.motion=g.pending.shift()||null;
       if(g.t<until)break;
       if(g.mode==='miss'&&g.t<g.deadline)nextMove(g);
-      else if(g.mode==='ask'||g.mode==='miss'){
-        // A chain has one deadline, including any retries or skipped cues.
-        if(g.rounds[g.round].kind==='demo')nextMove(g);
-        else advanceRound(g)
-      }else if(g.mode==='free'&&g.motion){
+      else if(g.mode==='free'&&g.motion){
         g.mode='finale';g.deadline=motionEnd(g);g.cueId++
       }else advanceRound(g)
     }
@@ -16529,8 +16576,8 @@ const Tournament=(()=>{
     const variety=g.unique.size;
     // Only distinct freestyle tricks earn variety. Upper cups reserve part
     // of the score for the advanced repertoire taught at home.
-    const weight=[0,15,35][g.tier];
-    const diversity=Math.round((100-weight)*Math.min(1,variety/g.rules.goal)+
+    const weight=[0,15,35][g.tier],fullMarks=[4,5,6][g.tier];
+    const diversity=Math.round((100-weight)*Math.min(1,variety/fullMarks)+
       weight*Math.min(1,g.expert/Math.max(1,g.tier)));
     const judges=[speed,accuracy,diversity];
     return {judges,total:Math.round((speed+accuracy+diversity)*10/3)/10}
@@ -24132,7 +24179,15 @@ function HomeGallery(tools){
   function setEntry(open){
     hinge.rotation.y=-Math.PI/2*Math.min(1,Math.max(0,open))
   }
-  const glass=tools.light.outlook.glass;
+  const glass=new T.MeshBasicMaterial({
+    map:ptex(256,256,c=>{
+      const sky=c.createLinearGradient(0,0,0,256);
+      sky.addColorStop(0,'#64aed1');sky.addColorStop(.65,'#8ed6e8');sky.addColorStop(1,'#67b3be');
+      c.fillStyle=sky;c.fillRect(0,0,256,256);
+      c.fillStyle='rgba(255,255,255,.65)';c.transform(1,0,-.46,1,0,0);
+      for(const [x,w] of [[112,28],[147,7],[226,12]])c.fillRect(x,0,w,256)
+    }),transparent:true,opacity:.45,depthWrite:false,side:T.DoubleSide
+  });
   function windowWall(g,lo,hi,panes=3){
     const w=hi-lo,x=(hi+lo)/2;
     pmk(g,new T.PlaneGeometry(w,height-.12),glass,x,height/2,0,{ns:true});
@@ -30630,89 +30685,119 @@ if(typeof module!=='undefined')module.exports=ZodiacArt;
 
 </script>
 <script>
-// One request per neighbour, shared by the household. Save only the chosen
-// task ID and progress. Wording and payouts always come from this catalogue.
+// One request per neighbour, shared by the household. Both goals can be
+// worked on in either order. Only progress and IDs are kept in the save.
 const Errands=(()=>{
-  const job=(event,goal,coins,task,line)=>({event,goal,coins,task,line});
+  const {gameDay}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
+  const places={restaurant:'거북식당',hospital:'거북이 병원',pets:'애완동물샵',gym:'체육관',bakery:'거북상점',
+    pond:'연못',play:'놀이터',garden:'농지',tree:'정자나무',friend:'곽곽이 집'};
+  const stops=new Set(Object.keys(places).map(id=>'walk_'+id));
+  function objective(event,goal){
+    const task=stops.has(event)?places[event.slice(5)]+' 방문하기':{
+      stops:'서로 다른 장소 '+goal+'곳 방문하기',metres:'산책길 '+goal+'m 걷기',shell:'산책길에서 쉘 '+goal+'개 줍기',
+      fish:'연못에서 물고기 '+goal+'마리 낚기',harvest:'농지에서 작물 수확하기',serve:'식당에서 '+goal+'테이블 서빙하기',
+      photo:'사진 '+goal+'장 찍기',practice:'체육관에서 연습 '+goal+'번 마치기',greet:'곽곽이 집에서 인사하기',
+      shine:'목욕으로 청결 100 채우기',eat_lettuce:'상추 한 장 먹이기'
+    }[event];
+    return {event,goal,task}
+  }
+  // Existing single-goal saves retain their original targets and payouts.
+  function job(event,goal,coins,other,amount,line,oldGoal=1){
+    const first=objective(event,goal),second=objective(other,amount);
+    return {event,goal,coins,line,task:first.task+' · '+second.task,first,second,
+      legacy:{...objective(event,oldGoal),coins}}
+  }
   const resident=(name,animal,job,gender,colour,tasks)=>({name,animal,job,gender,colour,tasks});
   const residents={
     rat:resident('자돌이','쥐','사업가','남','#bfe0ec',{
-      shop:job('walk_bakery',1,12,'거북상점에 들르기','새 가게 자리를 알아보는 중이야. 거북상점 분위기를 좀 살펴봐 줄래?'),
-      shells:job('shell',3,16,'산책길에서 쉘 3개 줍기','길에 분홍 조개가 많대. 가게 진열대에 놓을 만한 걸 세 개만 찾아봐!'),
-      survey:job('stops',2,18,'서로 다른 장소 두 곳 방문하기','사람들이 어디에 모일까? 마을 두 곳을 둘러보고 와 줄래?')
+      shop:job('walk_bakery',1,12,'photo',2,'진열대를 새로 꾸미려고 해. 거북상점에 들러서 참고할 사진 두 장만 찍어 줄래?'),
+      shells:job('shell',5,16,'walk_bakery',1,'분홍 조개로 가게 간판을 만들 거야. 쉘 다섯 개를 모으고 거북상점도 둘러봐 줘!',3),
+      survey:job('stops',2,18,'metres',85,'새 가게 자리를 찾고 있어. 마을을 넉넉히 걸으며 두 곳을 비교해 줄래?',2)
     }),
     ox:resident('축돌이','소','농부','남','#f6d899',{
-      field:job('walk_garden',1,12,'농지에 들르기','아침에 허수아비 모자를 고쳐 줬어. 잘 서 있는지 보고 올래?'),
-      crop:job('harvest',1,24,'농지에서 작물 한 번 수확하기','잘 익은 작물이 보이면 한 번 거둬 줘. 먹을 건 네가 가져도 돼!'),
-      road:job('metres',25,15,'산책길 25m 걷기','수레를 끌고 갈 길을 살피는 중이야. 앞쪽 길을 좀 걸어 봐 줄래?')
+      field:job('walk_garden',1,12,'photo',2,'밭에 새 허수아비를 세웠어. 농지에 들러 앞뒤로 사진을 남겨 줄래?'),
+      crop:job('harvest',1,24,'walk_restaurant',1,'갓 거둔 작물로 점심 메뉴를 짤 거야. 수확도 도와주고 식당에도 들러 줘!'),
+      road:job('metres',65,15,'walk_garden',1,'수레가 다닐 길을 살펴야 해. 길을 넉넉히 걷고 농지 입구도 확인해 줄래?',25)
     }),
     tiger:resident('인순이','호랑이','사냥꾼','여','#ffd39b',{
-      trail:job('metres',40,20,'산책길 40m 걷기','발자국을 따라 숲길을 정찰하고 있어. 마을 쪽 길은 네가 맡아 줄래?'),
-      pond:job('walk_pond',1,12,'연못에 들르기','이 발자국은 물가로 이어지네. 연못 쪽을 살펴봐 줄래?'),
-      catch:job('fish',1,24,'연못에서 물고기 한 마리 낚기','숲에서는 내가 한 수 위지만 물속은 다르지. 네 낚시 솜씨 좀 보자!')
+      trail:job('metres',95,20,'photo',3,'마을에 낯선 발자국이 있어. 길을 따라가며 사진 세 장을 남겨 줘.',40),
+      pond:job('walk_pond',1,12,'walk_tree',1,'발자국이 물가로 이어지네. 연못이랑 정자나무를 둘 다 살펴봐 줄래?'),
+      catch:job('fish',2,24,'photo',2,'물속엔 어떤 녀석들이 살까? 두 마리 낚아서 사진도 두 장 남겨 줘!')
     }),
     rabbit:resident('묘순이','토끼','요리사','여','#ffd4c1',{
-      hall:job('walk_restaurant',1,12,'거북식당에 들르기','오늘은 새 메뉴를 내놓는 날이야. 홀에 손님 맞을 준비가 됐는지 봐 줄래?'),
-      farm:job('walk_garden',1,12,'농지에 들르기','오늘 수프에 뭘 넣으면 좋을까? 밭에 뭐가 자라는지 보고 와 줄래?'),
-      service:job('serve',1,30,'거북식당에서 한 테이블 서빙하기','손님이 기다리고 있어. 한 테이블의 요리를 완성한 뒤 종을 울려 줄래?')
+      hall:job('walk_restaurant',1,12,'photo',2,'식당 안내장을 만들 거야. 식당에 들러서 사진 두 장만 찍어 줄래?'),
+      farm:job('walk_garden',1,12,'walk_pond',1,'오늘 수프에 뭘 넣을까? 농지랑 연못에 어떤 재료가 있는지 봐 줄래?'),
+      service:job('serve',3,30,'walk_garden',1,'농지에서 제철 재료를 살펴보고 식당에서 손님 세 팀을 대접해 볼래?')
     }),
     dragon:resident('진돌이','용','마술사','남','#d6c9f2',{
-      gem:job('shell',2,14,'산책길에서 쉘 2개 줍기','빈 모자에서 조개를 꺼내는 마술이야. 반짝이는 쉘 두 개를 찾아 줘!'),
-      shot:job('photo',1,15,'사진 한 장 찍기','사라지기 마술 연습 중이야. 내가 사라지기 전에 사진 한 장 어때?'),
-      stage:job('walk_play',1,12,'놀이터에 들르기','모래 위에 마술 무대를 꾸밀 거야. 놀이터에 자리 좀 봐 줄래?')
+      gem:job('shell',4,14,'walk_tree',1,'정자나무에서 조개 마술을 할 거야. 무대도 살펴보고 쉘 네 개도 찾아 줘!',2),
+      shot:job('photo',2,15,'walk_play',1,'사라지기 마술을 준비 중이야. 놀이터에 들러서 무대로 쓸 곳을 두 장만 찍어 줄래?'),
+      stage:job('walk_play',1,12,'greet',1,'놀이터가 무대로 괜찮은지 보고 와 줘. 첫 손님인 곽곽이한테 인사도 부탁해!')
     }),
     snake:resident('사순이','뱀','변호사','여','#cfe7cf',{
-      witness:job('greet',1,18,'곽곽이 집에서 인사하기','오늘의 증인은 곽곽이야. 집에 들러서 내 안부도 전해 줄래?'),
-      scene:job('photo',1,15,'사진 한 장 찍기','현장 기록이 필요해. 카메라로 지금 모습을 한 장 찍어 줄래?'),
-      bench:job('walk_tree',1,12,'정자나무에 들르기','마을 상담소를 열려고 해. 정자나무 아래가 조용한지 봐 줄래?')
+      witness:job('greet',1,18,'photo',2,'오늘의 증인은 곽곽이야. 인사도 전하고 사건 기록에 쓸 사진도 두 장 부탁해.'),
+      scene:job('photo',3,15,'walk_tree',1,'정자나무에 단서가 있을 거야. 현장에 가서 사진 세 장을 남겨 줄래?'),
+      bench:job('walk_tree',1,12,'metres',55,'마을 상담소를 열 거야. 정자나무까지 와서 주변 길도 걸어 봐 줄래?')
     }),
     horse:resident('오돌이','말','육상 선수','남','#acdfea',{
-      sprint:job('metres',30,16,'산책길 30m 걷기','난 달리고 넌 걸어도 좋아. 같이 30미터만 몸을 풀자!'),
-      stadium:job('walk_gym',1,12,'체육관에 들르기','오늘 훈련은 실내에서 할까? 체육관부터 들러 봐 줘.'),
-      drills:job('practice',1,23,'체육관에서 연습 한 번 마치기','기록보다 꾸준함이 중요해. 오늘 나랑 한 번만 연습해 볼래?')
+      sprint:job('metres',80,16,'walk_gym',1,'같이 몸을 풀자! 마을에서 80미터 걷고 체육관에도 들러 줘.',30),
+      stadium:job('walk_gym',1,12,'walk_pond',1,'실내랑 야외 훈련장을 비교하고 싶어. 체육관과 연못을 돌아볼래?'),
+      drills:job('practice',2,23,'metres',60,'꾸준함이 중요해. 체육관 연습 두 번에 산책길 걷기까지 같이 해 보자!')
     }),
     sheep:resident('미순이','양','비건','여','#d8ebae',{
-      greens:job('eat_lettuce',1,14,'거북이에게 상추 한 장 먹이기','아삭한 상추가 제일 좋아! 집에 가면 너도 한 장 맛볼래?'),
-      plot:job('walk_garden',1,12,'농지에 들르기','채소만으로 근사한 식탁을 차릴 거야. 농지에 들러 제철 채소를 찾아봐 줘.'),
-      basket:job('harvest',1,24,'농지에서 작물 한 번 수확하기','갓 거둔 작물은 향부터 달라. 잘 익은 게 있으면 직접 거둬 볼래?')
+      greens:job('eat_lettuce',1,14,'walk_garden',1,'상추가 어떻게 자라는지 농지에서 살펴봐 줘. 집에서 한 장 맛보는 것도 잊지 마!'),
+      plot:job('walk_garden',1,12,'walk_restaurant',1,'채소로 식탁을 차려 보자. 농지에 뭐가 자라는지 보고 식당에도 들러 줄래?'),
+      basket:job('harvest',1,24,'photo',2,'수확한 작물로 채소 도감을 만들려고 해. 수확도 돕고 사진도 두 장 찍어 줄래?')
     }),
     monkey:resident('신순이','원숭이','곡예사','여','#fed3b7',{
-      park:job('walk_play',1,12,'놀이터에 들르기','공중제비를 연습할 폭신한 모래밭이 필요해. 놀이터에 가 봐 줄래?'),
-      warmup:job('practice',1,23,'체육관에서 연습 한 번 마치기','나는 줄타기, 너는 수영이나 어질리티! 연습 한 번씩 하고 만나자.'),
-      juggle:job('shell',3,16,'산책길에서 쉘 3개 줍기','오늘은 조개로 저글링에 도전할 거야. 세 개를 찾아 줄래?')
+      park:job('walk_play',1,12,'walk_gym',1,'공중제비 연습 장소를 고르고 있어. 놀이터와 체육관을 둘러봐 줄래?'),
+      warmup:job('practice',2,23,'walk_play',1,'체육관에서 두 번 연습하고 놀이터 무대까지 보러 가자!'),
+      juggle:job('shell',5,16,'walk_play',1,'놀이터에서 저글링을 선보일 거야. 쉘 다섯 개를 모아서 놀이터로 와 줘!',3)
     }),
     chicken:resident('유순이','닭','치킨 가게 사장님','여','#ffe4a6',{
-      menu:job('walk_restaurant',1,12,'거북식당에 들르기','사장님끼리 메뉴 연구 좀 할까? 거북식당부터 둘러봐 줘.'),
-      shift:job('serve',1,30,'거북식당에서 한 테이블 서빙하기','바쁜 날엔 한 테이블씩 차근차근! 요리를 마치고 종을 울려 볼래?'),
-      delivery:job('metres',20,13,'산책길 20m 걷기','배달 가방을 새로 샀어. 나랑 20미터만 시험 운행을 해 볼까?')
+      menu:job('walk_restaurant',1,12,'walk_bakery',1,'새 메뉴를 준비 중이야. 거북식당과 거북상점에 들러서 아이디어를 모아 줄래?'),
+      shift:job('serve',3,30,'greet',1,'곽곽이한테 인사 전해 줘. 식당에서 손님 세 팀 맞는 것도 도와줄래?'),
+      delivery:job('metres',60,13,'walk_restaurant',1,'새 배달 가방을 메고 60미터만 걸어 보자. 식당도 들러야 해!',20)
     }),
     dog:resident('술돌이','개','미용사','남','#c1e9e2',{
-      photo:job('photo',1,15,'사진 한 장 찍기','새 스타일을 구상하고 있어. 모델이 되어 사진을 한 장 찍어 줄래?'),
-      pets:job('walk_pets',1,12,'애완동물샵에 들르기','새 빗을 주문했어. 애완동물샵에 도착했는지 봐 줄래?'),
-      polish:job('shine',1,18,'목욕으로 청결 100 채우기','반짝이는 등껍질이 최고의 멋이지! 집에서 목욕하고 광을 내 볼까?')
+      photo:job('photo',2,15,'walk_pets',1,'새 스타일을 구상 중이야. 애완동물샵에 들러서 모델 사진 두 장만 부탁해!'),
+      pets:job('walk_pets',1,12,'shell',3,'새 빗에 조개 장식을 달 거야. 애완동물샵에 들르고 쉘도 세 개 찾아 줄래?'),
+      polish:job('shine',1,18,'photo',2,'등껍질이 얼마나 반짝일까? 목욕으로 광을 내고 사진 두 장을 남겨 줘!')
     }),
     pig:resident('해돌이','돼지','축산 유통업자','남','#f4c8c9',{
-      route:job('metres',35,18,'산책길 35m 걷기','납품 경로를 새로 짜고 있어. 마을 길을 35미터만 따라가 볼래?'),
-      stock:job('walk_bakery',1,12,'거북상점에 들르기','거북상점에 물건을 보냈어. 진열대가 채워졌는지 봐 줄래?'),
-      clients:job('stops',2,18,'서로 다른 장소 두 곳 방문하기','거래처에 소식을 전해야 해. 마을 두 곳만 대신 들러 줄래?')
+      route:job('metres',90,18,'walk_bakery',1,'새 납품 경로를 찾고 있어. 90미터쯤 마을 길을 걷고 거북상점도 들러 줘.',35),
+      stock:job('walk_bakery',1,12,'walk_garden',1,'진열대를 채울 차례야. 거북상점이랑 농지 양쪽의 재고를 살펴봐 줄래?'),
+      clients:job('stops',2,18,'greet',1,'거래처 두 곳에 소식을 전하고 곽곽이한테도 인사 한마디 부탁해!',2)
     })
   };
-  const stops=new Set(['restaurant','hospital','pets','gym','bakery','pond','play','garden','tree','friend'].map(id=>'walk_'+id));
-  function details(kind,id){
+  function details(kind,id,q){
     if(typeof kind!=='string'||typeof id!=='string'||!Object.hasOwn(residents,kind))return;
     const {tasks}=residents[kind];
-    if(Object.hasOwn(tasks,id))return tasks[id]
+    if(!Object.hasOwn(tasks,id))return;
+    const d=tasks[id];
+    return q&&!Object.hasOwn(q,'extra')?d.legacy:d
+  }
+  function objectives(kind,id,q){
+    const d=details(kind,id,q);
+    if(!d)return [];
+    const first={event:d.event,goal:d.goal,task:d.first?.task??d.task,count:q?.count??0};
+    return d.second?[first,{...d.second,count:q?.extra??0}]:[first]
+  }
+  function progress(d,value){
+    const valid=d.event==='metres'?Number.isFinite(value):Number.isInteger(value);
+    return valid&&value>=0&&value<=d.goal?value:0
   }
   function open(place){
     const old=place.errands,book={active:{},last:{}};
     for(const kind of Object.keys(residents)){
-      const q=old?.active?.[kind],last=old?.last?.[kind];
+      const q=old?.active?.[kind],last=old?.last?.[kind],day=old?.completed?.[kind];
+      if(typeof day==='string'&&day)(book.completed??={})[kind]=day;
       if(details(kind,last))book.last[kind]=last;
       if(!q||typeof q.id!=='string')continue;
-      const d=details(kind,q.id);
+      const d=details(kind,q.id,q);
       if(!d)continue;
-      const valid=d.event==='metres'?Number.isFinite(q.count):Number.isInteger(q.count);
-      const entry=book.active[kind]={id:q.id,count:valid&&q.count>=0&&q.count<=d.goal?q.count:0};
+      const entry=book.active[kind]={id:q.id,count:progress(d,q.count)};
+      if(d.second)entry.extra=progress(d.second,q.extra);
       if(d.event==='stops'){
         if(stops.has(q.firstStop)){
           entry.count=Math.max(1,entry.count);
@@ -30722,28 +30807,32 @@ const Errands=(()=>{
     }
     return place.errands=book
   }
+  const ready=(q,d)=>q.count===d.goal&&(!d.second||q.extra===d.second.goal);
   function status(book,kind){
     if(typeof kind!=='string'||!Object.hasOwn(residents,kind))return;
     const q=book.active[kind];
     if(!q)return 'offer';
-    return q.count===details(kind,q.id).goal?'ready':'active'
+    return ready(q,details(kind,q.id,q))?'ready':'active'
   }
-  function choose(book,kind,s,random=Math.random){
-    if(status(book,kind)!=='offer')return;
+  function canOffer(book,kind,day=gameDay(Date.now())){
+    return status(book,kind)==='offer'&&book.completed?.[kind]!==day
+  }
+  function choose(book,kind,s,random=Math.random,day){
+    if(!canOffer(book,kind,day))return;
     const tasks=residents[kind].tasks;
     const ids=Object.keys(tasks).filter(id=>{
       const {event}=tasks[id];
-      if(event==='shine')return s.clean<100&&!!s.shampoo;
-      if(event==='eat_lettuce')return !!s.food?.lettuce;
-      if(event==='harvest')return [s.place.garden?.plots,s.place.garden?.field].some(beds=>beds?.some(p=>p?.c&&!p.dead));
+      if(event==='shine')return s.clean<100&&s.shampoo>0;
+      if(event==='eat_lettuce')return s.food?.lettuce>0;
+      if(event==='harvest')return [s.place?.garden?.plots,s.place?.garden?.field].some(beds=>beds?.some(p=>p?.c&&!p.dead));
       return true
     });
     if(ids.length>1&&ids.includes(book.last[kind]))ids.splice(ids.indexOf(book.last[kind]),1);
     return ids[Math.floor(random()*ids.length)]
   }
-  function accept(book,kind,id){
-    if(!details(kind,id)||book.active[kind])return false;
-    book.active[kind]={id,count:0};book.last[kind]=id;
+  function accept(book,kind,id,day){
+    if(!details(kind,id)||!canOffer(book,kind,day))return false;
+    book.active[kind]={id,count:0,extra:0};book.last[kind]=id;
     return true
   }
   // Completed requests stay in the book until claimed. Return only those
@@ -30752,30 +30841,30 @@ const Errands=(()=>{
     const done=[];
     if(!Number.isFinite(n)||n<=0||(event!=='metres'&&!Number.isInteger(n)))return done;
     for(const kind in book.active){
-      const q=book.active[kind];
-      const d=details(kind,q.id);
-      if(q.count===d.goal)continue;
-      if(d.event==='stops'){
-        // A walk can end between visits. Count places since acceptance,
-        // not first visits in the current walk or a repeat after a reload.
-        if(!stops.has(event)||q.firstStop===event)continue;
+      const q=book.active[kind],d=details(kind,q.id,q);
+      if(ready(q,d))continue;
+      if(d.second?.event===event)q.extra=Math.min(d.second.goal,q.extra+n);
+      else if(d.event==='stops'){
+        // The two visits can span several walks, including a save/reload.
+        if(q.count===d.goal||!stops.has(event)||q.firstStop===event)continue;
         if(!q.firstStop)q.firstStop=event;
-        q.count++;
+        q.count++
       }else{
         if(d.event!==event)continue;
         q.count=Math.min(d.goal,q.count+n)
       }
-      if(q.count===d.goal)done.push({kind,...d})
+      if(ready(q,d))done.push({kind,...d})
     }
     return done
   }
-  function claim(book,kind){
+  function claim(book,kind,day=gameDay(Date.now())){
     if(status(book,kind)!=='ready')return;
-    const d=details(kind,book.active[kind].id);
+    const q=book.active[kind],d=details(kind,q.id,q);
     delete book.active[kind];
+    (book.completed??={})[kind]=day;
     return {kind,...d}
   }
-  return {residents,details,open,status,choose,accept,advance,claim}
+  return {residents,details,objectives,open,status,canOffer,choose,accept,advance,claim}
 })();
 if(typeof module!=='undefined')module.exports=Errands;
 
@@ -30804,7 +30893,6 @@ const Neighbors=(()=>{
     [[-19,1],[-16,1]],
     [[-4,1],[1,1]]
   ];
-  // Each walk starts near home and covers four other parts of town.
   // Residents keep their own gait and size on any of these routes.
   const visitors=[
     ['rat',.42,.2],['ox',.3,.23],['tiger',.45,.225],['rabbit',.31,.21],
@@ -30841,7 +30929,7 @@ const Neighbors=(()=>{
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const face=(a,b)=>Math.atan2(a.z-b.z,b.x-a.x);
   const angle=d=>Math.atan2(Math.sin(d),Math.cos(d));
-  function create(roads,obstacles,blocked,friend={},random=Math.random,scaleOf=turtleScale){
+  function create(roads,obstacles,blocked,friend={},random=Math.random,scaleOf=turtleScale,readyForReturn=()=>false){
     // Entrances must stay open even when someone stops to wave.
     const keepOut=obstacles.concat(roads.doors.map(({x,z,r})=>({x,z,r:r+.08})));
     // Cache only nearby inflated walls when a resident changes four-metre
@@ -30872,7 +30960,9 @@ const Neighbors=(()=>{
     }
     let shift=turtles.findIndex(a=>a.kind==='slider')+(random()<.5?0:1);
     const state={actors,offer:null,reset,step,clear,dismiss,canTalk,talk};
-    let previous,lastRadius,changeIn,startingGroup=[];
+    const minVisitors=2,maxVisitors=4;
+    const interval=()=>55+40*random();
+    let previous,lastRadius,changeIn;
     const reserve=[];
     function place(a,path){
       resize(a);
@@ -30881,7 +30971,9 @@ const Neighbors=(()=>{
         avoid:0,near:false,blink:1+random()*3,wait:4+random()*6})
     }
     function arrive(path){
-      const a=reserve.shift();
+      // A request may become ready while its owner is away.
+      const waiting=reserve.findIndex(a=>readyForReturn(a.kind));
+      const [a]=reserve.splice(Math.max(0,waiting),1);
       place(a,path);
       actors.push(a);
       state.mount?.(a)
@@ -30916,19 +31008,20 @@ const Neighbors=(()=>{
         a.stage=random()<.5?2:3;
         place(a,a.points)
       }
-      // The gate greeter wasn't in the previous starting group. Shuffle
-      // the remaining visitors once so each gets a turn before repeating.
+      // Shuffle once per outing. Only a neighbour awaiting a hand-in gets
+      // a guaranteed place by the gate. Other routes can start unoccupied.
       reserve.length=0;
-      const greeter=pick(residents.filter(a=>!startingGroup.includes(a)));
-      reserve.push(greeter);
-      const others=residents.filter(a=>a!==greeter);
+      const others=residents.slice();
       while(others.length)reserve.push(others.splice(Math.floor(random()*others.length),1)[0]);
-      const count=5+Math.floor(random()*3);
-      startingGroup=reserve.slice(0,count);
-      for(const group of districts)arrive(pick(group));
-      greeter.a=face(greeter,roads.home);greeter.rest=3.2;
-      while(reserve.length>residents.length-count)arrive(pick(vacant()));
-      changeIn=20+20*random()
+      const count=minVisitors+Math.floor(random()*(maxVisitors-minVisitors+1));
+      const paths=districts.map(pick);
+      if(reserve.some(a=>readyForReturn(a.kind))){
+        arrive(paths.shift());
+        const greeter=actors.at(-1);
+        greeter.a=face(greeter,roads.home);greeter.rest=3.2
+      }
+      while(reserve.length>residents.length-count)arrive(paths.splice(Math.floor(random()*paths.length),1)[0]);
+      changeIn=interval()
     }
     // Enter and leave beyond the 13-metre rendering boundary. Pause the
     // schedule in the first shop lesson and mini-games. The walk clock
@@ -30936,14 +31029,15 @@ const Neighbors=(()=>{
     // while distant residents continue to enter and leave the neighbourhood.
     function changeVisitors(p){
       const count=residents.length-reserve.length;
-      const exits=actors.filter(a=>a.zodiac&&dist(a,p)>14);
+      const waiting=reserve.some(a=>readyForReturn(a.kind));
+      const exits=actors.filter(a=>a.zodiac&&dist(a,p)>14&&(!readyForReturn(a.kind)||waiting));
       const entries=vacant(p);
-      if(count<7&&entries.length&&(count===5||!exits.length||random()<.5)){
+      if(count<maxVisitors&&entries.length&&(waiting||count===minVisitors||!exits.length||random()<.5)){
         arrive(pick(entries))
-      }else if(count>5&&exits.length){
+      }else if(count>minVisitors&&exits.length){
         depart(pick(exits))
-      }else return 2;
-      return 20+20*random()
+      }
+      return interval()
     }
     function dismiss(){
       if(!state.offer)return;
@@ -34164,7 +34258,7 @@ const Cooking=(()=>{
     if(unlimited)return dishes.slice();
     return dishes.filter(r=>plan(S,r)).sort((a,b)=>Number(!!count(S,b.id))-Number(!!count(S,a.id)))
   }
-  function service(S,first=0,unlimited=false,partySize=1,{tableCount=6,random=Math.random}={}){
+  function service(S,first=0,unlimited=false,partySize=null,{tableCount=6,random=Math.random}={}){
     // side identifies the party (and its characters), tableId a physical
     // table. Keep a reservation from entering the doorway until leaving it.
     const visits=Array(tableCount).fill(0);
@@ -34186,7 +34280,8 @@ const Cooking=(()=>{
     const tables=[0,1].map(side=>({side,phase:'away',time:0,dish:null,dishes:[],partySize:0,review:null,reviews:[]}));
     const duration={away:1.6,arrive:2.8,wait:Infinity,eat:5,leave:2.8};
     const next={away:'arrive',arrive:'wait',eat:'leave',leave:'away'};
-    let open=false,active=null,cursor=first;
+    const minimum=3;
+    let open=false,active=null,cursor=first,served=0,nextUnlimited=unlimited;
     const portions=p=>p.ready?{[p.dish.id]:1}:p.needs;
     function reserve(bag,portion){
       for(const [id,n] of Object.entries(portions(portion)))bag[id]=(bag[id]||0)+n
@@ -34205,40 +34300,63 @@ const Cooking=(()=>{
     }
     function move(t,phase){
       t.phase=phase;t.time=0;
-      if(phase==='arrive'){seat(t);offer(t)}
+      if(phase==='arrive'){
+        // No remaining stock outside the other party's order. Stock
+        // cannot be replenished during service, so stop polling the door.
+        if(!offer(t)){t.phase='away';t.time=-Infinity;return}
+        seat(t)
+      }
       if(phase==='away'){
         t.dish=null;t.dishes=[];t.partySize=0;
         t.review=null;t.reviews=[]
       }
     }
+    // A menu choice can use up the last ingredients for two other dishes.
+    // Try alternatives before shrinking the group, and reserve a single
+    // portion for each future table still needed to complete this shift.
+    function choose(candidates,n,bag={}){
+      const chosen=[],failed=new Set();
+      function fill(reserved){
+        if(chosen.length===n)return true;
+        const key=Object.keys(reserved).sort().map(k=>k+reserved[k]).join('/');
+        if(failed.has(key))return false;
+        // Prefer different meals, but guests may order the same dish.
+        const menu=candidates.slice().sort((a,b)=>Number(chosen.includes(a))-Number(chosen.includes(b)));
+        for(const dish of menu){
+          const p=plan(S,dish,unlimited,reserved);
+          if(!p)continue;
+          const next={...reserved};
+          reserve(next,{dish,...p});
+          chosen.push(dish);
+          if(fill(next))return true;
+          chosen.pop()
+        }
+        failed.add(key);return false
+      }
+      return fill(bag)?chosen:null
+    }
     function offer(t){
-      const other=tables[1-t.side];
-      // Walk the menu in rotation, serving stored plates first. Try alternate
-      // pairs when the first recipe would use both guests' last ingredients.
+      const other=tables[1-t.side],bag={};
+      const queued=other.phase==='wait'||other.phase==='arrive';
+      if(queued)for(const ticket of ticketsFor(other)||[])reserve(bag,ticket);
+      const later=Math.max(0,minimum-served-1-Number(queued));
       const candidates=dishes.slice(cursor).concat(dishes.slice(0,cursor));
       const rank=d=>(!unlimited&&count(S,d.id)?0:2)+Number(other.dishes.includes(d));
       candidates.sort((a,b)=>rank(a)-rank(b));
-      let choice=[];
-      for(const dish of candidates){
-        const p=plan(S,dish,unlimited);
-        if(!p)continue;
-        if(!choice.length)choice=[dish];
-        if(partySize<2)break;
-        const bag=portions({dish,...p});
-        const second=candidates.find(d=>d!==dish&&plan(S,d,unlimited,bag));
-        if(second){
-          choice=[dish,second];break
-        }
-        if(choice.length<2&&plan(S,dish,unlimited,bag))choice=[dish,dish]
+      const size=partySize??(1+Math.floor(random()*4));
+      for(let n=size;n>=1;n--){
+        const meals=choose(candidates,n+later,bag);
+        if(!meals)continue;
+        t.dishes=meals.slice(0,n);t.dish=t.dishes[0];t.partySize=n;
+        cursor=(dishes.indexOf(t.dishes.at(-1))+1)%dishes.length;
+        return true
       }
-      t.dishes=choice;t.dish=choice[0]||null;
-      t.partySize=Math.max(1,choice.length);
-      if(choice.length)cursor=(dishes.indexOf(choice.at(-1))+1)%dishes.length
+      return false
     }
     const closing=()=>!open&&tables.some(t=>t.phase!=='away');
     function endService(){
-      if(!open||active)return false;
-      open=false;
+      if(!open||active||served<minimum)return false;
+      open=false;unlimited=nextUnlimited;
       // The tables share one doorway. A pair that has barely stepped in
       // turns back first, and seated parties follow a stride apart.
       let delay=tables.some(t=>t.phase==='arrive'||t.phase==='leave')?1.15:0;
@@ -34254,9 +34372,12 @@ const Cooking=(()=>{
       }
       return true
     }
+    function canOpen(){
+      return !open&&!closing()&&(unlimited||!!choose(dishes,minimum))
+    }
     function start(){
-      if(open||closing())return false;
-      open=true;move(tables[0],'arrive');tables[1].time=.45;
+      if(!canOpen())return false;
+      served=0;open=true;move(tables[0],'arrive');tables[1].time=.45;
       return true
     }
     function tick(dt){
@@ -34307,21 +34428,18 @@ const Cooking=(()=>{
       table.reviews=tickets.map(p=>review(p.results));
       table.review=table.reviews.find(r=>r?.grade==='나쁨')||
         table.reviews.find(r=>r?.grade==='좋음')||table.reviews.find(Boolean)||null;
-      move(table,'eat');active=null;
-      const other=tables[1-side];
-      if((other.phase==='wait'||other.phase==='arrive')&&!ticketsFor(other))offer(other);
+      move(table,'eat');active=null;served++;
       return {dish,dishes:table.dishes,side,tableId:table.tableId,payment}
     }
     function setUnlimited(on){
-      if(unlimited===on)return;
-      unlimited=on;
-      // Discard a virtual order when returning to the household inventory.
-      if(!on)active=null;
-      for(const t of tables){
-        if(t.side!==active?.side&&(t.phase==='wait'||t.phase==='arrive'))offer(t)
-      }
+      // Freeze the stock source for one shift. Changing developer mode
+      // cannot invalidate an order or release the three-table requirement.
+      nextUnlimited=on;
+      if(!open)unlimited=on
     }
-    return {start,endService,tick,take,press,finish,tables,setUnlimited,
+    return {start,endService,tick,take,press,finish,tables,setUnlimited,minimum,
+      get canOpen(){return canOpen()},
+      get served(){return served},
       get unlimited(){return unlimited},
       get closing(){return closing()},
       progress:t=>Math.max(0,Math.min(1,t.time/duration[t.phase])),
@@ -34624,27 +34742,22 @@ function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
     }
     pcy(g,.378,.378,.008,linen,0,.413,0,null,36);
     for(const r of [.337,.357])ring(g,0,.421,0,r,.004,mat);
-    // Both chairs, bowls and guests use the same local axes. Seat the
-    // guest with the longer walk first, so the second can follow behind.
+    // Leave an aisle to the centre of the table for the serving tray.
+    // The plates themselves arrive with the waiter.
     const outer=x<0?1:-1;
     const position=new T.Vector3(x,0,z);
     P.tableTargets.push(position.clone());
-    seats.push([outer,-outer].map(sign=>{
-      const a=sign*.656,heading=a+yaw;
-      chair(g,a,mat,.728);
+    seats.push([1,-1,3,-3].map(index=>{
+      const a=outer*index*pi/4,heading=a+yaw;
+      chair(g,a,mat,.71);
       const setting=group(g);setting.rotation.y=a;
-      plate(setting,0,.422,-.264,.147);
-      pcy(setting,.124,.089,.087,tile,0,.435,-.264);
-      ring(setting,0,.522,-.264,.124,.005,blue);
-      pcy(setting,.049,.041,.101,glass,-.196*sign,.422,-.179);
-      pcy(setting,.04,.036,.005,navy,-.196*sign,.517,-.179);
-      box(setting,-.18*sign,.422,-.33,.065,.009,.192,red);
-      for(const e of [-1,1])pcy(setting,.006,.005,.21,oak,-.18*sign+.013*e,.332,-.323,{rx:pi/2});
+      pcy(setting,.046,.039,.095,glass,.157,.422,-.319);
+      pcy(setting,.04,.036,.005,navy,.157,.512,-.319);
+      for(const e of [-1,1])pcy(setting,.005,.004,.184,oak,-.162+.01*e,.338,-.341,{rx:pi/2});
+      pcy(setting,.006,.005,.157,brass,-.191,.354,-.343,{rx:pi/2});
+      round(setting,-.191,.434,-.253,.021,brass,1,.4,1.26);
       return {heading,position}
     }));
-    herb(g,0,.423,.179,.56,true);
-    // Keep the cross aisles behind the front tables clear for the waiter.
-    if(id<2)for(const a of [-2,2])chair(g,a,mat)
   }
   table(-1.522,1.851,0);table(1.648,1.92,1);
   table(-2.437,.086,2);table(-.536,-.297,3);
@@ -34672,8 +34785,10 @@ function buildDiningHall(P,s,{group,ring,pbx,pcy,pmk,prb,ptex,pao,pmerge,
     const inside=i===5?[[1.771,-1.859],[1.916,-2.238]]:[];
     party.forEach((seat,j)=>{
       const {position,heading}=seat;
+      const side=Math.sign(Math.sin(heading)),x=position.x-side*.88;
+      const around=j<2?[]:[[x,position.z-.43],[x,position.z+.18]];
       const points=[[lane,-4.038],[lane,-2.349],[lane,-1.874],...aisles[i],
-        ...(j?inside:outside[i]),
+        ...(j%2?inside:outside[i]),...around,
         [position.x-.68*Math.sin(heading),position.z-.68*Math.cos(heading)]];
       seat.route=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)));
       seat.length=seat.route.getLength()
@@ -34783,8 +34898,77 @@ const KitchenLine={
   }
 };
 
+// Render only when the shared renderer actually draws the appliance. A
+// separate phase prevents identical flames on the two neighbouring grills.
+function kitchenAnimate(surface,update){
+  surface.castShadow=surface.receiveShadow=false;
+  surface.userData.keep=surface.userData.noCut=true;
+  const clock=surface.material.uniforms.clock,phase=surface.id%43;
+  surface.onBeforeRender=()=>{
+    clock.value=performance.now()*.001+phase;
+    update?.(clock.value)
+  }
+}
+
+// All the tongues of flame share one mesh. They start in the open slots
+// between bars and lean back so both kitchen cameras see the rising tips.
+function kitchenFire(parent){
+  const T=THREE,positions=[],uv=[],indices=[];
+  for(let i=-4;i<4;i++)for(let j=-2;j<=2;j++){
+    const k=positions.length/3,x=(i+.5)*.029,z=j*.058+.012*Math.sin(k*2.38);
+    const h=.089+.018*Math.cos(k*2.43);
+    for(const v of [0,1])for(const u of [0,1]){
+      positions.push(x+(u-.5)*.034,.092+h*v,z-.033*v);
+      uv.push(u,v)
+    }
+    indices.push(k,k+1,k+2,k+2,k+1,k+3)
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);
+  const fire=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,toneMapped:false,
+    uniforms:{clock:{value:0},occupied:{value:0}},
+    vertexShader:`
+      uniform float occupied;
+      varying vec3 flame;
+      void main(){
+        vec3 p=position;
+        vec2 root=p.xz+vec2((.5-uv.x)*.034,.033*uv.y);
+        // Keep the fire under the iron skillet as it comes to rest.
+        float rim=length(root*vec2(19.4,14.52));
+        float shelter=occupied*(1.-smoothstep(1.85,2.35,rim));
+        p.y=mix(p.y,.092+.018*uv.y,shelter);
+        p.z+=.033*uv.y*shelter;
+        flame=vec3(uv,dot(root,vec2(171.1,317.7)));
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      uniform float clock;
+      varying vec3 flame;
+      void main(){
+        float phase=flame.z,t=clock*7.4,v=flame.y;
+        float flare=.68+.18*sin(t+phase)+.13*sin(.57*t-2.7*phase);
+        float bend=.105*sin(9.*v-1.45*t+phase)+.088*cos(5.*v-t-phase);
+        float x=abs(flame.x-.5+v*bend);
+        float y=v/flare;
+        float d=x*.92+y*y*.24;
+        float hot=(1.-smoothstep(.025,.21,d))*(1.-smoothstep(.14,.87,y));
+        float body=1.-smoothstep(.15,.31,d);
+        float glow=(1.-smoothstep(.21,.50,x))*(1.-smoothstep(.43,1.21,y));
+        vec3 light=mix(vec3(1.,.037,.002),vec3(1.,.45,.009),body);
+        light=mix(light,vec3(1.,.957,.49),hot);
+        gl_FragColor=vec4(light,glow*(.34+.63*body));
+        #include <encodings_fragment>
+      }`
+  });
+  const flames=new T.Mesh(geo,fire);
+  parent.add(flames);
+  return flames
+}
+
 // The worktop and the cooking view share the exact same grate at y=.43.
-// Return the three emissive materials for independent heat on each grill.
 function kitchenGrill(base){
   const parent=new THREE.Group();
   parent.position.y=-KitchenLine.centre('grill').lift;
@@ -34799,7 +34983,7 @@ function kitchenGrill(base){
     steel:finish(0x9eaeb3,.32,.47),rim:finish(0xe0eaec,.205,.48),
     iron:finish(0x393b3e,.58,.24),grip:finish(0x1c2022,.42,.07),
     brass:finish(0xe59943,.32,.34),red:finish(0xea422a,.31,.1,0xc92c0f),
-    ember:finish(0xe72d0c,.89,.04,0xfb3b08),coal:finish(0x482924,.93,.04,0x671708)
+    ember:finish(0x922208,.89,.04,0xff3a04),coal:finish(0x2e1914,.93,.04,0x5f1303)
   };
   const {steel,rim,iron,grip,brass,red,ember,coal}=materials;
   const satin=kitchenSteel('#d2d9e0',.242);
@@ -34870,8 +35054,17 @@ function kitchenGrill(base){
   dial(0,.036,.189,.029,.008,rim);
   dial(0,.036,.198,.024,.013,grip);
   box(.006,.047,.205,.004,.015,.003,brass).rotation.z=-.49;
-  dial(.037,.036,.19,.006,.006,red)
-  return [ember,coal,red]
+  dial(.037,.036,.19,.006,.006,red);
+  const flames=kitchenFire(parent);
+  kitchenAnimate(flames,t=>{
+    ember.emissiveIntensity=1.13+.22*Math.sin(t*7.8)+.11*Math.cos(t*16);
+    coal.emissiveIntensity=1.45+.56*Math.cos(t*5.3)
+  });
+  return (power,contact)=>{
+    flames.visible=!!power;
+    flames.material.uniforms.occupied.value=contact;
+    if(!power)for(const m of [ember,coal,red])m.emissiveIntensity=0
+  }
 }
 
 // Both cameras use the same steel tray, eight tapered supports and brass
@@ -34932,6 +35125,72 @@ function kitchenHob(base,{group,mesh,box,cyl,mat,steel}){
   }
 }
 
+// Oil darkens under the lip and reflects overhead strips. A hot basket
+// distorts the reflections and releases small bubbles along the batter.
+function kitchenOil(){
+  return new THREE.ShaderMaterial({
+    uniforms:{clock:{value:0},foam:{value:0}},toneMapped:false,
+    vertexShader:`
+      varying vec2 surface;
+      void main(){
+        surface=position.xy*vec2(1.,-1.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform float clock,foam;
+      varying vec2 surface;
+      vec2 hash(vec2 p){
+        vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));
+        a+=dot(a,a.yzx+33.33);
+        return fract((a.xx+a.yz)*a.zy);
+      }
+      // Vary the centres, sizes, ages and burst rates within each layer.
+      float bubbles(vec2 p,float amount){
+        vec2 seed=hash(floor(p));
+        float age=fract(clock*(1.68+seed.y)+seed.x*12.);
+        vec2 q=fract(p)-.5-.39*(seed-.5);
+        float r=(.18+.18*seed.y)*smoothstep(.0,.64,age);
+        float d=length(q);
+        float ring=1.-smoothstep(.02,.108,abs(d-r));
+        float shine=1.-smoothstep(.025,.151,length(q+r*vec2(.51,.5)));
+        float strength=smoothstep(.0,.19,age)*(1.-smoothstep(.75,1.,age));
+        return (ring*.68+shine)*strength*smoothstep(seed.x,seed.x+.1,amount);
+      }
+      void main(){
+        vec2 p=surface;
+        float t=clock;
+        float wave=sin(p.x*7.3+p.y*3.1+t*1.8)+cos(p.y*10.7-p.x*1.4-t*2.46);
+        float ripple=cos(p.x*22.-p.y*9.+wave*1.5+t*3.25);
+        vec2 edge=vec2(2.45,2.12)-abs(p);
+        float wall=min(edge.x,edge.y);
+        float depth=smoothstep(.0,.47,wall+.018*wave);
+        // The three fillets are staggered in the wire basket.
+        float crust=5.;
+        for(int i=-1;i<=1;i++){
+          float k=float(i);
+          vec2 q=p-vec2(-.39,.765)*k;
+          q.y-=q.x*(.22+k*.069);
+          crust=min(crust,length(q*vec2(.4,1.)));
+        }
+        float heat=foam*(1.-smoothstep(.28,.76,crust));
+        float slope=(.029+.046*heat)*(wave+ripple*.51);
+        float glint=p.y+.24*p.x+slope;
+        float strip=1.-smoothstep(.015,.065,abs(glint+.93));
+        float second=1.-smoothstep(.0,.043,abs(glint+.76));
+        float shine=pow(max(0.,.34*wave+.32*ripple),4.);
+        vec3 oil=mix(vec3(.178,.041,.003),vec3(.984,.451,.033),.19+.65*depth+.075*wave);
+        oil+=vec3(.14,.137,.037)*(1.-smoothstep(0.,2.36,length(p)));
+        oil*=1.-.35*heat;
+        oil+=vec3(.82,.84,.66)*(.41*strip+.29*second+.75*shine+.19*exp(-wall*32.));
+        float a=.088+heat*.92;
+        vec2 flow=p+vec2(slope,.014*wave);
+        float fizz=bubbles(flow*4.9,a)+bubbles(flow*9.3+.39,a)+bubbles(flow*15.,heat*.76);
+        gl_FragColor=vec4(mix(oil,vec3(1.,.962,.727),min(1.,fizz)),1.);
+        #include <encodings_fragment>
+      }`
+  })
+}
+
 // Units here are workbench units. The basket is separate so the same
 // stainless-steel mesh can slide into the oil or drain above it.
 function kitchenFryer(base,basket,tools){
@@ -34951,24 +35210,13 @@ function kitchenFryer(base,basket,tools){
     [4.88,4.226,.54,.291],[4.79,4.126,.39,.282],[4.51,3.846,.312,.254]]);
   const amber=mat('#8d430e',.225,.2);
   box(base,amber,0,.643,0,4.879,.628,4.184,.153);
-  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=320;
-  const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(204,141,16,188,158,241);
-  g.addColorStop(0,'#ffce68');g.addColorStop(.64,'#e48a16');g.addColorStop(.84,'#b45e0c');g.addColorStop(1,'#803608');
-  ctx.fillStyle=g;ctx.fillRect(0,0,384,320);
-  for(let i=0;i<476;i++){
-    const x=190+184*Math.sin(i*143.17),z=159+153*Math.cos(i*3.11);
-    ctx.strokeStyle=i%3?'#ffefa459':'#fbc4636c';
-    ctx.beginPath();ctx.ellipse(x,z,.56+1.72*(i%6)/5,.6+1.55*(i%6)/5,.17,0,4.71);ctx.stroke()
-  }
-  for(let i=0;i<31;i++){
-    ctx.fillStyle='#fff5c43a';
-    ctx.fillRect(14+i*11.5,148+91*Math.sin(i*.181),6,1.83)
-  }
-  const oil=new THREE.CanvasTexture(canvas);
-  oil.encoding=THREE.sRGBEncoding;
-  const liquid=mat('#ffdda0',.145,.062,{map:oil,emissive:0x2c0d00});
+  const liquid=kitchenOil();
   const bath=mesh(base,new THREE.PlaneGeometry(4.901,4.237),liquid,0,1.161,0);
-  bath.rotation.x=-Math.PI/2;bath.castShadow=false;
+  bath.rotation.x=-Math.PI/2;
+  kitchenAnimate(bath,()=>{
+    const depth=Math.max(0,1-basket.position.y/.24);
+    liquid.uniforms.foam.value=depth*depth
+  });
   const panel=group(base,0,1.874,-2.65);
   panel.rotation.x=.53;
   box(base,brushed,0,1.05,-2.696,5.66,1.867,.58,.126);
@@ -35306,7 +35554,7 @@ function diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,
     pmerge(bowl);pmerge(food);
     cache.set(id,g);return g.clone()
   }
-  const plates=[group(tray),group(tray)];
+  const plates=Array.from({length:4},()=>group(tray));
   const actor=group(s),server=buildWhiteDuck(true,true),shade=pao(actor,0,0,.716,.562);
   const returnTray=board.clone();
   returnTray.visible=false;
@@ -35394,19 +35642,17 @@ function diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,
     if(walking||!plates[index]||!dish)return;
     tray.visible=true;
     const p=plates[index];p.clear();p.visible=true;
-    p.rotation.set(0,0,0);p.scale.setScalar(1);
-    p.position.set(partySize>1?(index?1:-1)*.192:0,.049,0);
-    p.userData.bowl=dish.icon==='soup'||dish.icon==='bowl';
+    board.scale.x=Math.max(1,.332*partySize);
+    p.userData.size=partySize>2?.8:1;
+    p.rotation.set(0,0,0);p.scale.setScalar(p.userData.size);
+    p.position.set((index-(partySize-1)/2)*(partySize>2?.266:.384),.049,0);
     p.add(meal(dish))
   };
-  // Leave the food in the matching guest's bowl after the tray is cleared.
+  // Leave both the dish and its contents on the table after the tray leaves.
   P.portion=(which,guest)=>{
     const p=plates[guest];
     if(which!==side||!p.visible)return null;
-    const food=p.children[0].children[1].clone();
-    food.position.y=p.userData.bowl?-.081:-.021;
-    food.scale.setScalar(.91);
-    return food
+    return p.children[0].clone()
   };
   P.beginServing=(which,tableId=which)=>{
     if(walking||taking||!tray.visible)return;
@@ -35534,14 +35780,15 @@ function diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,
     tray.position.copy(home).lerp(carry,pick);
     tray.rotation.y=pi*.5-dir;
     holdTray(tray.position.y,raise);
-    // Lift each dish over the tray rim and the centrepiece before it settles.
+    // Stagger the plates in the same serving window for every party size.
     for(const [i,p] of plates.entries()){
       if(!p.visible)continue;
-      const f=ease(3.39+.37*i,3.84+.37*i,t);
+      const delay=.37*i/Math.max(1,party-1);
+      const f=ease(3.39+delay,3.84+delay,t);
       place.copy(targets[i]).sub(tray.position).applyAxisAngle(up,-tray.rotation.y);
       p.position.set(p.userData.x,.049,0).lerp(place,f);
       p.position.y+=.196*sin(pi*f);
-      p.scale.setScalar(1-.074*f)
+      p.scale.setScalar(p.userData.size*(1-f)+.926*f)
     }
   }
   P.serviceStep=dt=>{
@@ -35881,12 +36128,14 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
       pm,plaque,plate,bottle,wood,oak,blue,brass,glass,shine,tile,passZ,fabric,clay,herb,glaze:shopArt.frost()});
     diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,ring,plate,pm,pcy,detail,
       pbx,prb,pao,pmerge,pipe,basil,brass,wood,oak,blue,tile,iron,fabric});
-    function diner(side,companion){
-      const cat=!companion&&side>0,panda=companion&&side>0;
+    function diner(side,index){
+      const companion=index%2===1,secondPair=index>=2;
+      const alternate=(side>0)!==secondPair;
+      const cat=!companion&&alternate,panda=companion&&alternate;
       let seat;
       const fur=companion?(panda?'#fffaeb':'#bc7642'):cat?'#e89953':'#fff2d8';
       const snout='#fff6df',ink='#402a26',rose='#f59b8a';
-      const shirt=companion?(panda?'#5884bb':'#f6b043'):cat?'#ee6848':'#48a897';
+      const shirt=secondPair?(companion?'#b45b80':'#5184ad'):companion?(panda?'#5884bb':'#f6b043'):cat?'#ee6848':'#48a897';
       const anchor=group(s);
       const guest=group(anchor,0,0,-.68);
       const head=group(guest,0,.673,.046);
@@ -35921,14 +36170,8 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
         hands.push(hand)
       }
       detail(face,.023,cat||companion?ink:'#a95049',0,-.024,.231,{s:[1,.71,.604]});
-      const dish=group(anchor,0,.517,-.264),fallback=group(dish);
-      const portion=new T.MeshStandardMaterial({color:wheat,roughness:.52});
-      psp(fallback,.126,portion,0,0,0,{s:[1,.516,1]});
-      for(let i=-1;i<2;i++){
-        basil(fallback,i*.048,.057,.006*i,.034);
-        detail(fallback,.018,'#e86548',i*.03,.06,-.029)
-      }
-      for(const batch of [coat,eyes,face,fallback])pmerge(batch);
+      const dish=group(anchor,0,.422,-.264);
+      for(const batch of [coat,eyes,face])pmerge(batch);
       const feet=[];
       for(const e of [-1,1]){
         const foot=group(guest,e*.083,.185,0);
@@ -35942,18 +36185,18 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
         const v=Math.max(0,Math.min(1,(u-a)/(b-a)));
         return v*v*(3-2*v)
       };
-      let phase='away',progress=0,served=false,paired=false;
-      const set=(next,p=0,pair=false,tableId=side)=>{
+      let phase='away',progress=0,served=false,count=1;
+      const set=(next,p=0,size=1,tableId=side)=>{
         // A party keeps its identity while moving between physical tables.
         // This also works on a first draw after skipping the entrance.
-        const place=floor.seats[tableId][companion?1:0];
+        const place=floor.seats[tableId][index];
         if(place!==seat){
           seat=place;
           anchor.position.copy(seat.position);
           anchor.rotation.y=seat.heading
         }
         phase=next;
-        paired=pair;
+        count=size;
         progress=Math.max(0,Math.min(1,p));
         if(next==='away'){
           served=false;
@@ -35963,10 +36206,10 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
       set('away');
       return {
         set,
-        serve(color){
-          dish.clear();
-          dish.add(P.portion(side,companion?1:0)||fallback);
-          portion.color.set(color||wheat).convertSRGBToLinear();served=true
+        serve(){
+          const meal=P.portion(side,index);
+          dish.clear();served=!!meal;
+          if(meal)dish.add(meal)
         },
         step(time){
           if(phase==='away'){shadow.visible=false;return 0}
@@ -35974,7 +36217,8 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
           const travel=moving?(leaving?1-progress:progress):1;
           // Stagger arrivals by one stride. Reversing a halfway arrival
           // retraces that exact path if the restaurant closes.
-          const progressAlong=paired?Math.max(0,Math.min(1,(travel-(companion?.16:0))/.84)):travel;
+          const gap=.104;
+          const progressAlong=Math.max(0,Math.min(1,(travel-index*gap)/(1-(count-1)*gap)));
           // Keep a common pace through the doorway on short routes so
           // guests bound for a farther table never overtake the first pair.
           const length=seat.length;
@@ -35990,7 +36234,10 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
           shadow.visible=moving&&length*u>1.2&&remaining>.138;
           if(phase==='leave')served=false;
           dish.visible=served&&phase==='eat'&&progress<1;
-          if(dish.visible)dish.scale.setScalar(Math.min(1,16*(1-progress),1-.413*progress));
+          if(dish.visible){
+            dish.scale.setScalar(.926);
+            dish.children[0].children[1].scale.setScalar(Math.max(0,1-.94*progress))
+          }
 
           guest.scale.setScalar(approach);
           let door=0;
@@ -36016,13 +36263,13 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
           const hop=Math.sin(pi*settle);
           guest.position.y=-.129*(1-settle)+step+.154*hop;
           guest.rotation.z=.043*swing;
-          const t=time*1.91+side+(companion?2.3:0);
+          const t=time*1.91+side+index*2.3;
           head.position.y=.698+.009*Math.sin(t)-bite*.059;
           head.position.z=.046+bite*.057;
-          head.rotation.y=settle*(1-bite)*(-.35*seat.heading+.072*Math.sin(t*.67));
+          head.rotation.y=settle*(1-bite)*(-.32*Math.sin(seat.heading)+.072*Math.sin(t*.67));
           head.rotation.x=.063+.042*Math.sin(t*.75)+bite*.39;
           head.rotation.z=.054*Math.cos(t*.812)*(1-bite);
-          eyes.scale.y=(time+(side?1.68:0)+(companion?.88:0))%4.52<.12||bite>.87?.128:1;
+          eyes.scale.y=(time+(side?1.68:0)+index*.88)%4.52<.12||bite>.87?.128:1;
           for(let j=0;j<2;j++){
             const beat=(j?1:-1)*swing;
             hands[j].rotation.x=(1-settle)*.958+beat*.782-bite*.812;
@@ -36035,21 +36282,19 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
       }
     }
     const guests=[0,1].map(side=>{
-      const host=diner(side,false),friend=diner(side,true);
+      const members=Array.from({length:4},(_,i)=>diner(side,i));
       return {
         set(phase,progress,size=1,tableId=side){
-          host.set(phase,progress,size>1,tableId);
-          friend.set(size>1?phase:'away',progress,size>1,tableId)
+          members.forEach((guest,i)=>guest.set(i<size?phase:'away',progress,size,tableId))
         },
-        serve(color,secondColor){
-          host.serve(color);
-          if(secondColor)friend.serve(secondColor)
+        serve(dishes){
+          dishes.forEach((dish,i)=>members[i].serve())
         },
-        step:time=>Math.max(host.step(time),friend.step(time))
+        step:time=>members.reduce((door,guest)=>Math.max(door,guest.step(time)),0)
       }
     });
     P.guest=(side,phase,progress,partySize=1,tableId=side)=>guests[side]?.set(phase,progress,partySize,tableId);
-    P.serve=(side,color,secondColor)=>guests[side]?.serve(color,secondColor);
+    P.serve=(side,dishes)=>guests[side]?.serve(dishes);
 
     const stations=Object.values(modules).flat();
     for(const section of [kitchen,...stations])pmerge(section);
@@ -36074,6 +36319,7 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
         part.traverse(o=>{
           if(!o.isMesh)return;
           const m=o.clone(false);
+          m.onBeforeRender=o.onBeforeRender;
           m.matrixAutoUpdate=false;
           m.matrix.multiplyMatrices(local,o.matrixWorld);
           copy.add(m)
@@ -36896,13 +37142,13 @@ function cookCut(c,kind,dish){
   }
   if(horizontal){
     dash(horizontal,[[1.82,0],[-1.82,0]]);
-    horizontal.add(guide([[-1.71,-.17],[-1.93,0],[-1.71,.17]],'#ffed99',false,.068))
+    c.hint([[1.82,0],[-1.82,0]])
   }
   let next=cuts.length-1;
   const marks=cuts.map((x,i)=>{
     const g=group(root);
     dash(g,[[x-slope*len,centerV-len],[x+slope*len,centerV+len]]);
-    if(saw)for(const s of [-1,1])g.add(guide([[x-.16,s*1.27],[x,s*1.44],[x+.16,s*1.27]],'#ffed99',false,.068));
+    if(!horizontal&&i===next)c.hint([[x-slope*len,centerV-len],[x+slope*len,centerV+len]],saw);
     // A single advancing guide preserves a finger-sized hit area for paper-thin cuts.
     g.visible=!horizontal&&i===next;
     return g
@@ -37158,7 +37404,7 @@ function cookCut(c,kind,dish){
       part.visible=shade.visible=false;
       return {part,shade,base:.056+rand()*.037+.06*(1-r),born:-1}
     });
-    const arrows=[-1,1].map(s=>guide([[-.205,s*1.21],[0,s*1.447],[.205,s*1.21]],'#175548',false,.089));
+    c.hint([[0,-1.41],[0,1.41]],true);
     const total=cheese?26:32;
     let hold,amount=0,targetX=0,targetZ=0;
     function down(x,v,t){
@@ -37199,7 +37445,6 @@ function cookCut(c,kind,dish){
       food.rotation.x=food.position.z*.117;
       food.scale.set(1-q*.39,1-q*.88,1-q*.42);
       food.visible=q<1;
-      for(const arrow of arrows)arrow.visible=!hold&&q<1;
       for(const {part,shade,base,born} of curls){
         if(born<0)break;
         const p=clamp((t-born)/.23);
@@ -37247,7 +37492,7 @@ function cherryHalves(c){
 // The same flour-dusted pasta dough is pushed flat, fed between the rollers,
 // then drawn out in ribbons. All coordinates used for play are projected.
 function cookPasta(c,kind,dish){
-  const {root,group,mesh,box,ball,cyl,rod,mat,tex,wood,steel,shadow,plane,guide,done,sound}=c;
+  const {root,group,mesh,box,ball,cyl,rod,mat,tex,wood,steel,shadow,plane,done,sound}=c;
   const T=THREE,pi=Math.PI,tau=2*pi,clamp=x=>Math.max(0,Math.min(1,x));
   let seed=728;
   function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
@@ -37278,16 +37523,8 @@ function cookPasta(c,kind,dish){
     const o=mesh(parent,new T.TorusGeometry(r,w,8,48),m,x,y,z);
     o.rotation.x=pi/2;return o
   }
-  function arrow(a,b,size=.22){
-    const [x,y]=b,r=Math.atan2(y-a[1],x-a[0]);
-    const head=s=>[x-size*Math.cos(r+s),y-size*Math.sin(r+s)];
-    const color='#fffde8',edge='#166354';
-    const side=[head(.63),b,head(-.63)];
-    const stroke=guide([a,b],edge,true,.089),cap=guide(side,edge,false,.108);
-    for(const line of [stroke,cap])line.children.forEach(o=>o.renderOrder=499);
-    return [stroke,cap,guide([a,b],color,true,.042),guide(side,color,false,.054)]
-  }
   if(kind==='dough'){
+    for(const side of [-1,1])c.hint([[0,0],[1.48*side,-.87]]);
     const base=KitchenLine.boardTop(kind);
     if(!c.hasBoard)box(root,wood,0,base/2,.14,5.55,base,5.3,.11);
     flour(0,.249,.2,5.25,5.15);
@@ -37439,14 +37676,8 @@ function cookPasta(c,kind,dish){
   flat.geometry.computeVertexNormals();
   const feeder=box(machine,dough,0,2.266,-.624,1.806,1.25,.073,.035);
   feeder.visible=false;
-  const loadArrow=arrow([-2.9,.28],[-.56,-1.52],.298);
-  // The red knob lies on an ellipse after projection. Read an angle
-  // around the spindle on the same plane as the knob, even for wide turns.
-  const projection=c.uv(0,0,1)[1],orbit=Array.from({length:49},(_,i)=>{
-    const a=tau*i/48;return [pivot+R*Math.cos(a),projection*R*Math.sin(a)]
-  });
-  const trace=guide(orbit,'#fff6bb',true,.042);
-  trace.visible=false;
+  c.hint([[-2.9,.28],[-.56,-1.52]]);
+  const projection=c.uv(0,0,1)[1];
   let loaded=false,drag=null,grip=null,total=0,finished=false,rotation=0,lastSound=0;
   const turns=7,goal=turns*tau;
   function feed(){
@@ -37470,8 +37701,8 @@ function cookPasta(c,kind,dish){
       sheet.rotation.set(f*1.236,.03*(1-f),0);
       if(Math.abs(sx-cx)<1.04&&Math.abs(sv+1.37)<.67){
         sheet.visible=false;loaded=true;c.worked();drag=null;
-        loadArrow.forEach(o=>o.visible=false);
-        trace.visible=true;feed();sound('slide')
+        c.circleHint(pivot,0,R,projection*R);
+        feed();sound('slide')
       }
       return
     }
@@ -37494,7 +37725,7 @@ function cookPasta(c,kind,dish){
     if(total+.0001>=goal)total=goal;
     feed();
     if(total-lastSound>pi*.64){lastSound=total;sound('turn')}
-    if(total===goal){finished=true;trace.visible=false;done()}
+    if(total===goal){finished=true;done()}
   }
   return {
     down(x,v){
@@ -37507,7 +37738,6 @@ function cookPasta(c,kind,dish){
       const distance=Math.hypot(dx-R*Math.cos(rotation),dv-R*Math.sin(rotation));
       if(distance<=.925&&Math.hypot(dx,dv)>.22){
         grip={angle:Math.atan2(dv,dx),drive:0,start:total};
-        trace.visible=true
       }
     },
     move,
@@ -37521,7 +37751,7 @@ function cookPasta(c,kind,dish){
 
 // Round three portions of rice dough on the flour board for red bean porridge.
 function cookDumpling(c){
-  const {root,mat,tex,wood,ball,box,mesh,cyl,shadow,guide}=c;
+  const {root,mat,tex,wood,ball,box,mesh,cyl,shadow}=c;
   const T=THREE,pi=Math.PI;
   const tray=mat('#387068',.25),ivory=mat('#fff2d8',.28),brass=mat('#dab371',.32,.48);
   const powder=tex(256,256,(ctx,w,h)=>{
@@ -37557,9 +37787,7 @@ function cookDumpling(c){
     item.visible=shade.visible=i===0;
     return {item,blob,shade}
   });
-  const path=Array.from({length:40},(_,i)=>[-.15+1.22*Math.cos(i*.14),1.22*Math.sin(i*.14)]);
-  const circle=guide(path,'#fffbe2',true,.069);
-  const center=path[path.length-1],arrow=guide([[center[0]-.4,center[1]],center,[center[0]-.03,center[1]-.39]],'#fffbe2',false,.095);
+  c.circleHint(-.15,0,1.22,1.22);
   let round=0,angle,arc=0,moveAt=null,wobble=0;
   const goal=8*pi;
   function stroke(x,y,t){
@@ -37573,7 +37801,7 @@ function cookDumpling(c){
       const p=Math.min(1,(Math.abs(arc)+1e-6)/goal);
       if(p>=1){
         moveAt=t;angle=null;c.sound('slide');
-        if(round===2){circle.visible=arrow.visible=false;c.done()}
+        if(round===2)c.done();
         return
       }
     }
@@ -37609,7 +37837,7 @@ function cookDumpling(c){
 <script>
 // Cold prep shares the workbench's projected pointer coordinates.
 function cookFlavor(c,kind,dish){
-  const {root,group,mesh,box,ball,cyl,rod,mat,tex,steel,shadow,guide,plane,done,sound}=c;
+  const {root,group,mesh,box,ball,cyl,rod,mat,tex,steel,shadow,plane,done,sound}=c;
   const T=THREE,pi=Math.PI,tau=2*pi,{sin,cos,hypot}=Math;
   const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
   let seed=41876;
@@ -37631,15 +37859,6 @@ function cookFlavor(c,kind,dish){
       }
     });
     return mat('#ffffff',rough,.05,{map,bumpMap:map,bumpScale:relief})
-  }
-  function arrow(g,x,v,a){
-    const at=b=>[x-.22*cos(b),v-.22*sin(b)];
-    trace(g,[at(a-.69),[x,v],at(a+.69)],false,.068)
-  }
-  function trace(g,points,dashed,width){
-    const border=guide(points,'#315139',dashed,width+.044);
-    for(const segment of border.children)segment.renderOrder=499;
-    g.add(border,guide(points,'#fff0af',dashed,width))
   }
   const mash=kind==='mash';
   return mash||kind==='pesto'?mortar():season();
@@ -37758,11 +37977,7 @@ function cookFlavor(c,kind,dish){
     const axis=new T.Vector3(0,1,0).applyQuaternion(pestle.quaternion);
     const [du,dv]=c.uv(axis.x,axis.y,axis.z);
     const norm=hypot(du,dv),ux=du/norm,uy=dv/norm;
-    const marks=group(root),a=Math.atan2(uy,ux);
-    const low=-.84,high=1.82;
-    trace(marks,[[low*ux,low*uy],[high*ux,high*uy]],true,.061);
-    arrow(marks,low*ux,low*uy,a+pi);
-    arrow(marks,high*ux,high*uy,a);
+    c.hint([[1.82*ux,1.82*uy],[-.84*ux,-.84*uy]],true);
     const goal=mash?10:12,stroke=1.08;
     let held=false,grip=null,lifting=false,hits=0,lift=.54,target=lift,struck=-1;
     function down(u,v,t){
@@ -37796,7 +38011,6 @@ function cookFlavor(c,kind,dish){
     }
     function tick(dt,t){
       const q=hits/goal,rate=1-Math.exp(-dt*27);
-      marks.visible=!held&&q<1;
       const impact=clamp((t-struck)/.23),bounce=sin(impact*pi)*(1-impact);
       mixture.scale.y=1-.23*bounce;
       crush?.(q);
@@ -37833,7 +38047,7 @@ function cookFlavor(c,kind,dish){
     skin.metalness=.32;
     const slate=mat('#5b665a',.43,.17);
     const edge=mat('#f7ead1',.29,.31),dark=mat('#25262b',.17);
-    const marks=[],rows=[-1.22,0,1.22],crystals=[],passes=[0,0,0];
+    const rows=[-1.22,0,1.22],crystals=[],passes=[0,0,0];
     const coats=3,granules=16,goal=rows.length*coats,fishSize=1.46;
     for(let i=0;i<3;i++){
       const v=rows[i],fish=group(root,0,.599,plane(v,.599));
@@ -37855,9 +38069,7 @@ function cookFlavor(c,kind,dish){
         const band=ball(fish,'#89877b',x,.176-.162*x*x,0,.031,.012,.143);
         band.rotation.y=-.52;band.rotation.z=-x*.34
       }
-      const mark=group(root);marks.push(mark);
-      trace(mark,[[-1.66,v],[1.66,v]],true,.061);
-      arrow(mark,-1.66,v,pi);arrow(mark,1.66,v,0);
+      c.hint([[-1.66,v],[1.66,v]],true);
       const grains=[];
       for(let j=0;j<coats*granules;j++){
         const x=-.595+random()*1.19,z=random()*.232-.116;
@@ -37906,7 +38118,7 @@ function cookFlavor(c,kind,dish){
       }
       if(!crossed)return;
       passes[i]++;count++;c.worked();last=t;stroke.from=u;
-      if(passes[i]===coats){marks[i].visible=false;stroke=null}
+      if(passes[i]===coats)stroke=null;
       sound('slide');
       if(count===goal)done()
     }
@@ -38189,6 +38401,7 @@ function cookWash(c,kind,dish){
   });
   let prev=null,wave=0,drop=0,dist=0,splash=-1,spawn=-1,swirl=0;
   const goal=2*tau;
+  c.circleHint(0,c.uv(0,cy,0)[1],1.62,1.36);
   function down(x,v,t){
     const z=plane(v,cy);
     if(dist<goal&&Math.abs(x)<3.08&&Math.abs(z)<2.39)prev={x,z,t,arc:0}
@@ -38575,6 +38788,7 @@ function cookArrange(c,kind,dish){
     else o.shade.material.opacity=held?.24:.69
   }
   items.forEach(draw);
+  c.hint([items[0].src,slots[0].dest]);
   return {
     down(x,v){
       const o=items.filter(q=>!q.placed).sort((a,b)=>Math.hypot(a.src[0]-x,a.src[1]-v)-Math.hypot(b.src[0]-x,b.src[1]-v))[0];
@@ -38611,7 +38825,7 @@ function cookArrange(c,kind,dish){
 // The HUD and the food simulation use the same inclusive doneness band.
 const CookZone=Cooking.heatZone;
 function cookHeat(c,kind,dish){
-  const {root,group,mesh,box,ball,cyl,rod,mat,tex,steel,shadow,guide,done}=c;
+  const {root,group,mesh,box,ball,cyl,rod,mat,tex,steel,shadow,done}=c;
   const T=THREE,pi=Math.PI,tau=2*pi,{sin,cos,hypot}=Math,clamp=x=>Math.min(1,Math.max(0,x));
   const toss=kind==='toss',stir=kind==='stir',fry=kind==='fry',grill=kind==='grill';
   const simmer=kind==='simmer',mixing=simmer||stir;
@@ -38697,15 +38911,9 @@ function cookHeat(c,kind,dish){
   // Keep the same contact height for the ribbed skillet and its flip
   // gesture. A charcoal bed glows through the bars of the grill.
   function charcoalGrill(){
-    const coals=kitchenGrill(base).map(m=>[m,m.color.clone()]);
+    const fire=kitchenGrill(base);
     shadow(base,0,.004,0,3.91,3.41,.68);
-    return (t,power)=>{
-      const glow=power===0?0:Math.min(1.5,temperature)*(.93+.052*sin(12*t)+.03*sin(7*t));
-      for(const [active,color] of coals){
-        active.emissiveIntensity=glow;
-        active.color.copy(color).multiplyScalar(.118+.847*glow)
-      }
-    }
+    return (t,power,lift)=>fire(power,1-lift)
   }
   const burner=fry?null:grill?charcoalGrill():gasBurner();
   let glow;
@@ -39154,9 +39362,9 @@ function cookHeat(c,kind,dish){
   }
   const bubbles=[];
   if(!pan){
-    const foam=mat('#fff4bc',.13,.18,{transparent:true,opacity:fry?.61:.46,depthWrite:false});
+    const foam=mat('#fff4bc',.13,.18,{transparent:true,opacity:fry?.34:.46,depthWrite:false});
     const bubbleGeo=new T.SphereGeometry(1,10,7);
-    for(let i=0;i<(fry?45:31);i++){
+    for(let i=0;i<(fry?16:31);i++){
       const a=i*2.399,r=1.87*Math.sqrt(random());
       const bubble=mesh(vessel,bubbleGeo,foam,fry?random()*3.82-1.91:r*cos(a),surface+.021,fry?random()*3.3-1.65:r*sin(a));
       bubble.castShadow=false;
@@ -39173,7 +39381,7 @@ function cookHeat(c,kind,dish){
     const q=new T.Sprite(new T.SpriteMaterial({map:vapor,transparent:true,depthWrite:false,opacity:0}));
     vessel.add(q);steam.push(q)
   }
-  let last=0,grab=null,ended='',endTime;
+  let grab=null,ended='',endTime;
   let spread=0,spin=0,arc=0,turn=-2.48,steering=turn,yank=-2,tosses=0,evaporated=0;
   let effort=0,flowAngle=0,reach=1.02,radius=reach;
   const angle=a=>Math.atan2(sin(a),cos(a));
@@ -39184,17 +39392,14 @@ function cookHeat(c,kind,dish){
   const seconds=foodHeat.map(()=>0);
   let power=1,temperature=1,idle=0,liftedAt=null;
   let fault='',faultAt=0;
-  const inZone=v=>v>=CookZone.start&&v<=CookZone.end;
   function canFinish(){
     return !ended&&liftedAt===null&&(!fry||dippedAt!==null)
   }
   function finish(t){
     if(!canFinish())return false;
     grab=null;power=0;
-    if(fry){
-      liftedAt=t;
-      arrows.forEach(g=>g.visible=false)
-    }else end('ok',t);
+    if(fry)liftedAt=t;
+    else end('ok',t);
     return true
   }
   function applyHeat(dt,t){
@@ -39228,36 +39433,13 @@ function cookHeat(c,kind,dish){
     seconds[activeSide]+=contact;
     foodHeat[activeSide]=Cooking.doneness(seconds[activeSide])
   }
-  function updateGuides(t){
-    if(ended||liftedAt!==null)return;
-    const ready=foodHeat.every(inZone),flipping=grill&&t-yank<flightTime;
-    const flip=grill&&!flipping&&foodHeat[activeSide]>=CookZone.start&&foodHeat[1-activeSide]<CookZone.start;
-    const hot=foodHeat.some(v=>v>CookZone.end);
-    if(grill)for(const g of arrows)g.visible=flip;
-    if(fry)for(const [i,g] of arrows.entries())g.visible=i<2?dippedAt===null:ready||hot;
-    if(toss||mixing)for(const g of arrows)g.visible=!fault&&!ready&&!hot&&(!last||idle>warnAt-.5);
-  }
-  const arrows=[];
-  const drawArrow=(path,point)=>{
-    arrows.push(guide(path,'#fff6c3',true,.058),guide(point,'#fff6c3',false,.093))
-  };
-  if(fry){
-    drawArrow([[0,1.218],[0,2.28]],[[-.254,2.037],[0,2.41],[.254,2.037]]);
-    drawArrow([[0,2.273],[0,1.129]],[[-.254,1.415],[0,1.028],[.254,1.415]]);
-    arrows[2].visible=arrows[3].visible=false
-  }
-  if(pan)drawArrow([[2.22,1.724],[2.22,.232]],[[1.976,.54],[2.22,.165],[2.464,.54]]);
-  if(mixing){
-    const p=Array.from({length:24},(_,i)=>{
-      const a=.69+i*(1.5*pi-.69)/23;return [1.41*cos(a),1.189*sin(a)-.231]
-    });
-    drawArrow(p,[[-.316,-1.675],[.09,-1.432],[-.316,-1.157]]);
-    for(const g of arrows)for(const o of g.children)o.material.opacity=.51
-  }
+  if(fry)c.hint([[0,1.31],[0,2.32]]);
+  else if(pan)c.hint([[2.22,1.76],[2.22,.24]]);
+  else if(mixing)c.circleHint(0,-.23,1.34,1.13);
+  else c.hint([[0,.95],[0,0]]); // Steaming only needs the green band.
   function end(reason,t){
     if(ended)return;
     endTime=t;ended=reason;grab=null;power=0;
-    arrows.forEach(g=>g.visible=false);
     if(reason==='spill'){fault='spill';c.sound('splash')}
     done({value:foodHeat[0],back:foodHeat[1],fault})
   }
@@ -39289,7 +39471,7 @@ function cookHeat(c,kind,dish){
       if(rise>.66&&rise>dx*.8&&t-grab.t<.47&&t-yank>(grill?flightTime:.61)){
         if(grill)activeSide=1-activeSide;
         releaseRisk=panRisk;
-        last=yank=t;idle=0;tosses++;grab=null;c.sound('toss')
+        yank=t;idle=0;tosses++;grab=null;c.sound('toss')
       }
       return
     }
@@ -39304,7 +39486,6 @@ function cookHeat(c,kind,dish){
       immersion=.75*clamp(depth/.54);
       if(depth>=.54&&depth>Math.abs(x-grab.x)*.72){
         dippedAt=t;releaseDepth=immersion;grab=null;
-        arrows.forEach(g=>g.visible=false);
       }
       return
     }
@@ -39323,7 +39504,7 @@ function cookHeat(c,kind,dish){
     if(Math.abs(arc)>.06)effort+=Math.abs(delta)*5;
     if(Math.abs(arc)>.72){
       c.sound('turn');
-      arc=0;last=t
+      arc=0
     }
     if(Math.abs(spin)>9.8)end('spill',t)
   }
@@ -39348,14 +39529,13 @@ function cookHeat(c,kind,dish){
     }
     const sticking=fault?1:toss?panRisk:mixing?clamp(idle/grace):0;
     c.heat(foodHeat[0],foodHeat[1],activeSide,canFinish(),sticking);
-    updateGuides(t);
     const hottest=grill?Math.max(...foodHeat):foodHeat[0];
     const cooked=clamp(hottest/CookZone.start);
     const after=ended?t-endTime:0;
     const burnt=fault==='burn'||fault==='stuck'||hottest>=1;
-    if(burner)burner(t,power);
-    else glow.color.setRGB(temperature*.935,temperature*.124,.036*temperature);
     const leap=clamp((t-yank)/flightTime),lift=sin(pi*leap);
+    if(burner)burner(t,power,lift);
+    else glow.color.setRGB(temperature*.935,temperature*.124,.036*temperature);
     if(grill)searFish();
     if(pan){
       vessel.position.y=.43+.58*lift;
@@ -39542,6 +39722,12 @@ const Stove=(()=>{
       font:clamp(16px,2.55vmin,23px)/1.15 Jua,sans-serif;user-select:none;-webkit-user-select:none;
       -webkit-touch-callout:none;background:linear-gradient(#2b170d21,transparent 18%,transparent 78%,#2b170d26)}
     #cookScene *{pointer-events:none}
+    #cookScene .gesture{position:absolute;overflow:visible;transform:translate(-50%,-50%);
+      filter:drop-shadow(0 1px 2px #301c11c9) drop-shadow(0 0 1px #382e23ab)}
+    #cookScene .gesture path{stroke:white;stroke-linejoin:round;stroke-linecap:round}
+    #cookScene .gesture .trail{animation:gestureSweep .45s linear infinite}
+    @keyframes gestureSweep{to{stroke-dashoffset:-.32}}
+    @media(prefers-reduced-motion:reduce){#cookScene .gesture .trail{animation:none}}
     #cookScene button{pointer-events:auto;touch-action:manipulation;cursor:pointer;color:white;font:inherit;
       padding:.59em .91em;background:#155e52;border:2px solid #163832;border-radius:2em;min-height:42px;
       box-shadow:0 3px #12392d,inset 0 2px #ffffff35,0 6px 12px #512b1830}
@@ -39737,7 +39923,7 @@ const Stove=(()=>{
     for(const task of parked)task.close();
     parked.clear()
   }
-  function start(root,dish,steps,onDone,onBack,{renderer,worktop,sound,table,guest,step=0,results=[],
+  function start(root,dish,steps,onDone,onBack,{renderer,worktop,sound,table,step=0,results=[],
     slot=0,progress}){
     cancel();
     root.innerHTML=`<style>${style}</style>
@@ -39749,7 +39935,7 @@ const Stove=(()=>{
     const gauges=get('.gauges'),finish=get('#stoveFinish');
     let meter;
     slip.querySelector('strong').textContent=dish.n;
-    slip.querySelector('b').textContent=table?table+'번 · '+guest:'조리 연습';
+    slip.querySelector('b').textContent=table?table+'번 테이블':'조리 연습';
     let controller;
     const index=step,kind=steps[index],arrivalTime=.42;
     let entering=0,mistakes=0;
@@ -39772,7 +39958,7 @@ const Stove=(()=>{
         current?.dispose()
       },
       park(){
-        stop();cancelAnimationFrame(frameId);observer.disconnect();controller.abort();
+        dismissHint();stop();cancelAnimationFrame(frameId);observer.disconnect();controller.abort();
         attributes={...root.dataset};
         for(const key in attributes)delete root.dataset[key];
         holder.append(...root.childNodes);
@@ -39794,6 +39980,35 @@ const Stove=(()=>{
         advance(dt)
       }
     };
+    // Draw the first gesture in the same coordinates used for touch. The
+    // overlay leaves with the close-up, even while this tool keeps cooking.
+    let cue,expires;
+    function dismissHint(){cue?.remove();cue=null}
+    function positionHint(){
+      if(!cue||!layout)return;
+      const {cx,cy,scale}=layout;
+      const meter=kind==='steam'?gauges.getBoundingClientRect():null;
+      cue.style.cssText='left:'+cx+'px;top:'+(meter?meter.top+meter.height*.73:cy)+'px;width:'+8.24*scale+'px;height:'+5.18*scale+'px'
+    }
+    function hint(points,both=false){
+      if(!cue){
+        cue=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        cue.setAttribute('class','gesture');
+        cue.setAttribute('aria-hidden','true');
+        cue.setAttribute('viewBox','-4.12 -2.59 8.24 5.18');
+        expires=t+3;
+        if(entering>=arrivalTime)root.append(cue);
+        positionHint()
+      }
+      const head=([x,v],[a,b])=>`<path transform="translate(${x} ${v}) rotate(${Math.atan2(v-b,x-a)*180/Math.PI})"
+        d="M0 0L-.32 -.21L-.25 0L-.32 .21Z" stroke-width=".06" fill="white"/>`;
+      cue.insertAdjacentHTML('beforeend',`<path class="trail" d="M${points.join(' L')}" fill="none" stroke-width=".088" stroke-dasharray=".16 .16"/>
+        ${head(points.at(-1),points.at(-2))}
+        ${both?head(points[0],points[1]):`<circle cx="${points[0][0]}" cy="${points[0][1]}" r=".135" fill="white"/>`}`)
+    }
+    function circleHint(x,v,rx,ry){
+      hint(Array.from({length:34},(_,i)=>[x+rx*Math.cos(i*.153),v+ry*Math.sin(i*.153)]))
+    }
     function fit(){
       if(visit!==me||!current)return;
       const {width:w,height:h}=root.getBoundingClientRect();
@@ -39825,6 +40040,7 @@ const Stove=(()=>{
         const rect=gauges.getBoundingClientRect();
         gauges.style.top=Math.max(rect.top,rim-rect.height-3)+'px'
       }
+      positionHint()
     }
     function heat(value,back,activeSide,canFinish,sticking){
       if(ending)return;
@@ -39853,7 +40069,7 @@ const Stove=(()=>{
       if(visit===me||heating&&!visit?.heating)sound('stop',kind);
       reading={kind,dish:dish.id,...Cooking.assess(reading??{mistakes})};
       finish.disabled=true;
-      ending={time:t,reading};active=null
+      dismissHint();ending={time:t,reading};active=null
     }
     function load(){
       root.dataset.arriving='';
@@ -39872,7 +40088,7 @@ const Stove=(()=>{
       setupHeat(kind);
       ending=null;t=0;active=null;heating=false;
       current=cookStudio(renderer,worktop?.(kind,slot));
-      Object.assign(current,{heat,done:end,
+      Object.assign(current,{heat,done:end,hint,circleHint,
         sound:action=>{if(visit===me)sound(action,kind)},
         worked(){if(active)active.valid=true}
       });
@@ -39908,9 +40124,11 @@ const Stove=(()=>{
         if(previous<contact&&entering>=contact)sound('placeTool',kind);
         if(entering<arrivalTime)return;
         delete root.dataset.arriving;
+        if(cue)root.append(cue);
         station.tick?.(0,0);
         left-=entering-previous
       }
+      if(cue&&t+left>=expires)dismissHint();
       while(left>1e-7){
         const dt=Math.min(left,.05);t+=dt;left-=dt;
         station.tick?.(dt,t)
@@ -39960,7 +40178,7 @@ const Stove=(()=>{
       observer.observe(root);observer.observe(slip);
       root.addEventListener('pointerdown',e=>{
         if(active||ending||reentry>0||entering<arrivalTime||!e.isPrimary||e.button!==0||e.target!==root)return;
-        e.preventDefault();active={id:e.pointerId,x:e.clientX,y:e.clientY};root.setPointerCapture(e.pointerId);send(e,'down')
+        dismissHint();e.preventDefault();active={id:e.pointerId,x:e.clientX,y:e.clientY};root.setPointerCapture(e.pointerId);send(e,'down')
       },{signal});
       root.addEventListener('pointermove',e=>{
         if(!active||active.id!==e.pointerId)return;
@@ -40125,11 +40343,9 @@ const CookFinale=(()=>{
 const KitchenMenu=(()=>{
   const el=id=>document.getElementById(id);
   const shell='<svg width="21" height="21" aria-label="쉘"><use href="#i-coin"/></svg>';
-  const names=['토끼','고양이'];
   let state,game,shift,action,rehearsal,plating=0;
   // Give the last recipe stamp time to land before showing the whole plate.
   const revealDelay=.82,stampDelay=.86,displaySeconds=2.7;
-  const companions=['곰','판다'];
   const devices={sink:'싱크대',prep:'도마',stove:'화구',fry:'튀김기',grill:'그릴',noodles:'제면기'};
   const paired=key=>['stove','fry','grill'].includes(key);
   const deviceName=(key,slot)=>devices[key]+(paired(key)?' '+(slot+1):'');
@@ -40140,7 +40356,7 @@ const KitchenMenu=(()=>{
   const current=()=>tickets()[selected];
   const sequence=t=>t.steps||(t.steps=Cooking.sequence(t.dish,t.press));
   const complete=t=>t.ready||t.step>=sequence(t).length;
-  const customer=t=>t===rehearsal?'조리 연습':tickets()[1]===t?companions[t.side]:names[t.side];
+  const orderLabel=t=>t===rehearsal?'조리 연습':(t.tableId+1)+'번 테이블';
   const stationOf=(t,i)=>KitchenLine.station(sequence(t)[i]);
   const running=(t,i)=>[...jobs].find(j=>j.ticket===t&&j.index===i);
   const occupant=(key,slot)=>[...jobs].find(j=>j.station===key&&j.slot===slot);
@@ -40334,19 +40550,19 @@ const KitchenMenu=(()=>{
     toss:'팬 손잡이를 자주 위로 튕겨요',grill:'초록에서 손잡이를 위로 튕겨요'
   };
   function orderSlip(ticket){
-    const {dish,tableId,results}=ticket;
+    const {dish,results}=ticket;
     const steps=sequence(ticket);
     const active=nextIndex(ticket),kind=steps[active];
     let hint=hints[kind];
     if(kind==='slice'&&preparations[dish.id].slice[0]==='radish')hint='오른쪽부터 반으로 갈라 썰어요';
     if(kind==='garnish'&&dish.id==='basilTomato')hint='바질 잎을 토마토에 올려요';
     if(kind&&freeSlot(ticket,active)<0)hint=devices[stationOf(ticket,active)]+' 사용 중';
-    const who=ticket===rehearsal?'조리 연습':(tableId+1)+'번 테이블 · '+customer(ticket);
+    const who=orderLabel(ticket);
     const rows=steps.map((kind,i)=>{
       const result=results[i],available=unlocked(ticket,i),job=running(ticket,i);
       const busy=available&&freeSlot(ticket,i)<0,locked=!result&&!available&&!ticket.ready;
       const mark=result?stamp(result.grade):ticket.ready?'✓':locked?'<i class="recipeLock" aria-label="선행 단계 필요"></i>':
-        busy?'사용 중':job?'<b>계속</b>':'<b>시작</b>';
+        busy?'사용 중':job?'<b>계속</b>':'<b aria-hidden="true"></b>';
       const selected=i===active?' aria-current="step" aria-describedby="recipeHint"':'';
       const [plate,ingredient,method]=preparations[dish.id][kind]||sharedSteps[kind];
       return '<button class="recipeRow'+(result||ticket.ready?' done':locked?' locked':busy?' busy':' available')+
@@ -40502,7 +40718,7 @@ const KitchenMenu=(()=>{
   function status(node,t){
     const done=complete(t);
     node.classList.toggle('checked',done);
-    node.setAttribute('aria-label',customer(t)+' · '+t.dish.n+(done?' · 결과 다시 보기':' · 레시피'));
+    node.setAttribute('aria-label',orderLabel(t)+' · '+t.dish.n+(done?' · 결과 다시 보기':' · 레시피'));
     const bar=node.querySelector('.watchHeat');
     const job=[...jobs].find(j=>j.ticket===t&&j.heat?.canFinish&&j!==focused);
     bar.hidden=!job||!(focused||inspection);
@@ -40518,6 +40734,11 @@ const KitchenMenu=(()=>{
   function showTickets(){
     const tabs=el('chefTabs');
     tabs.hidden=false;
+    // Guide the next free recipe step without hiding a second dish or
+    // suggesting a station that is already heating something.
+    const pending=[current(),...tickets()].filter(t=>!complete(t));
+    const guide=folded&&!inspection&&!focused&&!action&&!plating&&
+      (pending.find(t=>sequence(t).some((k,i)=>unlocked(t,i)&&!running(t,i)&&freeSlot(t,i)>=0))||pending[0]);
     tickets().forEach((t,i)=>{
       let b=tabs.children[i];
       if(!b){
@@ -40527,6 +40748,7 @@ const KitchenMenu=(()=>{
         b.onclick=()=>select(i);tabs.append(b)
       }
       status(b,t);
+      b.classList.toggle('guide',guide===t);
       b.setAttribute('aria-pressed',String(selected===i));
       b.setAttribute('aria-expanded',String(!folded&&selected===i));
       b.disabled=!!plating||!!action
@@ -40553,25 +40775,15 @@ const KitchenMenu=(()=>{
     el('chefBell').hidden=!!rehearsal||!ready||busy||!folded;
     for(const b of marks.children){
       const key=b.dataset.station,slot=+b.dataset.slot;
-      const job=occupant(key,slot),match=target(key,slot);
+      const job=occupant(key,slot);
       b.classList.toggle('occupied',!!job);
-      b.classList.toggle('suggested',!!match&&!job);
-      b.querySelector('span').textContent=job?'계속':match?'시작':'';
-      b.setAttribute('aria-label',deviceName(key,slot)+(match?' · '+match.ticket.dish.n:''))
-    }
-  }
-  function target(key,slot){
-    const busy=occupant(key,slot);
-    if(busy)return busy;
-    for(const t of new Set([current(),...tickets()])){
-      if(!t||complete(t))continue;
-      const index=sequence(t).findIndex((kind,i)=>unlocked(t,i)&&!running(t,i)&&stationOf(t,i)===key);
-      if(index>=0)return {ticket:t,index}
+      b.querySelector('span').textContent=job?'계속':'';
+      b.setAttribute('aria-label',deviceName(key,slot)+(job?' · '+job.ticket.dish.n:''))
     }
   }
   function use(key,slot){
     if(!game.available()||action||inspection||plating||serving||!current())return;
-    const match=target(key,slot);
+    const match=occupant(key,slot);
     if(match){prepare(match.ticket,match.index,slot);return}
     inspection={key,slot};action={station:key,kind:key,slot};folded=true;
     game.walk(key,key,slot);view()
@@ -40589,10 +40801,16 @@ const KitchenMenu=(()=>{
     el('chefCall').hidden=collecting!=='call'&&collecting!=='hang';
     el('chefOrder').hidden=!!ticket||!shift.open;
     el('chefWait').hidden=true;
-    el('chefExit').hidden=!!shift.active||!!inspection||!!focused||!!action||plating>0;
+    el('chefExit').hidden=shift.open||!!inspection||!!focused||!!action||plating>0;
     el('chefExit').textContent=rehearsal?'연습실':'나가기';
-    el('chefClose').hidden=!!ticket||!shift.open;
-    el('chefOpen').disabled=shift.closing;
+    const close=el('chefClose');
+    close.hidden=!!ticket||!shift.open;
+    close.disabled=shift.served<shift.minimum;
+    close.textContent=close.disabled?'가게 닫기 · '+shift.served+'/'+shift.minimum+' 테이블':'가게 닫기';
+    el('chefOpen').disabled=!shift.canOpen;
+    el('chefNotice').textContent=shift.closing?'':el('chefOpen').disabled?
+      '가게를 열려면 요리 '+shift.minimum+'인분의 재료가 필요해요':
+      '최소 '+shift.minimum+'테이블을 대접하면 가게를 닫을 수 있어요';
     el('chefOpen').querySelector('span').textContent=shift.closing?'마감 중':'가게 열기';
     el('chefKitchen').classList.toggle('zooming',!!action);
     el('chefKitchen').classList.toggle('inspecting',!!inspection);
@@ -40602,7 +40820,7 @@ const KitchenMenu=(()=>{
     const diner=shift.tables.filter(t=>t.phase==='eat'&&t.review).sort((a,b)=>a.time-b.time)[0];
     review.hidden=!!ticket||!diner;
     if(!review.hidden)review.innerHTML=diner.reviews.map((r,i)=>r?
-      '<div>'+rating(r,(i?companions:names)[diner.side]+' · '+diner.dishes[i].n)+'</div>':'').join('');
+      '<div>'+rating(r,diner.dishes[i].n)+'</div>':'').join('');
     if((collecting&&!hanging)||serving)return;
     if(ticket){
       el('chefSlip').innerHTML=orderSlip(ticket);
@@ -40625,7 +40843,7 @@ const KitchenMenu=(()=>{
     if(shift.tables.some(t=>t.phase==='arrive')){
       wait.textContent='손님이 들어오고 있어요'
     }else if(!shift.tables.some(t=>t.phase==='wait')){
-      wait.textContent='손님을 기다리는 중'
+      wait.textContent=shift.tables.some(t=>t.time===-Infinity)?'준비한 재료를 다 썼어요':'손님을 기다리는 중'
     }else{
       wait.textContent='재료를 수확하거나 낚시해 주세요.';
       const b=document.createElement('button');b.textContent='식재료';b.onclick=pantry;wait.append(b)
@@ -40635,7 +40853,7 @@ const KitchenMenu=(()=>{
     if(!game.available()||current()||collecting||serving)return;
     const ticket=shift.take(side);
     if(!ticket)return;
-    // Reserve both places immediately but reveal the slips only on return.
+    // Reserve the whole party immediately but reveal the slips only on return.
     collecting='table';folded=true;
     selected=Math.max(0,ticket.tickets.findIndex(t=>!complete(t)));
     game.collect(side,ticket.tickets.length,ticket.tableId);
@@ -40648,8 +40866,9 @@ const KitchenMenu=(()=>{
     if(!stage){finishCollection();return}
     collecting=stage;
     if(stage==='call'){
-      const all=tickets(),name=all[0].dish.n;
-      const items=all[1]?.dish.n===name?name+' 두 그릇':all.map(t=>t.dish.n).join(', ');
+      const counts=new Map();
+      for(const {dish} of tickets())counts.set(dish.n,(counts.get(dish.n)||0)+1);
+      const items=Array.from(counts,([name,n])=>name+['','',' 두 그릇',' 세 그릇',' 네 그릇'][n]).join(', ');
       const call=el('chefCall'),line=(shift.active.tableId+1)+'번 테이블 주문이야!';
       call.firstElementChild.textContent=line;
       call.lastElementChild.textContent=items;
@@ -40726,7 +40945,7 @@ const KitchenMenu=(()=>{
       game.close()
     },game.close,{
       renderer:game.renderer,worktop:game.worktop,sound:game.sound,slot,
-      table:rehearsal?0:ticket.tableId+1,guest:customer(ticket),
+      table:rehearsal?0:ticket.tableId+1,
       step:index,results:ticket.results,progress:h=>updateHeat(job,h)
     })
   }
@@ -40775,12 +40994,9 @@ const KitchenMenu=(()=>{
     folded=true;view()
   }
   function setDeveloper(enabled){
-    if(!game||shift.unlimited===enabled)return;
-    // A virtual table can be in the hall on either of the waiter's trips.
-    // Remember it before the service invalidates its temporary tickets.
-    const wasCooking=!!(rehearsal||shift.active);
+    if(!game)return;
     shift.setUnlimited(enabled);
-    if(!enabled&&wasCooking){
+    if(!enabled&&rehearsal){
       if(focused)close();
       reset();rehearsal=null;
       game.hall(true)
@@ -40788,7 +41004,7 @@ const KitchenMenu=(()=>{
     view()
   }
   function exit(){
-    if(!game.available()||plating||action||serving||shift.active)return;
+    if(!game.available()||plating||action||serving||shift.open)return;
     if(rehearsal){practiceMenu();return}
     game.exit()
   }
@@ -47188,12 +47404,8 @@ function updateShowHud(g){
     name='연계 마무리';
     tip='다음은 자유 연기예요'
   }else if(free){
-    const enough=g.unique.size>=g.rules.goal;
-    name=acting?'마지막 재주':enough&&g.expert>=g.tier?'다양성 만점!':
-      g.unique.size===g.moves.length?'배운 재주 모두 성공!':'자유롭게 지시해요';
-    tip='재주 '+g.unique.size+(enough?'':' / '+g.rules.goal)+'종';
-    if(g.tier)tip+=g.expert>=g.tier||g.moves.some(k=>TRK[k].lv&&!g.unique.has(k))?
-      ' · 고급 '+g.expert+(g.expert>=g.tier?'':' / '+g.tier)+'종':' · 고급 재주는 집에서 배워요'
+    name=acting?'마지막 재주':'자유롭게 지시해요';
+    tip='재주 '+g.freeMoves.length+'회 · '+g.unique.size+'종';
   }else if(chain){
     name=current;
     tip=part.seq.map((k,i)=>(i<g.index?'✓ ':'')+TRK[k].n).join(' → ')
@@ -48553,10 +48765,10 @@ function rng(a){a>>>=0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>1
 // Lock the targets for the day so earning a reward cannot move the other goals.
 function requestDetails(q,pet=S){
   const d=REQD[q.k],lv=pet.req.level;
-  const goal=Favors.goal(q.k,d.goal,lv);
+  const {goal,also}=Favors.targets(q,d,lv);
   const title=q.k==='distance'?`오늘 ${goal}m 걸어 볼래요`:q.k==='stops'?`마을 ${goal}곳에 들러 볼래요`:
     q.k==='race'?`수영 경주 ${goal}번 완주할래요`:d.t;
-  return {...d,goal,coins:d.coins+lv*4,t:Instincts.request(pet,q.k,goal,d.place,title)}
+  return {...d,goal,also,coins:d.coins+lv*4,t:Instincts.request(pet,q.k,goal,d.place,title)}
 }
 function reqEnsure(quiet){
   if(!S)return;
@@ -48565,6 +48777,7 @@ function reqEnsure(quiet){
   const day=reqDay(),old=S.req?.day,r=rng(parseInt(hash5(day+'|'+S.born),36));
   S.req=Favors.daily(REQD,S,day,r,{
     serving:!!(T.handFood||F.length||S.bowls.includes(BOWLN)),washing:bathPaid,
+    onCooldown:id=>Tournament.remaining(S,id,now())>0,
     dress:!!Wardrobe.items(S.closet,false).length,
     trained:Object.keys(TRK).some(trainedTrick)
   });
@@ -48579,9 +48792,12 @@ function reqHit(k,n=1,pet=S){
     reqEnsure(true)
   }
   let hit=false;
-  for(const q of pet.req.list){if(q.k!==k||q.done)continue;const d=requestDetails(q,pet);q.prog=Math.min(d.goal,q.prog+n);hit=true;
-    if(q.prog>=d.goal){
-      q.done=true;pet.favors=(pet.favors||0)+1;S.coins+=d.coins;
+  for(const q of pet.req.list){
+    if(!Favors.advance(q,REQD[q.k],pet.req.level,k,n))continue;
+    hit=true;
+    if(q.done){
+      const d=requestDetails(q,pet);
+      pet.favors=(pet.favors||0)+1;S.coins+=d.coins;
       S.rewards.pending.push({title:d.t,coins:d.coins,all:pet.req.list.every(x=>x.done)});
       save()
     }
@@ -48607,10 +48823,15 @@ function reqUI(){if(!S||!S.req)return;const L=S.req.list,d=L.filter(q=>q.done).l
 function reqList(){errandButtons();const L=S.req.list,left=L.filter(q=>!q.done).length;
   $('reqCount').textContent=(L.length-left)+' / '+L.length;
   $('reqs').textContent=left?`${jo(NM(),'이','가')} 오늘 이런 걸 하고 싶대요.`:`오늘 부탁을 다 들어줬어요. ${jo(NM(),'이','가')} 아주 기뻐해요!`;
-  $('reql').innerHTML=L.map(q=>{const d=requestDetails(q),pc=Math.round(100*Math.min(1,q.prog/d.goal));
+  const step=(k,n,goal)=>(n===goal?'✓ ':'')+REQD[k].how+` (${n}/${goal}${k==='distance'?'m':''})`;
+  $('reql').innerHTML=L.map(q=>{
+    const d=requestDetails(q),also=d.also;
+    const pc=Math.floor(also?50*(q.prog/d.goal+q.extra/also.goal):100*q.prog/d.goal);
+    const how=q.done?Instincts.line(S,'들어줬어요. 고마워요!'):
+      also?step(q.k,q.prog,d.goal)+'<br>'+step(also.k,q.extra,also.goal):step(q.k,q.prog,d.goal);
     return `<li class="${q.done?'done':''}"><b>“${d.t}”</b><em><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg>${q.done?'받았어요':'+'+d.coins}</em>`+
-      `<span class="how">${q.done?Instincts.line(S,'들어줬어요. 고마워요!'):d.how+(d.goal>1?` (${q.prog}/${d.goal}${q.k==='distance'?'m':''})`:'')}</span>`+
-      (d.goal>1&&!q.done?`<span class="rbar" role="progressbar" aria-label="진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></span>`:'')+'</li>'}).join('')}
+      `<span class="how">${how}</span>`+
+      ((also||d.goal>1)&&!q.done?`<span class="rbar" role="progressbar" aria-label="진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i></span>`:'')+'</li>'}).join('')}
 
 /* ---------- graphics setting: automatic, or one fixed level ---------- */
 function gfxLabel(){uiText($('gfxValue'),QS.auto?'자동 · '+QLV[QS.lv].n:QLV[QS.lv].n)}
@@ -49599,7 +49820,8 @@ function beginWalk(){
     const walkSize=(egg,stage)=>stage===S.stage
       ?PetFamily.bodySize({egg,stage},progressFor(S))*GRK
       :PetFamily.bodySize({egg,stage},.5);
-    const crowd=Neighbors.create(roads,villageObstacles(),GroundPath.blocked,VW.fr,Math.random,walkSize);
+    const crowd=Neighbors.create(roads,villageObstacles(),GroundPath.blocked,VW.fr,Math.random,walkSize,
+      kind=>Errands.status(S.place.errands,kind)==='ready');
     VW.neighbors=Neighbors.attach(crowd,VW,{cloneTurtle,animTurtle,animWhiteDuck,groundY})
   }else VW.neighbors.reset();
   $('friendInvite').hidden=true;streetCall.reset();
@@ -49974,19 +50196,18 @@ function errandHit(event,n=1){
     errandButtons();save()
   }
 }
-function claimErrand(kind){
-  const paid=Errands.claim(S.place.errands,kind);
-  if(!paid)return;
-  streetCall.retire(kind);
-  S.coins+=paid.coins;
-  recordWalkGain('coins',paid.coins);
-  S.rewards.pending.push({title:paid.task,coins:paid.coins,neighbour:kind});
-  closeAll();errandButtons();save();flushReward()
+function errandGoals(kind,id,q){
+  return Errands.objectives(kind,id,q).map(({task,goal,count})=>
+    '<span class="errandStep">'+task+(q?'<b>'+(count>=goal?'✓':Math.floor(count)+'/'+goal)+'</b>':'')+'</span>'
+  ).join('')
 }
-$('errandList').onclick=e=>{
-  const button=e.target.closest('button[data-claim]');
-  if(button&&$('ov-errands').classList.contains('on'))claimErrand(button.dataset.claim)
-};
+function returnHint(kind){
+  const a=WK.on&&VW.neighbors?.actors.find(a=>a.kind===kind);
+  if(!a)return '산책길에서 직접 만나 말을 걸어 주세요.';
+  const dist=d=>Math.hypot(d.x-a.x,d.z-a.z);
+  const near=roads.doors.reduce((best,d)=>dist(d)<dist(best)?d:best);
+  return near.n+' 근처에서 직접 말을 걸어 주세요.'
+}
 function openErrands(){
   const atHome=$('ov-req').classList.contains('on');
   if(!atHome&&(!WK.on||WK.phase!=='go'||PX.on||ovOn()))return;
@@ -49995,12 +50216,11 @@ function openErrands(){
   if(atHome)$('ov-req').classList.remove('on');
   else{resetSteer();WK.drag=null;WK.v=WK.want=0}
   $('errandList').innerHTML=active.map(([kind,q])=>{
-    const r=Errands.residents[kind],d=Errands.details(kind,q.id);
-    const state=Errands.status(S.place.errands,kind),done=Math.floor(q.count);
+    const r=Errands.residents[kind],d=Errands.details(kind,q.id,q);
+    const state=Errands.status(S.place.errands,kind);
     return `<li><header><span class="questOwner"><svg class="questIcon" role="img" aria-label="${questLabels[state]}"><use href="#i-quest-${state}"/></svg>${r.name} <small>${r.job}</small></span>
       <span class="errandPay"><svg role="img" aria-label="쉘"><use href="#i-coin"/></svg>+${d.coins}</span></header>
-      ${d.task}${state==='ready'?`<button class="petAction" type="button" data-claim="${kind}" aria-label="${r.name} 부탁 완료하기">완료하기</button>`:
-        d.goal>1?` · ${done}/${d.goal}<progress aria-label="${r.name} 부탁" max="${d.goal}" value="${done}"></progress>`:''}</li>`
+      ${errandGoals(kind,q.id,q)}${state==='ready'?`<small>${returnHint(kind)}</small>`:''}</li>`
   }).join('');
   $('errandBack').textContent=atHome?'뒤로':'닫기';
   show('errands')
@@ -50012,17 +50232,14 @@ $('errandBack').onclick=()=>{
 $('walkErrands').onclick=$('errandBook').onclick=openErrands;
 const streetCall=(()=>{
   const bubble=$('neighbourCall'),point=V(),bar=$('whud').querySelector('.walkBar');
-  const invites=new Map(),cooldown=new Map(),markers=[bubble],visible=[];
-  let speaker=null,dialog=null,first=true,checkAt=0,layout=null;
+  const invites=new Map(),markers=[bubble],visible=[];
+  let speaker=null,dialog=null,checkAt=0,layout=null;
   function clear(){
     speaker=dialog=null;visible.length=0;checkAt=0;
     for(const node of markers)node.hidden=true
   }
   function reset(){
-    clear();invites.clear();cooldown.clear();first=true;errandButtons()
-  }
-  function retire(kind){
-    invites.delete(kind);cooldown.set(kind,WK.t+45);clear()
+    clear();invites.clear();errandButtons()
   }
   function allowed(){
     return WK.on&&WK.phase==='go'&&!WK.shopOnly&&!PX.on&&!WK.rolling&&!toyLesson()&&
@@ -50032,7 +50249,11 @@ const streetCall=(()=>{
   function current(){
     return speaker&&allowed()&&distance(speaker)<2.85&&VW.neighbors.actors.includes(speaker)?speaker:null
   }
-  function step(){
+  function nearby(a){
+    return WK.on&&WK.phase==='go'&&!PX.on&&VW.neighbors.actors.includes(a)&&
+      distance(a)<2.85&&!WK.walls.some(o=>GroundPath.blocked(WK,a,o))
+  }
+  function step(random=Math.random){
     if(!allowed()){if(visible.length)clear();return}
     if(WK.t<checkAt)return current();
     checkAt=WK.t+.24;
@@ -50043,13 +50264,15 @@ const streetCall=(()=>{
     // turning the camera or waiting never spends a neighbour's invitation.
     for(const a of VW.neighbors.actors){
       if(!a.zodiac)continue;
-      const d=distance(a),known=book.active[a.kind]||invites.has(a.kind);
-      if(d>(known?12:2.3)||(!known&&cooldown.get(a.kind)>WK.t))continue;
+      const d=distance(a),known=book.active[a.kind]||invites.get(a.kind);
+      if(d>(known?12:2.3)||(!known&&invites.has(a.kind)))continue;
       if(WK.walls.some(o=>GroundPath.blocked(WK,a,o)))continue;
       if(!known){
-        if(!first&&Math.random()>.65){cooldown.set(a.kind,WK.t+10);continue}
-        invites.set(a.kind,Errands.choose(book,a.kind,S));
-        first=false;a.wave=1.6
+        // One draw per encounter per outing, including a quiet encounter.
+        const id=random()<.3?Errands.choose(book,a.kind,S,random,reqDay()):null;
+        invites.set(a.kind,id);
+        if(!id)continue;
+        a.wave=1.6
       }
       visible.push(a);
       if(d<range){nearest=a;range=d}
@@ -50076,7 +50299,7 @@ const streetCall=(()=>{
     if(!layout||layout.w!==w||layout.h!==h||layout.bookHidden!==bookHidden){
       const view=stage.getBoundingClientRect();
       layout={w,h,bookHidden,hud:[...bar.querySelectorAll('.wtop>button,.walkTools>button')].filter(el=>!el.hidden)
-        .map(el=>{const r=el.getBoundingClientRect();return {left:r.left-view.left,right:r.right-view.left,bottom:r.bottom-view.top+50}})}
+        .map(el=>{const r=el.getBoundingClientRect();return {left:r.left-view.left,right:r.right-view.left,bottom:r.bottom-view.top+56}})}
     }
     let count=0;
     for(const a of visible){
@@ -50091,13 +50314,12 @@ const streetCall=(()=>{
       if(node.actor!==a||node.dataset.state!==state){
         const name=Errands.residents[a.kind].name;
         node.actor=a;node.dataset.state=state;
-        uiText(node.lastElementChild,name);
         uiAttr(node.querySelector('use'),'href','#i-quest-'+state);
         uiAttr(node,'aria-label',name+' · '+questLabels[state]+' · 대화하기')
       }
       uiHidden(node,false);
-      const half=54,head=Math.round((point.x+1)*w/2);
-      let x=Math.min(w-half,Math.max(half,head)),y=Math.max(46,Math.round((1-point.y)*h/2-11));
+      const half=30,head=Math.round((point.x+1)*w/2);
+      let x=Math.min(w-half,Math.max(half,head)),y=Math.max(54,Math.round((1-point.y)*h/2-11));
       let side=0;
       for(const r of layout.hud){
         if(y>=r.bottom||x+half<=r.left||x-half>=r.right)continue;
@@ -50106,7 +50328,7 @@ const streetCall=(()=>{
         else{
           y=Math.ceil(r.bottom);
           // If the top bar forces the bubble down, point to the side of
-          // the hat instead of covering it with the name or arrow.
+          // the hat so the bubble stays clear of the face.
           if(y>(1-point.y)*h/2-6){
             side=head<w/2?1:-1;
             x=head+side*(half+45)
@@ -50117,8 +50339,8 @@ const streetCall=(()=>{
       // Stack a second marker if two approaching walkers line up in view.
       for(let i=0;i<count;i++){
         const other=markers[i];
-        if(Math.abs(other.x-x)<2*half&&Math.abs(other.y-y)<51){
-          y=other.y+51<=h-48?other.y+51:Math.max(46,other.y-51)
+        if(Math.abs(other.x-x)<2*half&&Math.abs(other.y-y)<61){
+          y=other.y+61<=h-48?other.y+61:Math.max(54,other.y-61)
         }
       }
       node.x=x;node.y=y;
@@ -50138,11 +50360,12 @@ const streetCall=(()=>{
   }
   function talk(a=current()){
     if(!a||!allowed()||!visible.includes(a)||!VW.neighbors.actors.includes(a))return;
+    if(!nearby(a)){note('주민에게 가까이 다가가 주세요.');return}
     const book=S.place.errands,state=Errands.status(book,a.kind),q=book.active[a.kind];
     const id=q?.id??invites.get(a.kind);
-    const r=Errands.residents[a.kind],d=Errands.details(a.kind,id);
+    const r=Errands.residents[a.kind],d=Errands.details(a.kind,id,q);
     if(!d)return;
-    dialog={kind:a.kind,id,state};
+    dialog={actor:a,id,state};
     resetSteer();WK.drag=null;WK.v=WK.want=WK.vt=0;
     WK.a=Math.atan2(WK.z-a.z,a.x-WK.x);
     a.rig.pose({...a,blink:1});
@@ -50160,7 +50383,7 @@ const streetCall=(()=>{
     const line=state==='ready'?'부탁을 들어줬구나! 고마워. 이건 내 답례야.':
       state==='active'?'아직 시간은 충분해. 다 끝나면 알려 줘!':d.line;
     uiText($('neighbourLine'),line);
-    uiText($('neighbourTask'),d.task+(q&&d.goal>1?' · '+Math.floor(q.count)+'/'+d.goal:''));
+    $('neighbourTask').innerHTML=errandGoals(a.kind,id,q);
     uiText($('neighbourPay'),'+'+d.coins);
     uiAttr($('ov-errand').querySelector('.questIcon use'),'href','#i-quest-'+state);
     uiText($('ov-errand').querySelector('[data-close]'),state==='active'?'확인':'다음에');
@@ -50171,15 +50394,24 @@ const streetCall=(()=>{
   }
   function accept(){
     if(!dialog||!$('ov-errand').classList.contains('on'))return;
-    const {kind,id,state}=dialog;
-    if(state==='ready')return claimErrand(kind);
-    if(state!=='offer'||!Errands.accept(S.place.errands,kind,id))return;
+    const {actor,id,state}=dialog,{kind}=actor,book=S.place.errands;
+    if(!nearby(actor))return;
+    if(state==='ready'){
+      const paid=Errands.claim(book,kind,reqDay());
+      if(!paid)return;
+      invites.delete(kind);
+      S.coins+=paid.coins;
+      recordWalkGain('coins',paid.coins);
+      S.rewards.pending.push({title:paid.task,coins:paid.coins,neighbour:kind});
+      closeAll();errandButtons();save();flushReward();return
+    }
+    if(state!=='offer'||!Errands.accept(book,kind,id,reqDay()))return;
     invites.delete(kind);
     closeAll();errandButtons();streetActions();save();SND.boop()
   }
   bubble.onclick=()=>talk(bubble.actor);
   $('errandAccept').onclick=accept;
-  return {reset,step,draw,current,talk,tapModel,clear,retire}
+  return {reset,step,draw,current,talk,tapModel,clear}
 })();
 
 function streetActions(){
@@ -52276,7 +52508,7 @@ function openRestaurant(P){
   PX.hall=true;PX.station=null;P.zoom=0;
   const present=()=>PX.on&&PX.P===P&&!PX.leaving;
   const first=playtest?.id==='restaurant'?0:Math.floor(Math.random()*Cooking.dishes.length);
-  const shift=PX.service=Cooking.service(S,first,developer,2,{tableCount:P.tableTargets.length});
+  const shift=PX.service=Cooking.service(S,first,developer,null,{tableCount:P.tableTargets.length});
   KitchenMenu.enter(S,shift,{
     renderer:ren,worktop:P.worktop,targets:P.stationTargets,
     collect(side,size,tableId){SND.boop();P.beginTakingOrder(side,size,tableId)},
@@ -52324,7 +52556,7 @@ function openRestaurant(P){
       const sale=shift.finish(ticket);
       if(!sale)return false;
       pgain({coins:sale.payment});errandHit('serve');hudPlace();save();
-      P.serve(sale.side,sale.dish.color,sale.dishes[1]?.color);
+      P.serve(sale.side,sale.dishes);
       SND.cook('serve');
       return true
     },
@@ -53293,7 +53525,7 @@ function showHowTo(kind){
     const ci=+$('ov-howto').dataset.cup,r=Tournament.showRules[ci];
     $('howTitle').textContent+=' · '+CUPS[ci].n;
     const rules=$('talentRules'),learned=showTricks();
-    rules.textContent='지정 동작 '+r.limit+'초 · 2연계 '+r.pair+'초'+(r.triple?' · 3연계 '+r.triple+'초':'')+' · 자유 연기 '+r.free+'초';
+    rules.textContent='라운드당 '+r.limit+'초 · 자유 연기 '+r.free+'초 (횟수 제한 없음)';
     if(learned.length<Object.keys(TRK).length){
       const hint=document.createElement('span');
       hint.textContent=learned.length?'배우지 않은 재주는 점수 없이 넘어가요.':'아직 배운 재주가 없어 점수를 얻을 수 없어요.';
