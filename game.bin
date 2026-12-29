@@ -2954,17 +2954,29 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   #chefReview{top:calc(var(--top) + 70px);max-width:92%}
 }
 /* Speech and notebook belong to the walk HUD, separate from daily requests. */
-#neighbourCall{position:absolute;display:flex;align-items:center;gap:6px;z-index:1;
+.neighbourCall{position:absolute;display:flex;align-items:center;gap:6px;z-index:1;
  transform:translate(-50%,-100%);padding:5px 11px 5px 6px;min-height:40px;white-space:nowrap;
  background:var(--cream);color:var(--ink);border:2px solid #17473b;border-radius:22px;
  font:18px/1 Jua,sans-serif;filter:drop-shadow(0 3px 1px #17292345);pointer-events:auto;touch-action:manipulation;cursor:pointer}
-#neighbourCall::after{content:"";position:absolute;bottom:-7px;left:calc(50% - 6px + var(--tail,0px));width:11px;height:11px;
+.neighbourCall::after{content:"";position:absolute;bottom:-7px;left:calc(50% - 6px + var(--tail,0px));width:11px;height:11px;
  transform:rotate(45deg);background:var(--cream);border:solid #17473b;border-width:0 2px 2px 0}
-#neighbourCall i{display:grid;place-items:center;border-radius:50%;width:26px;height:26px;background:#ffcc58;color:#62390f;font:23px/1 Jua,sans-serif}
+.neighbourCall.toRight::after{left:-7px;bottom:10px;transform:rotate(135deg)}
+.neighbourCall.toLeft::after{left:auto;right:-7px;bottom:10px;transform:rotate(-45deg)}
+.neighbourCall svg,.questIcon{display:block;width:28px;height:28px;flex:none}
+.neighbourCall[data-state="ready"]{background:#e1fbec;border-color:#146859}
+.neighbourCall[data-state="ready"]::after{background:#e1fbec;border-color:#146859}
+.neighbourCall[data-state="active"]{background:#ecf8ff}
+.neighbourCall[data-state="active"]::after{background:#ecf8ff}
+#walkErrands.ready span,#errandBook.ready #errandCount{background:#90efd0;color:#143b32}
+#errandList .questOwner{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#errandList button[data-claim]{display:block;min-height:40px;margin:8px 0 0 auto;padding:6px 17px;font-size:17px}
+.errandGoal .questIcon{width:25px;height:25px}
+#neighbourTask{flex:1}
+
 #walkErrands{pointer-events:auto;display:flex;align-items:center;gap:5px;cursor:pointer;color:white;
  background:#103d36e3;border:1px solid var(--edge);border-radius:22px;padding:4px 5px 4px 11px;font:16px/1 Jua,sans-serif;min-height:36px;white-space:nowrap}
 #walkErrands span,#errandCount{font:15px/1 Jua,sans-serif;min-width:24px;text-align:center;padding:5px 6px;border-radius:16px;color:#3d300e;background:#ffda74}
-body.playingOut #neighbourCall,body.cutting #neighbourCall{display:none}
+body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 #ov-errand .sheet{width:min(424px,100%);padding:16px;word-break:keep-all}
 .neighbourHead{display:flex;align-items:center;gap:12px}
 #neighbourPic{width:86px;height:86px;flex:none;border-radius:50%;background:linear-gradient(135deg,#fff5,var(--tint)),var(--tint);box-shadow:inset 0 -4px 0 #173a3312}
@@ -3052,6 +3064,31 @@ body.playingOut #neighbourCall,body.cutting #neighbourCall{display:none}
 <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
 <symbol id="i-stat" viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
 <symbol id="i-snd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></g></symbol>
+<symbol id="i-quest-offer" viewBox="0 0 32 32">
+ <g stroke="#92531d" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M11 21C11 18 7 17 7 12a9 9 0 1 1 18 0c0 5-4 6-4 9z" stroke-width="1.8" fill="#ffcb35"/>
+  <path d="M14 21l-1.2-7 3.2 2 3.2-2-1.2 7" fill="none" stroke-width="1.5"/>
+  <path d="M14 27a2 2 0 0 0 4 0Z" stroke-width="2.7"/>
+  <rect x="11" y="21" width="10" height="6" rx="2.5" fill="#f9f1db" stroke-width="1.8"/>
+  <path d="M11 24h10" stroke-width="1.5"/>
+  <path d="M11 11q.5-3 4-4" stroke="#fff9d6" stroke-width="2.6" fill="none"/>
+  <path d="M2 11h1.5M28.5 11H30M4 3l1.6 1.6M26.4 4.6 28 3M3.2 19l1.7-1M27.1 18l1.7 1" stroke="#d28013" stroke-width="2.2"/>
+ </g></symbol>
+<symbol id="i-quest-active" viewBox="0 0 32 32">
+ <g stroke-linecap="round" stroke-linejoin="round">
+  <path fill="#58b3c3" stroke="#145264" stroke-width="1.9" d="M2 8q7-2 14 2 7-4 14-2v18q-7-2-14 1-7-3-14-1z"/>
+  <path fill="#fff6d8" stroke="#145264" stroke-width="1.6" d="M4.5 5q6-1 11.5 3 5.5-4 11.5-3v17Q21 21 16 25q-5-4-11.5-3z"/>
+  <path stroke="#145264" stroke-width="1.6" d="M16 8v17"/>
+  <path stroke="#ab8154" fill="none" stroke-width="1.6" d="M8 10q2 0 5 1.5M8 14q2 0 5 1.5M8 18q2 0 5 1.5M24 10q-2 0-5 1.5M24 14q-2 0-5 1.5M24 18q-2 0-5 1.5"/>
+ </g></symbol>
+<symbol id="i-quest-ready" viewBox="0 0 32 32">
+ <g transform="rotate(8 16 16)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 22V7q0-4 4-4h16v25H9q-4 0-4-4z" fill="#146859" stroke="#123f39" stroke-width="2"/>
+  <path d="M25 22v5H9q-3 0-3-2.5T9 22Z" fill="#ffefc6" stroke="#123f39" stroke-width="1.6"/>
+  <path d="M9 3h16v18H9z" fill="#249879" stroke="#123f39" stroke-width="1.7"/>
+  <path d="M13.5 12.3l2.5 2.6 5.2-6" fill="none" stroke="#fff6c1" stroke-width="2.8"/>
+  <path d="M17 24h5v6l-2.5-1.5L17 30z" fill="#ffba39" stroke="#835127" stroke-width="1"/>
+ </g></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6.5C10 4.8 7 4.3 3.5 4.8v13.4c3.5-.5 6.5 0 8.5 1.700 2-1.700 5-2.200 8.5-1.700V4.800C17 4.300 14 4.800 12 6.5zM12 6.5v13.400"/></g></symbol>
 <symbol id="i-req" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h4"/></g></symbol>
 <symbol id="i-stove" viewBox="0 0 28 28">
@@ -3319,7 +3356,7 @@ body.playingOut #neighbourCall,body.cutting #neighbourCall{display:none}
         <button id="walkPet" type="button" class="hcard" title="상태 보기" aria-haspopup="dialog" aria-controls="ov-stat" aria-label="산책 중인 거북이 상태 보기">
           <span class="hinfo"><span class="hrow"><svg class="hloc" aria-hidden="true"><use href="#i-walk"/></svg><span class="hname" id="walkName"></span></span></span>
         </button>
-        <button id="walkErrands" type="button" aria-haspopup="dialog" aria-controls="ov-errands" hidden>주민 부탁 <span></span></button>
+        <button id="walkErrands" type="button" aria-haspopup="dialog" aria-controls="ov-errands" hidden>부탁 <span></span></button>
         <div id="snowHud" hidden aria-label="눈사람 만들기">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#d0ebf6"/><circle cx="9" cy="8" r="7" fill="white"/><path d="M6 8q1-3 4-3" fill="none" stroke="#c2e5f1" stroke-width="2" stroke-linecap="round"/></svg>
           <span id="snowBearing" aria-hidden="true" hidden>↑</span><span id="snowLap"></span><span id="snowPct"></span><span id="snowNext"></span>
@@ -3328,7 +3365,7 @@ body.playingOut #neighbourCall,body.cutting #neighbourCall{display:none}
       <div class="walkTools"><button class="mini" id="miniMap" aria-label="마을 지도 크게 보기"><svg id="minisvg" aria-hidden="true" viewBox="0 0 28 28"></svg><span>지도 보기</span></button></div>
     </div>
     <p id="streetHint" class="phint" hidden></p>
-    <button id="neighbourCall" type="button" aria-haspopup="dialog" aria-controls="ov-errand" hidden><i aria-hidden="true">!</i><span></span></button>
+    <button id="neighbourCall" class="neighbourCall" type="button" aria-haspopup="dialog" aria-controls="ov-errand" hidden><svg aria-hidden="true"><use href="#i-quest-offer"/></svg><span></span></button>
     <div id="friendInvite" hidden>
       <div role="status"><b>곽곽이</b><span id="friendLine"></span></div>
       <button class="wa" id="friendNo">다음에</button>
@@ -4065,7 +4102,7 @@ body.playingOut #neighbourCall,body.cutting #neighbourCall{display:none}
     <div><h2 id="neighbourName"></h2><span id="neighbourWho"></span></div>
   </div>
   <p id="neighbourLine"></p>
-  <div class="errandGoal"><span id="neighbourTask"></span>
+  <div class="errandGoal"><svg class="questIcon" aria-hidden="true"><use href="#i-quest-offer"/></svg><span id="neighbourTask"></span>
     <span class="errandPay"><svg role="img" aria-label="쉘"><use href="#i-coin"/></svg><span id="neighbourPay"></span></span>
   </div>
   <div class="errandActions"><button class="x" data-close>다음에</button><button id="errandAccept" class="petAction">부탁 받기</button></div>
@@ -4080,7 +4117,7 @@ body.playingOut #neighbourCall,body.cutting #neighbourCall{display:none}
   <button class="petAction" data-close>확인</button>
 </div></div>
 <div class="ov stillScene" id="ov-req" role="dialog" aria-modal="true" aria-labelledby="qtt"><div class="sheet">
-  <div class="sh"><h2 id="qtt">오늘의 부탁<span id="reqCount"></span></h2><button id="errandBook" class="x" aria-haspopup="dialog" aria-controls="ov-errands" hidden>주민 부탁 <span id="errandCount"></span></button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="qtt">오늘의 부탁<span id="reqCount"></span></h2><button id="errandBook" class="x" aria-haspopup="dialog" aria-controls="ov-errands" hidden>부탁 <span id="errandCount"></span></button><button class="x" data-close>닫기</button></div>
   <p class="sub" id="reqs"></p>
   <ul class="reql" id="reql"></ul>
   <p class="small">부탁은 매일 새벽 5시에 새로 바뀌어요. 못 들어줘도 괜찮아요.</p>
@@ -30675,16 +30712,24 @@ const Errands=(()=>{
       const d=details(kind,q.id);
       if(!d)continue;
       const valid=d.event==='metres'?Number.isFinite(q.count):Number.isInteger(q.count);
-      const entry=book.active[kind]={id:q.id,count:valid&&q.count>=0&&q.count<d.goal?q.count:0};
+      const entry=book.active[kind]={id:q.id,count:valid&&q.count>=0&&q.count<=d.goal?q.count:0};
       if(d.event==='stops'){
-        entry.count=stops.has(q.firstStop)?1:0;
-        if(entry.count)entry.firstStop=q.firstStop
+        if(stops.has(q.firstStop)){
+          entry.count=Math.max(1,entry.count);
+          entry.firstStop=q.firstStop
+        }else entry.count=0
       }
     }
     return place.errands=book
   }
+  function status(book,kind){
+    if(typeof kind!=='string'||!Object.hasOwn(residents,kind))return;
+    const q=book.active[kind];
+    if(!q)return 'offer';
+    return q.count===details(kind,q.id).goal?'ready':'active'
+  }
   function choose(book,kind,s,random=Math.random){
-    if(typeof kind!=='string'||!Object.hasOwn(residents,kind)||book.active[kind])return;
+    if(status(book,kind)!=='offer')return;
     const tasks=residents[kind].tasks;
     const ids=Object.keys(tasks).filter(id=>{
       const {event}=tasks[id];
@@ -30701,14 +30746,15 @@ const Errands=(()=>{
     book.active[kind]={id,count:0};book.last[kind]=id;
     return true
   }
-  // Consume an action once for each matching request. Removed entries cannot
-  // pay out again, even if a second copy of a completion event arrives.
+  // Completed requests stay in the book until claimed. Return only those
+  // that reached their goal on this action, even after a saved game reload.
   function advance(book,event,n=1){
     const done=[];
     if(!Number.isFinite(n)||n<=0||(event!=='metres'&&!Number.isInteger(n)))return done;
     for(const kind in book.active){
       const q=book.active[kind];
       const d=details(kind,q.id);
+      if(q.count===d.goal)continue;
       if(d.event==='stops'){
         // A walk can end between visits. Count places since acceptance,
         // not first visits in the current walk or a repeat after a reload.
@@ -30719,13 +30765,17 @@ const Errands=(()=>{
         if(d.event!==event)continue;
         q.count=Math.min(d.goal,q.count+n)
       }
-      if(q.count===d.goal){
-        done.push({kind,...d});delete book.active[kind]
-      }
+      if(q.count===d.goal)done.push({kind,...d})
     }
     return done
   }
-  return {residents,details,open,choose,accept,advance}
+  function claim(book,kind){
+    if(status(book,kind)!=='ready')return;
+    const d=details(kind,book.active[kind].id);
+    delete book.active[kind];
+    return {kind,...d}
+  }
+  return {residents,details,open,status,choose,accept,advance,claim}
 })();
 if(typeof module!=='undefined')module.exports=Errands;
 
@@ -30881,7 +30931,9 @@ const Neighbors=(()=>{
       changeIn=20+20*random()
     }
     // Enter and leave beyond the 13-metre rendering boundary. Pause the
-    // schedule in the first shop lesson, mini-games and conversations.
+    // schedule in the first shop lesson and mini-games. The walk clock
+    // itself pauses in dialogue. A persistent bubble can stay up indefinitely
+    // while distant residents continue to enter and leave the neighbourhood.
     function changeVisitors(p){
       const count=residents.length-reserve.length;
       const exits=actors.filter(a=>a.zodiac&&dist(a,p)>14);
@@ -30932,7 +30984,7 @@ const Neighbors=(()=>{
         for(const a of turtles)resize(a);
         lastRadius=r
       }
-      if(canInvite&&!speaker&&!state.offer&&(changeIn-=dt)<=0)changeIn=changeVisitors(p);
+      if(canInvite&&!state.offer&&(changeIn-=dt)<=0)changeIn=changeVisitors(p);
       if(state.offer){
         state.offer.left-=dt;
         if(!canInvite||dist(friend,p)>1.85||state.offer.left<=0)dismiss()
@@ -49903,26 +49955,38 @@ function snowActions(free){
   if(VW.snowAura)VW.snowAura.visible=!!show
 }
 /* ---------- neighbourhood errands ---------- */
+const questLabels={offer:'새 부탁',active:'진행 중',ready:'완료 가능'};
 function errandButtons(){
-  const count=Object.keys(S.place.errands.active).length;
+  const book=S.place.errands,kinds=Object.keys(book.active),count=kinds.length;
+  const ready=kinds.some(k=>Errands.status(book,k)==='ready');
   uiHidden($('errandBook'),!count);
   uiHidden($('walkErrands'),!count||WK.shopOnly||WK.phase!=='go'||!!WK.rolling);
-  uiText($('walkErrands').firstElementChild,count);
-  uiText($('errandCount'),count)
+  for(const button of [$('errandBook'),$('walkErrands')]){
+    button.classList.toggle('ready',ready);
+    uiText(button.firstElementChild,count);
+    uiAttr(button,'aria-label','부탁 '+count+'건'+(ready?', 완료 가능한 부탁 있음':''))
+  }
 }
 function errandHit(event,n=1){
   const book=S.place.errands;
   if(!book)return;
-  const finished=Errands.advance(book,event,n);
-  for(const {kind,task,coins} of finished){
-    S.coins+=coins;
-    recordWalkGain('coins',coins);
-    S.rewards.pending.push({title:task,coins,neighbour:kind})
-  }
-  if(finished.length){
+  if(Errands.advance(book,event,n).length){
     errandButtons();save()
   }
 }
+function claimErrand(kind){
+  const paid=Errands.claim(S.place.errands,kind);
+  if(!paid)return;
+  streetCall.retire(kind);
+  S.coins+=paid.coins;
+  recordWalkGain('coins',paid.coins);
+  S.rewards.pending.push({title:paid.task,coins:paid.coins,neighbour:kind});
+  closeAll();errandButtons();save();flushReward()
+}
+$('errandList').onclick=e=>{
+  const button=e.target.closest('button[data-claim]');
+  if(button&&$('ov-errands').classList.contains('on'))claimErrand(button.dataset.claim)
+};
 function openErrands(){
   const atHome=$('ov-req').classList.contains('on');
   if(!atHome&&(!WK.on||WK.phase!=='go'||PX.on||ovOn()))return;
@@ -49932,10 +49996,11 @@ function openErrands(){
   else{resetSteer();WK.drag=null;WK.v=WK.want=0}
   $('errandList').innerHTML=active.map(([kind,q])=>{
     const r=Errands.residents[kind],d=Errands.details(kind,q.id);
-    const done=Math.floor(q.count);
-    return `<li><header><span>${r.name} <small>${r.job}</small></span>
+    const state=Errands.status(S.place.errands,kind),done=Math.floor(q.count);
+    return `<li><header><span class="questOwner"><svg class="questIcon" role="img" aria-label="${questLabels[state]}"><use href="#i-quest-${state}"/></svg>${r.name} <small>${r.job}</small></span>
       <span class="errandPay"><svg role="img" aria-label="쉘"><use href="#i-coin"/></svg>+${d.coins}</span></header>
-      ${d.task}${d.goal>1?` · ${done}/${d.goal}<progress aria-label="${r.name} 부탁" max="${d.goal}" value="${done}"></progress>`:''}</li>`
+      ${d.task}${state==='ready'?`<button class="petAction" type="button" data-claim="${kind}" aria-label="${r.name} 부탁 완료하기">완료하기</button>`:
+        d.goal>1?` · ${done}/${d.goal}<progress aria-label="${r.name} 부탁" max="${d.goal}" value="${done}"></progress>`:''}</li>`
   }).join('');
   $('errandBack').textContent=atHome?'뒤로':'닫기';
   show('errands')
@@ -49947,13 +50012,17 @@ $('errandBack').onclick=()=>{
 $('walkErrands').onclick=$('errandBook').onclick=openErrands;
 const streetCall=(()=>{
   const bubble=$('neighbourCall'),point=V(),bar=$('whud').querySelector('.walkBar');
-  let offer=null,checkAt=0,first=true;
-  const cooldown=new Map();
+  const invites=new Map(),cooldown=new Map(),markers=[bubble],visible=[];
+  let speaker=null,dialog=null,first=true,checkAt=0,layout=null;
   function clear(){
-    offer=null;bubble.hidden=true
+    speaker=dialog=null;visible.length=0;checkAt=0;
+    for(const node of markers)node.hidden=true
   }
   function reset(){
-    clear();cooldown.clear();first=true;checkAt=0;errandButtons()
+    clear();invites.clear();cooldown.clear();first=true;errandButtons()
+  }
+  function retire(kind){
+    invites.delete(kind);cooldown.set(kind,WK.t+45);clear()
   }
   function allowed(){
     return WK.on&&WK.phase==='go'&&!WK.shopOnly&&!PX.on&&!WK.rolling&&!toyLesson()&&
@@ -49961,75 +50030,121 @@ const streetCall=(()=>{
   }
   const distance=a=>Math.hypot(a.x-WK.x,a.z-WK.z);
   function current(){
-    return offer&&allowed()&&WK.t<offer.until&&distance(offer.a)<2.75&&
-      VW.neighbors.actors.includes(offer.a)&&!S.place.errands.active[offer.a.kind]?offer.a:null
+    return speaker&&allowed()&&distance(speaker)<2.85&&VW.neighbors.actors.includes(speaker)?speaker:null
   }
   function step(){
-    if(offer){
-      const a=current();
-      if(a)return a;
-      clear()
-    }
-    if(WK.t<checkAt||!allowed())return;
-    checkAt=WK.t+.35;
-    let best,range=2.3;
+    if(!allowed()){if(visible.length)clear();return}
+    if(WK.t<checkAt)return current();
+    checkAt=WK.t+.24;
+    const book=S.place.errands;
+    visible.length=0;
+    let nearest=null,range=2.4;
+    // Once offered, keep this exact task for the outing. Opening a menu,
+    // turning the camera or waiting never spends a neighbour's invitation.
     for(const a of VW.neighbors.actors){
-      if(!a.zodiac||S.place.errands.active[a.kind]||cooldown.get(a.kind)>WK.t)continue;
-      const d=distance(a);
-      if(d>=range||WK.walls.some(o=>GroundPath.blocked(WK,a,o)))continue;
-      best=a;range=d
+      if(!a.zodiac)continue;
+      const d=distance(a),known=book.active[a.kind]||invites.has(a.kind);
+      if(d>(known?12:2.3)||(!known&&cooldown.get(a.kind)>WK.t))continue;
+      if(WK.walls.some(o=>GroundPath.blocked(WK,a,o)))continue;
+      if(!known){
+        if(!first&&Math.random()>.65){cooldown.set(a.kind,WK.t+10);continue}
+        invites.set(a.kind,Errands.choose(book,a.kind,S));
+        first=false;a.wave=1.6
+      }
+      visible.push(a);
+      if(d<range){nearest=a;range=d}
     }
-    if(!best)return;
-    const {kind}=best;
-    cooldown.set(kind,WK.t+10);
-    if(!first&&Math.random()>.65)return;
-    first=false;
-    const id=Errands.choose(S.place.errands,kind,S);
-    cooldown.set(kind,WK.t+45);
-    offer={a:best,id,until:WK.t+11};
-    const {name}=Errands.residents[kind];
-    uiText(bubble.lastElementChild,name);
-    uiAttr(bubble,'aria-label',name+'에게 말 걸기');
-    best.wave=1.6;
-    return best
+    speaker=nearest;
+    visible.sort((a,b)=>distance(a)-distance(b));
+    return speaker
+  }
+  function marker(index){
+    if(!markers[index]){
+      const extra=bubble.cloneNode(true);
+      extra.removeAttribute('id');extra.hidden=true;bubble.after(extra);
+      extra.onclick=()=>talk(extra.actor);
+      markers.push(extra)
+    }
+    return markers[index]
   }
   function draw(){
-    if(!offer||!allowed()){uiHidden(bubble,true);return}
-    const a=offer.a;
-    point.copy(a.o.position);
-    // Hats, ears and horns have very different heights. Measure once
-    // when the resident stops to speak, after the walking pose is applied.
-    offer.height??=new THREE.Box3().setFromObject(a.o).max.y-point.y;
-    point.y+=offer.height;
-    point.project(cam);
-    if(!a.o.visible||Math.abs(point.z)>1||Math.abs(point.x)>1.02||point.y<-.94){
-      uiHidden(bubble,true);return
+    if(!visible.length||!allowed()){
+      for(const node of markers)uiHidden(node,true);
+      return
     }
-    const w=stage.clientWidth,h=stage.clientHeight;
-    uiHidden(bubble,false);
-    if(offer.w!==w||offer.h!==h){
+    const w=stage.clientWidth,h=stage.clientHeight,bookHidden=$('walkErrands').hidden;
+    if(!layout||layout.w!==w||layout.h!==h||layout.bookHidden!==bookHidden){
       const view=stage.getBoundingClientRect();
-      offer.w=w;offer.h=h;offer.half=Math.ceil(bubble.offsetWidth/2)+6;
-      offer.hud=[...bar.querySelectorAll('.wtop>button,.walkTools>button')].filter(el=>!el.hidden)
-        .map(el=>{const r=el.getBoundingClientRect();return {left:r.left-view.left,right:r.right-view.left,bottom:r.bottom-view.top+48}})
+      layout={w,h,bookHidden,hud:[...bar.querySelectorAll('.wtop>button,.walkTools>button')].filter(el=>!el.hidden)
+        .map(el=>{const r=el.getBoundingClientRect();return {left:r.left-view.left,right:r.right-view.left,bottom:r.bottom-view.top+50}})}
     }
-    const half=offer.half,head=Math.round((point.x+1)*w/2);
-    let x=Math.min(w-half,Math.max(half,head)),y=Math.max(46,Math.round((1-point.y)*h/2-11));
-    for(const r of offer.hud){
-      if(y>=r.bottom||x+half<=r.left||x-half>=r.right)continue;
-      const edge=x<w*.5?r.right+half:r.left-half;
-      if(Math.abs(edge-head)<half-13)x=Math.round(edge);
-      else y=Math.ceil(r.bottom)
+    let count=0;
+    for(const a of visible){
+      if(!a.o.visible)continue;
+      point.copy(a.o.position);
+      // Keep the tip clear of the different heights of ears, hats and horns.
+      a.callHeight??=new THREE.Box3().setFromObject(a.o).max.y-point.y;
+      point.y+=a.callHeight;
+      point.project(cam);
+      if(Math.abs(point.z)>1||Math.abs(point.x)>1.02||point.y<-.94)continue;
+      const node=marker(count),state=Errands.status(S.place.errands,a.kind);
+      if(node.actor!==a||node.dataset.state!==state){
+        const name=Errands.residents[a.kind].name;
+        node.actor=a;node.dataset.state=state;
+        uiText(node.lastElementChild,name);
+        uiAttr(node.querySelector('use'),'href','#i-quest-'+state);
+        uiAttr(node,'aria-label',name+' · '+questLabels[state]+' · 대화하기')
+      }
+      uiHidden(node,false);
+      const half=54,head=Math.round((point.x+1)*w/2);
+      let x=Math.min(w-half,Math.max(half,head)),y=Math.max(46,Math.round((1-point.y)*h/2-11));
+      let side=0;
+      for(const r of layout.hud){
+        if(y>=r.bottom||x+half<=r.left||x-half>=r.right)continue;
+        const edge=x<w*.5?r.right+half:r.left-half;
+        if(Math.abs(edge-head)<half-13)x=Math.round(edge);
+        else{
+          y=Math.ceil(r.bottom);
+          // If the top bar forces the bubble down, point to the side of
+          // the hat instead of covering it with the name or arrow.
+          if(y>(1-point.y)*h/2-6){
+            side=head<w/2?1:-1;
+            x=head+side*(half+45)
+          }
+        }
+      }
+      y=Math.min(h-48,y);
+      // Stack a second marker if two approaching walkers line up in view.
+      for(let i=0;i<count;i++){
+        const other=markers[i];
+        if(Math.abs(other.x-x)<2*half&&Math.abs(other.y-y)<51){
+          y=other.y+51<=h-48?other.y+51:Math.max(46,other.y-51)
+        }
+      }
+      node.x=x;node.y=y;
+      node.classList.toggle('toRight',side===1);
+      node.classList.toggle('toLeft',side===-1);
+      node.style.setProperty('--tail',Math.max(18-half,Math.min(half-18,head-x))+'px');
+      node.style.left=x+'px';node.style.top=y+'px';
+      count++
     }
-    bubble.style.setProperty('--tail',Math.max(18-half,Math.min(half-18,head-x))+'px');
-    bubble.style.left=x+'px';bubble.style.top=Math.min(h-48,y)+'px'
+    for(let i=count;i<markers.length;i++)uiHidden(markers[i],true)
   }
-  function talk(){
-    const a=current();
-    if(!a)return;
+  function tapModel(ray){
+    if(!allowed())return false;
+    const a=visible.find(a=>a.o.visible&&ray.intersectObject(a.o,true).length);
+    if(!a)return false;
+    talk(a);return true
+  }
+  function talk(a=current()){
+    if(!a||!allowed()||!visible.includes(a)||!VW.neighbors.actors.includes(a))return;
+    const book=S.place.errands,state=Errands.status(book,a.kind),q=book.active[a.kind];
+    const id=q?.id??invites.get(a.kind);
+    const r=Errands.residents[a.kind],d=Errands.details(a.kind,id);
+    if(!d)return;
+    dialog={kind:a.kind,id,state};
     resetSteer();WK.drag=null;WK.v=WK.want=WK.vt=0;
     WK.a=Math.atan2(WK.z-a.z,a.x-WK.x);
-    const r=Errands.residents[a.kind],d=Errands.details(a.kind,offer.id);
     a.rig.pose({...a,blink:1});
     const picture=$('neighbourPic'),portrait=new THREE.Scene(),model=a.o.clone();
     model.rotation.set(0,0,0);model.position.set(0,0,0);model.visible=true;
@@ -50041,22 +50156,30 @@ const streetCall=(()=>{
     renderPortrait(portrait,camera,picture);
     picture.style.setProperty('--tint',r.colour);
     uiText($('neighbourName'),r.name);
-    uiText($('neighbourWho'),r.animal+' · '+r.gender+' · '+r.job);
-    uiText($('neighbourLine'),d.line);
-    uiText($('neighbourTask'),d.task);
+    uiText($('neighbourWho'),r.job);
+    const line=state==='ready'?'부탁을 들어줬구나! 고마워. 이건 내 답례야.':
+      state==='active'?'아직 시간은 충분해. 다 끝나면 알려 줘!':d.line;
+    uiText($('neighbourLine'),line);
+    uiText($('neighbourTask'),d.task+(q&&d.goal>1?' · '+Math.floor(q.count)+'/'+d.goal:''));
     uiText($('neighbourPay'),'+'+d.coins);
-    bubble.hidden=true;show('errand');SND.talk(d.line,2);
-    streetActions()
+    uiAttr($('ov-errand').querySelector('.questIcon use'),'href','#i-quest-'+state);
+    uiText($('ov-errand').querySelector('[data-close]'),state==='active'?'확인':'다음에');
+    uiHidden($('errandAccept'),state==='active');
+    uiText($('errandAccept'),state==='ready'?'완료하기':'부탁 받기');
+    for(const node of markers)node.hidden=true;
+    show('errand');SND.talk(line,2);streetActions()
   }
   function accept(){
-    if(!offer||!$('ov-errand').classList.contains('on'))return;
-    const kind=offer.a.kind;
-    if(!Errands.accept(S.place.errands,kind,offer.id))return;
+    if(!dialog||!$('ov-errand').classList.contains('on'))return;
+    const {kind,id,state}=dialog;
+    if(state==='ready')return claimErrand(kind);
+    if(state!=='offer'||!Errands.accept(S.place.errands,kind,id))return;
+    invites.delete(kind);
     closeAll();errandButtons();streetActions();save();SND.boop()
   }
-  bubble.onclick=talk;
+  bubble.onclick=()=>talk(bubble.actor);
   $('errandAccept').onclick=accept;
-  return {reset,step,draw,current,talk,clear}
+  return {reset,step,draw,current,talk,tapModel,clear,retire}
 })();
 
 function streetActions(){
@@ -50352,8 +50475,7 @@ function clearWalkScene(){
 function endWalk(){if(!WK.on)return;if(WK.phase!=='over')finishWalk(false);
   clearWalkScene();statFeedback.baseline(S);closeAll();syncTank();camMode='wide';syncHomeNursery();SND.walkHome();welcomeHome();ui();save();hush(`${jo(NM(),'이','가')} 집에 돌아왔어요.`)}
 function tapWalk(e){if(WK.phase!=='go'||ovOn())return;const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);W.ray.setFromCamera(ndc,cam);
-  const a=streetCall.current();
-  if(a&&W.ray.intersectObject(a.o,true)[0])return streetCall.talk();
+  if(streetCall.tapModel(W.ray))return;
   if(W.ray.intersectObject(VW.t.o,true)[0]){say(['가자!','히히','같이 걸어요'][Math.random()*3|0]);wfx('h',WK.x,WK.y+.2,WK.z,2);SND.happy();return}
 }
 cv.addEventListener('pointerdown',e=>{if(RC.on||!WK.on&&!pxOn())return;e.stopImmediatePropagation();e.preventDefault();SND.wake();closeTrays();if(MG.on||MG.opening){if(e.button===0&&e.isPrimary)mgTap(e);return}if(pxOn()){pxDown(e);return}if(pinchLock||PT.size>1){WK.drag=null;return}try{cv.setPointerCapture(e.pointerId)}catch(_){}WK.drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0}},true);
