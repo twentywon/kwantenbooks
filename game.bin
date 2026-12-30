@@ -32838,6 +32838,37 @@ if(typeof module!=='undefined')module.exports=HomeReflections;
 <script>
 // Keep recovery separate from the primary slot and the player's hand-made codes.
 const DeviceCare=(()=>{
+  function samsung(win){
+    const nav=win.navigator;
+    return /SamsungBrowser\//i.test(nav?.userAgent)||
+      !!nav?.userAgentData?.brands?.some(b=>/Samsung\s*(Internet|Browser)/i.test(b.brand))
+  }
+
+  // An OS-killed tab cannot deliver an error or run pagehide. Remember only
+  // the start time, never a name, transcript or unfinished voice sample.
+  function micRecovery(win,key){
+    const enabled=samsung(win);
+    let interrupted=false,stamp;
+    if(enabled)try{
+      const value=win.localStorage.getItem(key);
+      const age=Date.now()-Number(value);
+      interrupted=!!value&&age>=0&&age<24*60*60*1000;
+      if(value&&!interrupted)win.localStorage.removeItem(key)
+    }catch{}
+    function begin(){
+      if(!enabled)return;
+      stamp=String(Date.now());
+      try{win.localStorage.setItem(key,stamp)}catch{}
+    }
+    function finish(){
+      if(!stamp)return;
+      try{
+        if(win.localStorage.getItem(key)===stamp)win.localStorage.removeItem(key)
+      }catch{}
+      stamp=null
+    }
+    return {interrupted,begin,finish}
+  }
   // A stopped renderer cannot run an error handler. A short-lived marker in
   // this tab lets the next attempt recover without changing saved graphics.
   function startup(win,key){
@@ -32934,7 +32965,7 @@ const DeviceCare=(()=>{
     }
     return {reset,sample}
   }
-  return {history,monitor,pacer,startup}
+  return {history,monitor,pacer,startup,samsung,micRecovery}
 })();
 if(typeof module!=='undefined')module.exports=DeviceCare;
 
@@ -34279,6 +34310,7 @@ if(typeof module!=='undefined')module.exports=VoiceMemory;
 // One microphone session. Optional dictation shares the original audio track.
 // The microphone never feeds the game's playback graph.
 const KeywordMic=(()=>{
+  const device=typeof module!=='undefined'?require('./device'):DeviceCare;
   function supported(win){
     return win.isSecureContext!==false&&
       typeof win.navigator?.mediaDevices?.getUserMedia==='function'&&
@@ -34383,13 +34415,9 @@ const KeywordMic=(()=>{
 
   function capture(win,{onReady,onSpeech,onEnd,onClip,onTrack,onRelease,long=false,playbackContext}){
     const doc=win.document;
-    // Samsung Internet can use the running game graph for the silent mic
-    // branch. Avoid a second audio device/context and a live worklet sending
-    // transferable buffers throughout a multi-utterance lesson.
-    const samsung=/SamsungBrowser\//i.test(win.navigator?.userAgent);
-    const shared=samsung&&playbackContext?.state==='running'&&
-      typeof playbackContext.createScriptProcessor==='function';
-    let done=false,ready=false,ctx,stream,source,node,detector,timer,url;
+    const samsung=device.samsung(win);
+    const shared=samsung&&playbackContext?.state==='running';
+    let done=false,ready=false,ctx,stream,source,node,detector,timer,url,poll,history;
     const stopTracks=s=>s?.getTracks().forEach(track=>{
       track.removeEventListener?.('ended',lost);
       track.stop()
@@ -34401,11 +34429,13 @@ const KeywordMic=(()=>{
       if(done)return;
       done=true;
       clearTimeout(timer);
+      if(poll!=null)win.clearInterval(poll);
+      history?.fill(0);history=null;
       doc?.removeEventListener('visibilitychange',visibility);
       win.removeEventListener?.('pagehide',abort);
       if(stream&&result.reason!=='aborted')onRelease?.();
       if(node?.port){node.onprocessorerror=node.port.onmessage=null;node.port.close()}
-      else if(node)node.onaudioprocess=null;
+      else if(node&&!samsung)node.onaudioprocess=null;
       node?.disconnect();source?.disconnect();
       stopTracks(stream);
       revoke();
@@ -34446,6 +34476,27 @@ const KeywordMic=(()=>{
       }
       detector?.push(samples)
     }
+    // Samsung Internet: a passive tap has no output route and no audio-thread
+    // callbacks. Only consume the new tail of the rolling window, even when
+    // the game delays a timer tick or the device pauses its audio clock.
+    function analyse(track){
+      node=ctx.createAnalyser();
+      node.fftSize=ctx.sampleRate>48000?16384:8192;
+      history=new Float32Array(node.fftSize);
+      onTrack?.(track);
+      if(done)return;
+      source.connect(node);
+      const frame=()=>Math.round(ctx.currentTime*ctx.sampleRate);
+      let last=frame();
+      poll=win.setInterval(()=>{
+        if(done)return;
+        const now=frame(),count=Math.min(history.length,now-last);
+        if(count<=0)return;
+        last=now;
+        try{node.getFloatTimeDomainData(history)}catch{return lost()}
+        receive(history.subarray(history.length-count))
+      },25)
+    }
     async function open(){
       if(doc?.hidden)throw new DOMException('Hidden','AbortError');
       if(!supported(win))throw new DOMException('No microphone','NotSupportedError');
@@ -34457,9 +34508,9 @@ const KeywordMic=(()=>{
       ctx=shared?playbackContext:new (win.AudioContext||win.webkitAudioContext)();
       if(!shared&&ctx.state!=='running')ctx.resume()?.catch(lost);
       const granted=await win.navigator.mediaDevices.getUserMedia({
-        // Browser speech enhancement often clips the vowel or erases the
-        // initial fricative. Normalize gain in the feature extractor instead.
-        audio:{channelCount:1,echoCancellation:true,noiseSuppression:false,autoGainControl:false}
+        // Leave the phone's audio route at its defaults on Samsung Internet.
+        // Elsewhere avoid gain and noise filters that can clip short words.
+        audio:samsung?true:{channelCount:1,echoCancellation:true,noiseSuppression:false,autoGainControl:false}
       });
       if(done){stopTracks(granted);return}
       stream=granted;
@@ -34473,8 +34524,8 @@ const KeywordMic=(()=>{
         watch(long?6100:3500,'no-match');
         onSpeech?.()
       },clip,long,!!onClip);
-      const buffered=samsung&&typeof ctx.createScriptProcessor==='function';
-      if(!buffered&&ctx.audioWorklet&&win.AudioWorkletNode){
+      if(samsung)return analyse(track);
+      if(ctx.audioWorklet&&win.AudioWorkletNode){
         try{
           url=win.URL.createObjectURL(new win.Blob([processor],{type:'text/javascript'}));
           await ctx.audioWorklet.addModule(url);
@@ -34492,7 +34543,7 @@ const KeywordMic=(()=>{
       }
       if(!node){
         if(!ctx.createScriptProcessor)return end({reason:'unavailable'});
-        node=ctx.createScriptProcessor(buffered?4096:1024,1,1);
+        node=ctx.createScriptProcessor(1024,1,1);
         node.onaudioprocess=e=>{
           e.outputBuffer.getChannelData(0).fill(0);
           receive(e.inputBuffer.getChannelData(0))
@@ -34786,11 +34837,13 @@ if(typeof module!=='undefined')module.exports=SpeechMatch;
 // audio track. Never restart the recognizer or ask the player to repeat a miss.
 const SpeechCapture=(()=>{
   const match=typeof module!=='undefined'?require('./speech-match'):SpeechMatch;
+  const device=typeof module!=='undefined'?require('./device'):DeviceCare;
   const lang='ko-KR';
   let localLanguage=false,preparedFor;
   // Do not install language packs or block a short command on a capability
   // check. Prefer the browser's Korean pack if it is already installed.
   async function prepare(win){
+    if(device.samsung(win))return;
     preparedFor=win;
     localLanguage=false;
     try{
@@ -34822,7 +34875,7 @@ const SpeechCapture=(()=>{
 
   function capture(win,mic,options){
     const {vocabulary,onEnd,onProcessing,...local}=options;
-    if(!vocabulary||options.onClip)
+    if(!vocabulary||options.onClip||device.samsung(win))
       return mic.capture(win,{...local,onEnd});
 
     // Check native recognition only on demand, alongside microphone setup.
@@ -43719,6 +43772,10 @@ function saveScope(){
   return root
 }
 const storagePrefix=saveScope();
+const samsungBrowser=DeviceCare.samsung(window);
+const micRecovery=DeviceCare.micRecovery(window,storagePrefix+'turtle-mic-open');
+const keyboardLink=new URLSearchParams(location.search).get('voice')==='keyboard';
+let keyboardOnly=keyboardLink||micRecovery.interrupted;
 const alertKey=storagePrefix+'care-alerts',alerts=CareAlerts.controls(window,alertKey);
 const A='assets/',KEY=storagePrefix+'turtle-pet-1',LM_SCALE=4;
 // Fixed furniture shares the same coordinates for rendering, walking and toys.
@@ -43854,6 +43911,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   // Only manage a session we took over from auto. Keep the mix unchanged while listening.
   let session=null,recording=false,started=false,away=false;
   function playback(on){
+    if(samsungBrowser)return;
     try{
       const s=navigator.audioSession;
       if(!s)return;
@@ -44070,6 +44128,8 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   let wipeIndex=0;
   return{wake,talk,stopTalk,fire,motion,farmHose,tractorDrive,ambience,
     microphone(on){
+      // Samsung keeps its current playback route during microphone setup.
+      if(samsungBrowser)return;
       if(recording===on)return;
       recording=on;
       if(on)wake();else restore()
@@ -44223,10 +44283,10 @@ for(const root of [stage,$('activityHost'),$('ov-omok'),$('memoryFinder'),$('sna
     if(!e.target.closest?.('input,textarea,select,[contenteditable],a'))e.preventDefault()
   })
 }
-// Keep the normal visuals on first launch. Only a failed boot in this tab
-// needs the smaller room textures and framebuffer on retry.
+// Leave the saved quality setting alone. Only use the compact room on
+// recovery from an interrupted startup or microphone session.
 const startup=DeviceCare.startup(window,storagePrefix+'turtle-opening');
-const compactStart=startup.retry;
+const compactStart=startup.retry||micRecovery.interrupted;
 let loadFailed=false;
 function loadErr(err){
   if(loadFailed)return;
@@ -46034,7 +46094,9 @@ function hear(raw,match){
   }
   if(needsNameLesson()){
     if(!m.call)return;
-    return nameLesson()
+    // A correctly typed name can complete the guide without inventing
+    // voice samples. The player can still teach the sound later.
+    return nameLesson(!!raw&&(samsungBrowser||keyboardOnly))
   }
   if(m.bye){
     if(FM.on)say('또 불러요!');
@@ -46118,9 +46180,9 @@ function advanceName(complete=false){
     Mood.reward(S,'teachName',6,now());PetFamily.gainBond(S,2);SND.fanfare()
   }
 }
-function nameLesson(){
+function nameLesson(complete=false){
   const N=S.voice.name;
-  SND.call();advanceName();
+  SND.call();advanceName(complete);
   if(N.n>=VN){callTurtle();puff('h',headPos(),5)}
   else if(N.n===1){T.nod=.4;FREE.halt=1.8;FREE.micro='look'}
   else if(N.n===2){T.face=2.4;T.nod=.6}
@@ -46271,7 +46333,7 @@ dictation.onchange=()=>{
   try{localStorage.setItem(dictationKey,dictation.checked?'on':'off')}catch{}
 };
 function voiceVocabulary(stage=null,chain=1,training=null){
-  if(!dictation.checked)return null;
+  if(samsungBrowser||!dictation.checked)return null;
   const ctx=speechContext(stage);
   ctx.chain=chain;
   if(training)ctx.training=training;
@@ -46289,25 +46351,28 @@ function voiceContext(){
   const key=S.renamedAt?S.name+'|'+S.renamedAt:S.name;
   return {owner,call:S.name&&owner?owner+'|'+hash5(key):''}
 }
-const hasLocalName=()=>personalVoice.get(voiceContext(),'name').length>=2;
 // Keep the first calls provisional until there is a spelling to bind them to.
 // Once a name is known, ordinary calls never change its pronunciation.
 let firstCalls=[];
 function learningName(){
   if(!canTeachName())return false;
   if(S.voice.name.pending)return true;
-  if(hasLocalName())return false;
-  // Restored saves may have the spelling and progress but no local samples.
-  // Such a name can still be called immediately through dictation.
-  return !S.name||needsNameLesson()
+  if(!S.name)return true;
+  const count=personalVoice.get(voiceContext(),'name').length;
+  if(needsNameLesson())return count<VoiceMemory.need;
+  // A restored juvenile may have a name but no recordings on this device.
+  return samsungBrowser&&S.stage<3&&count<2
 }
 function namePrompt(){
   const again=S.voice.name.pending&&canTeachName();
+  const child=(samsungBrowser||keyboardOnly)&&S.stage===2&&S.name&&needsNameLesson();
   const show=ready&&S.stage>0&&!TU.intro&&!TU.open&&!MG.on&&!NUR.anim&&!NUR.evo&&
-    VC.st==='idle'&&!VC.typed&&!VC.retry&&!VC.error&&(!S.name||again)&&canHear();
+    VC.st==='idle'&&!VC.typed&&!VC.retry&&!VC.error&&(!S.name||again||child)&&canHear();
   uiHidden($('namePrompt'),!show);
   if(!show)return;
-  uiHidden($('nameType'),again);
+  uiHidden($('nameType'),again&&!child);
+  if(child)return uiText($('nameHelp'),!VC.d?'이름을 적어 불러 주세요':
+    personalVoice.get(voiceContext(),'name').length===2?'이름을 한 번 더 불러 주세요':'말하기를 한 번 누르고 이름을 세 번 불러 주세요');
   if(again)return uiText($('nameHelp'),'‘말하기’를 한 번 누르고 새 이름을 세 번 불러요');
   uiText($('nameHelp'),!VC.d?'이름을 지어 주세요':firstCalls.length===VoiceMemory.need?'불러 준 이름을 적어 주세요':
     '‘말하기’를 한 번 누르고 잠깐씩 쉬며 이름을 세 번 불러요')
@@ -46383,7 +46448,9 @@ function vbar(){
   if(!on)return;
   $('vin').hidden=$('vsend').hidden=mic||retry;
   $('vkb').hidden=!mic&&!retry;
-  $('vRetry').hidden=!retry||!VC.d;
+  const recover=keyboardOnly&&!keyboardLink&&!mic&&!retry;
+  $('vRetry').hidden=!recover&&(!retry||!VC.d);
+  uiText($('vRetry'),recover?'마이크 켜기':'다시 말하기');
   if(!mic&&!retry){
     const naming=S.stage>0&&!S.name;
     $('vin').placeholder=vAsk();
@@ -46429,9 +46496,33 @@ function finishSpeech(reason){
 }
 const gameMic={
   supported:KeywordMic.supported,
-  capture:(win,options)=>KeywordMic.capture(win,{...options,playbackContext:SND.soundtrack()?.ac})
+  capture(win,options){
+    if(!samsungBrowser)return KeywordMic.capture(win,options);
+    // Let the tap finish and the starting state paint before asking Android
+    // for a microphone. An immediate close must cancel even a queued request.
+    let rec,frame,timer,closed=false;
+    function end(result){
+      if(closed)return;
+      closed=true;
+      win.cancelAnimationFrame(frame);win.clearTimeout(timer);
+      try{options.onEnd(result)}finally{micRecovery.finish()}
+    }
+    function open(){
+      if(closed||win.document.hidden)return end({reason:'aborted'});
+      micRecovery.begin();
+      try{
+        rec=KeywordMic.capture(win,{...options,playbackContext:SND.soundtrack()?.ac,onEnd:end})
+      }catch{end({reason:'audio-capture'})}
+    }
+    frame=win.requestAnimationFrame(()=>{timer=win.setTimeout(open,0)});
+    return {
+      abort(){if(rec)rec.abort();else end({reason:'aborted'})},
+      stop(){if(rec)rec.stop();else end({reason:'stopped'})}
+    }
+  }
 };
 function vInit(){
+  if(keyboardOnly)return;
   const d=VC.d=SpeechInput.create(window,{mic:gameMic});
   if(!d)return;
   d.onState(({state,reason})=>{
@@ -46461,10 +46552,11 @@ function startCapture(){
   const part=g?.rounds[g.round],chain=part?.kind==='chain'?part.seq.length-g.index:1;
   const lesson=!g&&TR.on?TR.k:null;
   const enrolling=!g&&!lesson&&learningName();
-  // Unfinished examples belong only to this button press. A cancelled
-  // session cannot contribute a call to the next turtle or next attempt.
-  const calls=enrolling?[]:null;
-  if(enrolling){firstCalls.length=0;nameDots(0)}
+  // Only resume older, already stored examples for this exact turtle and
+  // spelling. Never commit partial takes on cancel or reuse a renamed call.
+  const saved=enrolling&&ctx.call&&!S.voice.name.pending?personalVoice.get(ctx,'name'):[];
+  const calls=enrolling&&saved.length===VoiceMemory.need-1?saved.slice():[];
+  if(enrolling){firstCalls.length=0;nameDots(calls.length)}
   const moves=g?g.moves.slice():S.stage===3&&!needsNameLesson()?
     Object.keys(TRK).filter(k=>developer||trainedTrick(k)):[];
   const long=g?chain>1:!lesson&&!enrolling&&moves.length>0&&!!S.name;
@@ -46532,7 +46624,7 @@ const voicePanel=VoicePanel.create({$,mic:gameMic,memory:personalVoice,context:v
   learned:trainedTrick,labels:TRK,audio:on=>SND.microphone(on),errors:micMessages});
 $('voiceOpen').onclick=()=>{
   if(!canTeachName()||!S.name||!$('ov-settings').classList.contains('on'))return;
-  $('dictationOption').hidden=!('SpeechRecognition' in window||'webkitSpeechRecognition' in window);
+  $('dictationOption').hidden=samsungBrowser||!('SpeechRecognition' in window||'webkitSpeechRecognition' in window);
   firstCalls.length=0;closeAll();show('voice');voicePanel.open()
 };
 $('voiceBack').onclick=()=>{closeAll();settingsUI();show('settings');$('voiceOpen').focus()};
@@ -51366,7 +51458,7 @@ function saveName(){
   endFace(false);ui();namePrompt();save()
 }
 $('nms').onclick=saveName;
-$('nameType').onclick=()=>{if(!S.name&&canHear())typeInstead()};
+$('nameType').onclick=()=>{if(canHear())typeInstead()};
 $('nmi').addEventListener('keydown',e=>{if(e.key==='Enter')$('nms').click()});
 function resetScene(next,locations){
   FM.q=null;
@@ -53935,7 +54027,10 @@ $('sndb').addEventListener('click',()=>{S.snd=!S.snd;SND.volume();framePace.rese
 
 $('callb').addEventListener('click',()=>micOpen(false));
 $('vx').addEventListener('click',()=>cancelSpeech());
-$('vRetry').addEventListener('click',()=>micOpen(true));
+$('vRetry').addEventListener('click',()=>{
+  if(keyboardOnly&&!keyboardLink){keyboardOnly=false;vInit()}
+  micOpen(true)
+});
 $('vkb').addEventListener('click',typeInstead);
 $('vsend').addEventListener('click',()=>{
   if(!VC.typed||VC.retry||VC.error)return;
@@ -54066,7 +54161,7 @@ function lessonControls(){
     case 'fuel':case 'boil':allowed=surface;break;
     case 'pump':allowed='#npump';break;
     case 'name':allowed=voice+',#nameType';break;
-    case 'call':allowed=voice;break;
+    case 'call':allowed=voice+',#nameType';break;
     case 'nfeed':
       if(NUR.F.length)break;
       if(TU.foodChosen)allowed=surface;
@@ -54540,6 +54635,10 @@ function movementAudio(dt){
 // The cooking close-up and tank activities are live controls inside
 // overlays. Only static sheets and the seed counter can hold a scene.
 function sceneRate(n){
+  // Hold the last room frame during the system permission prompt. Keep
+  // the care clock, cancel controls and speech watchdog alive.
+  if(samsungBrowser&&!RC.on&&VC.st==='starting')return 0;
+  if(samsungBrowser&&!RC.on&&VC.st==='listening')return 15;
   if(stillSheets.length||PX.on&&PX.hot?.seedShop&&!$('pact').hidden)return 0;
   if(RC.on||MG.on||activity||PX.mini||WK.rolling||POUR.on||PX.on&&(PX.station||KitchenMenu.cooking))return 60;
   return n-lastInput>=20000&&!drag&&!look&&!pinch&&!WK.steer&&!PX.steer?20:30
