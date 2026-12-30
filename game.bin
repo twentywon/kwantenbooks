@@ -1683,6 +1683,8 @@ body.cutting .bub{pointer-events:none}
 #vlist li.unknown{padding-block:7px;color:var(--muted);font-size:19px;line-height:1.35;letter-spacing:2px}
 #vlist b{font:20px/1.18 Jua,sans-serif;color:var(--cover)}
 #vlist p{font-size:15px;line-height:1.3;margin:1px 0 0;color:#425854;word-break:keep-all}
+#vlist #advancedHint:not(:empty){margin:0;padding:8px 12px;background:var(--rule);color:var(--cover)}
+#advancedHint:empty{display:none}
 @media(max-height:540px){
  #ov-book .sheet{padding:7px 11px 10px;gap:7px;max-height:calc(100dvh - 32px)}
  #ov-book .sh h2{font-size:22px}
@@ -2735,11 +2737,17 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 .cookStock b{font-weight:400;color:#147958}
 .cookStock .missing{background:#f8eeda}
 .cookStock .missing b{color:#b0432d}
-.dishList{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
-.dishList>div{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #b7c4ac;font-size:16px;padding:4px}
+.dishList{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));align-items:start}
+.dishList summary{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #b7c4ac;font-size:16px;padding:4px;cursor:pointer;list-style:none}
+.dishList summary::-webkit-details-marker{display:none}
+.dishList summary:after{content:"";width:7px;height:7px;border:solid var(--line);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px}
+.dishList [open] summary:after{transform:rotate(225deg);margin-top:5px}
+.dishList ol{margin:4px 0 6px;padding:6px 8px 6px 28px;background:var(--well);border-radius:10px;font-size:15px;line-height:1.55}
+.dishList li::marker{color:#157458}
+.dishList li small{display:inline-block;min-width:43%;padding-right:6px}
 .dishList .dishArt{width:42px}
 .dishList small{display:block;color:var(--soft);font-size:13px}
-.dishList>div>small{margin-left:auto;color:#9f4526}
+.dishList summary>small{margin-left:auto;color:#9f4526;white-space:nowrap}
 @media(max-width:660px){
   #chefControls{right:calc(max(8px,env(safe-area-inset-right)) + 97px);gap:4px}
   #restaurant #chefControls button{min-height:36px;padding-inline:9px;font-size:14px}
@@ -4197,7 +4205,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   </div>
   <div id="vlist">
     <section aria-labelledby="basicTricks"><h3 id="basicTricks"><svg aria-hidden="true"><use href="#s-leaf"/></svg>기본 동작 <span></span></h3><ul></ul></section>
-    <section aria-labelledby="advancedTricks"><h3 id="advancedTricks"><svg aria-hidden="true"><use href="#i-spark"/></svg>고급 동작 <span></span></h3><ul></ul></section>
+    <section aria-labelledby="advancedTricks"><h3 id="advancedTricks"><svg aria-hidden="true"><use href="#i-spark"/></svg>고급 동작 <span></span></h3><p id="advancedHint"></p><ul></ul></section>
   </div>
 </div></div>
 
@@ -13729,6 +13737,7 @@ const Favors=(()=>{
     if(k==='shine')return (s.shampoo>0||ctx.washing)&&s.clean<100;
     if(k==='outfit')return ctx.dress;
     if(k==='trick')return ctx.trained;
+    if(sports[k])return ctx.canEnter?.(sports[k])??true;
     if(k==='harvest'){
       const g=s.place?.garden,ripe=p=>p?.c&&!p.dead&&p.g>=1;
       return !!(g?.plots?.some(ripe)||g?.field?.some(ripe))
@@ -16442,6 +16451,7 @@ const Tournament=(()=>{
   }
   function normalize(s,cups){
     if(s.place?.gym)delete s.place.gym.prizes;
+    if(!s.practiceData||typeof s.practiceData!=='object'||Array.isArray(s.practiceData))s.practiceData={};
     const prev=s.events,fixed=n=>Number.isFinite(+n)?Math.max(0,Math.trunc(n)):0;
     s.events={};
     for(const id of Object.keys(sports)){
@@ -16468,8 +16478,35 @@ const Tournament=(()=>{
         if(b.best.some(Boolean))b[b.courseVersion===3?'circuitBest':'laneBest']=b.best.slice();
         b.best.fill(0);b.courseVersion=4
       }
-      b.display=b.medals[b.display]===1?Number(b.display):b.medals.lastIndexOf(1)
+      b.display=b.medals[b.display]===1?Number(b.display):b.medals.lastIndexOf(1);
+      // Restore access from older records, including retired courses and
+      // a zero-point entry when the shared clock identifies a single pet.
+      const records=[b.best,b.medals,b.laneBest,b.circuitBest,s.cupArchive?.[id]?.best];
+      if(id==='swim')records.push(s.straightBest);
+      const entered=s.place?.gym?.nextEntry?.[id]>0&&(s.serial??1)===1&&!Object.keys(s.family||{}).length;
+      const competed=entered||b.cup||records.some(a=>Array.isArray(a)&&a.some(n=>n>0))||
+        id==='swim'&&(s.races>0||s.wins>0);
+      const data=s.practiceData;
+      const practiced=id==='swim'?data?.swim?.best>0:id==='agility'&&
+        (data?.agilitySkill>0||['agility','hurdle','board','tunnel','weave'].some(k=>data?.[k]?.best>0));
+      if(competed||practiced)unlockSport(s,id)
     }
+  }
+  // Eligibility follows the turtle, just like lessons and practice records.
+  function unlockSport(s,id){
+    const data=s.practiceData??={};
+    if(data.unlocked?.[id]===true)return false;
+    data.unlocked={...data.unlocked,[id]:true};
+    return true
+  }
+  const basicCount=trained=>basic.filter(trained).length;
+  function entryRequirement(s,id,trained=()=>false){
+    if(s.practiceData?.unlocked?.[id]===true)return '';
+    if(id==='talent'){
+      const count=basicCount(trained);
+      return count>=2?'':'기본 동작 2개를 배우면 출전할 수 있어요 · '+count+'/2'
+    }
+    return (id==='swim'?'수영':'어질리티')+' 연습을 한 번 하면 출전할 수 있어요'
   }
   // One clock per sport in the shared gym. Reserve it at entry, never
   // on the cup picker, instructions, or prize screen.
@@ -16477,8 +16514,9 @@ const Tournament=(()=>{
     const next=s.place?.gym?.nextEntry?.[id];
     return Number.isFinite(next)?Math.max(0,next-at):0
   }
-  function enter(s,id,at=Date.now()){
-    if(!Object.hasOwn(sports,id)||remaining(s,id,at)>0)return false;
+  function enter(s,id,at=Date.now(),trained){
+    if(!Object.hasOwn(sports,id)||entryRequirement(s,id,trained)||remaining(s,id,at)>0)return false;
+    unlockSport(s,id);
     const gym=(s.place??={}).gym??={};
     gym.nextEntry={...gym.nextEntry,[id]:at+cooldown};
     return true
@@ -16489,6 +16527,8 @@ const Tournament=(()=>{
     return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(two).join(':')
   }
   function award(s,id,ci,rank,value,cups){
+    // Results may also arrive from a developer trial without an entry fee.
+    unlockSport(s,id);
     const b=book(s,id),score=Number(value.toFixed(id==='talent'?1:2));
     const old=b.best[ci],record=score>0&&(!old||(id==='talent'?score>old:score<old));
     if(record)b.best[ci]=score;
@@ -16650,7 +16690,7 @@ const Tournament=(()=>{
       Math.round((targets[tier]-7*(2-i)+random()*4-2)*10)/10:
       courses[tier].limit+(2-i)*(1.7-.18*tier)+(random()-.5)*.6)
   }
-  return {sports,medals,sec,book,trophies,normalize,cooldown,remaining,enter,waitText,award,agility,courses,ahead,
+  return {sports,medals,sec,book,trophies,normalize,basicCount,unlockSport,entryRequirement,cooldown,remaining,enter,waitText,award,agility,courses,ahead,
     stepCourse,talent,canPerform,perform,stepShow,showRules,failRate,advanced,targets,score,opponentScores}
 })();
 if(typeof module!=='undefined')module.exports=Tournament;
@@ -34761,7 +34801,7 @@ if(typeof module!=='undefined')module.exports=TypedCommands;
 </script>
 <script>
 // The harvest shed already belongs to the whole household. Keep crops in it
-// until cooking and save only catches, uncooked noodles and dishes here.
+// until cooking. The restaurant keeps its own stock and family recipe book.
 const Cooking=(()=>{
   const farm=typeof module==='undefined'?Cultivation:require('./cultivation.js');
   const pond=typeof module==='undefined'?Fishing:require('./fishing.js');
@@ -34795,11 +34835,11 @@ const Cooking=(()=>{
     recipe('basilTomato','바질 토마토 샐러드','salad','#ef7450',{tomato:1,basil:1},12,
       '방울토마토를 반으로 갈라 향긋한 바질 잎을 얹어요.'),
     recipe('strawberryJam','딸기잼','jam','#c92542',{strawberry:1},10,
-      '잘 익은 딸기를 반으로 잘라 설탕과 함께 천천히 저으며 졸여요.'),
+      '씻은 딸기를 절구에 으깬 뒤 설탕을 넣고 천천히 저으며 졸여요.'),
     recipe('potatoFries','감자튀김','fries','#f3ad32',{potato:1},10,
-      '씻은 감자를 길쭉한 막대 모양으로 썰어 바삭하게 튀겨요.'),
+      '감자를 도톰하게 썰고 조각을 세워 반대 방향으로 채 썬 뒤 바삭하게 튀겨요.'),
     recipe('garlicRice','마늘볶음밥','rice','#efc66b',{garlic:1,rice:1},18,
-      '얇게 썬 마늘과 따뜻한 밥을 팬에 넣고 고슬고슬하게 볶아요.'),
+      '쌀을 씻어 냄비에 밥을 짓고 얇게 썬 마늘과 함께 고슬고슬하게 볶아요.'),
     recipe('butterCorn','버터 옥수수구이','corn','#ffc928',{corn:1},12,
       '옥수수를 네 토막 내고 버터를 발라 앞뒤로 노릇하게 구워요.'),
     recipe('lemonMinnow','레몬 송사리구이','grill','#cc893a',{lemon:1,minnow:1},16,
@@ -34847,6 +34887,7 @@ const Cooking=(()=>{
     const n=count(S,id);
     if(n>=Number.MAX_SAFE_INTEGER)return false;
     stock(S)[id]=n+1;
+    rememberRecipes(S);
     return true
   }
   function can(S,id){
@@ -34856,6 +34897,7 @@ const Cooking=(()=>{
   }
   function make(S,id){
     if(!can(S,id))return false;
+    rememberRecipes(S);
     for(const [key,n] of Object.entries(menu.get(id).needs))source(S,key)[key]-=n;
     stock(S)[id]=count(S,id)+1;
     return true
@@ -34881,11 +34923,29 @@ const Cooking=(()=>{
     crucianSteam:['slice','meat','place','steam'],minnowRoast:['wash','salt','grill'],crawfishBoil:['wash','slice','corn','simmer'],
     minnowFry:['wash','fry'],crucianSoup:['slice','meat','simmer'],
     braisedCarp:['slice','meat','pepper','place','simmer'],basilTomato:['wash','slice','garnish'],
-    strawberryJam:['wash','slice','simmer'],potatoFries:['wash','slice','fry'],
-    garlicRice:['slice','toss'],butterCorn:['wash','corn','grill'],lemonMinnow:['wash','slice','salt','grill']
+    strawberryJam:['wash','mash','simmer'],potatoFries:['wash','slice','fry'],
+    garlicRice:['wash','steam','slice','toss'],butterCorn:['wash','corn','grill'],lemonMinnow:['wash','slice','salt','grill']
   };
   const dishes=Object.keys(stages).map(id=>menu.get(id));
   const archived=recipes.filter(d=>d.price&&!dishes.includes(d));
+  // Finding one ingredient reveals the recipe. Taking an order still
+  // requires every ingredient (or a stored plate) in plan().
+  function discovered(S,dish){
+    return S.place?.restaurant?.recipes?.[dish.id]===true||count(S,dish.id)>0||
+      Object.keys(dish.needs).some(k=>count(S,k)>0||(k==='noodles'&&count(S,'wheat')>0))
+  }
+  // Only inspect real inventory, including on migration. Never record a
+  // developer-mode preview or an unlimited practice ticket as a discovery.
+  function rememberRecipes(S){
+    let book=S.place?.restaurant?.recipes;
+    const found=dishes.filter(d=>book?.[d.id]!==true&&discovered(S,d));
+    if(found.length){
+      stock(S);
+      if(!object(book))book=S.place.restaurant.recipes={};
+      for(const d of found)book[d.id]=true
+    }
+    return found
+  }
   function sequence(dish,press){
     const list=stages[dish.id];
     if(!list)return [];
@@ -34905,9 +34965,9 @@ const Cooking=(()=>{
     crucianSoup:{simmer:['slice','meat']},
     braisedCarp:{place:['slice','meat'],simmer:['place','pepper']},
     basilTomato:{slice:['wash'],garnish:['slice']},
-    strawberryJam:{slice:['wash'],simmer:['slice']},
+    strawberryJam:{mash:['wash'],simmer:['mash']},
     potatoFries:{slice:['wash'],fry:['slice']},
-    garlicRice:{toss:['slice']},
+    garlicRice:{steam:['wash'],toss:['slice','steam']},
     butterCorn:{corn:['wash'],grill:['corn']},
     lemonMinnow:{salt:['wash'],grill:['slice','salt']}
   };
@@ -34937,7 +34997,7 @@ const Cooking=(()=>{
   const prepSeconds={
     wash:6,dough:10,press:9,pepper:6,corn:4,meat:10,salt:6,mash:7,pesto:8,dumpling:16,place:6,
     slice:{aglioOlio:14,crawfishBoil:6,basilTomato:5,crucianSteam:6,crucianSoup:6,braisedCarp:6,
-      strawberryJam:5,potatoFries:6,garlicRice:14,lemonMinnow:6},
+      potatoFries:12,garlicRice:14,lemonMinnow:6},
     grate:{basilPesto:7,sweetPumpkin:9},garnish:{basilTomato:7,sweetPumpkin:10}
   };
   function prepLimit(kind,dish){
@@ -35167,6 +35227,7 @@ const Cooking=(()=>{
       // Validate the entire basket before touching even a single stored dish.
       if(!unlimited){
         if(Object.entries(bill).some(([k,n])=>count(S,k)<n))return null;
+        rememberRecipes(S);
         for(const [key,n] of Object.entries(bill))source(S,key)[key]-=n
       }
       table.reviews=tickets.map(p=>review(p.results));
@@ -35192,10 +35253,11 @@ const Cooking=(()=>{
   function serve(S,id){
     const row=menu.get(id);
     if(!row?.price||!count(S,id))return 0;
+    rememberRecipes(S);
     stock(S)[id]--;
     return row.price
   }
-  return {names,fish,garlic,recipes,dishes,archived,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,can,make,orders,serve,plan,service}
+  return {names,fish,garlic,recipes,dishes,archived,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,can,make,orders,serve,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
 
@@ -37550,8 +37612,8 @@ function cookCut(c,kind,dish){
   const boardY=KitchenLine.boardTop(kind),cheese=dish.id==='basilPesto',loin=dish.id==='loin',saw=kind==='meat';
   const garlic=kind==='slice'&&['aglioOlio','garlicRice'].includes(dish.id);
   const lemon=kind==='slice'&&['crawfishBoil','lemonMinnow'].includes(dish.id);
-  const berry=dish.id==='strawberryJam',potato=dish.id==='potatoFries',carp=saw&&dish.id==='braisedCarp';
-  const halve=kind==='slice'&&(berry||dish.id==='basilTomato');
+  const carp=saw&&dish.id==='braisedCarp';
+  const halve=kind==='slice'&&dish.id==='basilTomato';
   const radish=kind==='slice'&&['crucianSteam','crucianSoup','braisedCarp'].includes(dish.id),pepper=kind==='pepper',corn=kind==='corn';
   function bladeLine(parent,m,points,r){
     return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),24,r,7),m)
@@ -37581,14 +37643,44 @@ function cookCut(c,kind,dish){
   });
   face(board,new T.MeshBasicMaterial({map:groove,transparent:true,depthWrite:false}),0,boardY+.005,0,7.54,4.99).castShadow=false;
   if(kind==='grate')return grater();
+  // Hand-forged chef's knife, beveled spine, dark green handle and brass rivets.
+  const knife=group(root,2.83,boardY+.055,.1);
+  const shape=new T.Shape();
+  shape.moveTo(.0,-2.42);shape.bezierCurveTo(-.58,-1.87,-.67,-.82,-.67,.24);shape.lineTo(0,.24);shape.closePath();
+  const blade=mesh(knife,new T.ExtrudeGeometry(shape,{depth:.06,bevelThickness:.015,bevelSize:.016,bevelSegments:2}),steel,.34,0,0);
+  blade.rotation.x=pi/2;
+  blade.position.y=.03;
+  bladeLine(knife,mat('#fffcef',.29,.23),[[.34,.045,-2.42],[-.052,.045,-1.87],[-.245,.045,-1.08],[-.33,.045,-.29],[-.33,.045,.245]],.024);
+  box(knife,brass,.159,0,.345,.37,.155,.26,.052);
+  box(knife,green,.16,.01,1.184,.346,.196,1.57,.094);
+  box(knife,brass,.16,0,1.93,.35,.189,.058,.028);
+  for(let i=0;i<3;i++)cyl(knife,brass,.16,.109,.67+i*.48,.042,.042,.008,16);
+  function poseKnife(dt,x,h,z,yaw,active,working=false,draw=0,friction=27){
+    const speed=1-Math.exp(-dt*27);
+    knife.position.x+=(x-knife.position.x)*speed;
+    knife.position.z+=(z-knife.position.z)*(1-Math.exp(-dt*friction));
+    knife.position.y+=(boardY+h-knife.position.y)*speed;
+    knife.rotation.order='YXZ';
+    knife.rotation.z+=((active?1.34:0)-knife.rotation.z)*speed;
+    knife.rotation.x+=((working?-.025+.038*draw:active?-.11:.02)-knife.rotation.x)*speed;
+    knife.rotation.y+=(yaw-knife.rotation.y)*speed
+  }
+  function dash(g,path){
+    for(const [color,width] of [['#513222',.092],['#fff9bf',.053]]){
+      const line=guide(path,color,true,(garlic||lemon?.8:1)*width);g.add(line);
+      if(width<.06)for(const m of line.children)m.renderOrder=501
+    }
+  }
+  const ease=x=>{const u=clamp(x);return u*u*(3-2*u)};
+  if(kind==='slice'&&dish.id==='potatoFries')return potatoStrips();
   // Keep finger hit areas in screen space. The physical cuts get closer
   // together on small vegetables without narrowing the touch tolerance.
   const size=halve?.44:garlic?.3:pepper?.62:lemon?.4:radish?.69:1;
   const centerV=saw?.025:garlic?.09:0;
-  const surface=group(root,0,boardY,c.plane(centerV,boardY+(halve?1:saw?.35:pepper?.46:lemon?1.77:radish?.74:corn?.78:potato?.42:.81)*size));
+  const surface=group(root,0,boardY,c.plane(centerV,boardY+(halve?1:saw?.35:pepper?.46:lemon?1.77:radish?.74:corn?.78:.81)*size));
   surface.scale.setScalar(size);
-  const extent=garlic?2.1:radish?2.25:corn?2.4:potato?1.8:2.46,rounds=garlic?Cooking.garlic.cloves:1;
-  const cuts=halve?[-2.2,-1.1,0,1.1,2.2]:potato?[-1.35,-.9,-.45,0,.45,.9,1.35]:saw||corn?[-1.2,0,1.2]:pepper?[-1.19,-.85,-.51,-.17,.17,.51,.85,1.19]:
+  const extent=garlic?2.1:radish?2.25:corn?2.4:2.46,rounds=garlic?Cooking.garlic.cloves:1;
+  const cuts=halve?[-2.2,-1.1,0,1.1,2.2]:saw||corn?[-1.2,0,1.2]:pepper?[-1.19,-.85,-.51,-.17,.17,.51,.85,1.19]:
     lemon?[-.72,-.48,-.24,0,.24,.48,.72]:garlic?
       Array.from({length:Cooking.garlic.slices-1},(_,i)=>extent*size*(2*(i+1)/Cooking.garlic.slices-1)):
       [-1.15,-.575,0,.575,1.15];
@@ -37601,7 +37693,7 @@ function cookCut(c,kind,dish){
     return f+.072*sin(2*pi*f)
   };
   // Cut faces are UV-mapped discs. The walls share one continuous peel.
-  const sectioned=!halve&&!potato;
+  const sectioned=!halve;
   const bodyTex=sectioned&&tex(512,256,(g,w,h)=>{
     const grad=g.createLinearGradient(0,0,w,0);
     const [a,b]=pepper?['#9d1709','#e83712']:corn?['#c58017','#ffce54']:loin?['#963232','#bc4547']:carp?['#ae5244','#dc8361']:saw?['#da7767','#e39882']:garlic?['#c8a371','#ffe8b7']:lemon?['#ffb70c','#fcd21a']:['#5a9248','#fff7de'];
@@ -37815,30 +37907,10 @@ function cookCut(c,kind,dish){
     }
   }
   const notch=cuts.map(()=>0);
-  const halves=halve&&(berry?strawberryHalves(c):cherryHalves(c));
+  const halves=halve&&cherryHalves(c);
   const batches=Array.from({length:rounds},()=>{
     const batch=group(surface);
     batch.userData={times:cuts.map(()=>-1),starts:0};
-    if(potato){
-      // A stack of two peeled planks releases a pair of batons at each cut.
-      const map=tex(128,256,(g,w,h)=>{
-        g.fillStyle='#ffe3a1';g.fillRect(0,0,w,h);
-        for(let i=0;i<1600;i++){
-          g.fillStyle=i%2?'#e6ad5329':'#fffbdb96';
-          g.fillRect(rand()*w,rand()*h,.5+rand()*1.5,rand()*4)
-        }
-      });
-      const spud=mat('#ffffff',.39,0,{map,bumpMap:map,bumpScale:.006});
-      for(let i=0;i<=cuts.length;i++){
-        const center=(edges[i]+edges[i+1])*.5;
-        const length=3.31-.48*center*center;
-        const shade=shadow(batch,center,.008,0,.33,length*.68,.32);
-        const axis=group(batch,center);
-        for(let j=0;j<2;j++)box(axis,spud,0,.206+j*.411,0,.45,.41,length-j*.16,.04);
-        pieces.push({axis,shade,i,batch,center,y:0,off:0,h:0,half:0})
-      }
-      return batch
-    }
     if(halve){
       cuts.forEach((x,i)=>{
         for(const side of [-1,1]){
@@ -37911,28 +37983,10 @@ function cookCut(c,kind,dish){
     shade.scale.x=1+sin(angle)*(ry*1.4/(w*1.44)-1);
     shade.material.opacity=.185+.11*slide/(1+height)
   }
-  // Hand-forged chef's knife, beveled spine, dark green handle and brass rivets.
-  const knife=group(root,2.83,boardY+.055,.1);
-  const shape=new T.Shape();
-  shape.moveTo(.0,-2.42);shape.bezierCurveTo(-.58,-1.87,-.67,-.82,-.67,.24);shape.lineTo(0,.24);shape.closePath();
-  const blade=mesh(knife,new T.ExtrudeGeometry(shape,{depth:.06,bevelThickness:.015,bevelSize:.016,bevelSegments:2}),steel,.34,0,0);
-  blade.rotation.x=pi/2;
-  blade.position.y=.03;
-  bladeLine(knife,mat('#fffcef',.29,.23),[[.34,.045,-2.42],[-.052,.045,-1.87],[-.245,.045,-1.08],[-.33,.045,-.29],[-.33,.045,.245]],.024);
-  box(knife,brass,.159,0,.345,.37,.155,.26,.052);
-  box(knife,green,.16,.01,1.184,.346,.196,1.57,.094);
-  box(knife,brass,.16,0,1.93,.35,.189,.058,.028);
-  for(let i=0;i<3;i++)cyl(knife,brass,.16,.109,.67+i*.48,.042,.042,.008,16);
   // One active guide at a time. A lengthwise cut through the
   // radish is the first action, then each cross-cut frees two half moons.
   const horizontal=radish?group(root):null;
-  const len=potato?1.6:halve?.71:saw?1.23:garlic||pepper?.72:lemon?.87:radish?.966:1.14;
-  function dash(g,path){
-    for(const [color,width] of [['#513222',.092],['#fff9bf',.053]]){
-      const line=guide(path,color,true,(garlic||lemon?.8:1)*width);g.add(line);
-      if(width<.06)for(const m of line.children)m.renderOrder=501
-    }
-  }
+  const len=halve?.71:saw?1.23:garlic||pepper?.72:lemon?.87:radish?.966:1.14;
   if(horizontal){
     dash(horizontal,[[1.82,0],[-1.82,0]]);
     c.hint([[1.82,0],[-1.82,0]])
@@ -38010,7 +38064,6 @@ function cookCut(c,kind,dish){
     if(!cancelled)move(x,v,t);
     stroke=null
   }
-  const ease=x=>{const u=clamp(x);return u*u*(3-2*u)};
   let flex=-1,force=0,draw=0;
   function tension(dt){
     const active=stroke?.i??-1;
@@ -38067,12 +38120,11 @@ function cookCut(c,kind,dish){
       if(halve){
         const {axis,shade,side,i,batch}=piece;
         const at=batch.userData.times[i],p=at<0?0:ease((t-at)/.34);
-        if(berry)axis.userData.pulp.visible=p>0;
         // Each fruit rolls outward and settles with both cut faces up.
         const x=cuts[i]/size+side*(.21*p+.41*sin(pi*p));
-        const z=side*((berry?1.55:1.46)+.27*sin(4*i+side))*p;
+        const z=side*(1.46+.27*sin(4*i+side))*p;
         axis.position.set(x,1+.162*sin(pi*p),z);
-        axis.rotation.set(.14*p*side,p*(berry?.27*sin(i+side):i*.65+side*.21),side*(1-p)*pi/2);
+        axis.rotation.set(.14*p*side,p*(i*.65+side*.21),side*(1-p)*pi/2);
         shade.position.x=x;shade.position.z=z;
         continue
       }
@@ -38085,13 +38137,7 @@ function cookCut(c,kind,dish){
       const p=released<0?0:ease((t-released)/.34);
       const x=center,z=off+h+half*split*.135,cy=y;
       let targetX=center,targetZ=off+h,turn=0,scale=1,height=y;
-      if(potato){
-        targetX+=i?.144*i:-.24;
-        targetZ=.23*sin(i*4);
-        const top=axis.children[1];
-        top.position.z=.23*p*cos(i*2);
-        top.rotation.y=.052*p*sin(i*2)
-      }else if(lemon){
+      if(lemon){
         targetX=6.03-(cuts.length-i)*1.34;targetZ=i%2?-1.57:1.46;
         turn=pi/2;scale=.83;height=.206
       }else if(radish){
@@ -38121,20 +38167,124 @@ function cookCut(c,kind,dish){
     const tissue=working?profile(cuts[press])[0]*2:0;
     const bladeY=.342+tissue*(1-.22*force)*(1-(notch[press]||0));
     const h=active?(stroke?(saw?bladeY:.38+1.1*size):.23+1.22*size*Math.abs(sin(pi*(age-.1)/.38))):.105;
-    const speed=1-Math.exp(-dt*27);
-    knife.position.x+=(x-knife.position.x)*speed;
     // A small lag and slower draw across the middle convey resistance
     // without requiring a particular pointer speed or frame rate.
     const travel=working?aim*(.26+.19*aim*aim):aim*.4;
     const friction=working?(loin?13:16)+9*Math.abs(aim):27;
-    knife.position.z+=((active?.53+(across?0:travel):.15)-knife.position.z)*(1-Math.exp(-dt*friction));
-    knife.position.y+=(boardY+h-knife.position.y)*speed;
-    knife.rotation.order='YXZ';
-    knife.rotation.z+=((active?1.34:0)-knife.rotation.z)*speed;
-    knife.rotation.x+=((working?-.025+.038*draw:active?-.11:.02)-knife.rotation.x)*speed;
-    knife.rotation.y+=((active?(across?pi/2:slope*.84):-.03)-knife.rotation.y)*speed
+    poseKnife(dt,x,h,active?.53+(across?0:travel):.15,active?(across?pi/2:slope*.84):-.03,active,working,draw,friction)
   }
   return {tick,down,move,up};
+  // Keep the same pieces from the first knife stroke to the last. Three
+  // vertical slices free four planks. Roll them a quarter turn, then turn
+  // their long axes across the board for five right-to-left strokes.
+  function potatoStrips(){
+    const seams=[.5,0,-.5],rows=[.6,.3,0,-.3,-.6];
+    const vertical=group(root),across=group(root);
+    const lengthwise=x=>[[x,-1.55],[x,1.55]],crosswise=v=>[[3,v],[-3,v]];
+    dash(vertical,lengthwise(0));dash(across,crosswise(0));
+    c.hint(lengthwise(seams[0]));
+    const map=tex(128,256,(g,w,h)=>{
+      g.fillStyle='#ffda85';g.fillRect(0,0,w,h);
+      for(let i=0;i<1600;i++){
+        g.fillStyle=i%2?'#e6ad5329':'#fffbdb96';
+        g.fillRect(rand()*w,rand()*h,.5+rand()*1.5,rand()*4)
+      }
+    });
+    const spud=mat('#ffffff',.39,0,{map,bumpMap:map,bumpScale:.006,vertexColors:true});
+    const dy=c.plane(.3),half=3*dy,layer=.5,z0=c.plane(0,boardY+.91),z1=c.plane(0,boardY+2*layer);
+    const planks=Array.from({length:4},(_,i)=>{
+      const plank=group(root),center=(i-1.5)*layer;
+      const shade=shadow(root,center,boardY+.007,z0,.45,1.97,.26);
+      const strips=Array.from({length:6},(_,j)=>{
+        // Round the outside of one solid, sharing exact boundaries between
+        // adjacent strips. Interior faces stay flat once exposed by the cut.
+        const y=(j-2.5)*dy,geo=new T.BoxGeometry(layer,dy,3.12,4,3,16);
+        const p=geo.attributes.position,color=new T.BufferAttribute(new Float32Array(p.count*3),3);
+        for(let k=0;k<p.count;k++){
+          const a=p.getX(k)+center,b=p.getY(k)+y,d=p.getZ(k);
+          const radius=Math.max(1,Math.cbrt(Math.abs(a)**3+Math.abs(b/half)**3+Math.abs(d/1.56)**3));
+          p.setXYZ(k,a/radius-center,b/radius-y,d/radius);
+          const cut=geo.attributes.normal.getY(k)!==0&&Math.abs(b)<half-.01;
+          const shade=cut?.72:1;
+          color.setXYZ(k,shade,shade,shade)
+        }
+        geo.setAttribute('color',color);
+        geo.computeVertexNormals();
+        return mesh(plank,geo,spud,0,y,0)
+      });
+      return {plank,center,shade,strips}
+    });
+    let stroke=null,aim=0,turned=false;
+    const times=[],total=seams.length+rows.length;
+    function down(x,v){
+      const n=times.length;
+      if(n===total||(!turned&&n===seams.length))return;
+      if(turned){
+        if(x<1.25||Math.abs(v-rows[n-seams.length])>.285)return;
+        aim=x;stroke={start:x}
+      }else{
+        if(Math.abs(x-seams[n])>.4||Math.abs(v)>2.46)return;
+        aim=v;stroke={start:v}
+      }
+    }
+    function move(x,v,t){
+      if(!stroke)return;
+      const n=times.length;
+      if(turned){
+        if(Math.abs(v-rows[n-seams.length])>.41){stroke=null;return}
+        aim=clamp(x,-3,3);
+        if(x>-1.25||stroke.start-x<3.4)return
+      }else{
+        if(Math.abs(x-seams[n])>.54){stroke=null;return}
+        aim=clamp(v,-1.55,1.55);
+        if(Math.abs(stroke.start)<.44)stroke.start=v;
+        if(Math.min(stroke.start,v)>-.44||Math.max(stroke.start,v)<.44||Math.abs(stroke.start-v)<1.65)return
+      }
+      stroke=null;times.push(t);c.sound('cut');
+      if(times.length===total)done()
+    }
+    function up(x,v,t,cancelled){
+      if(!cancelled)move(x,v,t);
+      stroke=null
+    }
+    function tick(dt,t){
+      const n=times.length,turn=n<seams.length?0:ease((t-times[seams.length-1]-.16)/.64);
+      if(turn===1&&!turned){turned=true;c.hint(crosswise(rows[0]))}
+      vertical.visible=n<seams.length;
+      if(vertical.visible)vertical.position.x=seams[n];
+      across.visible=turned&&n<total;
+      if(across.visible)across.position.z=c.plane(rows[n-seams.length]);
+      planks.forEach(({plank,center,shade,strips},i)=>{
+        const release=times[Math.min(2,3-i)],p=release==null?0:ease((t-release)/.22);
+        const side=i<2?-1:1,top=i===1||i===2;
+        const x=center+p*center*.88,roll=pi/2*turn-.055*p*(1-turn);
+        const height=half*cos(roll)+layer*.5*Math.abs(sin(roll));
+        plank.rotation.set(0,side*pi/2*turn,side*roll,'YXZ');
+        const stack=side*(top?1.61:1.57);
+        plank.position.set(x+(stack-x)*turn+side*(top?.6:.38)*sin(pi*turn),
+          boardY+height+(top?layer:0)*turn+(top?1.07:.28)*sin(pi*turn),z0+(z1-z0)*turn);
+        shade.position.x=plank.position.x;shade.position.z=plank.position.z;
+        shade.scale.x=1+2.35*turn;shade.scale.y=1-.17*turn;
+        if(n<=seams.length)return;
+        strips.forEach((strip,j)=>{
+          const freed=times[seams.length+Math.min(4,5-j)];
+          if(freed==null)return;
+          const slide=ease((t-freed)/.32);
+          strip.position.y=(j-2.5)*dy+(j?.133*j:-.29)*slide;
+          strip.position.z=(.114*sin(5*i+4*j)+.045)*slide;
+          strip.position.x=side*.14*sin(pi*slide);
+          strip.rotation.x=.04*sin(i+3*j)*slide
+        })
+      });
+      const age=n?t-times[n-1]:1,active=stroke||age<.245;
+      const index=stroke?n:Math.max(0,n-1),horizontal=index>=seams.length;
+      const x=horizontal?.64+aim*.67:seams[index];
+      const z=horizontal?z1+c.plane(rows[index-seams.length]):z0+.4+aim*.55;
+      const h=stroke?(horizontal?1.23:2.18):.32+1.8*Math.abs(sin(pi*(age-.08)/.35));
+      poseKnife(dt,active?x:3.56,active?h:.105,active?z:.15,active?(horizontal?pi/2:0):-.03,active)
+    }
+    return {tick,down,move,up}
+  }
   function grater(){
     const grate=group(root,0,.51,.62);
     grate.rotation.x=.062;
@@ -38307,8 +38457,7 @@ function cobKernels(c,rand){
   }
 }
 
-// Two mirrored halves form the intact fruit in the sink. The curved
-// outside and cut face taper together towards the tip on the board.
+// The sink and mortar share one whole berry built from two mirrored halves.
 function strawberryHalves(c){
   const T=THREE,{PI:pi,cos,sin}=Math,tau=2*pi;
   const peel=c.tex(512,128,(g,w,h)=>{
@@ -38729,7 +38878,7 @@ function cookFlavor(c,kind,dish){
     });
     return mat('#ffffff',rough,.05,{map,bumpMap:map,bumpScale:relief})
   }
-  const mash=kind==='mash';
+  const mash=kind==='mash',berry=dish.id==='strawberryJam';
   return mash||kind==='pesto'?mortar():season();
 
   function mortar(){
@@ -38743,20 +38892,41 @@ function cookFlavor(c,kind,dish){
     ring(bowl,brass,2.225,.016,1.085);
     for(const s of [-1,1])box(bowl,stone,s*2.178,1.18,0,.87,.44,1.05,.2);
     const mixture=group(bowl,0,.77,0);
-    const liquid=mat(mash?'#652035':'#c0901c',.16,.13);
+    const liquid=mat(berry?'#b3132d':mash?'#652035':'#c0901c',.16,.13);
     cyl(mixture,liquid,0,0,0,1.6,1.57,.04);
-    const sauce=mash?
+    const sauce=berry?
+      speckle('#dd263b',['#9a0729bd','#fa4948ca','#f97761de','#ffe07db5','#f84954cc'],9300,5.1,.24,.037):mash?
       speckle('#723142',['#431426d9','#652530b1','#995a57af','#c0775999','#672331cc'],15500,5.9,.54,.052):
       speckle('#688b18',['#1a370ee8','#b5bf3fc4','#456e0ce9','#f5ed9ae8','#265510ef'],19200,5.5,.22,.043);
     const paste=ball(mixture,sauce,0,.015,0,1.61,.19,1.61);
-    const glints=mash?[]:Array.from({length:15},(_,i)=>{
+    const glints=mash&&!berry?[]:Array.from({length:15},(_,i)=>{
       const a=i*2.4,r=1.02+random()*.34;
       const o=ball(mixture,liquid,cos(a)*r,.13,sin(a)*r,.009,.009,.009);
       o.rotation.y=-a;return o
     });
     const leaves=[],shavings=[];
     let crush;
-    if(mash){
+    if(berry){
+      // Use the same five berries as at the sink, now hulled. Each fruit
+      // flattens at a slightly different rate and sinks into the pulp.
+      const half=strawberryHalves(c);
+      const berries=Array.from({length:5},(_,i)=>{
+        const a=i*tau/5+.36;
+        const fruit=group(mixture,.92*cos(a),0,.92*sin(a));
+        fruit.rotation.y=-a+.42;
+        for(const side of [-1,1])half(fruit,.51).rotation.z=side*pi/2;
+        return fruit
+      });
+      crush=q=>{
+        liquid.visible=q>0;
+        for(const [i,fruit] of berries.entries()){
+          const f=clamp(q*(1.13+.17*sin(i*2)));
+          fruit.scale.set(1+.12*f,1-.87*f,1-.21*f);
+          fruit.position.y=.423-.368*f
+        }
+      };
+      crush(0)
+    }else if(mash){
       // Adzuki beans have a slight hollow along their pale seam. Their
       // individual skins break and sink into the thickening paste.
       const seed=new T.SphereGeometry(1,24,16),pos=seed.attributes.position;
@@ -39020,10 +39190,21 @@ function cookWash(c,kind,dish){
   const clamp=v=>Math.min(1,Math.max(0,v));
   let seed=31081;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  const id=dish.id,cy=-.15,tapX=-.725,tapZ=-.445;
+  const id=dish.id,rice=id==='garlicRice',cy=-.15,tapX=-.725,tapZ=-.445;
   if(!c.hasSink){c.sinkFloor();kitchenSink(root,c)}
   const ice=mat('#edf5ed',.23),ink=mat('#21202a',.22);
   const waterline=group(root,0,cy,0),batch=group(waterline),bodies=[];
+  // Keep the rice in a round enamel bowl under the running tap. Its inner
+  // wall also bounds the water, foam and the individual grain contacts.
+  const bowlRadius=2.05;
+  if(rice){
+    const profile=[[.01,-1.38],[1.06,-1.38],[1.35,-1.29],[1.72,-1.02],[1.97,-.68],
+      [2.14,-.29],[2.21,.02],[2.12,.02],[2.05,cy],[1.93,-.56],[1.59,-.93],
+      [1.28,-1.09],[.01,-1.09]].map(p=>new T.Vector2(...p));
+    mesh(root,new T.LatheGeometry(profile,80),mat('#94c6c4',.22,.12));
+    const rim=mesh(root,new T.TorusGeometry(2.164,.067,10,80),mat('#176961',.28,.32),0,.02);
+    rim.rotation.x=pi/2
+  }
   // Capsule half-length and radius approximate the skin, not the fins.
   function float(part,radius,length=0,axis=0){
     const {x,y,z}=part.position,angle=part.rotation.y;
@@ -39100,23 +39281,22 @@ function cookWash(c,kind,dish){
   function potatoes(){
     const skin=fleck('#cea058',['#77371381','#d58d50ac','#ffde919a','#fff1cc80'],3400,.43,.01);
     const eye=mat('#88502e',.46);
-    for(let i=0;i<2;i++){
-      const tuber=group(batch,i?.99:-.99,-.165,i?-.35:.35);
-      tuber.rotation.y=i?1.12:.98;
-      float(tuber,.739,.491);
-      const geo=new T.SphereGeometry(1,34,24),p=geo.attributes.position;
-      for(let k=0;k<p.count;k++){
-        const x=p.getX(k),y=p.getY(k),z=p.getZ(k);
-        const r=1+.1*x+.04*cos(x*8+i+z*3.7);
-        p.setXYZ(k,x*1.244,.69*r*y,.716*r*z+.195*x*x)
-      }
-      geo.computeVertexNormals();
-      mesh(tuber,geo,skin);
-      for(let j=0;j<7;j++){
-        const a=2.4*j+i,r=.71*Math.sqrt(j/7);
-        const x=r*cos(a),z=r*sin(a),k=1+.1*x+.04*cos(x*8+i+z*3.7);
-        ball(tuber,eye,x*1.244,.69*k*Math.sqrt(1-r*r),.716*k*z+.195*x*x,.049,.014,.036)
-      }
+    const tuber=group(batch,0,-.165,0);
+    tuber.rotation.y=.98;
+    tuber.scale.setScalar(1.21);
+    float(tuber,.894,.594);
+    const geo=new T.SphereGeometry(1,34,24),p=geo.attributes.position;
+    for(let k=0;k<p.count;k++){
+      const x=p.getX(k),y=p.getY(k),z=p.getZ(k);
+      const r=1+.1*x+.04*cos(x*8+z*3.7);
+      p.setXYZ(k,x*1.244,.69*r*y,.716*r*z+.195*x*x)
+    }
+    geo.computeVertexNormals();
+    mesh(tuber,geo,skin);
+    for(let j=0;j<7;j++){
+      const a=2.4*j,r=.71*Math.sqrt(j/7);
+      const x=r*cos(a),z=r*sin(a),k=1+.1*x+.04*cos(x*8+z*3.7);
+      ball(tuber,eye,x*1.244,.69*k*Math.sqrt(1-r*r),.716*k*z+.195*x*x,.049,.014,.036)
     }
   }
   function corn(){
@@ -39155,35 +39335,40 @@ function cookWash(c,kind,dish){
       }
     }
   }
-  let updateBeans;
-  function beans(){
-    const count=241,body=mat('#ffffff',.27),scar=mat('#edbc96',.56),dummy=new T.Object3D();
+  let updateGrains;
+  function grains(){
+    const count=rice?345:241,body=mat('#ffffff',.27),dummy=new T.Object3D();
     const sphere=new T.SphereGeometry(1,11,8);
-    const seeds=new T.InstancedMesh(sphere,body,count),marks=new T.InstancedMesh(sphere,scar,count);
-    seeds.castShadow=seeds.receiveShadow=marks.receiveShadow=true;
-    batch.add(seeds,marks);
+    const seeds=new T.InstancedMesh(sphere,body,count);
+    const marks=rice?null:new T.InstancedMesh(sphere,mat('#edbc96',.56),count);
+    seeds.castShadow=seeds.receiveShadow=true;
+    batch.add(seeds);
     seeds.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    marks.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    if(marks){batch.add(marks);marks.receiveShadow=true;marks.instanceMatrix.setUsage(T.DynamicDrawUsage)}
     for(let i=0;i<count;i++){
       const a=i*2.4,r=1.96*Math.sqrt((i+.7)/count),s=.88+.24*random();
-      const bean=float({position:{x:1.24*r*cos(a),y:-.035-.185*random(),z:r*sin(a)},
-        rotation:{x:0,y:tau*random(),z:0}},.089*s);
-      bean.scale=s;
-      seeds.setColorAt(i,new T.Color('#a53234').convertSRGBToLinear().multiplyScalar(.54+.85*random()))
+      const grain=float({position:{x:(rice?1:1.24)*r*cos(a),y:-.035-.185*random(),z:r*sin(a)},
+        rotation:{x:0,y:tau*random(),z:0}},(rice?.059:.089)*s);
+      grain.scale=s;
+      seeds.setColorAt(i,new T.Color(rice?'#fff8df':'#a53234').convertSRGBToLinear().multiplyScalar(.54+.85*random()))
     }
-    updateBeans=t=>{
+    updateGrains=t=>{
       for(let i=0;i<count;i++){
         const b=bodies[i],s=b.scale;
         dummy.position.set(b.x,b.y+.021*sin(b.phase+t*2.6),b.z);
         dummy.rotation.set(0,b.angle,0);
-        dummy.scale.set(.111*s,.072*s,.079*s);dummy.updateMatrix();
+        if(rice)dummy.scale.set(.098*s,.038*s,.041*s);
+        else dummy.scale.set(.111*s,.072*s,.079*s);
+        dummy.updateMatrix();
         seeds.setMatrixAt(i,dummy.matrix);
+        if(!marks)continue;
         dummy.position.y+=.069*s;dummy.scale.set(.067*s,.009,.014*s);dummy.updateMatrix();
         marks.setMatrixAt(i,dummy.matrix)
       }
-      seeds.instanceMatrix.needsUpdate=marks.instanceMatrix.needsUpdate=true
+      seeds.instanceMatrix.needsUpdate=true;
+      if(marks)marks.instanceMatrix.needsUpdate=true
     };
-    updateBeans(0)
+    updateGrains(0)
   }
   function crayfish(){
     const shell=fleck('#914125',['#4816098c','#c7360c9a','#e5aa576e'],4900);
@@ -39215,7 +39400,7 @@ function cookWash(c,kind,dish){
       ball(q,shell,0,.053,-.423,.275,.246,.352)
     }
   }
-  ({sweetPumpkin:pumpkin,beanPorridge:beans,minnowRoast:minnows,minnowFry:minnows,crawfishBoil:crayfish,basilTomato:tomatoes,
+  ({sweetPumpkin:pumpkin,beanPorridge:grains,garlicRice:grains,minnowRoast:minnows,minnowFry:minnows,crawfishBoil:crayfish,basilTomato:tomatoes,
     strawberryJam:strawberries,potatoFries:potatoes,butterCorn:corn,lemonMinnow:minnows})[id]();
 
   // A transparent sheet meets the curved walls of the existing sink.
@@ -39223,7 +39408,7 @@ function cookWash(c,kind,dish){
   const waves=Array.from({length:7},()=>new T.Vector3(0,0,-3));
   const surface=new T.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{waves:{value:waves},clock:{value:0},washed:{value:0},
+    uniforms:{waves:{value:waves},clock:{value:0},washed:{value:0},bowl:{value:rice?bowlRadius:0},
       flow:{value:0},tap:{value:new T.Vector2(tapX,-tapZ)}},
     vertexShader:`
       varying vec2 xy;
@@ -39234,11 +39419,11 @@ function cookWash(c,kind,dish){
     fragmentShader:`
       uniform vec3 waves[7];
       uniform vec2 tap;
-      uniform float clock,washed,flow;
+      uniform float clock,washed,flow,bowl;
       varying vec2 xy;
       void main(){
         vec2 q=abs(xy)-vec2(2.16,1.46);
-        float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-.835;
+        float edge=bowl>0.?length(xy)-bowl:length(max(q,0.))+min(max(q.x,q.y),0.)-.835;
         if(edge>0.)discard;
         float r=length(xy),distTap=length(xy-tap);
         float peak=0.;
@@ -39262,6 +39447,7 @@ function cookWash(c,kind,dish){
         float rim=smoothstep(-.112,-.012,edge+.017*n.y);
         float caustic=pow(max(0.,cos(7.*p.x+sin(6.*p.y+clock)+n.y)*sin(6.*p.y+sin(5.*p.x-clock)+n.x)),7.);
         vec3 water=mix(vec3(.045,.36,.43),vec3(.033,.53,.73),washed);
+        if(bowl>0.)water=mix(vec3(.81,.83,.72),water,.13+.78*washed);
         water*=1.-.62*trough-.33*smoothstep(-.5,.0,edge);
         vec3 col=mix(water,vec3(.84,.986,1.),min(1.,glow+rim+.38*caustic));
         float a=.38-.14*washed+.4*glow+.51*rim+.22*trough;
@@ -39299,7 +39485,10 @@ function cookWash(c,kind,dish){
       const rim=i<58;
       const a=rim?(i%7)*2.39+.09*sin(i*7)+.018*(i%12)+phase*.19:i*2.4+phase;
       const x=sin(a),z=cos(a),s=.018+.043*sin(8.1*i)**4;
-      if(rim){
+      if(rim&&rice){
+        const r=bowlRadius-.07-.055*(i%3);
+        bubble.position.set(x*r,.014,z*r)
+      }else if(rim){
         const r=Math.min(2.88/Math.abs(x),2.18/Math.abs(z))-.05*(i%3);
         const ax=clamp((r*Math.abs(x)-2.16)/.84),az=clamp((r*Math.abs(z)-1.46)/.84);
         const f=Math.min(1,.91/(hypot(ax,az)||1));
@@ -39388,6 +39577,11 @@ function cookWash(c,kind,dish){
     }
   }
   function contain(b,d){
+    if(rice){
+      const n=hypot(b.x,b.z),r=bowlRadius-.07-b.radius;
+      if(n>r)contact(b,null,-b.x,-b.z,2*n-r);
+      return
+    }
     const ax=d*b.ux,az=d*b.uz;
     const rx=3-b.radius,rz=2.30-b.radius;
     const x=b.x+ax,z=b.z+az,dx=Math.abs(x)-rx,dz=Math.abs(z)-rz;
@@ -39401,15 +39595,15 @@ function cookWash(c,kind,dish){
       if(dz>0)contact(b,null,0,-sz,1+dz,ax,az)
     }
   }
-  // For the many small beans, bin by diameter instead of checking every
+  // For the many small grains, bin by diameter instead of checking every
   // possible pair. The linked lists reuse storage throughout the rinse.
-  const cells=updateBeans&&new Int16Array(28*24);
-  const links=updateBeans&&new Int16Array(bodies.length);
+  const cells=updateGrains&&new Int16Array(28*24);
+  const links=updateGrains&&new Int16Array(bodies.length);
   function collide(){
-    if(updateBeans)cells.fill(-1);
+    if(updateGrains)cells.fill(-1);
     for(let i=0;i<bodies.length;i++){
       const a=bodies[i];
-      if(updateBeans){
+      if(updateGrains){
         const cell=14+Math.floor(a.x*4)+(12+Math.floor(a.z*4))*28;
         for(let n=cell-28;n<=cell+28;n+=28)for(let k=n-1;k<=n+1;k++){
           for(let j=cells[k];j>=0;j=links[j]){
@@ -39456,12 +39650,12 @@ function cookWash(c,kind,dish){
       b.ux=cos(b.axis-b.angle);b.uz=sin(b.axis-b.angle)
     }
     collide();
-    if(!updateBeans)collide()
+    if(!updateGrains)collide()
   }
   function tick(dt,t){
     // Short physics steps prevent fast drags tunnelling through the rim.
     for(let left=dt;left>1e-7;left-=1/60)integrate(Math.min(left,1/60),t-left);
-    if(updateBeans)updateBeans(t);
+    if(updateGrains)updateGrains(t);
     else for(const b of bodies){
       const v=.021+.016*Math.abs(swirl);
       b.part.position.set(b.x,b.y+v*sin(b.phase+t*3.1),b.z);
@@ -39749,6 +39943,7 @@ function cookHeat(c,kind,dish){
   const simmer=kind==='simmer',mixing=simmer||stir;
   const pan=toss||grill,id=dish.id,beans=id==='beanPorridge',pesto=id==='basilPesto';
   const soupFish=id==='crucianSoup',carp=id==='braisedCarp';
+  const ricePot=kind==='steam'&&id==='garlicRice';
   const jam=id==='strawberryJam',butterCorn=id==='butterCorn';
   const {x:cx,z:cz}=KitchenLine.centre(kind);
   const base=group(root,cx,0,cz),carrier=group(base),vessel=group(carrier,0,.43,0);
@@ -39837,7 +40032,7 @@ function cookHeat(c,kind,dish){
   const burner=fry?null:grill?charcoalGrill():gasBurner();
   let glow;
   const surface=pan?.116:fry?.69:1.07;
-  const soup=jam?'#ec4761':soupFish?'#d39c49':carp?'#961806':beans?(simmer?'#b64629':'#822523'):id==='sweetPumpkin'?'#e4800f':
+  const soup=ricePot?'#ede1c8':jam?'#ec4761':soupFish?'#d39c49':carp?'#961806':beans?(simmer?'#b64629':'#822523'):id==='sweetPumpkin'?'#e4800f':
     stir?'#a87b28':id==='crucianSteam'?'#9b2b12':'#c94210';
   const enamel=mat('#973624',.26,.27);
   const basket=group(vessel),dipTime=.49;
@@ -40092,35 +40287,51 @@ function cookHeat(c,kind,dish){
     }
     kernels.receiveShadow=true;ear.add(kernels)
   }
-  function berryHalves(){
-    // Gently tapered halves with a pale core on their cut side. As the
-    // sugar dissolves the pieces soften and gradually sink into the jam.
-    const flesh=cooks(fleck('#ff4052',.23),'#b50c2a');
-    const heart=cooks(mat('#ffc5b1',.31),'#e63947');
-    const gold=cooks(mat('#ffc369',.28),'#fa896a');
-    const geo=new T.SphereGeometry(1,28,12,0,tau,0,pi/2);
-    const p=geo.attributes.position;
-    for(let j=0;j<p.count;j++){
-      const taper=1-.39*p.getZ(j);
-      p.setXYZ(j,.299*p.getX(j)*taper,.208*p.getY(j)*taper,.419*p.getZ(j))
+  function potRice(){
+    // A shallow, rolling boil reveals the rice as the grains absorb water.
+    const rice=cooks(mat('#d8caba',.29),'#fffcef');
+    const grains=new T.InstancedMesh(new T.SphereGeometry(1,9,6),rice,1050);
+    const o=new T.Object3D(),tint=new T.Color();
+    for(let i=0;i<grains.count;i++){
+      const a=i*2.4,r=1.794*Math.sqrt((i+.4)/grains.count);
+      o.position.set(r*cos(a),.107-.042*r*r+.093*random(),r*sin(a));
+      o.rotation.set(.28*sin(a),random()*pi,random()-.5);
+      o.scale.set(.107,.049,.056);
+      o.updateMatrix();
+      grains.setMatrixAt(i,o.matrix);
+      grains.setColorAt(i,tint.setScalar(.67+random()*.43))
     }
-    geo.computeVertexNormals();
+    grains.castShadow=grains.receiveShadow=true;
+    food.add(grains);
+    return cooked=>{
+      // The waterline recedes into the outer grains just before the green zone.
+      grains.position.y=-.157+.25*cooked;
+      grains.scale.y=.65+.35*cooked;
+      liquid.position.y=surface-.049-.095*cooked;
+      rim.position.y=liquid.position.y+.057
+    }
+  }
+  function berryPulp(){
+    // The mortar leaves uneven bits of fruit and tiny seeds in the syrup.
+    const flesh=cooks(fleck('#f94853',.23),'#b50c2a');
+    const gold=cooks(mat('#ffcb78',.28),'#fa896a');
     const pip=new T.SphereGeometry(1,6,4),o=new T.Object3D();
-    for(let i=0;i<10;i++){
-      const a=i*2.4,r=1.52*Math.sqrt((i+.3)/10);
-      const q=morsel(r*cos(a),.04,r*sin(a));q.rotation.y=a+.3;
-      const half=group(q);half.rotation.z=(i%3===1?pi:0)+.31*sin(i*4);
-      mesh(half,geo,flesh);
-      ball(half,flesh,0,0,-.078,.31,.026,.391);
-      ball(half,heart,0,-.017,-.096,.134,.022,.236);
-      const seeds=new T.InstancedMesh(pip,gold,30);
+    for(let i=0;i<26;i++){
+      const a=i*2.4,r=1.62*Math.sqrt((i+.3)/26);
+      const q=morsel(r*cos(a),.016,r*sin(a));q.rotation.y=a+.3;
+      for(let j=0;j<3;j++){
+        const l=.11+random()*.115;
+        ball(q,flesh,.071*cos(2*j),.013,.105*sin(2*j),l,.041+random()*.047,l*.82).rotation.y=a+j
+      }
+      const seeds=new T.InstancedMesh(pip,gold,6);
       for(let j=0;j<seeds.count;j++){
-        const z=2*(j+.5)/seeds.count-1,v=Math.sqrt(1-z*z)*(1-.39*z),u=j*2.4%pi;
-        o.position.set(.297*cos(u)*v,.208*sin(u)*v,.419*z);
-        o.scale.set(.014,.012,.027);o.updateMatrix();
+        const u=j*2.4,rho=.04+random()*.152;
+        o.position.set(rho*cos(u),.079+random()*.012,rho*sin(u));
+        o.rotation.y=u;
+        o.scale.set(.014,.01,.026);o.updateMatrix();
         seeds.setMatrixAt(j,o.matrix)
       }
-      half.add(seeds)
+      q.add(seeds)
     }
     const sugar=new T.InstancedMesh(new T.BoxGeometry(1,1,1),white,195);
     for(let i=0;i<sugar.count;i++){
@@ -40136,18 +40347,18 @@ function cookHeat(c,kind,dish){
     }
   }
   function potatoSticks(){
-    // Two cut potatoes, each divided into eight pieces. The two layers
+    // Four planks, each sliced into six strips. The two layers
     // cross in the basket so that the oil can reach the lower pieces.
     const colors=['#da8422','#eca032','#f1ad43'].map(color=>{
       const m=cooks(fleck('#ffedb6',.38,.01,.28),color);
       toasted.push(m);return m
     });
     const crisp=cooks(mat('#ffd47e',.31),'#ac521a');toasted.push(crisp);
-    for(let i=0;i<16;i++){
-      const a=i%8-3.5,w=.174+random()*.032,len=1.73+random()*.86;
+    for(let i=0;i<24;i++){
+      const a=i%12-5.5,w=.162+random()*.032,len=1.73+random()*.86;
       const offset=(random()-.5)*.71;
-      const q=i<8?morsel(offset,.147,a*.305):morsel(a*.366,.371,offset);
-      q.rotation.y=(i<8?.14:1.43)+.17*sin(i*.78)+.085*random();
+      const q=i<12?morsel(offset,.147,a*.235):morsel(a*.26,.371,offset);
+      q.rotation.y=(i<12?.14:1.43)+.17*sin(i*.78)+.085*random();
       q.rotation.x=(random()-.5)*.44;
       q.rotation.z=(random()-.5)*.062;
       box(q,colors[i%3],0,0,0,len,w,w,.047);
@@ -40262,7 +40473,8 @@ function cookHeat(c,kind,dish){
     skin.color.lerp(charred,clamp((Math.max(...foodHeat)-CookZone.end)/(1-CookZone.end))*.76)
   }
   let cookDown;
-  if(jam)cookDown=berryHalves();
+  if(jam)cookDown=berryPulp();
+  else if(ricePot)cookDown=potRice();
   else if(id==='garlicRice')friedRice();
   else if(id==='potatoFries')potatoSticks();
   else if(butterCorn)cookDown=grillCorn();
@@ -40394,7 +40606,7 @@ function cookHeat(c,kind,dish){
   let liquid,rim;
   if(!pan&&!fry){
     liquid=cyl(vessel,fleck(soup,.26,.031,.277),0,surface-.049,0,1.932,1.919,.1,80);
-    rim=ring(vessel,mat(jam?'#ffa2ae':'#ffcf73',.31),1.884,.025,surface+.014)
+    rim=ring(vessel,mat(ricePot?'#fff9ee':jam?'#ffa2ae':'#ffcf73',.31),1.884,.025,surface+.014)
   }
   const spoon=group(vessel),jamColor=jam&&new T.Color('#a70727').convertSRGBToLinear();
   let broth,dried,splashes,bowl,shaft,waves,wavePoints;
@@ -40726,7 +40938,7 @@ function cookHeat(c,kind,dish){
     }
     for(const [q,rate,offset,r] of bubbles){
       const k=(t*rate+offset)%1;
-      const size=r*sin(pi*k)*(.62+.43*cooked)*Math.sqrt(temperature);
+      const size=r*sin(pi*k)*(.62+.43*cooked)*Math.sqrt(temperature)*(ricePot?1-cooked:1);
       q.visible=!spread&&!burnt&&(!fry||immersion>.91);
       if(mixing&&hypot(q.position.x-sxWorld,q.position.z-szWorld)<.46)q.visible=false;
       q.scale.set(size,size*.54,size);
@@ -40785,17 +40997,19 @@ const Stove=(()=>{
   function stageName(s,dish){
     const id=dish.id;
     if(s==='wash')return ({minnowRoast:'송사리',minnowFry:'송사리',sweetPumpkin:'호박',beanPorridge:'팥',
-      strawberryJam:'딸기',potatoFries:'감자',butterCorn:'옥수수',lemonMinnow:'송사리',
+      strawberryJam:'딸기',potatoFries:'감자',garlicRice:'쌀',butterCorn:'옥수수',lemonMinnow:'송사리',
       basilTomato:'방울토마토',crawfishBoil:'가재'})[id]+' 씻기';
     if(s==='place')return '무 위에 올리기';
     if(s==='garnish'&&id==='basilTomato')return '바질 올리기';
     if(s==='stir'&&id==='beanPorridge')return '팥죽 젓기';
     if(s==='toss'&&id==='garlicRice')return '마늘과 밥 볶기';
+    if(s==='steam'&&id==='garlicRice')return '냄비밥 짓기';
+    if(s==='mash'&&id==='strawberryJam')return '딸기 으깨기';
     if(s==='simmer')return ({sweetPumpkin:'호박죽 끓이기',crawfishBoil:'가재 끓이기',beanPorridge:'팥 삶기',strawberryJam:'딸기 졸이기',
       crucianSoup:'무국 끓이기',braisedCarp:'잉어 졸이기'})[id]||'끓이기';
     if(s==='meat')return id==='braisedCarp'?'잉어 토막 내기':id==='loin'?'고기 썰기':'붕어 토막 내기';
     if(s==='slice')return ({aglioOlio:'마늘 편썰기',basilTomato:'토마토 반 가르기',crawfishBoil:'레몬 썰기',
-      strawberryJam:'딸기 반 가르기',potatoFries:'감자 막대썰기',garlicRice:'마늘 편썰기',lemonMinnow:'레몬 썰기'})[id]||'무 반달썰기';
+      potatoFries:'감자 채썰기',garlicRice:'마늘 편썰기',lemonMinnow:'레몬 썰기'})[id]||'무 반달썰기';
     if(s==='grate')return id==='sweetPumpkin'?'호박 갈기':'치즈 갈기';
     return labels[s]
   }
@@ -41625,14 +41839,18 @@ const KitchenMenu=(()=>{
       line('#ffe7a4','M-10-4v2M-6 3v2M-2-4v2M3 3v2M7-5v2M0 10v2')+
       paint('#64a243','M-13-12L-3-12-2-18 2-18 3-12 13-12 4-8 7-3 0-8-8-4-5-9Z','#37732b');
     const strawberries=place(berry,-16,0,.92,-19)+place(berry,14,-3,.95,25)+place(berry,1,6,.82,-7);
-    const berryHalves=repeat(4,i=>place(paint('#fa5755','M-11-4Q-11-15 0-11Q12-15 11-3Q10 6 0 13Q-11 4-11-4Z','#bd2737')+
-      paint('#ffe3b3','M-6-6Q0-9 6-6L0 7Z'),(i%2?11:-11)+(i<2?-6:6),i<2?-6:7,.88,i*74-37));
+    const crushedBerry=pulp('#d72942')+place(berry,-10,-3,.81,-27)+
+      line('#ff9d81','M4-5Q13-9 16-2M-4 7Q4 3 16 8')+line('#ffe0a5','M9-2v2M20 3v2M-19 4v2M1 9v2');
+    const grains=repeat(28,i=>place(oval('#fffdf4',0,0,4.5,2.3,'#c3ab83'),
+      23*Math.cos(i*2.4)*Math.sqrt(i/28),12*Math.sin(i*2.4)*Math.sqrt(i/28),1,49*i));
+    const potRice=paint('#be5333','M-24-7H23V9Q20 16 0 16T-24 9Z','#813e2c')+
+      line('#49362c','M-31 0H-25M24 0H31')+oval('#e2dad1',0,-7,24,8,'#af8860')+place(grains,0,-8,.8);
     const strawberryJam=paint('#c62239','M-22-8H15L14 10Q11 16-4 16Q-21 16-22 10Z','#831728')+
       oval('#f34448',-3,-8,19,7,'#7e262d')+oval('#b71b39',-3,-8,15,4.7,'#ffa277')+
       line('#ffc6bf','M-17 0V8Q-16 11-11 11M-13-8l5-1M1-7l4-1')+place(berry,16,3,.97,19);
     const potato=oval('#e0a35c',0,0,19,13,'#986336')+oval('#f3c37d',-3,-3,14,8)+
       line('#aa6e34','M-11-5l2 1M-6 3l3 1M5-6l2 1M10 3l2 1');
-    const potatoes=place(potato,-11,-3,1,-25)+place(potato,13,5,.9,18);
+    const potatoes=place(potato,0,0,1.28,18);
     const fries=repeat(8,i=>place(paint(i%2?'#ffd254':'#ffb226','M-21-3H20L23 1 20 4H-21Z','#b76415')+
       line('#fff2ab','M-19-1H19'),(i%3-1)*7,Math.floor(i/2)*5-8,.96,[7,-32,13,-15,21,-26,5,-8][i]));
     const garlicRice=pulp('#f2c565')+repeat(24,i=>place(oval(i%6?'#fff5ca':'#619c3d',0,0,2.7,1.5),
@@ -41641,7 +41859,7 @@ const KitchenMenu=(()=>{
     const butterCorn=place(corn,-8,-4,.85,-16)+place(corn,9,5,.81,-16)+
       paint('#ffdf73','M-7-9L9-13 15-7 14-2-2 2-7-4Z','#bb7125')+paint('#fff3ad','M-7-9L9-13 15-7-2-3Z');
     const lemonMinnow=place(golden,0,1,1.08,-12)+place(lemon,11,4,.77);
-    return {strawberries,berryHalves,strawberryJam,potatoes,fries,garlicRice,butterCorn,lemonMinnow,
+    return {strawberries,crushedBerry,strawberryJam,potatoes,fries,grains,potRice,garlicRice,butterCorn,lemonMinnow,
       potatoFries:fries+oval('#fffbdd',19,8,11,7,'#af6942')+oval('#dc3927',19,8,8,4.6),
       tomatoes,halves,leaves:place(basil,12,-4,.88,-27)+place(basil,-12,4,1.05,29),
       fried:place(golden,0,2,.92,12)+place(golden,-6,-6,.69,-15),
@@ -41706,14 +41924,15 @@ const KitchenMenu=(()=>{
       garnish:['leaves','바질 잎','토마토에 올리기']
     },
     strawberryJam:{
-      wash:['strawberries','딸기','깨끗이 씻기'],slice:['berryHalves','씻은 딸기','반으로 썰기'],
-      simmer:['strawberryJam','딸기 · 설탕','저으며 졸이기']
+      wash:['strawberries','딸기','깨끗이 씻기'],mash:['crushedBerry','씻은 딸기','절구에 으깨기'],
+      simmer:['strawberryJam','으깬 딸기 · 설탕','저으며 졸이기']
     },
     potatoFries:{
-      wash:['potatoes','감자','깨끗이 씻기'],slice:['potatoes','씻은 감자','막대 모양으로 썰기'],
+      wash:['potatoes','감자','깨끗이 씻기'],slice:['potatoes','씻은 감자','두 방향으로 채썰기'],
       fry:['fries','길게 썬 감자','바삭하게 튀기기']
     },
     garlicRice:{
+      wash:['grains','쌀','깨끗이 씻기'],steam:['potRice','씻은 쌀 · 물','냄비밥 짓기'],
       slice:['garlic','마늘 세 쪽','얇게 편썰기'],toss:['garlicRice','편마늘 · 밥','함께 볶기']
     },
     butterCorn:{
@@ -41747,6 +41966,7 @@ const KitchenMenu=(()=>{
     const steps=sequence(ticket);
     const active=nextIndex(ticket),kind=steps[active];
     let hint=hints[kind];
+    if(kind==='slice'&&dish.id==='potatoFries')hint='세로로 썰고 조각이 서면 가로로 썰어요';
     if(kind==='slice'&&preparations[dish.id].slice[0]==='radish')hint='오른쪽부터 반으로 갈라 썰어요';
     if(kind==='garnish'&&dish.id==='basilTomato')hint='바질 잎을 토마토에 올려요';
     if(kind&&freeSlot(ticket,active)<0)hint=devices[stationOf(ticket,active)]+' 사용 중';
@@ -41777,14 +41997,21 @@ const KitchenMenu=(()=>{
       '<span class="'+(shift.unlimited||count(id)?'':'missing')+'">'+Cooking.names[id]+
         ' <b>'+(shift.unlimited?'∞':count(id))+'</b></span>').join('')+'</div>';
     el('cookTitle').textContent='식재료와 메뉴';
-    const dishes=Cooking.dishes;
+    const dishes=Cooking.dishes.filter(d=>shift.unlimited||Cooking.discovered(state,d));
     const front=el('cookBody');
-    front.innerHTML='<section id="cookStock"><h3>오늘의 메뉴 <small>'+(shift.unlimited?'개발자 모드 · 식재료 무제한':'밀 1개로 생면을 만들 수 있어요.')+'</small></h3>'+
+    front.innerHTML='<section id="cookStock"><h3>레시피 '+dishes.length+' / '+Cooking.dishes.length+' <small>'+(shift.unlimited?'개발자 모드 · 식재료 무제한':'밀 1개로 생면을 만들 수 있어요.')+'</small></h3>'+
       '<div class="dishList">'+dishes.map(r=>{
         const p=Cooking.plan(state,r,shift.unlimited);
-        return '<div>'+art(r)+'<span>'+r.n+'<small>'+Object.keys(r.needs).map(id=>Cooking.names[id]).join(' · ')+
-          '</small></span><small>'+(p?.ready?'보관 '+count(r.id):p?'가능':'재료 부족')+'</small></div>'
-      }).join('')+'</div><p class="stockNote">메뉴 아래에 적힌 재료만 창고에서 꺼내요. 버터와 설탕 등 나머지 재료는 주방에 있어요.</p>'+
+        const steps=Cooking.sequence(r,!!r.needs.noodles&&!count('noodles'));
+        const methods=steps.map(k=>{
+          const [,ingredient,method]=preparations[r.id][k]||sharedSteps[k];
+          return '<li><small>'+ingredient+'</small>'+method+'</li>'
+        }).join('');
+        return '<details><summary>'+art(r)+'<span>'+r.n+'<small>'+Object.keys(r.needs).map(id=>Cooking.names[id]).join(' · ')+
+          '</small></span><small>'+(p?.ready?'보관 '+count(r.id):p?'가능':'재료 부족')+'</small></summary><ol>'+methods+'</ol></details>'
+      }).join('')+'</div>'+
+      (dishes.length<Cooking.dishes.length?'<p class="stockNote">농지에서 작물을 수확하거나 연못에서 물고기를 잡으면 관련 레시피가 열려요.</p>':'')+
+      (dishes.length?'<p class="stockNote">메뉴 아래에 적힌 재료만 창고에서 꺼내요. 버터와 설탕 등 나머지 재료는 주방에 있어요.</p>':'')+
       group('농지에서 수확한 작물',Object.keys(Cultivation.crops))+
       group('연못에서 잡은 어획물',Cooking.fish)+group('제면기로 만든 재료',['noodles'])+'</section>';
     if(!shift.open){
@@ -43714,6 +43941,7 @@ function boot(hot,switching=false){
   Growth.migrate(S);
   Errands.open(S.place);
   if(S.place?.garden&&typeof S.place.garden==='object')Cultivation.prepare(S.place.garden);
+  Cooking.rememberRecipes(S);
   for(const pet of PetFamily.members(S)){
     Mood.normalize(pet,now());Practice.normalize(pet.practiceData)
   }
@@ -44514,6 +44742,10 @@ const TRK={
   roll:{n:'굴러',lv:1,pre:'hide',dur:6,sayit:'데굴데굴~',go:'쏘옥 들어간 거북이를 튕기고',pl:'쏘옥 들어간 거북이를 튕겨',how:'쏘옥 상태에서 거북이를 튕기기',act:'튕긴 쪽으로 데굴데굴 굴러다녀요'},
   dance:{n:'춤춰',lv:1,pre:'stand',dur:3.6,sayit:'실룩실룩~',go:'일어선 거북이를 누른 채 위아래로 흔들고',pl:'일어선 거북이를 누른 채 위아래로 흔들어',how:'일어서 상태에서 누른 채 위아래로 흔들기',act:'실룩실룩 춤을 춰요'}};
 const vNeed=k=>TRK[k].lv?VNA:VNB,skOdds=k=>Math.min(.95,.25+.1*(S.voice.sk[k]||0));
+const trainedTrick=k=>S.voice.tr[k]?.n>=vNeed(k);
+const advancedNeed=3,advancedHint=`기본 동작 ${advancedNeed}개를 익히면 새 고급 동작을 배울 수 있어요.`;
+// Count completed words on the current turtle. A lesson in an older save can always continue.
+const trickUnlocked=k=>developer||!TRK[k].lv||S.voice.tr[k]?.n>0||Tournament.basicCount(trainedTrick)>=advancedNeed;
 const VC={d:null,st:'idle',idle:0,typed:false,error:'',retry:false,done:true,ready:false};
 const TR={on:false,k:null,idle:0,offer:null,offT:0};
 const GT={tapT:0};
@@ -44801,6 +45033,10 @@ function trickStep(dt){const q=T.trick;
 function gestTrick(k,o){
   if(S.tut.st==='tr2'&&k!=='down'){hush('등껍질을 위에서 아래로 밀어 주세요.');return}
   if(!FM.on||!FM.arr||mode!=='pet')return;const D=TRK[k];
+  if(!trickUnlocked(k)){
+    if(!T.trick&&!T.handFood&&T.pose===D.pre)note(advancedHint);
+    return
+  }
   if(!developer&&!T.trick&&!T.handFood&&(!D.pre||T.pose===D.pre)&&S.tut.st!=='tr2'){
     const learned=trainedTrick(k),rate=Tournament.failRate(k,S.mood,S.bond);
     if(learned||D.lv){
@@ -44813,10 +45049,14 @@ function gestTrick(k,o){
   if(r&&r.n>=vNeed(k)){if(!TR.on){TR.offer=null;trst()}return}
   TR.offer=k;TR.offT=D.dur+10;trst()}   // the turtle has just done it: now, and only now, its word can be said once
 // the 훈련 button: listen for one word for the trick the turtle has just been led through
-function trainStart(k){if(S.stage<3)return;const D=TRK[k];if(!D||!FM.on)return;const r=S.voice.tr[k];if(r&&r.n>=vNeed(k))return;TR.on=true;TR.k=k;TR.idle=0;trst()}
+function trainStart(k){
+  if(S.stage<3||!TRK[k]||!FM.on||trainedTrick(k)||!trickUnlocked(k))return false;
+  TR.on=true;TR.k=k;TR.idle=0;trst();return true
+}
 // listening is over without a lesson: the offer stays a little longer, so the button can be pressed again
 function trainEnd(){if(!TR.on)return;TR.on=false;if(TR.offer)TR.offT=Math.max(TR.offT,7);trst();vbar()}
 function trainRep(){
+  if(!TR.on||!trickUnlocked(TR.k))return trainEnd();
   const k=TR.k,D=TRK[k],nd=vNeed(k),w=D.n;
   const r=S.voice.tr[k]??={n:0,w:[w]};
   if(r.n>=nd)return trainEnd();
@@ -44838,7 +45078,7 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
     st.firstChild.textContent=wq(TRK[TR.k].n)+' 훈련';
     st.lastChild.textContent=VC.d?'‘듣는 중’이 뜨면 한 번만 말해요':'동작 이름만 적어 주세요'
   }
-  const k=fm&&!TR.on?TR.offer:null;
+  const k=fm&&!TR.on&&TR.offer&&trickUnlocked(TR.offer)?TR.offer:null;
   tb.hidden=!k;
   if(k){
     const t='훈련 · '+wq(TRK[k].n);
@@ -45031,7 +45271,7 @@ function startCapture(){
     if(!g){
       if(!canHear())return {miss:true};
       if(lesson){
-        const ok=TR.on&&TR.k===lesson&&personalVoice.teach(ctx,lesson,pcm,rate);
+        const ok=TR.on&&TR.k===lesson&&trickUnlocked(lesson)&&personalVoice.teach(ctx,lesson,pcm,rate);
         return ok?{trained:lesson}:{miss:true}
       }
       if(enrolling)return nameExample(calls,NameSound.describe(pcm,rate));
@@ -45070,7 +45310,6 @@ function vTick(){
   }
   if((VC.error||VC.retry)&&(VC.idle+=dt)>25)cancelSpeech()
 }
-const trainedTrick=k=>S.voice.tr[k]?.n>=vNeed(k);
 const voicePanel=VoicePanel.create({$,memory:personalVoice,context:voiceContext,
   canUse:canTeachName,callLabel:()=>S.name,
   onName:()=>{
@@ -45098,6 +45337,7 @@ function vList(){
   $('bookb').classList.toggle('all',learned.length===keys.length);
   $('learnedCount').textContent=learned.length;
   $('trickTotal').textContent=keys.length;
+  $('advancedHint').textContent=keys.some(k=>!trickUnlocked(k))?advancedHint:'';
   const list=$('vlist');
   for(const [level,section] of [...list.children].entries()){
     const group=keys.filter(k=>TRK[k].lv===level);
@@ -48411,7 +48651,8 @@ function cupEmblem(i){
 }
 // Share the same entry rules between buttons, retries and direct calls.
 // Developer trials don't need to change progression to unlock a cup.
-const cupLocked=(book,i)=>!developer&&i>book.cup;
+const raceRequirement=id=>developer?'':Tournament.entryRequirement(S,id,trainedTrick);
+const cupLocked=(book,i,requirement)=>!developer&&(!!requirement||i>book.cup);
 const showTricks=()=>Object.keys(TRK).filter(k=>developer||trainedTrick(k));
 function refreshRaceEntry(){
   if(RC.practice||developer||!$('ov-race').classList.contains('on'))return;
@@ -48428,16 +48669,16 @@ function refreshRaceEntry(){
 function selectSport(id){
   if(RC.practice||!Object.hasOwn(Tournament.sports,id))return;
   sport=id;
-  const book=Tournament.book(S,id);
+  const book=Tournament.book(S,id),requirement=raceRequirement(id);
   for(const btn of $('sports').children)btn.setAttribute('aria-pressed',btn.dataset.sport===id);
   $('cups').innerHTML=CUPS.map((cup,i)=>{
-    const lock=cupLocked(book,i);
+    const lock=cupLocked(book,i,requirement);
     return `<div class="cup${lock?' lock':''}">${cupEmblem(i)}
       <b>${cup.n}</b>
       <button class="tb" data-cup="${i}" ${lock?'disabled':''}>${lock?'잠김':'출전'}</button></div>`
   }).join('');
   $('rinfo').hidden=false;
-  $('rinfo').textContent=developer?'테스트 · 배부름 소모 없음':'배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost;
+  $('rinfo').textContent=requirement||(developer?'테스트 · 배부름 소모 없음':'배부름 '+Math.round(S.hunger)+'  ·  출전 시 −'+Activities.entryCost);
   refreshRaceEntry();
   $('rfit').hidden=id!=='swim';fitnessRing()
 }
@@ -48550,8 +48791,8 @@ function startRace(ci){
     cancelPractice()
   }else{
     if(gymStation()!=='competition'||(RC.on?RC.phase!=='res':!$('ov-race').classList.contains('on')))return;
-    if(!c||cupLocked(Tournament.book(S,sport),ci))return;
-    if(!developer&&!Tournament.enter(S,sport,now())){refreshRaceEntry();return}
+    if(!c||cupLocked(Tournament.book(S,sport),ci,raceRequirement(sport)))return;
+    if(!developer&&!Tournament.enter(S,sport,now(),trainedTrick)){refreshRaceEntry();return}
   }
   noteOff();
   const swim=sport==='swim',course=sport==='agility';
@@ -48903,6 +49144,7 @@ function stepRace(dt){
       else{
         $('rbtn').hidden=RC.id!=='swim';count(RC.id==='talent'?'시작!':'출발!');SND.beep(true);
         RC.phase='run';RC.tr=0;
+        if(RC.practice&&Tournament.unlockSport(S,RC.id))save();
         if(RC.id==='swim')dt=Math.max(0,RC.t-3)
       }
     }
@@ -50081,6 +50323,7 @@ function reqEnsure(quiet){
   const day=reqDay(),old=S.req?.day,r=rng(parseInt(hash5(day+'|'+S.born),36));
   S.req=Favors.daily(REQD,S,day,r,{
     serving:!!(T.handFood||F.length||S.bowls.includes(BOWLN)),washing:bathPaid,
+    canEnter:id=>!raceRequirement(id),
     onCooldown:id=>Tournament.remaining(S,id,now())>0,
     dress:!!Wardrobe.items(S.closet,false).length,
     trained:Object.keys(TRK).some(trainedTrick)
@@ -52468,7 +52711,7 @@ $('vsend').addEventListener('click',()=>{
   const v=$('vin').value;$('vin').value='';if(TypedCommands.clean(v))vHeard(v);else vFocus();vbar()
 });
 $('vin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('vsend').click()}});
-$('trainb').addEventListener('click',()=>{const k=TR.offer;if(!k)return;trainStart(k);micOpen(true)});
+$('trainb').addEventListener('click',()=>{if(TR.offer&&trainStart(TR.offer))micOpen(true)});
 vInit();
 /* --- as an app --- installed from the Claude desktop app the game runs in a window of its own, with the turtle's face as its icon;
    anywhere else the menu offers the install where it can be made. (The phone app is another thing: it is built from android/.) */
@@ -52528,7 +52771,7 @@ function lessonCard(key){
     notebook:['훈련 수첩','왼쪽 아래 ‘훈련’을 눌러 수첩을 열어 보세요. 기본 동작과 고급 동작을 볼 수 있어요. 아직 배우지 않은 동작은 ???로 표시돼요. 친밀도가 40이 되면 훈련을 시작해요.','#bookb','훈련 수첩 열기'],
     trophies:['모아 둔 트로피','이름 옆 ⓘ를 눌러 상태 창을 열어 보세요. 체육관에서 딴 경주, 어질리티, 장기자랑 트로피는 이곳에서 볼 수 있어요.','#petInfo','ⓘ를 눌러 트로피 보기'],
     town:['마을 산책',toyLesson()?'먼저 거북상점에 들러 첫 장난감을 골라요. 장난감을 사면 마을 전체를 둘러볼 수 있어요. 집 앞에서 ‘귀가하기’를 누르면 산책이 끝나요.':'이제 온 마을을 돌아다닐 수 있어요. 가고 싶은 곳의 빛나는 원에서 ‘들어가기’를 누르고, 돌아올 때는 집 앞에서 ‘귀가하기’를 눌러요.','#walkb','산책과 상점'],
-    gym:['체육관과 새 가족','체육관에서 수영과 어질리티를 연습하면 심폐지구력이 올라요. 대회는 장기자랑까지 세 가지예요. 출전하면 배부름이 '+Activities.entryCost+' 줄어요. 애완동물샵에서 알을 데려오면 집 안의 수조를 눌러 돌볼 수 있어요.','#walkb','마을 둘러보기']
+    gym:['체육관과 새 가족','수영과 어질리티는 한 번씩 연습하면 해당 대회가 열려요. 장기자랑은 기본 동작 2개를 배우면 열려요. 출전할 때 배부름이 '+Activities.entryCost+' 줄어요. 애완동물샵에서 데려온 알은 집 안 수조에서 돌봐요.','#walkb','마을 둘러보기']
   };
   const [title,x,target,c]=cards[key],list=course(),number=list.indexOf(key)+1;
   const pet=key==='youngPet'&&FM.on;
@@ -55849,6 +56092,7 @@ PLD.garden={n:'농지',fence:[8.5,6.7],bounds:[-8.19,8.19,-6.39,6.39],start:[0,5
       player:PX,beds:P.beds,field:P.field,gear:FarmGear.build(s,{x:7.44,y:.4,z:5.624},P.t),
       obstacles:P.obs,scale:size,free:()=>developer,save,now:nowM,
       sound:SND,reward:()=>{
+        Cooking.rememberRecipes(S);
         reqHit('harvest');pfxAt('s',.8,3);SND.happy()
       },hud:hudPlace
     });
@@ -55990,12 +56234,13 @@ function bedActs(G,i){const p=G.plots[i],A=[];
   return A}
 function harvest(G,p){
   const k=p.c,n=Cultivation.harvest(G,p,nowM());if(!n)return;
+  const recipes=Cooking.rememberRecipes(S);
   const fruit=CROP[k].area==='orchard';
   dismissPanel();
   if(fruit)SND.fruitPick();else SND.farmHarvest();
   // Let the snap of the stem come through before the turtle reacts.
   pgain({mood:5},'harvest');SND.happy(fruit?.32:0);pfxAt('s',1.2,6);reqHit('harvest');ui();
-  note(`${CROP[k].n} ${n}개를 수확물 창고에 보관했어요.`)
+  note(recipes.length?`${CROP[k].n} ${n}개 수확 · 새 레시피 ${recipes.length}개 발견!`:`${CROP[k].n} ${n}개를 수확물 창고에 보관했어요.`)
 }
 function atSeedShop(){
   return PX.on&&PX.id==='garden'&&!PX.leaving&&PX.hot?.seedShop&&inAura(PX.hot,PX)
