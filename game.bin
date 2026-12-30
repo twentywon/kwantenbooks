@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001952623,0019167180-->
+<head><!--turtle-media:0001952710,0019167267-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4278,7 +4278,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 <div class="ov stillScene" id="ov-voice" role="dialog" aria-modal="true" aria-labelledby="voiceTitle"><div class="sheet">
   <div class="sh"><h2 id="voiceTitle">목소리 학습</h2><button class="x" data-close>닫기</button></div>
   <section id="voicePage">
-    <p>이름은 세 번, 배운 동작은 한 번씩 들려주세요. 녹음은 남기지 않고 발음 특징만 이 기기에 저장해요.</p>
+    <p>이름은 세 번, 배운 동작은 한 번씩 들려주세요. 소리가 켜져 있으면 이름을 부를 때마다 들은 소리를 재생해요. 발음 특징만 이 기기에 저장해요.</p>
     <div id="dictationOption" hidden>
       <label><input type="checkbox" id="useDictation" checked> 한국어 받아쓰기 함께 사용</label>
       <p>브라우저가 음성을 인식 서비스로 보낼 수 있어요. 끄면 이 기기에서만 발음을 비교해요.</p>
@@ -4298,7 +4298,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <div class="sh"><h2 id="ntt">이름 바꾸기</h2><button class="x" data-close>닫기</button></div>
   <label for="nmi">거북이 이름 (8자까지)</label>
   <p id="renameWait" role="status"></p>
-  <p id="nameHint" hidden>저장한 뒤 홈에서 ‘말하기’를 한 번 누르고 잠깐씩 쉬며 새 이름을 세 번 불러 주세요.</p>
+  <p id="nameHint" hidden>저장한 뒤 홈에서 ‘말하기’를 한 번 누르고 ‘듣는 중’일 때마다 새 이름을 한 번씩, 총 세 번 불러 주세요.</p>
   <input id="nmi" maxlength="8" autocomplete="off">
   <div class="row"><button class="tb" id="nms">저장</button></div>
 </div></div>
@@ -34034,12 +34034,26 @@ const NameSound=(()=>{
     return {cells,duration,floor}
   }
   function valid(s){return !!decode(s)}
-  function distance(a,b){
+  // Slight changes in pitch can move a vowel's energy to a neighboring
+  // mel band. Smooth only across frequencies within the same time step,
+  // after validating the original features. Keep the stored samples intact.
+  function smooth(values){
+    return Float32Array.from(values,(v,i)=>{
+      const left=i%cols?values[i-1]:v;
+      const right=i%cols===cols-1?v:values[i+1];
+      return (left+3*v+right)/5
+    })
+  }
+  function nameSample(s){
+    const a=decode(s);
+    return a&&{cells:smooth(a.cells),duration:a.duration,floor:smooth(a.floor)}
+  }
+  function distance(a,b,forName){
     // Bounded dynamic time warping tolerates different syllable lengths.
     // Penalize shifts and keep some energy even after discounting gain.
     const ratio=Math.abs(Math.log(a.duration/b.duration));
     if(ratio>.75)return Infinity;
-    const floor=Uint8Array.from(a.floor,(x,k)=>Math.max(x,b.floor[k]));
+    const floor=Float32Array.from(a.floor,(x,k)=>Math.max(x,b.floor[k]));
     const prev=new Float32Array(rows+1).fill(Infinity);
     prev[0]=0;
     for(let i=1;i<=rows;i++){
@@ -34060,20 +34074,22 @@ const NameSound=(()=>{
         diagonal=above
       }
     }
-    return Math.sqrt(prev[rows]/rows)+.45*ratio
+    return Math.sqrt(prev[rows]/rows)+(forName ? .3 : .45)*ratio
   }
   function compatible(a,b){
-    const x=decode(a),y=decode(b);
-    return !!x&&!!y&&distance(x,y)<limit
+    const x=nameSample(a),y=nameSample(b);
+    return !!x&&!!y&&distance(x,y,true)<limit
   }
-  function support(samples,candidate){
+  function support(samples,candidate,forName=false){
     if(!Array.isArray(samples)||samples.length<2)return Infinity;
-    const y=decode(candidate);
+    // Name calls allow more variation in speed than fixed trick commands.
+    const read=forName?nameSample:decode;
+    const y=read(candidate);
     if(!y)return Infinity;
     // Require two independent examples, even for a very close first match.
-    return samples.map(decode).filter(Boolean).map(x=>distance(x,y)).sort((a,b)=>a-b)[1]??Infinity
+    return samples.map(read).filter(Boolean).map(x=>distance(x,y,forName)).sort((a,b)=>a-b)[1]??Infinity
   }
-  const matches=(samples,candidate)=>support(samples,candidate)<limit;
+  const matches=(samples,candidate)=>support(samples,candidate,true)<limit;
   return {describe,valid,compatible,matches,support,limit}
 })();
 if(typeof module!=='undefined')module.exports=NameSound;
@@ -34159,13 +34175,14 @@ const VoiceMemory=(()=>{
   const need=3,capacity=6;
   function example(list,v){
     if(!sound.valid(v))return false;
-    if(!list.every(x=>sound.compatible(x,v))){
-      // Don't let one stray sound replace two matching name examples.
-      if(list.length===need-1&&sound.compatible(list[0],list[1]))return false;
-      // A bad first take must not trap the player. Keep the newest coherent
-      // pair, or use this take as the start of a new attempt.
-      const last=list.find(x=>sound.compatible(x,v));
-      list.splice(0,list.length,...(last?[last]:[]),v);
+    // A rising and a falling call may each agree with a neutral call
+    // but differ from each other. Every example needs one matching peer.
+    const peers=list.filter(x=>sound.compatible(x,v));
+    const pair=list.length===need-1&&sound.compatible(list[0],list[1]);
+    if(pair&&!peers.length)return false;
+    if(!pair&&peers.length<list.length){
+      // Recover from a stray first take or an inconsistent legacy pair.
+      list.splice(0,list.length,...peers,v);
       return false
     }
     list.push(v);
@@ -34256,7 +34273,7 @@ const VoiceMemory=(()=>{
       const known=get(ctx,k);
       // In a deliberate lesson the transcript or the player's own examples
       // can identify the target without agreement from the offline model.
-      if(!confirmed&&!sound.matches(known,v)){
+      if(!confirmed&&sound.support(known,v)>=sound.limit){
         if(sound.matches(get(ctx,'name'),v))return false;
         const a=net.analyze(pcm,rate);
         if(!a||a.key!==k||a.score<.4||a.score<=a.scores.other)return false
@@ -34310,7 +34327,7 @@ if(typeof module!=='undefined')module.exports=VoiceMemory;
 </script>
 <script>
 // One microphone session. Optional dictation shares the original audio track.
-// The microphone never feeds the game's playback graph.
+// Only completed name clips may be played back. Never monitor the live input.
 const KeywordMic=(()=>{
   const device=typeof module!=='undefined'?require('./device'):DeviceCare;
   function supported(win){
@@ -34321,10 +34338,10 @@ const KeywordMic=(()=>{
 
   // Keep the quiet /s/ before 손 and 쏘옥, even when only the vowel reaches
   // the onset threshold. Use 10 ms windows regardless of the device rate.
-  function endpoint(rate,speech,end,long,series){
+  function endpoint(rate,speech,end,long,series,nameLesson){
     // A single example (lead + 2.2 s + tail) fits the 2.5 s feature input.
     // Let a combined command bridge a short breath between words.
-    const frame=Math.round(rate*.01),lead=18,tail=9,hang=series?22:long?42:28,max=long?450:220;
+    const frame=Math.round(rate*.01),lead=18,tail=9,hang=nameLesson?33:series?22:long?42:28,max=long?450:220;
     const ring=new Float32Array((max+lead+hang+2)*frame);
     let cursor=0,frames=0,energy=0,noise=.0025,peak=0,attack=0,first=0,last=0,voiced=0;
     const pole=Math.exp(-2*Math.PI*65/rate);
@@ -34393,7 +34410,9 @@ const KeywordMic=(()=>{
         if(!first){
           // A quiet, voiced word may still be usable by browser dictation
           // even if it falls short of the local classifier's signal level.
-          if(!shaped&&rms<soft){previousMiss=miss;miss=frames}
+          // Phone gain can amplify a steady hum above the quiet threshold.
+          // During enrollment require speech-like variation even then.
+          if(!shaped&&(rms<soft||nameLesson)){previousMiss=miss;miss=frames}
           // At least three of the last four frames must qualify.
           const enoughShape=frames-previousMiss>=4;
           weakRun=rms>Math.max(.0008,noise*1.8)?weakRun+1:0;
@@ -34440,7 +34459,15 @@ const KeywordMic=(()=>{
         }
       }
     }
-    return {push,finish,heard:()=>heard,clear(){ring.fill(0);wave.fill(0)}}
+    function clear(){ring.fill(0);wave.fill(0)}
+    function reset(){
+      // Preserve the room noise estimate across replays, but no pre-roll.
+      clear();
+      cursor=frames=energy=peak=attack=first=last=voiced=0;
+      prev=dc=lastRms=waitingSince=framePeak=crossings=weakRun=lastStrong=0;
+      miss=previousMiss=-4;heard=false
+    }
+    return {push,finish,heard:()=>heard,clear,reset}
   }
 
   // Batch render quanta off the game's rendering thread. AudioWorklet's
@@ -34462,11 +34489,12 @@ const KeywordMic=(()=>{
     }
     registerProcessor('turtle-mic',TurtleMic)`;
 
-  function capture(win,{onReady,onSpeech,onEnd,onClip,onTrack,onRelease,long=false,playbackContext}){
+  function capture(win,{onReady,onSpeech,onEnd,onClip,onReplay,describeName,onTrack,onRelease,long=false,playbackContext}){
     const doc=win.document;
     const samsung=device.samsung(win);
     const shared=samsung&&playbackContext?.state==='running';
     let done=false,ready=false,ctx,stream,source,node,detector,timer,url,poll,history;
+    let replaying=false,player;
     const stopTracks=s=>s?.getTracks().forEach(track=>{
       track.removeEventListener?.('ended',lost);
       track.stop()
@@ -34478,6 +34506,7 @@ const KeywordMic=(()=>{
       if(done)return;
       done=true;
       clearTimeout(timer);
+      stopReplay();
       if(poll!=null)win.clearInterval(poll);
       history?.fill(0);history=null;
       doc?.removeEventListener('visibilitychange',visibility);
@@ -34497,17 +34526,67 @@ const KeywordMic=(()=>{
     const lost=()=>end({reason:'audio-capture'});
     function visibility(){if(doc.hidden)abort()}
     function stop(){
-      if(detector&&!onClip)detector.finish(true);
+      if(detector&&!onClip&&!replaying)detector.finish(true);
       else end({reason:'stopped'})
     }
+    function stopReplay(){
+      if(!player)return;
+      player.onended=null;
+      try{player.stop()}catch{}
+      player.disconnect();player=null
+    }
+    function replay({pcm,rate,nameSample},complete){
+      if(!onReplay||ctx.state!=='running'||(describeName&&!nameSample))return false;
+      try{
+        // Play the same mono segment used for learning at its native rate.
+        // Bring up quiet phone recordings without changing the classifier input.
+        const buffer=ctx.createBuffer(1,pcm.length,rate),out=buffer.getChannelData(0);
+        let peak=0;
+        for(let i=0;i<pcm.length;i++)peak=Math.max(peak,Math.abs(pcm[i]));
+        const gain=Math.min(6,.8/peak);
+        for(let i=0;i<pcm.length;i++)out[i]=pcm[i]*gain;
+        player=ctx.createBufferSource();
+        player.buffer=buffer;
+        player.connect(ctx.destination);
+        const current=player;
+        const ended=()=>{
+          if(done||player!==current)return;
+          clearTimeout(timer);
+          stopReplay();
+          if(complete)return end(complete);
+          // Drain speaker echo and queued input before accepting another call.
+          timer=setTimeout(()=>{
+            if(done)return;
+            replaying=false;
+            watch(8500,'no-speech');
+            onReplay(false)
+          },200+Math.min(ctx.outputLatency||0,.25)*1000)
+        };
+        player.onended=ended;
+        player.start();
+        replaying=true;
+        detector.reset();
+        clearTimeout(timer);
+        timer=setTimeout(ended,buffer.duration*1000+800)
+      }catch{stopReplay();return false}
+      onReplay(true);
+      return true
+    }
     function clip(result){
-      if(!onClip||result.reason)return end(result);
+      if(result.reason)return end(result);
       // In a series, the consumer decides synchronously whether it needs
       // another complete utterance. There is still just one track to close.
       let more;
-      try{more=onClip(result)}catch{return end({reason:'error'})}
+      try{
+        // The same speech features gate playback and enrollment. Don't
+        // echo a motor or a tap that slipped through the level detector.
+        if(describeName)result.nameSample=describeName(result.pcm,result.rate);
+        more=onClip?.(result)
+      }catch{return end({reason:'error'})}
       if(done)return;
-      if(!more)return end({reason:'stopped'});
+      const complete=!onClip?result:more?null:{reason:'stopped'};
+      if(replay(result,complete))return;
+      if(complete)return end(complete);
       watch(8500,'no-speech');
       return true
     }
@@ -34518,6 +34597,7 @@ const KeywordMic=(()=>{
     function receive(samples){
       if(done||!samples.length)return;
       if(doc?.hidden)return abort();
+      if(replaying)return;
       if(!ready){
         ready=true;
         watch(8500,'no-speech');
@@ -34530,7 +34610,10 @@ const KeywordMic=(()=>{
     // the game delays a timer tick or the device pauses its audio clock.
     function analyse(track){
       node=ctx.createAnalyser();
-      node.fftSize=ctx.sampleRate>48000?16384:8192;
+      // During a lesson keep enough history for a slow 3D frame to finish
+      // without losing the middle of the word. Reuse the same buffer.
+      const size=ctx.sampleRate>48000?16384:8192;
+      node.fftSize=describeName?size*2:size;
       history=new Float32Array(node.fftSize);
       onTrack?.(track,detector.heard);
       if(done)return;
@@ -34542,6 +34625,7 @@ const KeywordMic=(()=>{
         const now=frame(),count=Math.min(history.length,now-last);
         if(count<=0)return;
         last=now;
+        if(replaying)return;
         try{node.getFloatTimeDomainData(history)}catch{return lost()}
         receive(history.subarray(history.length-count))
       },25)
@@ -34572,7 +34656,7 @@ const KeywordMic=(()=>{
       detector=endpoint(ctx.sampleRate,()=>{
         watch(long?6100:3500,'no-match');
         onSpeech?.()
-      },clip,long,!!onClip);
+      },clip,long,!!onClip,!!describeName);
       if(samsung)return analyse(track);
       if(ctx.audioWorklet&&win.AudioWorkletNode){
         try{
@@ -35072,7 +35156,7 @@ const VoicePanel=(()=>{
       for(const b of list.children)b.disabled=b!==btn;
       clear.hidden=$('voiceResetName').hidden=true;
       note.textContent='';audio(true);
-      function end({reason,pcm,rate,word}){
+      function end({reason,pcm,rate,word,nameSample}){
         if(active!==attempt)return;
         active=null;audio(false);
         const now=context();
@@ -35080,9 +35164,8 @@ const VoicePanel=(()=>{
         if(reason==='no-speech')return render('목소리가 잘 안 들렸어요.');
         if(reason)return render(errors[reason]||'다시 한 번 들려주세요.');
         if(k==='name'){
-          const sample=NameSound.describe(pcm,rate);
-          if(!sample)return render('이름이 잘 안 들렸어요. 한 번 더 불러 주세요.');
-          if(!VoiceMemory.example(pending,sample))
+          if(!nameSample)return render('이름이 잘 안 들렸어요. 한 번 더 불러 주세요.');
+          if(!VoiceMemory.example(pending,nameSample))
             return render('앞서 들은 이름과 다르게 들렸어요. 한 번 더 불러 주세요.');
           if(pending.length>=VoiceMemory.need){
             memory.write(ctx,'name',pending);
@@ -35093,11 +35176,14 @@ const VoicePanel=(()=>{
         render()
       }
       try{
-        attempt.rec=SpeechCapture.capture(window,mic,{vocabulary:k==='name'?null:vocabulary(k),onReady(){
+        attempt.rec=SpeechCapture.capture(window,mic,{vocabulary:k==='name'?null:vocabulary(k),
+          describeName:k==='name'?NameSound.describe:undefined,onReady(){
           if(active!==attempt)return;
           btn.setAttribute('aria-pressed','true');
           btn.querySelector('.voiceMic span').textContent='듣는 중'
-        },onEnd:end})
+        },onReplay:k==='name'?()=>{
+          if(active===attempt)btn.querySelector('.voiceMic span').textContent='재생 중'
+        }:undefined,onEnd:end})
       }catch{end({reason:'audio-capture'})}
     }
     function open(){
@@ -35166,9 +35252,14 @@ const SpeechInput=(()=>{
     }
     // One press opens one capture. A name lesson collects its examples on
     // that same stream. A miss always ends the turn, even after speech began.
-    function start({classify,long=false,series=false,vocabulary}={}){
+    function start({classify,long=false,series=false,vocabulary,describeName}={}){
       if(current)return;
       const s=current={phase:'starting',heard:false,stopping:false};
+      let remaining=24000,listenStart;
+      function startLimit(){
+        listenStart=performance.now();
+        s.limit=setTimeout(()=>finish(s,'timeout',null,true),remaining)
+      }
       doc?.addEventListener('visibilitychange',visibility);
       win.addEventListener?.('pagehide',abort);
       state({state:s.phase});
@@ -35178,7 +35269,7 @@ const SpeechInput=(()=>{
       watch(s,22000,'timeout');
       try{
         const rec=input.capture(win,mic,{
-          long,vocabulary,
+          long,vocabulary,describeName,
           onProcessing(){
             if(current!==s)return;
             watch(s,1800,'no-match');
@@ -35188,23 +35279,35 @@ const SpeechInput=(()=>{
             if(current!==s||s.phase!=='starting')return;
             if(doc?.hidden)return abort();
             watch(s,10000,'no-speech');
-            if(series)s.limit=setTimeout(()=>finish(s,'timeout',null,true),24000);
+            if(series)startLimit();
             s.phase='listening';state({state:s.phase})
           },
           onSpeech(){
-            if(current!==s||s.heard||s.stopping)return;
+            if(current!==s||s.phase!=='listening'||s.heard||s.stopping)return;
             s.heard=true;
             watch(s,long?7000:4500,'no-match')
           },
+          onReplay:series?playing=>{
+            if(current!==s||s.stopping)return;
+            // Count only listening time towards the lesson limit. Each
+            // playback has its own watchdog in case the audio clock stalls.
+            if(playing){
+              clearTimeout(s.limit);
+              remaining-=performance.now()-listenStart
+            }else startLimit();
+            s.phase=playing?'replaying':'listening';
+            watch(s,playing?5000:10000,playing?'timeout':'no-speech');
+            state({state:s.phase})
+          }:undefined,
           // A series classifier returns null to keep listening. Deliver the
           // completed result only after the microphone has been released.
-          onClip:series?({pcm,rate})=>{
+          onClip:series?({pcm,rate,nameSample})=>{
             if(current!==s||s.phase!=='listening'||s.result)return false;
             if(doc?.hidden){abort();return false}
             if(!pcm?.length||!Number.isFinite(rate)||rate<=0){
               finish(s,'audio-capture',null,true);return false
             }
-            try{s.result=classify(pcm,rate)}catch{finish(s,'error',null,true);return false}
+            try{s.result=classify(pcm,rate,undefined,nameSample)}catch{finish(s,'error',null,true);return false}
             if(current!==s||s.result)return false;
             s.heard=false;
             watch(s,10000,'no-speech');
@@ -46425,11 +46528,11 @@ function namePrompt(){
   uiHidden($('namePrompt'),!show);
   if(!show)return;
   uiHidden($('nameType'),again&&!child);
-  if(child)return uiText($('nameHelp'),!VC.d?'이름을 적어 불러 주세요':
-    personalVoice.get(voiceContext(),'name').length===2?'이름을 한 번 더 불러 주세요':'말하기를 한 번 누르고 이름을 세 번 불러 주세요');
-  if(again)return uiText($('nameHelp'),'‘말하기’를 한 번 누르고 새 이름을 세 번 불러요');
-  uiText($('nameHelp'),!VC.d?'이름을 지어 주세요':firstCalls.length===VoiceMemory.need?'불러 준 이름을 적어 주세요':
-    '‘말하기’를 한 번 누르고 잠깐씩 쉬며 이름을 세 번 불러요')
+  if(!VC.d)return uiText($('nameHelp'),child?'이름을 적어 불러 주세요':'이름을 지어 주세요');
+  if(child&&personalVoice.get(voiceContext(),'name').length===2)
+    return uiText($('nameHelp'),'이름을 한 번 더 불러 주세요');
+  if(firstCalls.length===VoiceMemory.need)return uiText($('nameHelp'),'불러 준 이름을 적어 주세요');
+  uiText($('nameHelp'),'‘말하기’를 한 번 누르고 ‘듣는 중’일 때마다 '+(again?'새 ':'')+'이름을 한 번씩, 총 세 번 불러요')
 }
 function nameLearned(){
   const name=S.voice.name;
@@ -46477,7 +46580,7 @@ function vAsk(){
   return needsNameLesson()?'이름 부르기':''
 }
 // Wait for the microphone before inviting a short, one-syllable command.
-const micLabels={starting:'',listening:'듣는 중',processing:'듣는 중'};
+const micLabels={starting:'',listening:'듣는 중',replaying:'재생 중',processing:'듣는 중'};
 const micMessages={
   not_granted:'마이크 권한이 꺼져 있어요. 설정에서 허용한 뒤 다시 눌러 주세요.',
   dismissed:'마이크를 허용하면 목소리로 말할 수 있어요.',
@@ -46551,6 +46654,7 @@ function finishSpeech(reason){
 const gameMic={
   supported:KeywordMic.supported,
   capture(win,options){
+    if(!S.snd&&options.onReplay)options={...options,onReplay:undefined};
     if(!samsungBrowser)return KeywordMic.capture(win,options);
     // Let the tap finish and the starting state paint before asking Android
     // for a microphone. An immediate close must cancel even a queued request.
@@ -46618,7 +46722,7 @@ function startCapture(){
   VC.idle=0;VC.done=VC.retry=VC.typed=VC.ready=false;VC.error='';
   VC.st='starting';clearPuzzle();SND.microphone(true);
   if(RC.mic)micLabel(true);else vbar();
-  function classify(pcm,rate,word){
+  function classify(pcm,rate,word,nameSample){
     const current=voiceContext();
     if(ctx.owner!==current.owner||ctx.call!==current.call||document.hidden)return {miss:true};
     if(!g){
@@ -46629,14 +46733,15 @@ function startCapture(){
         const learned=pcm?.length&&personalVoice.teach(ctx,lesson,pcm,rate,{confirmed});
         return confirmed||learned?{trained:lesson}:{miss:true}
       }
-      if(enrolling)return nameExample(calls,NameSound.describe(pcm,rate));
+      if(enrolling)return nameExample(calls,nameSample);
       if(!S.stage)return NameSound.describe(pcm,rate)?{egg:true}:{miss:true}
     }
     // A matching transcript stands on its own, including a phonetic match.
     // No dictation, errors or unrelated text leave the voice path available.
     return word||personalVoice.recognize(ctx,pcm,rate,{moves,stage:!!g,chain})
   }
-  try{VC.d.start({classify,long,series:enrolling,vocabulary})}catch{finishSpeech('error')}
+  try{VC.d.start({classify,long,series:enrolling,vocabulary,
+    describeName:enrolling?NameSound.describe:undefined})}catch{finishSpeech('error')}
 }
 function stopCapture(){VC.d?.stop()}
 function typeInstead(){
@@ -54692,7 +54797,7 @@ function sceneRate(n){
   // Hold the last room frame during the system permission prompt. Keep
   // the care clock, cancel controls and speech watchdog alive.
   if(samsungBrowser&&!RC.on&&VC.st==='starting')return 0;
-  if(samsungBrowser&&!RC.on&&VC.st==='listening')return 15;
+  if(samsungBrowser&&!RC.on&&(VC.st==='listening'||VC.st==='replaying'))return 15;
   if(stillSheets.length||PX.on&&PX.hot?.seedShop&&!$('pact').hidden)return 0;
   if(RC.on||MG.on||activity||PX.mini||WK.rolling||POUR.on||PX.on&&(PX.station||KitchenMenu.cooking))return 60;
   return n-lastInput>=20000&&!drag&&!look&&!pinch&&!WK.steer&&!PX.steer?20:30
