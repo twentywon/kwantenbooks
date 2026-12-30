@@ -34381,8 +34381,14 @@ const KeywordMic=(()=>{
     }
     registerProcessor('turtle-mic',TurtleMic)`;
 
-  function capture(win,{onReady,onSpeech,onEnd,onClip,onTrack,onRelease,long=false}){
+  function capture(win,{onReady,onSpeech,onEnd,onClip,onTrack,onRelease,long=false,playbackContext}){
     const doc=win.document;
+    // Samsung Internet can use the running game graph for the silent mic
+    // branch. Avoid a second audio device/context and a live worklet sending
+    // transferable buffers throughout a multi-utterance lesson.
+    const samsung=/SamsungBrowser\//i.test(win.navigator?.userAgent);
+    const shared=samsung&&playbackContext?.state==='running'&&
+      typeof playbackContext.createScriptProcessor==='function';
     let done=false,ready=false,ctx,stream,source,node,detector,timer,url;
     const stopTracks=s=>s?.getTracks().forEach(track=>{
       track.removeEventListener?.('ended',lost);
@@ -34398,12 +34404,12 @@ const KeywordMic=(()=>{
       doc?.removeEventListener('visibilitychange',visibility);
       win.removeEventListener?.('pagehide',abort);
       if(stream&&result.reason!=='aborted')onRelease?.();
-      stopTracks(stream);
       if(node?.port){node.onprocessorerror=node.port.onmessage=null;node.port.close()}
       else if(node)node.onaudioprocess=null;
       node?.disconnect();source?.disconnect();
+      stopTracks(stream);
       revoke();
-      try{ctx?.close()?.catch(()=>{})}catch{}
+      if(!shared)try{ctx?.close()?.catch(()=>{})}catch{}
       detector?.clear();
       detector=stream=source=node=ctx=null;
       onEnd(result)
@@ -34446,10 +34452,10 @@ const KeywordMic=(()=>{
       doc?.addEventListener('visibilitychange',visibility);
       win.addEventListener?.('pagehide',abort);
       watch(20000,'timeout');
-      // Start this private context in the button's gesture, before awaiting
-      // permission. Never suspend or close an existing game audio context.
-      ctx=new (win.AudioContext||win.webkitAudioContext)();
-      if(ctx.state!=='running')ctx.resume()?.catch(lost);
+      // With sound off there may be no game context. Only resume and close
+      // a context that belongs to this capture.
+      ctx=shared?playbackContext:new (win.AudioContext||win.webkitAudioContext)();
+      if(!shared&&ctx.state!=='running')ctx.resume()?.catch(lost);
       const granted=await win.navigator.mediaDevices.getUserMedia({
         // Browser speech enhancement often clips the vowel or erases the
         // initial fricative. Normalize gain in the feature extractor instead.
@@ -34467,7 +34473,8 @@ const KeywordMic=(()=>{
         watch(long?6100:3500,'no-match');
         onSpeech?.()
       },clip,long,!!onClip);
-      if(ctx.audioWorklet&&win.AudioWorkletNode){
+      const buffered=samsung&&typeof ctx.createScriptProcessor==='function';
+      if(!buffered&&ctx.audioWorklet&&win.AudioWorkletNode){
         try{
           url=win.URL.createObjectURL(new win.Blob([processor],{type:'text/javascript'}));
           await ctx.audioWorklet.addModule(url);
@@ -34485,7 +34492,7 @@ const KeywordMic=(()=>{
       }
       if(!node){
         if(!ctx.createScriptProcessor)return end({reason:'unavailable'});
-        node=ctx.createScriptProcessor(1024,1,1);
+        node=ctx.createScriptProcessor(buffered?4096:1024,1,1);
         node.onaudioprocess=e=>{
           e.outputBuffer.getChannelData(0).fill(0);
           receive(e.inputBuffer.getChannelData(0))
@@ -34914,7 +34921,7 @@ if(typeof module!=='undefined')module.exports=SpeechCapture;
 // Deliberate practice for this turtle only. Retaking a name leaves the old
 // call usable until three consistent examples have been collected.
 const VoicePanel=(()=>{
-  function create({$,memory,context,vocabulary,canUse,callLabel,onName,learned,labels,audio,errors}){
+  function create({$,mic,memory,context,vocabulary,canUse,callLabel,onName,learned,labels,audio,errors}){
     const page=$('voicePage'),list=$('voiceWords'),note=$('voiceNote'),clear=$('voiceClear');
     const pending=[];
     const visible=()=>$('ov-voice').classList.contains('on');
@@ -34979,7 +34986,7 @@ const VoicePanel=(()=>{
         render()
       }
       try{
-        attempt.rec=SpeechCapture.capture(window,KeywordMic,{vocabulary:k==='name'?null:vocabulary(k),onReady(){
+        attempt.rec=SpeechCapture.capture(window,mic,{vocabulary:k==='name'?null:vocabulary(k),onReady(){
           if(active!==attempt)return;
           btn.setAttribute('aria-pressed','true');
           btn.querySelector('.voiceMic span').textContent='듣는 중'
@@ -45139,6 +45146,9 @@ function boot(hot,switching=false){
   else if(imported)setDeveloper(false);
   else try{developer=localStorage.getItem(devKey)===String(S.born)}catch{}
   TU.seen=S.tut.seen||'';vEnsure(S);
+  // Earlier versions saved three good samples but left the call guide at 3/5.
+  if(S.name&&!vName()&&!S.voice.name.pending&&personalVoice.get(voiceContext(),'name').length>=VoiceMemory.need)
+    nameLearned();
   for(const pet of Object.values(S.family))if(pet.voice)vEnsure(pet);
   if(switching)statFeedback.baseline(S);
   else return resumeCare()
@@ -46100,10 +46110,11 @@ function callSpot(){const z=size(),k=(cam.aspect<1?1.3:1)*z,cx=v=>Math.max(-1.7,
   const goal={x:cx(cam.position.x),z:cz(1.88-.95*k)};
   const spot=roomPath().nearest(goal)||goal;
   return{tx:spot.x,tz:spot.z,ux:0,uz:1,wide:false}}
-function advanceName(){
+function advanceName(complete=false){
   const N=S.voice.name;
   if(N.n>=VN)return;
-  if(++N.n===VN){
+  N.n=complete?VN:N.n+1;
+  if(N.n===VN){
     Mood.reward(S,'teachName',6,now());PetFamily.gainBond(S,2);SND.fanfare()
   }
 }
@@ -46303,7 +46314,8 @@ function namePrompt(){
 }
 function nameLearned(){
   const name=S.voice.name;
-  name.n=name.pending?VN:Math.max(name.n,VoiceMemory.need);
+  if(name.pending)name.n=VN;
+  else advanceName(true);
   delete name.pending
 }
 function rememberFirstCalls(){
@@ -46335,7 +46347,7 @@ function nameDots(count){
 function finishNameCalls(calls){
   firstCalls=calls;
   SND.call();
-  if(S.name){rememberFirstCalls();save()}
+  if(S.name){rememberFirstCalls();save();tutTick()}
   else{VC.typed=true;vFocus()}
   tutShow()
 }
@@ -46415,8 +46427,12 @@ function finishSpeech(reason){
   else if(!VC.done&&canHear()&&!['aborted','hidden','stopped'].includes(reason))voiceFailure(reason||'no-match');
   VC.done=true;vbar()
 }
+const gameMic={
+  supported:KeywordMic.supported,
+  capture:(win,options)=>KeywordMic.capture(win,{...options,playbackContext:SND.soundtrack()?.ac})
+};
 function vInit(){
-  const d=VC.d=SpeechInput.create(window,{mic:KeywordMic});
+  const d=VC.d=SpeechInput.create(window,{mic:gameMic});
   if(!d)return;
   d.onState(({state,reason})=>{
     if(state==='idle')return finishSpeech(reason);
@@ -46505,7 +46521,7 @@ function vTick(){
   }
   if((VC.error||VC.retry)&&(VC.idle+=dt)>25)cancelSpeech()
 }
-const voicePanel=VoicePanel.create({$,memory:personalVoice,context:voiceContext,
+const voicePanel=VoicePanel.create({$,mic:gameMic,memory:personalVoice,context:voiceContext,
   vocabulary:key=>voiceVocabulary(null,1,key),
   canUse:canTeachName,callLabel:()=>S.name,
   onName:()=>{
