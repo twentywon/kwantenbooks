@@ -34160,6 +34160,8 @@ const VoiceMemory=(()=>{
   function example(list,v){
     if(!sound.valid(v))return false;
     if(!list.every(x=>sound.compatible(x,v))){
+      // Don't let one stray sound replace two matching name examples.
+      if(list.length===need-1&&sound.compatible(list[0],list[1]))return false;
       // A bad first take must not trap the player. Keep the newest coherent
       // pair, or use this take as the start of a new attempt.
       const last=list.find(x=>sound.compatible(x,v));
@@ -34326,7 +34328,38 @@ const KeywordMic=(()=>{
     const ring=new Float32Array((max+lead+hang+2)*frame);
     let cursor=0,frames=0,energy=0,noise=.0025,peak=0,attack=0,first=0,last=0,voiced=0;
     const pole=Math.exp(-2*Math.PI*65/rate);
-    let prev=0,dc=0,lastRms=0,waitingSince=0;
+    let prev=0,dc=0,lastRms=0,waitingSince=0,framePeak=0,crossings=0;
+    // A low-gain phone can put even the vowel in 손 below -50 dBFS.
+    // Below about -42 dBFS check for voicing instead of raising the cutoff.
+    // Use a 40 ms window at ~4 kHz only for weak candidates. A pure hum
+    // is periodic too, so rule out flat tones and hiss before this check.
+    const soft=.008,windowSize=4*frame;
+    const stride=Math.max(1,Math.round(rate/4000));
+    const wave=new Float32Array(Math.floor(windowSize/stride));
+    const lagMin=Math.floor(rate/(stride*450)),lagMax=Math.ceil(rate/(stride*75));
+    let weakRun=0,heard=false,miss=-4,previousMiss=-4,lastStrong=0;
+    function periodic(){
+      let pos=(cursor+ring.length-windowSize)%ring.length,sum=0;
+      for(let j=0;j<wave.length;j++){
+        let x=0;
+        for(let k=0;k<stride;k++){
+          x+=ring[pos++];
+          if(pos===ring.length)pos=0
+        }
+        wave[j]=x;sum+=x
+      }
+      const mean=sum/wave.length;
+      for(let j=0;j<wave.length;j++)wave[j]-=mean;
+      for(let lag=lagMin;lag<=lagMax;lag++){
+        let dot=0,power=0;
+        for(let j=lag;j<wave.length;j++){
+          const a=wave[j],b=wave[j-lag];
+          dot+=a*b;power+=a*a+b*b
+        }
+        if(2*dot>.55*power)return true
+      }
+      return false
+    }
 
     function finish(manual){
       if(!first)return end({reason:manual?'stopped':'no-speech'});
@@ -34344,7 +34377,10 @@ const KeywordMic=(()=>{
       for(let i=0;i<samples.length;i++){
         const sample=samples[i];
         // Reject DC bias and low handling rumble when measuring activity.
+        const before=dc;
         dc=sample-prev+pole*dc;prev=sample;
+        if(before*dc<0)crossings++;
+        framePeak=Math.max(framePeak,Math.abs(dc));
         energy+=dc*dc;
         ring[cursor++]=sample;
         if(cursor%frame)continue;
@@ -34352,19 +34388,27 @@ const KeywordMic=(()=>{
         frames++;
         const rms=Math.sqrt(energy/frame),rising=rms>lastRms*1.45;
         lastRms=rms;
-        energy=0;
+        const shaped=crossings>=2&&crossings<=42&&framePeak>1.65*rms;
+        energy=framePeak=crossings=0;
         if(!first){
-          // Use the quieter frames as the local noise floor. A few loud
-          // samples from tapping the microphone button aren't a word.
-          // A quiet phone mic can put even a clear short word below -50 dBFS.
-          // Let it through only if the measured room noise is also low.
-          if(rms>Math.max(.0016,noise*3))attack++;
-          else{
-            attack=0;
-            noise+=(rms-noise)*(rms<noise?.25:.055)
+          // A quiet, voiced word may still be usable by browser dictation
+          // even if it falls short of the local classifier's signal level.
+          if(!shaped&&rms<soft){previousMiss=miss;miss=frames}
+          // At least three of the last four frames must qualify.
+          const enoughShape=frames-previousMiss>=4;
+          weakRun=rms>Math.max(.0008,noise*1.8)?weakRun+1:0;
+          const candidate=rms>Math.max(.0016,noise*3);
+          attack=candidate?attack+1:0;
+          if(attack===4||(!heard&&weakRun>=4&&weakRun%4===0)){
+            if(enoughShape&&(rms>=soft||periodic()))heard=true;
+            else if(attack===4)attack=0
           }
+          // Feed rejected candidates back into the room estimate, so a fan
+          // starting after a long silence doesn't keep opening the detector.
+          if(!attack)noise+=(rms-noise)*(rms<noise?.25:.055);
           if(attack>=4){
             first=frames-attack+1;
+            lastStrong=frames;
             last=frames;voiced=attack;peak=rms;
             speech()
           }else if(frames-waitingSince>=800)return finish(false)
@@ -34375,7 +34419,11 @@ const KeywordMic=(()=>{
           // After a quiet gap, a second command may be much softer than
           // the name. Keep the original gate for single-word enrollment.
           const nextWord=long&&frames-last>14&&rising;
-          if(rms>Math.max(.001,noise*1.85,peak*(nextWord?.055:.12))){
+          // Keep trailing consonants and softer words after a confirmed
+          // onset, but don't let a low continuous hum hold the mic open.
+          const continuation=rms>=soft||shaped||rms>=.005&&(nextWord||frames-lastStrong<=10);
+          if(continuation&&rms>Math.max(.001,noise*1.85,peak*(nextWord?.055:.12))){
+            if(rms>=soft||shaped||nextWord)lastStrong=frames;
             if(nextWord)peak=rms;
             last=frames;voiced++
           }
@@ -34384,14 +34432,15 @@ const KeywordMic=(()=>{
             // The next call can begin inside this very audio block. Keep the
             // ambient noise estimate but never reuse the last word as pre-roll.
             waitingSince=frames;
-            first=last=attack=voiced=peak=0;
+            first=last=attack=voiced=peak=weakRun=0;
+            miss=previousMiss=-4;
             continue
           }
           if(last-first+1>max)return end({reason:'no-match'})
         }
       }
     }
-    return {push,finish,clear:()=>ring.fill(0)}
+    return {push,finish,heard:()=>heard,clear(){ring.fill(0);wave.fill(0)}}
   }
 
   // Batch render quanta off the game's rendering thread. AudioWorklet's
@@ -34483,7 +34532,7 @@ const KeywordMic=(()=>{
       node=ctx.createAnalyser();
       node.fftSize=ctx.sampleRate>48000?16384:8192;
       history=new Float32Array(node.fftSize);
-      onTrack?.(track);
+      onTrack?.(track,detector.heard);
       if(done)return;
       source.connect(node);
       const frame=()=>Math.round(ctx.currentTime*ctx.sampleRate);
@@ -34549,7 +34598,7 @@ const KeywordMic=(()=>{
           receive(e.inputBuffer.getChannelData(0))
         }
       }
-      onTrack?.(track);
+      onTrack?.(track,detector.heard);
       if(!done){source.connect(node);node.connect(ctx.destination)}
     }
     open().catch(e=>{
@@ -34883,7 +34932,7 @@ const SpeechCapture=(()=>{
     if(preparedFor!==win)prepare(win);
     let recognizer,rec,clip,word=null,closed=false,ended=false,stopping=false;
     const permitsWord=reason=>!reason||['no-speech','no-match','stopped','timeout'].includes(reason);
-    let drain,flush;
+    let drain,flush,heard;
     function detach(){
       clearTimeout(flush);
       const r=recognizer;
@@ -34909,8 +34958,9 @@ const SpeechCapture=(()=>{
       // Leave enough time for the last buffers of a training example.
       if(word)flush=setTimeout(()=>{if(!closed&&!clip)rec?.stop()},local.long?460:300)
     }
-    function onTrack(track){
+    function onTrack(track,hasVoice){
       if(closed||stopping||recognizer||win.document?.hidden)return;
+      heard=hasVoice;
       if(!localLanguage&&win.navigator?.onLine===false)return;
       try{
         const Recognition=win.SpeechRecognition||win.webkitSpeechRecognition;
@@ -34928,8 +34978,9 @@ const SpeechCapture=(()=>{
         r.maxAlternatives=5;
         r.onresult=e=>{
           if(closed||ended||!e.results?.length)return;
-          // A revised answer replaces the previous interim hypothesis.
-          word=transcript(e.results,vocabulary);
+          // Ignore a transcription of background noise before it can
+          // close the microphone or override a later, real command.
+          word=heard&&!heard()?null:transcript(e.results,vocabulary);
           if(e.results[e.results.length-1].isFinal)settled()
         };
         r.onend=r.onerror=settled;
@@ -35026,10 +35077,13 @@ const VoicePanel=(()=>{
         active=null;audio(false);
         const now=context();
         if(!visible()||document.hidden||ctx.owner!==now.owner||ctx.call!==now.call)return render();
+        if(reason==='no-speech')return render('목소리가 잘 안 들렸어요.');
         if(reason)return render(errors[reason]||'다시 한 번 들려주세요.');
         if(k==='name'){
-          const ok=VoiceMemory.example(pending,NameSound.describe(pcm,rate));
-          if(!ok)return render('같은 발음으로 한 번 더 불러 주세요.');
+          const sample=NameSound.describe(pcm,rate);
+          if(!sample)return render('이름이 잘 안 들렸어요. 한 번 더 불러 주세요.');
+          if(!VoiceMemory.example(pending,sample))
+            return render('앞서 들은 이름과 다르게 들렸어요. 한 번 더 불러 주세요.');
           if(pending.length>=VoiceMemory.need){
             memory.write(ctx,'name',pending);
             pending.length=0;onName()
