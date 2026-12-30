@@ -75,10 +75,20 @@ progress{width:85%;accent-color:#227555;height:10px;border:0}
     const hash=await crypto.subtle.digest('SHA-256',bytes);
     const id=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
     if(id!==version)throw new Error('Incomplete release');
-    const html=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-    if(!html.startsWith('<!DOCTYPE html>')||!html.includes('<meta name="turtle-local" content="yes">'))
+    const data=new Uint8Array(bytes),decoder=new TextDecoder('utf-8',{fatal:true});
+    const head=new TextDecoder().decode(data.subarray(0,1024));
+    if(!head.startsWith('<!DOCTYPE html>')||!head.includes('<meta name="turtle-local" content="yes">'))
       throw new Error('Invalid game document');
-    return html
+    const range=/<!--turtle-media:(\d+),(\d+)-->/.exec(head);
+    if(!range)return {html:decoder.decode(data)}; // Previously cached game.
+    // Keep the media table out of the Korean document string, HTML parser
+    // and script compiler. Only the small page itself goes to document.write.
+    const start=Number(range[1]),end=Number(range[2]);
+    if(start>=end||end>=data.length||data[start]!==123||data[end-1]!==125)
+      throw new Error('Invalid media range');
+    const media=JSON.parse(decoder.decode(data.subarray(start,end)));
+    const html=decoder.decode(data.subarray(0,start))+'window.TurtleApp.media'+decoder.decode(data.subarray(end));
+    return {html,media}
   }
   async function prepareShell(){
     if(!('serviceWorker' in navigator))return false;
@@ -91,7 +101,7 @@ progress{width:85%;accent-color:#227555;height:10px;border:0}
     const saved=await cache?.match(cacheKey).catch(()=>null);
     const cachedVersion=saved?.headers.get('X-Turtle-Version');
     const fromCache=async()=>({
-      version:cachedVersion,kept:true,html:await decode(await saved.arrayBuffer(),cachedVersion)
+      version:cachedVersion,kept:true,...await decode(await saved.arrayBuffer(),cachedVersion)
     });
     if(saved&&(!latest||latest===cachedVersion)){
       try{return await fromCache()}catch{} // Re-fetch a damaged cache entry.
@@ -100,13 +110,13 @@ progress{width:85%;accent-color:#227555;height:10px;border:0}
     $('message').textContent='게임을 내려받고 있어요.';
     try{
       const bytes=await fetchFile('./game.bin?v='+latest,90000,'arrayBuffer');
-      const html=await decode(bytes,latest);
+      const game=await decode(bytes,latest);
       let kept=false;
       if(cache){
         const response=new Response(bytes,{headers:{'X-Turtle-Version':latest,'Content-Type':'text/html;charset=utf-8'}});
         kept=await cache.put(cacheKey,response).then(()=>true,()=>false)
       }
-      return {version:latest,html,kept}
+      return {version:latest,kept,...game}
     }catch(error){
       if(saved&&cachedVersion!==latest)return fromCache();
       throw error
@@ -119,7 +129,7 @@ progress{width:85%;accent-color:#227555;height:10px;border:0}
         window.caches?.open(cacheName).catch(()=>null),
         navigator.onLine===false?null:check().catch(()=>null)
       ]);
-      const {version,html,kept}=await loadGame(cache,latest);
+      const {version,html,media,kept}=await loadGame(cache,latest);
       const offline=kept&&await shell;
       // Drop the obsolete encrypted download and access database only after the
       // public copy is stored. Neither contains saves, which stay in localStorage.
@@ -128,10 +138,11 @@ progress{width:85%;accent-color:#227555;height:10px;border:0}
         try{indexedDB.deleteDatabase('turtle-access:'+scope)}catch{}
       }
       window.TurtleApp={
-        version,status:offline?'오프라인 준비 완료':'인터넷 연결 필요'
+        version,media,status:offline?'오프라인 준비 완료':'인터넷 연결 필요'
       };
       // Keep Safari's address, service worker scope and device storage unchanged.
-      document.open();document.write(html);document.close()
+      document.open();document.write(html);document.close();
+      delete window.TurtleApp.media
     }catch{
       $('message').textContent='게임을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
       $('progress').hidden=true;
