@@ -2714,7 +2714,6 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 #cookStock button{font:inherit;cursor:pointer;background:#e0efe6;border-radius:13px;padding:10px 8px;color:#145a49;border:1px solid #a2c6b9}
 #cookStock button:active{background:#195d54;color:#fff}
 #cookStock button small{font-size:.78em;display:block;opacity:.85}
-#cookStock .stored{margin-top:6px;padding:8px;font-size:16px}
 #cookStock .stockNote{font-size:15px;color:#5e706a;margin:7px 0}
 #ov-kitchen:has(#cookScene:not([hidden])){background:transparent;padding:0}
 body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility:hidden!important}
@@ -34782,7 +34781,6 @@ const Cooking=(()=>{
       '민물가재를 씻고 레몬과 옥수수를 썰어 함께 끓여요.'),
     recipe('minnowFry','송사리 튀김','grill','#e99c35',{minnow:1},8,
       '깨끗이 씻은 송사리를 튀김 바구니에 담아 바삭하게 튀겨요.'),
-    // Keep old IDs for dinner plates carried over from earlier versions.
     recipe('basilTomato','바질 토마토 샐러드','salad','#ef7450',{tomato:1,basil:1},12,
       '방울토마토를 반으로 갈라 향긋한 바질 잎을 얹어요.'),
     recipe('strawberryJam','딸기잼','jam','#c92542',{strawberry:1},10,
@@ -34795,8 +34793,6 @@ const Cooking=(()=>{
       '옥수수를 네 토막 내고 버터를 발라 앞뒤로 노릇하게 구워요.'),
     recipe('lemonMinnow','레몬 송사리구이','grill','#cc893a',{lemon:1,minnow:1},16,
       '소금으로 간을 한 송사리에 얇게 썬 레몬을 곁들여 구워요.'),
-    recipe('veggieRice','채소 볶음밥','bowl','#f6ce66',{rice:1,carrot:1,cabbage:1},22,
-      '갓 지은 밥과 잘게 썬 당근, 배추를 고슬고슬 볶아요.'),
     recipe('beanPorridge','팥죽','soup','#a74d53',{redbean:1,rice:1},18,
       '팥을 씻고 푹 삶아 으깬 뒤 새알심을 빚은 뒤 죽을 저어요.'),
     recipe('bakedPotato','감자 오븐구이','grill','#df9d42',{potato:1},17,
@@ -34810,22 +34806,9 @@ const Cooking=(()=>{
     recipe('crucianSoup','붕어 무국','soup','#dfb86c',{crucian:1,radish:1},17,
       '붕어로 국물을 내고 도톰하게 썬 무를 넣어 끓여요.'),
     recipe('braisedCarp','잉어조림','grill','#c86e42',{carp:1,pepper:1,radish:1},23,
-      '무 위에 잉어를 올리고 송송 썬 고추와 함께 졸여요.'),
-    recipe('crayfishRice','가재 덮밥','bowl','#eb6644',{crayfish:1,rice:1},20,
-      '찐 가재의 살을 발라 따뜻한 밥 위에 듬뿍 올려요.'),
-    pasta('gardenNoodles','채소 칼국수','#efd273',{carrot:1,cabbage:1},23,
-      '채소 국물에 제면기로 뽑은 생면을 넣고 보글보글 끓여요.'),
-    pasta('tomatoNoodles','토마토 바질 파스타','#e76540',{tomato:1,basil:1},22,
-      '면을 방울토마토 소스에 볶은 뒤 바질로 향을 더해요.'),
-    pasta('fishNoodles','얼큰한 어탕국수','#e9853b',{crucian:1,pepper:1},25,
-      '붕어 육수에 생면을 풀고 고추를 넣어 얼큰하게 끓여요.'),
-    recipe('orchard','과수원 화채','fruit','#f9b953',{melon:1,pear:1,mandarin:1},14,
-      '아삭한 배와 참외를 작게 떠서 시원한 귤즙에 띄워요.'),
-    recipe('fruitBowl','감과 귤 디저트','fruit','#f28f32',{persimmon:1,mandarin:1},10,
-      '잘 익은 감을 으깨 만든 달콤한 퓌레 위에 귤을 올려요.')
+      '무 위에 잉어를 올리고 송송 썬 고추와 함께 졸여요.')
   ];
   const menu=new Map(recipes.map(row=>[row.id,row]));
-  for(const row of recipes)names[row.id]=row.n;
 
   const object=value=>value&&typeof value==='object'&&!Array.isArray(value);
   function stock(S){
@@ -34871,29 +34854,13 @@ const Cooking=(()=>{
     return true
   }
   const equipped=(S,row)=>row.station!=='oven'||owns(S,'oven');
-  function can(S,id){
-    const row=menu.get(id);
-    return !!row&&!row.press&&equipped(S,row)&&count(S,id)<Number.MAX_SAFE_INTEGER&&
-      Object.entries(row.needs).every(([key,n])=>count(S,key)>=n)
-  }
-  function make(S,id){
-    if(!can(S,id))return false;
-    rememberRecipes(S);
-    for(const [key,n] of Object.entries(menu.get(id).needs))source(S,key)[key]-=n;
-    stock(S)[id]=count(S,id)+1;
-    return true
-  }
   // Before assigning a second portion, subtract what the first guest will
   // eat. The household inventory itself is untouched until the table pays.
   function plan(S,dish,unlimited=false,reserved={}){
-    if(!dish?.price||!equipped(S,dish))return null;
-    const press=!!dish.press;
-    if(unlimited)return {ready:false,press,needs:{}};
-    const left=id=>count(S,id)-(reserved[id]||0);
-    if(!press&&left(dish.id)>0)return {ready:true,needs:{}};
-    const needs={...dish.needs};
-    if(Object.entries(needs).some(([k,n])=>left(k)<n))return null;
-    return {ready:false,press,needs}
+    if(!menu.has(dish?.id)||!equipped(S,dish))return null;
+    const needs=unlimited?{}:{...dish.needs};
+    if(Object.entries(needs).some(([id,n])=>count(S,id)-(reserved[id]||0)<n))return null;
+    return {press:!!dish.press,needs}
   }
   // This is the printed order. Independent preparations can be done in parallel.
   const stages={
@@ -34910,7 +34877,6 @@ const Cooking=(()=>{
   };
   const dishes=Object.keys(stages).map(id=>menu.get(id));
   for(const dish of dishes)if(stages[dish.id].includes('bake'))dish.station='oven';
-  const archived=recipes.filter(d=>!d.press&&!dishes.includes(d));
   const discoveryIngredients=dish=>Object.keys(dish.needs);
   const materials=[...new Set(dishes.flatMap(discoveryIngredients))];
   function foundIngredient(S,id){
@@ -34918,40 +34884,48 @@ const Cooking=(()=>{
     return seen?.[id]===true||count(S,id)>0
   }
   function discovered(S,dish){
-    return equipped(S,dish)&&(count(S,dish.id)>0||discoveryIngredients(dish).every(k=>foundIngredient(S,k)))
+    return equipped(S,dish)&&discoveryIngredients(dish).every(k=>foundIngredient(S,k))
   }
-  // Return old portions to the shed once, before checking recipe discovery.
-  // Even a previously plated pasta order must start with fresh dough.
-  const pastaRefunds={noodles:{wheat:1}};
-  for(const dish of recipes)if(dish.press)pastaRefunds[dish.id]=dish.needs;
-  function restorePasta(S,pantry,seen){
+
+  // Only ingredients survive a visit. Return old dishes to their original
+  // stores, including dishes no longer offered. Removing each source entry
+  // makes this safe to repeat on startup, a backup restore or a later visit.
+  const refunds=new Map(recipes.map(d=>[d.id,d.needs]));
+  for(const [id,needs] of Object.entries({
+    noodles:{wheat:1},veggieRice:{rice:1,carrot:1,cabbage:1},crayfishRice:{crayfish:1,rice:1},
+    gardenNoodles:{wheat:1,carrot:1,cabbage:1},tomatoNoodles:{wheat:1,tomato:1,basil:1},
+    fishNoodles:{wheat:1,crucian:1,pepper:1},orchard:{melon:1,pear:1,mandarin:1},
+    fruitBowl:{persimmon:1,mandarin:1}
+  }))refunds.set(id,needs);
+  function restoreIngredients(S,pantry,seen){
     if(seen.noodles===true)seen.wheat=true;
     delete seen.noodles;
     const bag=pantry?.stock;
     if(!object(bag))return;
-    for(const [id,needs] of Object.entries(pastaRefunds)){
-      if(!Object.hasOwn(bag,id))continue;
+    for(const id of Object.keys(bag)){
+      const needs=refunds.get(id);
+      if(!needs)continue;
       const n=bag[id];
       delete bag[id];
       if(!Number.isSafeInteger(n)||n<1)continue;
-      if(!object(S.place.garden))S.place.garden={};
-      const garden=S.place.garden;
-      if(!object(garden.crop))garden.crop={};
-      for(const [key,amount] of Object.entries(needs))
+      for(const [key,amount] of Object.entries(needs)){
+        if(Object.hasOwn(farm.crops,key)){
+          if(!object(S.place.garden))S.place.garden={};
+          if(!object(S.place.garden.crop))S.place.garden.crop={};
+        }
         source(S,key)[key]=Math.min(Number.MAX_SAFE_INTEGER,count(S,key)+amount*n)
+      }
     }
   }
-  // Older books recorded a recipe on the first ingredient. Only a
-  // single-ingredient entry or an actual stored plate proves the full list.
   function rememberRecipes(S){
     const pantry=S.place?.restaurant,book=pantry?.recipes;
     const seen=object(pantry?.seen)?pantry.seen:{};
-    restorePasta(S,pantry,seen);
+    restoreIngredients(S,pantry,seen);
     for(const key of materials)if(count(S,key)>0)seen[key]=true;
-    for(const d of dishes){
-      const ids=discoveryIngredients(d);
-      if(count(S,d.id)||(!pantry?.seen&&book?.[d.id]===true&&ids.length===1))
-        for(const id of ids)seen[id]=true
+    // The oldest books unlocked a recipe on finding just one ingredient.
+    if(!pantry?.seen&&book)for(const dish of dishes){
+      const ids=discoveryIngredients(dish);
+      if(book[dish.id]===true&&ids.length===1)seen[ids[0]]=true
     }
     if(!Object.keys(seen).length&&!book)return [];
     stock(S);
@@ -34960,10 +34934,10 @@ const Cooking=(()=>{
     S.place.restaurant.recipes=Object.fromEntries(known.map(d=>[d.id,true]));
     return known.filter(d=>book?.[d.id]!==true)
   }
-  function sequence(dish,{ready=false}={}){
+  function sequence(dish){
     const list=stages[dish.id];
     if(!list)return [];
-    const steps=ready&&!dish.press?[]:list.slice();
+    const steps=list.slice();
     if(dish.drink)steps.push('pour');
     return steps
   }
@@ -34993,7 +34967,7 @@ const Cooking=(()=>{
     if(!kind||results[index])return false;
     return (dependencies[dish.id]?.[kind]||[]).every(input=>{
       const required=steps.indexOf(input);
-      return required<0||!!results[required]
+      return required>=0&&!!results[required]
     })
   }
   // Scale the food and scorch curves together. Eight heat units take
@@ -35083,10 +35057,10 @@ const Cooking=(()=>{
     return {grade:'좋음',message:'맛있게 잘 먹었어요!'}
   }
   function orders(S,unlimited=false){
-    if(unlimited)return dishes.filter(d=>equipped(S,d));
-    return dishes.filter(r=>plan(S,r)).sort((a,b)=>Number(!!count(S,b.id))-Number(!!count(S,a.id)))
+    return dishes.filter(r=>plan(S,r,unlimited))
   }
   function service(S,first=0,unlimited=false,partySize=null,{tableCount=6,random=Math.random}={}){
+    rememberRecipes(S);
     // side identifies the party (and its characters), tableId a physical
     // table. Keep a reservation from entering the doorway until leaving it.
     const visits=Array(tableCount).fill(0);
@@ -35110,9 +35084,8 @@ const Cooking=(()=>{
     const next={away:'arrive',arrive:'wait',eat:'leave',leave:'away'};
     const minimum=3;
     let open=false,active=null,cursor=first,served=0,nextUnlimited=unlimited;
-    const portions=p=>p.ready?{[p.dish.id]:1}:p.needs;
     function reserve(bag,portion){
-      for(const [id,n] of Object.entries(portions(portion)))bag[id]=(bag[id]||0)+n
+      for(const [id,n] of Object.entries(portion.needs))bag[id]=(bag[id]||0)+n
     }
     function ticketsFor(t){
       if(!t.dishes.length)return null;
@@ -35155,7 +35128,7 @@ const Cooking=(()=>{
           const p=plan(S,dish,unlimited,reserved);
           if(!p)continue;
           const next={...reserved};
-          reserve(next,{dish,...p});
+          reserve(next,p);
           chosen.push(dish);
           if(fill(next))return true;
           chosen.pop()
@@ -35170,7 +35143,7 @@ const Cooking=(()=>{
       if(queued)for(const ticket of ticketsFor(other)||[])reserve(bag,ticket);
       const later=Math.max(0,minimum-served-1-Number(queued));
       const candidates=dishes.slice(cursor).concat(dishes.slice(0,cursor));
-      const rank=d=>(!unlimited&&count(S,d.id)?0:2)+Number(other.dishes.includes(d));
+      const rank=d=>Number(other.dishes.includes(d));
       candidates.sort((a,b)=>rank(a)-rank(b));
       const size=partySize??(1+Math.floor(random()*4));
       for(let n=size;n>=1;n--){
@@ -35243,15 +35216,13 @@ const Cooking=(()=>{
       let payment=0;
       for(const member of tickets){
         if(member.press&&!member.pressed)return null;
-        if(member.press||member.dish.drink||(!member.ready&&tickets.length>1)){
-          const steps=sequence(member.dish,member);
-          if(member.step!==steps.length||member.results.length!==steps.length||!review(member.results))return null;
-          if(member.results.some((r,i)=>r.kind!==steps[i]))return null
-        }
+        const steps=sequence(member.dish);
+        if(!steps.length||member.step!==steps.length||member.results.length!==steps.length)return null;
+        if(!steps.every((kind,i)=>member.results[i]?.kind===kind&&member.results[i].grade))return null;
         reserve(bill,member);
         payment+=member.dish.price+(member.dish.drink?drinkPrice:0)
       }
-      // Validate the entire basket before touching even a single stored dish.
+      // Charge the ingredients for the whole party once, at service.
       if(!unlimited){
         if(Object.entries(bill).some(([k,n])=>count(S,k)<n))return null;
         rememberRecipes(S);
@@ -35278,15 +35249,8 @@ const Cooking=(()=>{
       progress:t=>Math.max(0,Math.min(1,t.time/duration[t.phase])),
       get open(){return open},get active(){return active}}
   }
-  function serve(S,id){
-    const row=menu.get(id);
-    if(!row?.price||row.press||!count(S,id))return 0;
-    rememberRecipes(S);
-    stock(S)[id]--;
-    return row.price
-  }
   return {names,fish,garlic,meats,trades,trade,equipment,owns,installed,drinks,drinkPrice,pourZone,
-    recipes,dishes,archived,discoveryIngredients,foundIngredient,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,can,make,orders,serve,plan,service}
+    recipes,dishes,discoveryIngredients,foundIngredient,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,orders,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
 
@@ -42325,7 +42289,7 @@ const KitchenMenu=(()=>{
   const jobs=new Set();
   const tickets=()=>rehearsal?[rehearsal]:shift?.active?.tickets||[];
   const current=()=>tickets()[selected];
-  const sequence=t=>t.steps||(t.steps=Cooking.sequence(t.dish,t));
+  const sequence=t=>t.steps||(t.steps=Cooking.sequence(t.dish));
   const complete=t=>t.step>=sequence(t).length;
   const orderName=d=>d.n+(d.drink?' + '+Cooking.drinks[d.drink].name:'');
   const orderLabel=t=>t===rehearsal?'조리 연습':(t.tableId+1)+'번 테이블';
@@ -42665,7 +42629,7 @@ const KitchenMenu=(()=>{
     el('cookTitle').textContent='식재료와 메뉴';
     const known=new Set(shift.unlimited?Cooking.orders(state,true):Cooking.dishes.filter(d=>Cooking.discovered(state,d)));
     const front=el('cookBody');
-    front.innerHTML='<section id="cookStock"><h3>레시피 '+known.size+' / '+Cooking.dishes.length+' <small>'+(shift.unlimited?'개발자 모드 · 식재료 무제한':'면은 주문마다 직접 뽑아요.')+'</small></h3>'+
+    front.innerHTML='<section id="cookStock"><h3>레시피 '+known.size+' / '+Cooking.dishes.length+' <small>'+(shift.unlimited?'개발자 모드 · 식재료 무제한':'주문을 받으면 한 그릇씩 새로 만들어요.')+'</small></h3>'+
       '<div class="dishList">'+Cooking.dishes.map((r,i)=>{
         if(!known.has(r))return lockedRecipe(r,i);
         const p=Cooking.plan(state,r,shift.unlimited);
@@ -42675,7 +42639,7 @@ const KitchenMenu=(()=>{
           return '<li><small>'+ingredient+'</small>'+method+'</li>'
         }).join('');
         return '<details><summary>'+art(r)+'<span>'+r.n+'<small>'+Object.keys(r.needs).map(id=>Cooking.names[id]).join(' · ')+
-          '</small></span><small>'+(p?.ready?'보관 '+count(r.id):p?'가능':'재료 부족')+'</small></summary><ol>'+methods+'</ol></details>'
+          '</small></span><small>'+(p?'가능':'재료 부족')+'</small></summary><ol>'+methods+'</ol></details>'
       }).join('')+'</div>'+
       (known.size?'<p class="stockNote">메뉴 아래에 적힌 재료만 창고에서 꺼내요. 버터와 설탕 등 나머지 재료는 주방에 있어요.</p>':'')+
       group('농지에서 수확한 작물',Object.keys(Cultivation.crops))+
@@ -42683,28 +42647,6 @@ const KitchenMenu=(()=>{
       group('축돌이와 교환한 육류',Cooking.meats)+'</section>';
     for(const row of front.querySelectorAll('.dishList details')){
       row.ontoggle=()=>{if(row.open)row.scrollIntoView({block:'nearest'})}
-    }
-    if(!shift.open){
-      const stored=Cooking.archived.filter(d=>count(d.id));
-      if(stored.length){
-        const stock=el('cookStock');
-        stock.insertAdjacentHTML('beforeend','<h3>이전에 만든 요리</h3>');
-        for(const d of stored){
-          const button=document.createElement('button');
-          button.className='stored';
-          button.innerHTML=d.n+' × '+count(d.id)+'  ·  한 그릇 판매 '+shell+d.price;
-          button.onclick=()=>{
-            if(shift.open)return;
-            game.sellStored(d.id);
-            if(!count(d.id)){
-              button.remove();
-              if(!stock.querySelector('.stored'))stock.lastElementChild.remove()
-            }
-            else button.innerHTML=d.n+' × '+count(d.id)+'  ·  한 그릇 판매 '+shell+d.price
-          };
-          stock.append(button)
-        }
-      }
     }
     el('cookBody').scrollTop=0
   }
@@ -42850,7 +42792,7 @@ const KitchenMenu=(()=>{
     if(!folded)expandRecipe(i);
     if(complete(ticket)){
       const host=el('chefFinale');
-      const grade=Cooking.review(ticket.results)?.grade||'보관 요리';
+      const grade=Cooking.review(ticket.results).grade;
       CookFinale.show(host,ticket.dish,grade,art(ticket.dish));
       host.classList.add('replay');CookFinale.stamp(host);
       host.onclick=dismissReplay;replayTimer=setTimeout(dismissReplay,2400)
@@ -42999,7 +42941,7 @@ const KitchenMenu=(()=>{
     if(!ticket)return;
     // Reserve the whole party immediately but reveal the slips only on return.
     collecting='table';folded=true;
-    selected=Math.max(0,ticket.tickets.findIndex(t=>!complete(t)));
+    selected=0;
     game.collect(side,ticket.tickets.length,ticket.tableId);
     view()
   }
@@ -43026,8 +42968,6 @@ const KitchenMenu=(()=>{
   function finishCollection(){
     collecting=false;
     game.announce('');
-    const all=shift.active.tickets;
-    all.forEach((t,i)=>{if(complete(t))game.plate(i,t.dish,all.length)});
     view()
   }
   function prepare(ticket,index,slot){
@@ -54821,11 +54761,6 @@ function openRestaurant(P){
     },
     sound:SND.cook,
     available:()=>present()&&!ovOn(),
-    sellStored(id){
-      if(!present()||shift.open||!Cooking.archived.some(d=>d.id===id))return;
-      const price=Cooking.serve(S,id);
-      if(price){pgain({coins:price});hudPlace();save();SND.coin()}
-    },
     open(){P.businessOpen=true;SND.shopBell()},
     endService(){P.businessOpen=false;SND.shopBell()},
     hall(on){
