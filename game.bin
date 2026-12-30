@@ -1614,6 +1614,10 @@ body.cutting .bub{pointer-events:none}
 #voiceBack{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;background:#206857;color:#fffbeb;border-radius:13px;font:17px Jua,sans-serif;border:0;padding:5px 14px;min-height:40px;cursor:pointer}
 #ov-voice .sheet{width:min(580px,100%)}
 #voiceNote:empty{display:none}
+#dictationOption{background:#e9f4e9;border-radius:13px;padding:8px 12px;margin:0 0 12px}
+#dictationOption label{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}
+#dictationOption input{width:20px;height:20px;accent-color:#206857;margin:0}
+#voicePage #dictationOption p{margin:2px 0 0;font-size:15px}
 #voicePage{overflow:auto;overscroll-behavior:contain;min-height:0;font:17px/1.35 Jua,sans-serif;color:#193f39;word-break:keep-all}
 #voicePage p{margin:3px 0 10px;color:#405f55;font-size:16px}
 #voicePage #voiceNote{margin:12px 0 6px;color:#205b4b;min-height:22px}
@@ -4274,6 +4278,10 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <div class="sh"><h2 id="voiceTitle">목소리 학습</h2><button class="x" data-close>닫기</button></div>
   <section id="voicePage">
     <p>이름은 세 번, 배운 동작은 한 번씩 들려주세요. 녹음은 남기지 않고 발음 특징만 이 기기에 저장해요.</p>
+    <div id="dictationOption" hidden>
+      <label><input type="checkbox" id="useDictation" checked> 한국어 받아쓰기 함께 사용</label>
+      <p>브라우저가 음성을 인식 서비스로 보낼 수 있어요. 끄면 이 기기에서만 발음을 비교해요.</p>
+    </div>
     <p id="voiceNote" role="status"></p>
     <div id="voiceWords"></div>
     <div id="voiceActions"><button id="voiceBack">‹ 설정</button><button id="voiceResetName" hidden>이름 다시 익히기</button><button id="voiceClear" hidden>발음 기록 지우기</button></div>
@@ -34188,16 +34196,18 @@ const VoiceMemory=(()=>{
     function clear(ctx){
       banks=banks.filter(x=>x.owner!==ctx.owner);save()
     }
-    function teach(ctx,k,pcm,rate){
+    function teach(ctx,k,pcm,rate,{confirmed=false}={}){
       if(!keys.includes(k))return false;
-      const v=sound.describe(pcm,rate),a=v&&net.analyze(pcm,rate);
-      if(!a||sound.matches(get(ctx,'name'),v))return false;
+      const v=sound.describe(pcm,rate);
+      if(!v)return false;
       const known=get(ctx,k);
-      // The fixed Korean vocabulary anchors a new word. Later, two similar
-      // lessons can support a softer take, but never another clear command.
-      if(a.key!==k&&a.match)return false;
-      if(!(a.key===k&&a.score>=.4&&a.score>a.scores.other)&&
-        !(a.scores[k]>.04&&sound.matches(known,v)))return false;
+      // In a deliberate lesson the transcript or the player's own examples
+      // can identify the target without agreement from the offline model.
+      if(!confirmed&&!sound.matches(known,v)){
+        if(sound.matches(get(ctx,'name'),v))return false;
+        const a=net.analyze(pcm,rate);
+        if(!a||a.key!==k||a.score<.4||a.score<=a.scores.other)return false
+      }
       write(ctx,k,[...known,v]);return true
     }
     function recognize(ctx,pcm,rate,{moves=[],stage=false,chain=1}={}){
@@ -34208,13 +34218,15 @@ const VoiceMemory=(()=>{
         if(!v)return null;
         if(call&&sound.matches(names,v))return {call:true,sequence:[]};
         if(!allowed.length)return null;
-        const a=net.analyze(clip,rate);
-        if(!a)return null;
         const ranked=allowed.map(k=>({k,d:sound.support(get(ctx,k),v)}))
           .filter(x=>x.d<sound.limit).sort((x,y)=>x.d-y.d);
         const best=ranked[0],next=ranked[1];
-        if(best&&(!next||next.d-best.d>.08||best.k===a.key)&&
-           (!a.match||a.key===best.k||best.d<.95))return {sequence:[best.k]};
+        if(best&&(!next||next.d-best.d>.08))return {sequence:[best.k]};
+        // Resolve near ties only with supporting evidence. Never let a low
+        // score from the generic model veto an unambiguous personal match.
+        const a=net.analyze(clip,rate);
+        if(!a)return null;
+        if(best&&ranked.some(x=>x.d-best.d<=.08&&x.k===a.key))return {sequence:[a.key]};
         return a.match&&allowed.includes(a.key)?{sequence:[a.key]}:null
       }
       if(allowed.length&&(stage?chain>1:names.length>=2)){
@@ -34244,8 +34256,8 @@ if(typeof module!=='undefined')module.exports=VoiceMemory;
 
 </script>
 <script>
-// One local microphone session. Only the caller receives the mono samples. The
-// microphone never feeds the game's playback graph or a recording service.
+// One microphone session. Optional dictation shares the original audio track.
+// The microphone never feeds the game's playback graph.
 const KeywordMic=(()=>{
   function supported(win){
     return win.isSecureContext!==false&&
@@ -34349,7 +34361,7 @@ const KeywordMic=(()=>{
     }
     registerProcessor('turtle-mic',TurtleMic)`;
 
-  function capture(win,{onReady,onSpeech,onEnd,onClip,long=false}){
+  function capture(win,{onReady,onSpeech,onEnd,onClip,onTrack,onRelease,long=false}){
     const doc=win.document;
     let done=false,ready=false,ctx,stream,source,node,detector,timer,url;
     const stopTracks=s=>s?.getTracks().forEach(track=>{
@@ -34365,6 +34377,7 @@ const KeywordMic=(()=>{
       clearTimeout(timer);
       doc?.removeEventListener('visibilitychange',visibility);
       win.removeEventListener?.('pagehide',abort);
+      if(stream&&result.reason!=='aborted')onRelease?.();
       stopTracks(stream);
       if(node?.port){node.onprocessorerror=node.port.onmessage=null;node.port.close()}
       else if(node)node.onaudioprocess=null;
@@ -34458,7 +34471,8 @@ const KeywordMic=(()=>{
           receive(e.inputBuffer.getChannelData(0))
         }
       }
-      source.connect(node);node.connect(ctx.destination)
+      onTrack?.(track);
+      if(!done){source.connect(node);node.connect(ctx.destination)}
     }
     open().catch(e=>{
       const reason=({NotAllowedError:'not_granted',SecurityError:'not_granted',
@@ -34473,10 +34487,408 @@ if(typeof module!=='undefined')module.exports=KeywordMic;
 
 </script>
 <script>
+// Compare the complete utterance with the turtle's name and official moves.
+// Never extract an action from a sentence or a saved custom training label.
+const SpeechMatch=(()=>{
+  const tidy=s=>String(s??'').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const clean=s=>tidy(s).replace(/ /g,'').toLowerCase();
+  const literal=s=>s.normalize('NFC').replace(/[\s\p{P}]/gu,'').toLowerCase();
+  const bye=new Set(['그만','잘가','가서놀아','이제가','들어가']);
+  const come=new Set(['이리와','이리와봐','이리와줘','여기와','이쪽으로와','와봐','와줘','나한테와']);
+  // Fold tense initials, merged vowels and final consonant sounds. Transfer
+  // a simple final before a vowel (돌아 → 도라, 별아 → 벼라) before neutralizing.
+  const first='ㄱㄱㄴㄷㄷㄹㅁㅂㅂㅅㅅㅇㅈㅈㅊㅋㅌㅍㅎ';
+  const vowel='ㅏㅔㅑㅖㅓㅔㅕㅖㅗㅘㅞㅞㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  const last='-ㄱㄱㄱㄴㄴㄴㄷㄹㄱㅁㄹㄹㄹㅂㄹㅁㅂㅂㄷㄷㅇㄷㄷㄱㄷㅂㄷ';
+  const link='-ㄱㄱ-ㄴ--ㄷㄹ-------ㅁㅂ-ㅅㅅ-ㅈㅊㅋㅌㅍ-';
+  const sustain={ㅑ:'ㅏ',ㅕ:'ㅓ',ㅛ:'ㅗ',ㅠ:'ㅜ',ㅘ:'ㅏ',ㅝ:'ㅓ',ㅖ:'ㅔ',ㅟ:'ㅣ'};
+  function phones(s){
+    if(!/^[가-힣]+$/.test(s))return '';
+    let out='';
+    let end=0;
+    for(const ch of s){
+      const n=ch.charCodeAt(0)-0xac00;
+      let consonant=first[Math.floor(n/588)];
+      const v=vowel[Math.floor(n/28)%21];
+      // Nasalization (국물 → 궁물) and liquid assimilation (설날 → 설랄).
+      if(consonant==='ㄴ'||consonant==='ㅁ'){
+        if(last[end]==='ㄱ')end=21;
+        else if(last[end]==='ㄷ')end=4;
+        else if(last[end]==='ㅂ')end=16;
+        else if(last[end]==='ㄹ'&&consonant==='ㄴ')consonant='ㄹ'
+      }else if(last[end]==='ㄴ'&&consonant==='ㄹ')end=8;
+      if(consonant==='ㅇ'&&out){
+        // A sustained vowel can be written in several syllables (쏘오옥,
+        // 소온). Keep the closing consonant of the final syllable.
+        if(!end&&(out.at(-1)===v||sustain[out.at(-1)]===v)){end=n%28;continue}
+        if(link[end]!=='-'){
+          consonant=link[end];end=0;
+          if(v==='ㅣ'&&consonant==='ㄷ')consonant='ㅈ';
+          else if(v==='ㅣ'&&consonant==='ㅌ')consonant='ㅊ'
+        }
+      }
+      out+=(out?last[end]:'')+consonant+v;
+      end=n%28
+    }
+    return out+last[end]
+  }
+  // Compare onsets, vowels and codas separately. A close pair costs one,
+  // the common STT confusion ㅓ/ㅗ costs two, unrelated sounds never match.
+  const pairs=[
+    ['ㄱㅋ','ㄷㅌ','ㅂㅍ','ㅈㅊ','ㄹㄴ'],
+    ['ㅏㅑ','ㅓㅕ','ㅕㅛ','ㅗㅛ','ㅜㅠ','ㅗㅜ','ㅜㅡ','ㅣㅡ','ㅔㅖ','ㅘㅏ','ㅝㅓ','ㅝㅕ','ㅟㅣ','ㅢㅣ'],
+    ['ㄴㅇ']
+  ];
+  function distance(a,b){
+    if(!a||a.length!==b.length)return Infinity;
+    let cost=0;
+    for(let i=0;i<a.length;i++){
+      if(a[i]===b[i])continue;
+      if(pairs[i%3].some(p=>p.includes(a[i])&&p.includes(b[i])))cost++;
+      else if(i%3===1&&'ㅓㅗ'.includes(a[i])&&'ㅓㅗ'.includes(b[i]))cost+=2;
+      else return Infinity
+    }
+    return cost
+  }
+  function namesOf(ctx){
+    const names=new Set((ctx.names||[]).map(clean).filter(Boolean));
+    const base=clean(ctx.names?.[0]);
+    if(/[가-힣]$/.test(base)){
+      names.add(base+((base.charCodeAt(base.length-1)-0xac00)%28?'아':'야'));
+      if(base.endsWith('이')&&base.length>1&&(base.charCodeAt(base.length-2)-0xac00)%28)names.add(base.slice(0,-1)+'아')
+    }
+    for(const v of ctx.nameAliases||[])if(clean(v))names.add(clean(v));
+    return [...names].sort((a,b)=>b.length-a.length).map(word=>({word,sound:phones(word)}))
+  }
+  // Browser bias only uses the current vocabulary. Match the spoken word
+  // independently of whether the service supports hints.
+  function hints(ctx={}){
+    if(ctx.training)return [ctx.tricks?.[ctx.training]?.name].filter(Boolean);
+    const words=new Set((ctx.names||[]).slice(0,2).filter(Boolean));
+    if(!ctx.nameLesson)for(const [key,move] of Object.entries(ctx.tricks||{})){
+      if(ctx.stage?ctx.stage.includes(key):move.learned)words.add(move.name)
+    }
+    return [...words]
+  }
+  function action(word,moves,typed,tolerance=1){
+    const exact=moves.get(word);
+    if(exact||typed)return exact;
+    const spoken=phones(word);
+    if(!spoken)return;
+    let found,best=Infinity;
+    for(const move of moves.values()){
+      const cost=distance(spoken,move.sound);
+      if(cost>tolerance||cost>best)continue;
+      found=cost===best?undefined:move;
+      best=cost
+    }
+    return found
+  }
+  // A linked assignment can be spoken as one utterance. Every syllable
+  // must belong to a known command, even when the recognizer omits spaces.
+  function linked(word,match,limit){
+    for(let i=1;i<=Math.min(6,word.length);i++){
+      const first=match(word.slice(0,i));
+      if(!first)continue;
+      if(i===word.length)return [first.key];
+      if(limit>1){
+        const tail=linked(word.slice(i),match,limit-1);
+        if(tail)return [first.key,...tail]
+      }
+    }
+  }
+  function parse(text,ctx,names,moves,tolerance=1){
+    const raw=tidy(text),s=clean(raw),stage=Array.isArray(ctx.stage);
+    const result={text,key:null,call:false,uncertain:false,ambiguous:false,approx:false,
+      bye:false,learned:false,nameText:''};
+    if(!s||text.length>80)return result;
+    const command=literal(text);
+    if(command!==s)return result;
+    const match=word=>action(word,moves,ctx.typed,tolerance);
+    const direct=match(command);
+    if(ctx.training){
+      if(direct?.key===ctx.training){
+        result.key=direct.key;result.approx=command!==direct.word
+      }
+      return result
+    }
+    const move=(m,approx)=>{
+      if(stage&&!ctx.stage.includes(m.key))return {...result,blocked:true};
+      return {...result,key:m.key,learned:ctx.tricks[m.key].learned,approx}
+    };
+    // When a name resembles an action, prefer literal words. A vocative
+    // (손아) must continue to work even if the bare word is a learned trick.
+    const named=names.some(n=>n.word===s);
+    const similarName=word=>{
+      if(ctx.typed)return false;
+      const sound=phones(word);
+      return names.some(n=>distance(sound,n.sound)<=tolerance)
+    };
+    const soundsNamed=!stage&&similarName(s);
+    if(!stage&&(named||ctx.nameLesson&&soundsNamed)&&
+      (!direct||command!==direct.word||ctx.nameLesson||!ctx.tricks[direct.key].learned))
+      return {...result,call:true,nameText:raw,approx:!named};
+    if(direct)return move(direct,s!==direct.word);
+    if(stage&&ctx.chain>=2){
+      const sequence=linked(command,match,Math.min(3,ctx.chain));
+      if(sequence){
+        if(sequence.some(k=>!ctx.stage.includes(k)))return {...result,blocked:true};
+        const words=sequence.map(k=>clean(ctx.tricks[k].name)).join('');
+        return {...result,key:sequence[0],sequence,learned:true,approx:words!==command}
+      }
+    }
+    // Split only an entire name + action. Require a boundary after a
+    // one-syllable name so 물속 cannot trigger a turtle called 물.
+    for(let i=command.length-1;i>0;i--){
+      const head=command.slice(0,i);
+      if(i===1&&!raw.toLowerCase().startsWith(head+' '))continue;
+      const exact=names.some(n=>n.word===head);
+      if(!exact&&!similarName(head))continue;
+      const tail=command.slice(i);
+      const m=match(tail);
+      if(m){result.call=true;return move(m,!exact||tail!==m.word)}
+      if(!stage&&(come.has(tail)||bye.has(tail)))return {...result,call:true,bye:bye.has(tail),approx:!exact}
+    }
+    if(!stage){
+      if(bye.has(s))return {...result,bye:true};
+      if(soundsNamed)return {...result,call:true,nameText:raw,approx:true}
+    }
+    return result
+  }
+  function vocabulary(ctx,allowed){
+    const moves=new Map();
+    for(const [key,move] of Object.entries(ctx.tricks||{})){
+      if(allowed&&!allowed(key,move))continue;
+      const word=clean(move.name);
+      if(word)moves.set(word,{key,word,sound:phones(word)})
+    }
+    return moves
+  }
+  // Treat each complete transcript as an independent candidate. Confidence
+  // breaks ties, but a low score never vetoes an exact or phonetic match.
+  function command(candidates,ctx={}){
+    const stage=Array.isArray(ctx.stage);
+    const names=namesOf({names:ctx.names});
+    const moves=vocabulary(ctx,(key,move)=>ctx.training?key===ctx.training:
+      stage?ctx.stage.includes(key):!ctx.nameLesson&&move.learned);
+    let best=null,score=-1;
+    const list=Array.isArray(candidates)?candidates:[candidates];
+    for(const item of list.slice(0,25)){
+      const text=typeof item==='string'?item:item?.text??item?.transcript;
+      if(typeof text!=='string'||!text.trim()||text.length>80)continue;
+      const r=parse(text,ctx,names,moves,2);
+      if(!r.key&&!r.call&&!r.bye)continue;
+      if(ctx.nameLesson&&!stage&&!ctx.training&&!r.call)continue;
+      const c=item?.confidence;
+      const rank=(r.approx?0:2)+(Number.isFinite(c)&&c>0&&c<=1?c:.5);
+      if(rank<=score)continue;
+      score=rank;
+      best={approx:r.approx};
+      if(r.call&&!stage)best.call=true;
+      if(r.key)best.sequence=r.sequence||[r.key];
+      if(r.bye)best.bye=true
+    }
+    return best
+  }
+  function pick(candidates,ctx={}){
+    const names=namesOf(ctx),moves=vocabulary(ctx);
+    const choices=[];
+    // A single result has five alternatives. Separate name and command
+    // segments may form up to 25 combinations of those same alternatives.
+    const limit=ctx.typed?1:ctx.segmented?25:5;
+    for(const item of (candidates||[]).slice(0,limit)){
+      const text=String(typeof item==='string'?item:item?.text??item?.transcript??'').trim();
+      if(!text)continue;
+      const result=parse(text,ctx,names,moves);
+      const c=item?.confidence;
+      const confidence=Number.isFinite(c)&&c>0&&c<=1?c:.5;
+      // Single-beat commands receive low confidence even when spoken clearly.
+      const short=result.key&&!result.sequence&&phones(ctx.tricks[result.key].name).length===3;
+      if(confidence<(short ? .16 : .32))result.uncertain=true;
+      // Rank and exact spelling break small confidence gaps. Do not allow
+      // repeated alternatives of the same word to outvote another command.
+      const score=confidence-Math.min(4,choices.length)*.012-(result.approx ? .035 : 0);
+      choices.push({result,score})
+    }
+    if(!choices.length)return parse('',ctx,names,moves);
+    const {result:top,score}=choices[0];
+    if(ctx.typed||top.bye||top.blocked||top.call&&!top.key&&!top.approx)return top;
+    if(top.uncertain&&(top.key||top.call||score<.16))return top;
+    const usable=({result:r})=>!r.uncertain&&r.key&&(ctx.training||ctx.stage||r.learned);
+    const ranked=choices.filter(usable).sort((a,b)=>b.score-a.score);
+    if(!top.key){
+      const name=choices.find(({result:r})=>r.call&&r.nameText&&!r.approx&&!r.uncertain);
+      if(name&&!top.uncertain)return name.result;
+      // A lower-ranked action can only repair a similar complete utterance,
+      // never add a word to a name, extract a command or override another move.
+      if(top.call||action(literal(top.text),moves,false))return top;
+      const heard=phones(literal(top.text));
+      const similar=r=>{
+        if(distance(heard,phones(literal(r.text)))<=2)return true;
+        if(!ctx.segmented||!r.call)return false;
+        // The recognizer can mishear one sound in the name and another
+        // in the trick. Check the two parts independently when available.
+        const parts=tidy(top.text).split(' '),target=tidy(r.text).split(' ');
+        return parts.length===2&&target.length===2&&
+          parts.every((p,i)=>distance(phones(p),phones(target[i]))<=2)
+      };
+      const rescue=ranked.find(({result:r,score:s})=>!r.approx&&s>=score-.15&&
+        similar(r));
+      if(!rescue)return top;
+      return rescue.result
+    }
+    // Keep direct unlearned requests visible to the game, but ignore
+    // unavailable moves when deciding between otherwise valid alternatives.
+    if(!usable(choices[0]))return top;
+    const identity=r=>r.sequence?.join()||r.key;
+    // An alternative with the same move must not drop the request to
+    // approach first, or turn a simple command into a name call.
+    const same=x=>identity(x.result)===identity(top);
+    const best=ranked.find(x=>same(x)&&x.result.call===top.call);
+    if(ranked.some(x=>x.score>=best.score-.08&&!same(x)))
+      best.result.ambiguous=best.result.uncertain=true;
+    return best.result
+  }
+  return {command,pick,clean,hints}
+})();
+if(typeof module!=='undefined')module.exports=SpeechMatch;
+
+</script>
+<script>
+// One microphone turn. The browser and the local detector use the same live
+// audio track. Never restart the recognizer or ask the player to repeat a miss.
+const SpeechCapture=(()=>{
+  const match=typeof module!=='undefined'?require('./speech-match'):SpeechMatch;
+  const lang='ko-KR';
+  let localLanguage=false;
+  // Do not install language packs or block a short command on a capability
+  // check. Prefer the browser's Korean pack if it is already installed.
+  async function prepare(win){
+    try{
+      const Recognition=win.SpeechRecognition||win.webkitSpeechRecognition;
+      if(Recognition?.available)
+        localLanguage=await Recognition.available({langs:[lang],processLocally:true})==='available'
+    }catch{}
+  }
+
+  // The Web Speech API supplies a list of segments, each with alternatives.
+  // Match the whole utterance so that a partial "손" inside "손님" cannot win.
+  function transcript(results,context){
+    if(!results?.length||results.length>8)return null;
+    let paths=[{text:'',confidence:0}];
+    for(let i=0;i<results.length;i++){
+      const next=[],segment=results[i];
+      for(let j=0;j<Math.min(5,segment.length);j++){
+        const alt=segment[j],word=alt.transcript?.trim();
+        if(!word)continue;
+        for(const p of paths)next.push({
+          text:(p.text+' '+word).trim(),
+          confidence:p.confidence+(alt.confidence||.5)/results.length
+        })
+      }
+      paths=next.sort((a,b)=>b.confidence-a.confidence).slice(0,25)
+    }
+    return match.command(paths,context)
+  }
+
+  function capture(win,mic,options){
+    const {vocabulary,onEnd,onProcessing,...local}=options;
+    if(!vocabulary||options.onClip||(!localLanguage&&win.navigator?.onLine===false))
+      return mic.capture(win,{...local,onEnd});
+
+    let recognizer,rec,clip,word=null,closed=false,ended=false,stopping=false;
+    const permitsWord=reason=>!reason||['no-speech','no-match','stopped','timeout'].includes(reason);
+    let drain,flush;
+    function detach(){
+      clearTimeout(flush);
+      const r=recognizer;
+      recognizer=null;
+      if(!r)return;
+      r.onresult=r.onend=r.onerror=null;
+      try{r.abort()}catch{}
+    }
+    function deliver(){
+      if(closed||!clip)return;
+      closed=true;
+      clearTimeout(drain);
+      detach();
+      if(word&&permitsWord(clip.reason))
+        onEnd({...clip,reason:null,word});
+      else onEnd(clip)
+    }
+    function settled(){
+      if(closed||ended)return;
+      ended=true;
+      if(clip)return deliver();
+      // Quiet speech can reach dictation without crossing the local gate.
+      // Leave enough time for the last buffers of a training example.
+      if(word)flush=setTimeout(()=>{if(!closed&&!clip)rec?.stop()},local.long?460:300)
+    }
+    function onTrack(track){
+      if(closed||stopping||recognizer||win.document?.hidden)return;
+      try{
+        const Recognition=win.SpeechRecognition||win.webkitSpeechRecognition;
+        if(!Recognition)return;
+        const r=recognizer=new Recognition();
+        r.lang=lang;
+        if(localLanguage){
+          r.processLocally=true;
+          if('phrases' in r&&win.SpeechRecognitionPhrase)try{
+            r.phrases=match.hints(vocabulary).map(s=>new win.SpeechRecognitionPhrase(s,3))
+          }catch{}
+        }
+        r.continuous=false;
+        r.interimResults=true;
+        r.maxAlternatives=5;
+        r.onresult=e=>{
+          if(closed||ended||!e.results?.length)return;
+          // A revised answer replaces the previous interim hypothesis.
+          word=transcript(e.results,vocabulary);
+          if(e.results[e.results.length-1].isFinal)settled()
+        };
+        r.onend=r.onerror=settled;
+        r.start(track)
+      }catch{detach()}
+    }
+    function release(){
+      if(!recognizer||ended||closed||stopping)return;
+      stopping=true;
+      try{recognizer.stop()}catch{settled()}
+    }
+    rec=mic.capture(win,{...local,onTrack,onRelease:release,onEnd(result){
+      if(closed||clip)return;
+      clip=result;
+      clearTimeout(flush);
+      if(!recognizer||ended||!permitsWord(result.reason))
+        return deliver();
+      // Stop receiving audio immediately. Give a pending final transcription
+      // a bounded window to arrive, then use the latest match or local audio.
+      onProcessing?.();
+      if(closed)return;
+      drain=setTimeout(deliver,1200);
+      release()
+    }});
+    return {
+      stop(){if(!closed&&!clip)rec.stop()},
+      abort(){
+        if(closed)return;
+        closed=true;
+        clearTimeout(drain);
+        detach();
+        rec.abort()
+      }
+    }
+  }
+  return {capture,transcript,prepare}
+})();
+if(typeof module!=='undefined')module.exports=SpeechCapture;
+
+</script>
+<script>
 // Deliberate practice for this turtle only. Retaking a name leaves the old
 // call usable until three consistent examples have been collected.
 const VoicePanel=(()=>{
-  function create({$,memory,context,canUse,callLabel,onName,learned,labels,audio,errors}){
+  function create({$,memory,context,vocabulary,canUse,callLabel,onName,learned,labels,audio,errors}){
     const page=$('voicePage'),list=$('voiceWords'),note=$('voiceNote'),clear=$('voiceClear');
     const pending=[];
     const visible=()=>$('ov-voice').classList.contains('on');
@@ -34523,7 +34935,7 @@ const VoicePanel=(()=>{
       for(const b of list.children)b.disabled=b!==btn;
       clear.hidden=$('voiceResetName').hidden=true;
       note.textContent='';audio(true);
-      function end({reason,pcm,rate}){
+      function end({reason,pcm,rate,word}){
         if(active!==attempt)return;
         active=null;audio(false);
         const now=context();
@@ -34536,11 +34948,12 @@ const VoicePanel=(()=>{
             memory.write(ctx,'name',pending);
             pending.length=0;onName()
           }
-        }else if(!learned(k)||!memory.teach(ctx,k,pcm,rate))return render('동작 이름만 한 번 더 말해 주세요.');
+        }else if(!learned(k)||!pcm?.length||!memory.teach(ctx,k,pcm,rate,{confirmed:word?.sequence?.[0]===k}))
+          return render('동작 이름만 한 번 더 말해 주세요.');
         render()
       }
       try{
-        attempt.rec=KeywordMic.capture(window,{onReady(){
+        attempt.rec=SpeechCapture.capture(window,KeywordMic,{vocabulary:k==='name'?null:vocabulary(k),onReady(){
           if(active!==attempt)return;
           btn.setAttribute('aria-pressed','true');
           btn.querySelector('.voiceMic span').textContent='듣는 중'
@@ -34567,9 +34980,9 @@ const VoicePanel=(()=>{
 
 </script>
 <script>
-// A button press has one owner and one local classifier. The microphone
-// supplies finished clips, and only the classifier's result reaches the game.
+// Each press owns one capture and can deliver at most one game response.
 const SpeechInput=(()=>{
+  const input=typeof module!=='undefined'?require('./speech-capture'):SpeechCapture;
   function create(win,{mic}={}){
     try{if(!mic?.supported(win))return null}catch{return null}
     const doc=win.document;
@@ -34613,7 +35026,7 @@ const SpeechInput=(()=>{
     }
     // One press opens one capture. A name lesson collects its examples on
     // that same stream. A miss always ends the turn, even after speech began.
-    function start({classify,long=false,series=false}={}){
+    function start({classify,long=false,series=false,vocabulary}={}){
       if(current)return;
       const s=current={phase:'starting',heard:false,stopping:false};
       doc?.addEventListener('visibilitychange',visibility);
@@ -34624,8 +35037,13 @@ const SpeechInput=(()=>{
       if(typeof classify!=='function')return finish(s,'unavailable');
       watch(s,22000,'timeout');
       try{
-        const rec=mic.capture(win,{
-          long,
+        const rec=input.capture(win,mic,{
+          long,vocabulary,
+          onProcessing(){
+            if(current!==s)return;
+            watch(s,1800,'no-match');
+            processing(s)
+          },
           onReady(){
             if(current!==s||s.phase!=='starting')return;
             if(doc?.hidden)return abort();
@@ -34652,7 +35070,7 @@ const SpeechInput=(()=>{
             watch(s,10000,'no-speech');
             return true
           }:undefined,
-          onEnd({reason,pcm,rate}){
+          onEnd({reason,pcm,rate,word}){
             if(current!==s)return;
             if(doc?.hidden)return abort();
             if(series){
@@ -34660,11 +35078,11 @@ const SpeechInput=(()=>{
               return finish(s,reason||'audio-capture',result)
             }
             if(reason)return finish(s,reason);
-            if(!pcm?.length||!Number.isFinite(rate)||rate<=0)return finish(s,'audio-capture');
+            if(!word&&(!pcm?.length||!Number.isFinite(rate)||rate<=0))return finish(s,'audio-capture');
             processing(s);
             if(current!==s)return;
             let result;
-            try{result=classify(pcm,rate)}catch{return finish(s,'error')}
+            try{result=classify(pcm,rate,word)}catch{return finish(s,'error')}
             if(result&&typeof result==='object')finish(s,'stopped',result);
             else finish(s,s.stopping?'stopped':'no-match')
           }
@@ -45760,7 +46178,25 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
   }
   row.hidden=!fm||st.hidden;if(VC.typed&&VC.st==='idle'&&!$('vbar').hidden)$('vin').placeholder=vAsk()}
 
-/* --- local listening, from the first call to the talent show --- */
+/* --- one shared voice input, from the first call to the talent show --- */
+const dictationKey=storagePrefix+'turtle-dictation';
+const dictation=$('useDictation');
+try{
+  $('dictationOption').hidden=!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  dictation.checked=localStorage.getItem(dictationKey)!=='off'
+}catch{}
+dictation.onchange=()=>{
+  if(dictation.checked)SpeechCapture.prepare(window);
+  try{localStorage.setItem(dictationKey,dictation.checked?'on':'off')}catch{}
+};
+function voiceVocabulary(stage=null,chain=1,training=null){
+  if(!dictation.checked)return null;
+  const ctx=speechContext(stage);
+  ctx.chain=chain;
+  if(training)ctx.training=training;
+  if(!stage&&S.stage<3)ctx.nameLesson=true;
+  return ctx
+}
 const personalVoice=VoiceMemory.create({
   getItem:k=>localStorage.getItem(k),
   setItem:(k,v)=>localStorage.setItem(k,v),
@@ -45780,8 +46216,9 @@ function learningName(){
   if(!canTeachName())return false;
   if(S.voice.name.pending)return true;
   if(hasLocalName())return false;
-  // An imported adult save may already use the mic for learned tricks.
-  return !S.name||S.stage<3||needsNameLesson()||(!developer&&!Object.keys(TRK).some(trainedTrick))
+  // Restored saves may have the spelling and progress but no local samples.
+  // Such a name can still be called immediately through dictation.
+  return !S.name||needsNameLesson()
 }
 function namePrompt(){
   const again=S.voice.name.pending&&canTeachName();
@@ -45911,6 +46348,7 @@ function finishSpeech(reason){
 function vInit(){
   const d=VC.d=SpeechInput.create(window,{mic:KeywordMic});
   if(!d)return;
+  if(dictation.checked)SpeechCapture.prepare(window);
   d.onState(({state,reason})=>{
     if(state==='idle')return finishSpeech(reason);
     if(VC.done)return;
@@ -45929,7 +46367,7 @@ function vInit(){
     if(!S.stage)return hear('',{});
     if(result.calls)return finishNameCalls(result.calls);
     const key=result.sequence?.[0];
-    if(result.call||key)hear('',{call:!!result.call,key});
+    if(result.call||key||result.bye)hear('',{call:!!result.call,key,bye:!!result.bye});
     else puzzled()
   })
 }
@@ -45944,25 +46382,30 @@ function startCapture(){
   if(enrolling){firstCalls.length=0;nameDots(0)}
   const moves=g?g.moves.slice():S.stage===3&&!needsNameLesson()?
     Object.keys(TRK).filter(k=>developer||trainedTrick(k)):[];
-  const long=g?chain>1:!lesson&&moves.length>0&&hasLocalName();
+  const long=g?chain>1:!lesson&&!enrolling&&moves.length>0&&!!S.name;
+  const vocabulary=enrolling||!S.stage?null:voiceVocabulary(g?moves:null,chain,lesson);
   VC.idle=0;VC.done=VC.retry=VC.typed=VC.ready=false;VC.error='';
   VC.st='starting';clearPuzzle();SND.microphone(true);
   if(RC.mic)micLabel(true);else vbar();
-  function classify(pcm,rate){
+  function classify(pcm,rate,word){
     const current=voiceContext();
     if(ctx.owner!==current.owner||ctx.call!==current.call||document.hidden)return {miss:true};
     if(!g){
       if(!canHear())return {miss:true};
       if(lesson){
-        const ok=TR.on&&TR.k===lesson&&trickUnlocked(lesson)&&personalVoice.teach(ctx,lesson,pcm,rate);
-        return ok?{trained:lesson}:{miss:true}
+        if(!TR.on||TR.k!==lesson||!trickUnlocked(lesson))return {miss:true};
+        const confirmed=word?.sequence?.[0]===lesson;
+        const learned=pcm?.length&&personalVoice.teach(ctx,lesson,pcm,rate,{confirmed});
+        return confirmed||learned?{trained:lesson}:{miss:true}
       }
       if(enrolling)return nameExample(calls,NameSound.describe(pcm,rate));
       if(!S.stage)return NameSound.describe(pcm,rate)?{egg:true}:{miss:true}
     }
-    return personalVoice.recognize(ctx,pcm,rate,{moves,stage:!!g,chain})
+    // A matching transcript stands on its own, including a phonetic match.
+    // No dictation, errors or unrelated text leave the voice path available.
+    return word||personalVoice.recognize(ctx,pcm,rate,{moves,stage:!!g,chain})
   }
-  try{VC.d.start({classify,long,series:enrolling})}catch{finishSpeech('error')}
+  try{VC.d.start({classify,long,series:enrolling,vocabulary})}catch{finishSpeech('error')}
 }
 function stopCapture(){VC.d?.stop()}
 function typeInstead(){
@@ -45994,6 +46437,7 @@ function vTick(){
   if((VC.error||VC.retry)&&(VC.idle+=dt)>25)cancelSpeech()
 }
 const voicePanel=VoicePanel.create({$,memory:personalVoice,context:voiceContext,
+  vocabulary:key=>voiceVocabulary(null,1,key),
   canUse:canTeachName,callLabel:()=>S.name,
   onName:()=>{
     firstCalls.length=0;
