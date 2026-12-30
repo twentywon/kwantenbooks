@@ -34585,11 +34585,6 @@ const SpeechInput=(()=>{
       // Abort can synchronously invoke the recorder's completion callback.
       // Invalidate this attempt first, including on a watchdog timeout.
       if(cancel)try{s.rec?.abort()}catch{}
-      const missed=reason==='no-match'||s.heard&&(reason==='timeout'||reason==='no-speech');
-      if(missed&&!s.series&&!s.retried&&!s.stopping&&!doc?.hidden){
-        begin(s.classify,s.long,true);
-        return
-      }
       try{
         if(result)final(result)
       }finally{
@@ -34616,8 +34611,11 @@ const SpeechInput=(()=>{
       watch(s,2200,'stopped');
       try{s.rec.stop()}catch{finish(s,'audio-capture',null,true)}
     }
-    function begin(classify,long,retried,series=false){
-      const s=current={classify,long,retried,series,phase:'starting',heard:false,stopping:false};
+    // One press opens one capture. A name lesson collects its examples on
+    // that same stream. A miss always ends the turn, even after speech began.
+    function start({classify,long=false,series=false}={}){
+      if(current)return;
+      const s=current={phase:'starting',heard:false,stopping:false};
       doc?.addEventListener('visibilitychange',visibility);
       win.addEventListener?.('pagehide',abort);
       state({state:s.phase});
@@ -34678,9 +34676,6 @@ const SpeechInput=(()=>{
         const denied=e?.name==='NotAllowedError'||e?.name==='SecurityError';
         finish(s,denied?'not_granted':'audio-capture',null,true)
       }
-    }
-    function start({classify,long=false,series=false}={}){
-      if(!current)begin(classify,!!long,false,series)
     }
     return {start,stop,abort,active:()=>!!current,onFinal:f=>final=f,onState:f=>state=f}
   }
