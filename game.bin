@@ -2738,7 +2738,7 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 .cookStock .missing{background:#f8eeda}
 .cookStock .missing b{color:#b0432d}
 .dishList{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));align-items:start}
-.dishList summary{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #b7c4ac;font-size:16px;padding:4px;cursor:pointer;list-style:none}
+.dishList summary{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px dashed #b7c4ac;font-size:16px;padding:4px;cursor:pointer;list-style:none}
 .dishList summary::-webkit-details-marker{display:none}
 .dishList summary:after{content:"";width:7px;height:7px;border:solid var(--line);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 3px}
 .dishList [open] summary:after{transform:rotate(225deg);margin-top:5px}
@@ -2748,6 +2748,12 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 .dishList .dishArt{width:42px}
 .dishList small{display:block;color:var(--soft);font-size:13px}
 .dishList summary>small{margin-left:auto;color:#9f4526;white-space:nowrap}
+.dishList .coveredDish{flex:none;width:42px;color:#547668}
+.dishList .locked summary span{font-size:19px;letter-spacing:2px;color:var(--soft)}
+.dishList .locked summary small{color:#386552}
+.dishList .unlockHint{margin:4px 0 6px;padding:9px 12px;background:var(--well);border-radius:10px;color:var(--ink);font-size:15px;line-height:1.45}
+.dishList .unlockHint ul{list-style:none;padding:0;margin:4px 0 0}
+.dishList .unlockHint small{min-width:28%;color:#296754}
 @media(max-width:660px){
   #chefControls{right:calc(max(8px,env(safe-area-inset-right)) + 97px);gap:4px}
   #restaurant #chefControls button{min-height:36px;padding-inline:9px;font-size:14px}
@@ -34930,9 +34936,12 @@ const Cooking=(()=>{
   const archived=recipes.filter(d=>d.price&&!dishes.includes(d));
   // Finding one ingredient reveals the recipe. Taking an order still
   // requires every ingredient (or a stored plate) in plan().
+  function discoveryIngredients(dish){
+    return Object.keys(dish.needs).flatMap(k=>k==='noodles'?['wheat','noodles']:[k])
+  }
   function discovered(S,dish){
     return S.place?.restaurant?.recipes?.[dish.id]===true||count(S,dish.id)>0||
-      Object.keys(dish.needs).some(k=>count(S,k)>0||(k==='noodles'&&count(S,'wheat')>0))
+      discoveryIngredients(dish).some(k=>count(S,k)>0)
   }
   // Only inspect real inventory, including on migration. Never record a
   // developer-mode preview or an unlimited practice ticket as a discovery.
@@ -35257,7 +35266,7 @@ const Cooking=(()=>{
     stock(S)[id]--;
     return row.price
   }
-  return {names,fish,garlic,recipes,dishes,archived,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,can,make,orders,serve,plan,service}
+  return {names,fish,garlic,recipes,dishes,archived,discoveryIngredients,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,can,make,orders,serve,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
 
@@ -41990,6 +41999,24 @@ const KitchenMenu=(()=>{
       (hint?'<div id="recipeHint"><svg aria-hidden="true"><use href="#i-hand"/></svg>'+hint+'</div>':'')+'</header>'+
       '<div id="recipeMethods">'+rows+'</div>'
   }
+  const coveredDish='<svg viewBox="0 0 80 68" aria-hidden="true" class="coveredDish" stroke="currentColor" stroke-width="3" stroke-linejoin="round">'+
+    '<circle cx="40" cy="15" r="5" fill="#f5cf7a"/><path d="M12 46a28 27 0 0 1 56 0Z" fill="#dce8db"/>'+
+    '<path d="M23 37q3-8 12-11" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>'+
+    '<path d="M5 46h70l-9 9H14Z" fill="#a6c5b3"/></svg>';
+  function lockedRecipe(dish,index){
+    const items=Cooking.discoveryIngredients(dish);
+    const areas={bed:'텃밭',field:'경작지',orchard:'과수원'};
+    const sources=items.map(id=>{
+      if(id==='noodles')return '<li><small>주방</small>보관한 생면도 인정돼요.</li>';
+      const crop=Cultivation.crops[id];
+      const [place,action]=crop?[areas[crop.area],'수확하기']:['연못','낚기'];
+      return '<li><small>'+place+'</small>'+Cooking.names[id]+' '+action+'</li>'
+    }).join('');
+    return '<details class="locked"><summary aria-label="미발견 레시피 '+(index+1)+'번 해금 조건">'+
+      coveredDish+'<span>???</span><small>해금 조건</small></summary>'+
+      '<div class="unlockHint">'+(items.length>1?'아래 재료 중 하나만 얻으면 열려요.':'이 재료를 얻으면 열려요.')+
+      '<ul>'+sources+'</ul></div></details>'
+  }
   function pantry(){
     if(!game.available()||shift.active)return;
     game.menu();
@@ -41997,10 +42024,11 @@ const KitchenMenu=(()=>{
       '<span class="'+(shift.unlimited||count(id)?'':'missing')+'">'+Cooking.names[id]+
         ' <b>'+(shift.unlimited?'∞':count(id))+'</b></span>').join('')+'</div>';
     el('cookTitle').textContent='식재료와 메뉴';
-    const dishes=Cooking.dishes.filter(d=>shift.unlimited||Cooking.discovered(state,d));
+    const known=new Set(Cooking.dishes.filter(d=>shift.unlimited||Cooking.discovered(state,d)));
     const front=el('cookBody');
-    front.innerHTML='<section id="cookStock"><h3>레시피 '+dishes.length+' / '+Cooking.dishes.length+' <small>'+(shift.unlimited?'개발자 모드 · 식재료 무제한':'밀 1개로 생면을 만들 수 있어요.')+'</small></h3>'+
-      '<div class="dishList">'+dishes.map(r=>{
+    front.innerHTML='<section id="cookStock"><h3>레시피 '+known.size+' / '+Cooking.dishes.length+' <small>'+(shift.unlimited?'개발자 모드 · 식재료 무제한':'밀 1개로 생면을 만들 수 있어요.')+'</small></h3>'+
+      '<div class="dishList">'+Cooking.dishes.map((r,i)=>{
+        if(!known.has(r))return lockedRecipe(r,i);
         const p=Cooking.plan(state,r,shift.unlimited);
         const steps=Cooking.sequence(r,!!r.needs.noodles&&!count('noodles'));
         const methods=steps.map(k=>{
@@ -42010,10 +42038,12 @@ const KitchenMenu=(()=>{
         return '<details><summary>'+art(r)+'<span>'+r.n+'<small>'+Object.keys(r.needs).map(id=>Cooking.names[id]).join(' · ')+
           '</small></span><small>'+(p?.ready?'보관 '+count(r.id):p?'가능':'재료 부족')+'</small></summary><ol>'+methods+'</ol></details>'
       }).join('')+'</div>'+
-      (dishes.length<Cooking.dishes.length?'<p class="stockNote">농지에서 작물을 수확하거나 연못에서 물고기를 잡으면 관련 레시피가 열려요.</p>':'')+
-      (dishes.length?'<p class="stockNote">메뉴 아래에 적힌 재료만 창고에서 꺼내요. 버터와 설탕 등 나머지 재료는 주방에 있어요.</p>':'')+
+      (known.size?'<p class="stockNote">메뉴 아래에 적힌 재료만 창고에서 꺼내요. 버터와 설탕 등 나머지 재료는 주방에 있어요.</p>':'')+
       group('농지에서 수확한 작물',Object.keys(Cultivation.crops))+
       group('연못에서 잡은 어획물',Cooking.fish)+group('제면기로 만든 재료',['noodles'])+'</section>';
+    for(const row of front.querySelectorAll('.dishList details')){
+      row.ontoggle=()=>{if(row.open)row.scrollIntoView({block:'nearest'})}
+    }
     if(!shift.open){
       const stored=Cooking.archived.filter(d=>count(d.id));
       if(stored.length){
