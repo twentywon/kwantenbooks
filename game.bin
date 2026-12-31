@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001962205,0019267848-->
+<head><!--turtle-media:0001962111,0019267754-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2244,12 +2244,15 @@ html.nurBusy #stage>canvas{pointer-events:none}
 #trailKind{color:var(--line);font-size:16px;border-radius:15px;background:var(--well);padding:5px 11px}
 #trailGuide{margin:6px 0 10px}
 #trailRoute{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;list-style:none;padding:0;margin:0}
-#trailRoute li{text-align:center;background:#f5ecd8;border-radius:14px;padding:6px 4px 7px;position:relative}
-#trailRoute li+li:before{content:'›';position:absolute;left:-13px;top:26%;display:grid;place-content:center;width:17px;height:17px;border-radius:50%;color:#477467;background:var(--cream);font-size:22px}
-#trailRoute li[aria-current]{background:var(--line);color:white}
-#trailRoute li svg{display:block;width:100%;height:clamp(42px,15vh,76px);margin-bottom:2px}
-#trailRoute li span{display:block;font-size:14px;color:#786044}
-#trailRoute li[aria-current] span{color:#ffe18b}
+#trailRoute button{font:inherit;background:var(--well);color:var(--ink);border:2px solid #b3d4c5;border-radius:14px;padding:5px 3px;width:100%;height:100%;cursor:pointer}
+#trailRoute button:enabled:active{transform:translateY(2px)}
+#trailRoute button[aria-current]{background:var(--line);color:white;border-color:var(--line)}
+#trailRoute button:disabled{background:#f5ecd8;color:#715f48;border-color:transparent;cursor:default;opacity:1}
+#trailRoute button:disabled svg{filter:saturate(.55);opacity:.72}
+#trailRoute svg{display:block;width:100%;height:clamp(42px,15vh,76px);margin-bottom:2px}
+#trailRoute span{display:block;font-size:14px;color:var(--line)}
+#trailRoute button:disabled span{color:inherit}
+#trailRoute button[aria-current] span{color:#ffe18b}
 #trailReward{margin:10px 0;color:var(--soft);font-size:16px}
 #trailStart{display:block;min-width:46%;margin:0 auto;font-size:18px}
 #observeText{white-space:pre-line}
@@ -2258,7 +2261,7 @@ html.nurBusy #stage>canvas{pointer-events:none}
   #ov-trailHelp .sh h2{font-size:20px}
   #ov-trailHelp .x{min-height:34px}
   #trailRoute{gap:6px}
-  #trailRoute li{padding:3px 0}
+  #trailRoute button{padding:3px 0}
   #trailReward,#trailGuide{margin:6px 0;font-size:15px}
   #trailStart{min-height:35px}
 }
@@ -2280,9 +2283,6 @@ html.nurBusy #stage>canvas{pointer-events:none}
 .dirtGauge span{flex:1;background:#17393221;border-radius:8px;height:8px;overflow:hidden}
 .dirtGauge i{display:block;height:100%;background:currentColor;border-radius:8px}
 #ov-early .earlyChoice.tutp{outline:3px solid #ee803a}
-#activityExit.lessonNext{width:auto;padding:0 16px;font:18px Jua,sans-serif;background:#ffdf81}
-#activityExit.lessonNext svg{display:none}
-#activityExit.lessonNext:after{content:'다음으로'}
 
 html.nur #careRail{bottom:100px}
 @media(orientation:portrait){
@@ -4096,9 +4096,9 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <div id="earlyOptions"></div>
 </div></div>
 <div class="ov stillScene" id="ov-trailHelp" role="dialog" aria-modal="true" aria-labelledby="trailHeading" aria-describedby="trailGuide trailReward"><div class="sheet">
-  <div class="sh"><h2 id="trailHeading">게임 방법 <span id="trailKind"></span></h2><button class="x" data-close>닫기</button></div>
-  <p id="trailGuide">레버로 깃발을 따라가요. 완주 횟수에 따라 새 코스가 열려요!</p>
-  <ol id="trailRoute" aria-label="완주 횟수에 따라 열리는 코스"></ol>
+  <div class="sh"><h2 id="trailHeading"><span id="trailHeadingText"></span><span id="trailKind"></span></h2><button class="x" data-close>닫기</button></div>
+  <p id="trailGuide"></p>
+  <ol id="trailRoute" aria-label="연습할 코스 선택"></ol>
   <p id="trailReward"></p>
   <button class="petAction" id="trailStart">연습 시작</button>
 </div></div>
@@ -22439,7 +22439,7 @@ const EarlyLife=(()=>{
   const {gainBond,playBond}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
   const integer=(n,limit)=>Math.min(limit,Math.max(0,Math.trunc(+n||0)));
   const activities=['steps','swim','palm','visit'];
-  const isIntro=key=>['light','heart','steps','swim'].includes(key);
+  const isIntro=key=>['light','heart','steps','swim','palm'].includes(key);
   const thresholds=[0,1,3,5,7];
   const courses={
     steps:['곧은 길','방향 바꾸기','굽은 길','작은 언덕'],
@@ -22453,6 +22453,15 @@ const EarlyLife=(()=>{
     while(level+1<thresholds.length&&count>=thresholds[level+1])level++;
     const titles=names(s,key),course=Math.min(level,titles.length-1);
     return {count,level,course,title:titles[course],next:thresholds[level+1],nextTitle:titles[course+1]}
+  }
+  // Picking an earlier path changes the terrain only, never the baby's gait
+  // or the number of finishes still needed to unlock the next course.
+  function route(s,key,index){
+    if(s.stage!==1||(key!=='steps'&&key!=='swim'))return null;
+    const {course,level}=profile(s,key);
+    if(index===undefined)index=course;
+    if(!Number.isInteger(index)||index<0||index>course)return null;
+    return {course:index,title:names(s,key)[index],level}
   }
   function skill(s,key){
     const m=s.early;
@@ -22506,7 +22515,7 @@ const EarlyLife=(()=>{
     gainBond(s,invited?2:1);
     return {extra}
   }
-  return {fresh,normalize,isIntro,onHatch,finish,profile,skill,names,thresholds}
+  return {fresh,normalize,isIntro,onHatch,finish,profile,route,skill,names,thresholds}
 })();
 if(typeof module!=='undefined')module.exports=EarlyLife;
 
@@ -23559,7 +23568,7 @@ const BabyTrails=(()=>{
     close();
     const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.014,36);
     const pool=kind==='swim',giant=api.S.egg==='giant',paddle=pool&&!giant;
-    const {level:skill,course,title}=EarlyLife.profile(api.S,kind);
+    const {level:skill,course,title}=api.route;
     const points=currentPath=paths[course],summit=course===3&&!paddle,deep=course===3&&paddle;
     const speed=.321*PetFamily.pace(api.S)*(paddle?Swim.stagePace(api.S.stage):1)*[.84,.92,1,1.1,1.22][skill];
     const hint=deep?'고리에 다가가면 스스로 잠수해요.':
@@ -24471,9 +24480,10 @@ function HomeGallery(tools){
   const child=(parent,x=0,z=0)=>{
     const g=new T.Group();parent.add(g);g.position.set(x,0,z);return g
   };
-  const fixed=child(group);
+  const fixed=child(group),extension=child(group,2*half),end=child(group);
+  fixed.name='homeHall';extension.name='hallExtension';end.name='hallEnd';
   const plane=(g,w,d,m,x,y,z)=>pmk(g,new T.PlaneGeometry(w,d),m,x,y,z,{rx:-Math.PI/2,ns:true});
-  plane(fixed,half*4,south-north,pmt('plank',10,1.25,{c:'#ffe1b6',bump:.005}),half,0,mid);
+  const planks=pmt('plank',5,1.25,{c:'#ffe1b6',bump:.005});
 
   function fabric(width,draw,repeat=1){
     const map=ptex(width,128,(c,w,h)=>{
@@ -24498,13 +24508,17 @@ function HomeGallery(tools){
       c.lineWidth=5;c.strokeStyle='#85ac90';if(large)c.strokeRect(-20,-20,40,40);
       c.fillStyle=large?'#f6d699':'#80ad9b';c.fillRect(-7,-7,14,14);c.restore()
     }
-  },9);
-  plane(fixed,16.16,.51,runner,half,.003,mid);
-  for(const side of [-1,1]){
-    for(let j=-10;j<=10;j++)pbx(fixed,.061,.004,.01,ivory,half+side*8.10,0,mid+j*.024,{ns:true});
+  },4);
+  for(const part of [fixed,extension])plane(part,2*half,south-north,planks,0,0,mid);
+  const westRug=plane(fixed,2*half-.32,.51,runner,0,.003,mid);
+  plane(extension,2*half-.32,.51,runner,-.16,.003,mid);
+  for(let j=-10;j<=10;j++){
+    pbx(fixed,.061,.004,.01,ivory,-half+.30,0,mid+j*.024,{ns:true});
+    pbx(end,.061,.004,.01,ivory,-.30,0,mid+j*.024,{ns:true})
   }
-  pbx(fixed,.12,.14,1.8,ivory,3*half-.06,0,mid);
-  pbx(fixed,.15,.03,1.8,oak,3*half-.06,.14,mid);
+  pbx(end,.12,.14,1.8,ivory,-.06,0,mid);
+  pbx(end,.15,.03,1.8,oak,-.06,.14,mid);
+  pmerge(end);
 
   // The emblems are woven into the mats, with no floating labels or hit areas.
   function mat(g,id,color,z){
@@ -24707,10 +24721,14 @@ function HomeGallery(tools){
   doorway('yard',HomeWings.plan.yard.x,'#56854a',fence);
   pmerge(fixed);
   function update(owned){
+    extension.visible=HomeWings.rooms.some(r=>owned(r.id));
+    end.position.x=extension.visible?3*half:half;
+    westRug.position.x=extension.visible?.16:0;
+    westRug.scale.x=extension.visible?1:(2*half-.64)/(2*half-.32);
     sideGlass.visible=owned('sun');
     for(const {id,frame,infill,rug} of entries){
       frame.visible=rug.visible=owned(id);
-      infill.visible=!frame.visible
+      infill.visible=!frame.visible&&(id==='sun'||extension.visible)
     }
   }
   // Reveal the far wall as the camera passes each doorway. In the dollhouse
@@ -24936,17 +24954,20 @@ const HomeWings=(()=>{
   const world=(id,x,z)=>plan[id]?{x:x+plan[id].x,z:plan[id].z+z*plan[id].sign}:{x,z};
   const local=(id,x,z)=>plan[id]?{x:x-plan[id].x,z:(z-plan[id].z)*plan[id].sign}:{x,z};
   const zone=({x,z})=>z<north?(x<half?'home':'pool'):z>south?(x<half?'sun':'yard'):'hall';
+  // The entrance belongs to the original room. Buying a wing extends the
+  // same passage to the east without charging for the hall itself.
+  const hallEnd=s=>rooms.some(r=>owned(s,r.id))?layout.right:half;
   function roomAt(s,q){
     if(q.x<layout.left||q.x>layout.right||q.z< -depth||q.z>2*mid+depth)return null;
     const id=zone(q);
-    if(id==='hall')return rooms.some(r=>owned(s,r.id))?id:null;
+    if(id==='hall')return q.x<=hallEnd(s)?id:null;
     return id==='home'||owned(s,id)?id:null
   }
   const place=id=>byId(id)?.name||(id==='home'?'거실':'복도');
   // Include the lateral sweep of the front feet when turning by a saucer.
   const footRadius=size=>Math.ceil(.225*size*100)/100;
   function floorPlan(s,rooms,home,pathfinder=GroundPath){
-    const shapes=home.slice();
+    const shapes=home.slice(),east=hallEnd(s);
     const wall=(x1,x2,z1,z2)=>shapes.push({x:(x1+x2)/2,z:(z1+z2)/2,hx:(x2-x1)/2,hz:(z2-z1)/2});
     for(const [z,slots] of [[north,['home','pool']],[south,['sun','yard']]]){
       let start=layout.left;
@@ -24955,7 +24976,7 @@ const HomeWings=(()=>{
         const x=plan[id]?.x||0,w=id==='home'?1.25:.62;
         wall(start,x-w,z-.073,z+.073);start=x+w
       }
-      wall(start,layout.right,z-.073,z+.073)
+      wall(start,east,z-.073,z+.073)
     }
     // The shared wall must extend right to the hallway, including when
     // one of the neighbouring rooms hasn't been purchased yet.
@@ -24970,7 +24991,7 @@ const HomeWings=(()=>{
     }
     const inside=q=>{
       const id=zone(q);
-      if(id==='hall')return q.x>layout.left+.32&&q.x<layout.right-.32;
+      if(id==='hall')return q.x>layout.left+.32&&q.x<east-.32;
       if(id==='home')return Math.abs(q.x)<3.75&&q.z>=-2.14;
       if(!owned(s,id))return false;
       const v=local(id,q.x,q.z);
@@ -25710,7 +25731,7 @@ const HomeWings=(()=>{
       actor:()=>observer()||session.actors.find(a=>a.key===state().petId),get on(){return !!session.id&&!session.background}}
   }
 
-  return {create,rooms,basin,inBasin,rides,nextRide,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,beds,bedHeight,bedFoot,growerSpot,bucketSpot,cropTime,waterTime,cropState,harvest,fillGrower,layout,plan,zone,roomAt,world,local,floorPlan,footRadius}
+  return {create,rooms,basin,inBasin,rides,nextRide,poolObstacles,divePose,slidePose,section,flumePoint,stairY,normalize,owned,buy,choices,beds,bedHeight,bedFoot,growerSpot,bucketSpot,cropTime,waterTime,cropState,harvest,fillGrower,layout,plan,zone,hallEnd,roomAt,world,local,floorPlan,footRadius}
 })();
 if(typeof module!=='undefined')module.exports=HomeWings;
 
@@ -32846,6 +32867,41 @@ const Surprises=(()=>{
     if(PetRoom.approach(p,w.path[0],dt,w.nav,v))w.path.shift();
     return !w.path.length
   }
+  // Both the nursery and the lounge visits start outside the same door.
+  // Keep the middle of the runner and the room opening on the return route.
+  function visitPath(obstacles,people,pool,targets){
+    const porch={x:left-1.13,z:mid},corner={x:0,z:mid},entry={x:0,z:north-.34};
+    const walls=[-1,1].map(sign=>({x:sign*(1.25+1.5),z:north,hx:1.5,hz:.075}));
+    const floor=GroundPath.build([...obstacles,...people,...walls,{...pool,r:pool.outer}],.159,
+      p=>p.z>=north?p.z<mid+.62&&p.x>=porch.x-.01&&p.x<=1.1:
+        Math.abs(p.x)<3.7&&p.z> -2.14);
+    if(!floor.free(porch)||!floor.clear(porch,corner)||!floor.clear(corner,entry))return;
+    for(const q of targets){
+      const path=route(floor,entry,q);
+      if(!path)continue;
+      path.path.unshift(corner,entry);
+      return {guest:{...porch,a:0,v:0},path,phase:'travel',time:0,age:0,cycle:0,
+        reverse:[...path.path.slice(0,-1).reverse(),porch],look:{...porch,y:.31}}
+    }
+  }
+  function headOut(e){
+    e.phase='leave';e.path.path=e.reverse;e.time=0
+  }
+  function walkGuest(e,dt,door,heading){
+    const guest=e.guest;
+    guest.v=0;
+    if(e.phase==='outside'){
+      if(e.time>=.83)return false
+    }else if(e.phase!=='show'&&e.age>.98&&move(e.path,guest,dt,guest.z>1.85?1.03:.82)&&
+      (e.phase==='leave'||heading==null||face(guest,heading,dt))){
+      e.phase=e.phase==='leave'?'outside':'show';e.time=0
+    }
+    // Allow the whole body to clear the swinging panel on both crossings.
+    const open=e.phase==='outside'?1-e.time/.72:Math.min((e.age-.18)/.64,(left+1.15-guest.x)/.74);
+    door?.(ease(clamp(open)));
+    e.cycle+=guest.v*dt*5;
+    return true
+  }
   function prepare(a,kind){
     const {actor:t,others,scale,obstacles,flat}=a;
     const all=[t,...others];
@@ -32894,25 +32950,14 @@ const Surprises=(()=>{
       return Object.assign(e,{base,riders,index:0,look:{...point(base),y:height+.06}})
     }
     if(kind==='feathers'){
-      // Start on the porch, follow the runner, then pass through the
-      // centre of the 2.5 m opening between the hall and living room.
-      const porch={x:left-1.13,z:mid},corner={x:0,z:mid},entry={x:0,z:north-.34};
       const people=all.map(p=>({...point(p),r:.224*size(p)}));
-      const walls=[-1,1].map(sign=>({x:sign*(1.25+1.5),z:north,hx:1.5,hz:.075}));
-      const floor=GroundPath.build([...obstacles,...people,...walls,{...a.pool,r:a.pool.outer}],.159,
-        p=>p.z>=north?p.z<mid+.62&&p.x>=porch.x-.01&&p.x<=1.1:
-          Math.abs(p.x)<3.7&&p.z> -2.14);
-      if(!floor.free(porch)||!floor.clear(porch,corner)||!floor.clear(corner,entry))return;
+      const targets=[];
       for(let j=0;j<12;j++){
         const q=PetRoom.shift(t,j*Math.PI/6,.34+.29*scale);
-        if(q.z>1.65||!flat(q))continue;
-        const path=route(floor,entry,q);
-        if(!path)continue;
-        path.path.unshift(corner,entry);
-        return Object.assign(e,{guest:{...porch,a:0,v:0},path,
-          reverse:[...path.path.slice(0,-1).reverse(),porch],cycle:0,look:{...porch,y:.31}})
+        if(q.z<=1.65&&flat(q))targets.push(q)
       }
-      return
+      const visit=visitPath(obstacles,people,a.pool,targets);
+      return visit&&Object.assign(e,visit)
     }
     const floor=nav([t]);
     if(kind==='snail'&&a.tank){
@@ -33045,27 +33090,17 @@ const Surprises=(()=>{
       if(e.kind==='stack'){
         if(!stack(e,dt))return false
       }else if(e.kind==='feathers'){
-        const guest=e.guest,going=e.phase==='leave',outside=e.phase==='outside';
-        guest.v=0;
-        if(outside){
-          if(e.time>=.83)return false
-        }else if(waiting){
+        const guest=e.guest;
+        if(!walkGuest(e,dt,api.door))return false;
+        if(waiting){
           face(guest,PetRoom.towards(guest,t),dt);
-          if(e.time>=6){
-            e.phase='leave';e.path.path=e.reverse;e.time=0
-          }
-        }else if(e.age>.98&&move(e.path,guest,dt,guest.z>1.85?1.03:.82)){
-          e.phase=going?'outside':'show';e.time=0
+          if(e.time>=6)headOut(e)
         }
-        // Keep the swinging door clear of the visitor on both crossings.
-        const open=outside?1-e.time/.72:Math.min((e.age-.18)/.64,(left+1.15-guest.x)/.74);
-        api.door?.(ease(clamp(open)));
         e.look.x=guest.x;e.look.z=guest.z;e.look.y=.31;
         face(t,PetRoom.towards(t,guest),dt);
         friend.attentive=waiting;
         friend.gesture=waiting&&e.time<2?Math.sin(Math.PI*e.time/2):0;
         friend.speech=waiting&&e.time<1.5?Math.abs(Math.sin(e.time*11)):0;
-        e.cycle+=guest.v*dt*5;
         api.animate(friend,e.cycle,guest.v,false,dt,waiting?'nod':'',e.time);
         friend.o.position.set(guest.x,api.ground(guest.x,guest.z),guest.z);
         friend.o.rotation.y=guest.a;
@@ -33107,7 +33142,7 @@ const Surprises=(()=>{
     }
     return {start,tick,release,pose}
   }
-  return {order,prepare,stack,create}
+  return {order,prepare,stack,create,visitPath,walkGuest,headOut}
 })();
 if(typeof module!=='undefined')module.exports=Surprises;
 
@@ -49065,6 +49100,12 @@ const doorNotice='똑똑 누가 찾아왔어요';
 function clearDoorNotice(){
   if($('msg').textContent===doorNotice)noteOff()
 }
+function visitorKnock(){
+  note(doorNotice);
+  // Clear by visit time so the first rendered frame can't consume the notice.
+  clearTimeout(toastT)
+}
+const visitorDoor=open=>gallery.setEntry(open);
 const rare=Surprises.create({
   scene,ground:hAt,clone:()=>cloneTurtle(),guest:()=>buildWhiteDuck(true),animate:animWhiteDuck,shadow:pao,
   toy(k){
@@ -49072,15 +49113,7 @@ const rare=Surprises.create({
     const toy=playToys[k]??=makeToy(k),prop=(k==='wand'?toy.tuft:toy.g).clone();
     prop.visible=true;return prop
   },
-  arrival(){
-    if(!gallery)furnishHouse(new Map());
-    floorGroup.visible=gallery.group.visible=true;
-    gallery.update(hasWing);
-    note(doorNotice);
-    // Use visit time so the first render of the hall can't consume the notice.
-    clearTimeout(toastT)
-  },
-  door:open=>gallery.setEntry(open),
+  arrival:visitorKnock,door:visitorDoor,
   announce(kind){
     const met=S.early.duck;
     if(kind==='feathers'&&S.stage===2&&!met){
@@ -49939,7 +49972,7 @@ function careCamera(dt,z){
 // Follow a visitor through the front door without taking over the
 // selected resident, the room selection or the player's zoom settings.
 function visitorCamera(e,dt,follow){
-  const p=e.guest||e.mirror,t=e.ctx.actor,edge=HomeWings.layout.left;
+  const p=e.guest||e.mirror,t=e.ctx.actor;
   const mix=e.guest?sm01((p.z-1.15)/1.9):0;
   const k=Math.min(1,dt*4.8)*(1-mix);
   if(follow||e.mirror){
@@ -49953,8 +49986,12 @@ function visitorCamera(e,dt,follow){
     camLook.lerp(tmp.set(x,y,z),k);
     camPos.set(x,y+arm*.31,z+arm*.95)
   }else overview(k);
+  hallwayCamera(p,mix,dt)
+}
+function hallwayCamera(p,mix,dt){
   houseLight.intensity=mix*(.59+.5*DN.k);
   if(!mix)return;
+  const edge=HomeWings.layout.left;
   const atDoor=1-sm01((p.x-edge-.18)/2.5);
   const x=Math.max(edge+.06,p.x),y=.26+.21*atDoor;
   const eye=2.28+atDoor*.83,offset=atDoor*eye;
@@ -50500,7 +50537,7 @@ function trailOption(key){
   const invitation=currentBabyRequest()===key?'<em>함께 해요!</em>':'';
   return `<div class="trailRow ${key}"><button class="earlyChoice" data-early="${key}">
     <svg aria-hidden="true"><use href="#i-${earlyActivities[key][2]}"/></svg>
-    <span>${name}${invitation}<small>${p.title} · ${p.count}회 완주</small></span></button>
+    <span>${name}${invitation}<small>코스 ${p.course+1}/${EarlyLife.names(S,key).length} · ${p.count}회 완주</small></span></button>
     <button class="trailBook" data-route="${key}" aria-label="${name} 게임 방법"><svg aria-hidden="true"><use href="#i-book"/></svg>방법</button></div>`
 }
 // Miniature route cards share the actual progression thresholds with the game.
@@ -50526,21 +50563,43 @@ function trailIllustration(key,i){
     <circle cx="15" cy="${[35,44,43,dive?20:47][i]}" r="5" fill="#226e50" stroke="white" stroke-width="2"/>
   </svg>`
 }
-function trailHelp(key,invited){
+function trailHelp(key,invited,instructions=true){
   const p=EarlyLife.profile(S,key),pet=S.petId;
   closeAll();noteOff();
+  $('trailHeadingText').textContent=instructions?'게임 방법':'코스 선택';
   $('trailKind').textContent=trailName(key);
-  $('trailRoute').innerHTML=EarlyLife.names(S,key).map((name,i)=>{
-    const current=i===p.course;
-    const label=current?'이번 코스':i<p.course?'완주':EarlyLife.thresholds[i]+'회 완주 후';
-    return `<li ${current?'aria-current="step"':''}>${trailIllustration(key,i)}${name}<span>${label}</span></li>`
+  $('trailGuide').textContent=instructions?'레버로 깃발을 따라가요. 완주할수록 새 코스가 열려요!':
+    '원하는 코스를 고르세요. 어느 코스든 완주하면 연습 횟수가 올라요.';
+  const list=$('trailRoute');
+  list.innerHTML=EarlyLife.names(S,key).map((name,i)=>{
+    const locked=i>p.course;
+    const label=locked?EarlyLife.thresholds[i]+'회 완주 후':'';
+    return `<li><button type="button" data-course="${i}" ${locked?'disabled':''}>${trailIllustration(key,i)}${name}<span>${label}</span></button></li>`
   }).join('');
+  let selected;
+  function select(i){
+    if(pet!==S.petId||!EarlyLife.route(S,key,i))return;
+    selected=i;
+    for(const button of list.querySelectorAll('button:enabled')){
+      const active=Number(button.dataset.course)===selected;
+      button.setAttribute('aria-pressed',String(active));
+      if(active)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');
+      button.querySelector('span').textContent=active?'✓ 선택됨':'연습 가능'
+    }
+  }
+  list.onclick=e=>{
+    const button=e.target.closest('button:enabled');
+    if(button)select(Number(button.dataset.course))
+  };
+  select(p.course);
   const benefit=key==='steps'?'자라면 더 빨리 걷고 어질리티 숙련도도 올라요.':
     S.egg==='giant'?'얕은 물을 건너며 심폐지구력을 길러요.':'헤엄이 빨라지고 심폐지구력이 올라요.';
-  $('trailReward').textContent=benefit+' '+(invited?'이번엔 아기가 먼저 불러서 보너스도 받아요!':'아기가 먼저 부르면 보너스도 받아요!');
+  $('trailReward').textContent=instructions?
+    benefit+' '+(invited?'이번엔 아기가 먼저 불러서 보너스도 받아요!':'아기가 먼저 부르면 보너스도 받아요!'):
+    '총 '+p.count+'회 완주'+(invited?' · 아기가 먼저 불러서 보너스도 받아요!':'');
   $('trailStart').onclick=()=>{
     if(!$('ov-trailHelp').classList.contains('on')||pet!==S.petId||S.stage!==1)return;
-    startActivity(key,{invited})
+    startActivity(key,{invited,course:selected})
   };
   show('trailHelp');
   $('trailStart').focus({preventScroll:true})
@@ -50579,7 +50638,12 @@ function startActivity(key,confirmed){
   if((mod===BabyTrails||mod===PalmTime)&&S.stage!==1)return;
   const trail=mod===BabyTrails;
   const invited=trail&&(confirmed?.invited??currentBabyRequest()===key);
-  if(trail&&!confirmed&&!S.early.instructions[key])return trailHelp(key,invited);
+  const route=trail&&EarlyLife.route(S,key,confirmed?.course);
+  if(trail&&!route)return;
+  if(trail&&!confirmed){
+    const first=!S.early.instructions[key];
+    if(first||route.course>0)return trailHelp(key,invited,first)
+  }
   if(trail)clearBabyRequest();
 
   closeAll();closeTrays();noteOff();nurseryQuiet();SND.wake();setMode('pet',true);
@@ -50591,7 +50655,7 @@ function startActivity(key,confirmed){
   const api={
     S,host:$('activityHost'),env:scene.environment,ren,model:babyRig,progress:a.progress,
     room:[W.room_floor,W.room_walls,W.room_props],
-    level:a.level,
+    level:a.level,route,
     clean(remaining){
       if(activity!==a||mod!==TankCare||a.done)return;
       const next=Math.max(0,Math.min(a.left,remaining));
@@ -50606,7 +50670,7 @@ function startActivity(key,confirmed){
     exit(){if(activity===a)leaveActivity()},
     stroke(){
       if(activity!==a||!a.done)return;
-      palmPet();lessonDone('palm')
+      palmPet()
     },
     finish(){
       if(activity!==a||a.done)return;
@@ -50615,7 +50679,7 @@ function startActivity(key,confirmed){
       if(mod===TankCare)NurseryClimate.remove(S.nur,key,1);
       const before=trail&&EarlyLife.profile(S,key);
       const reward=EarlyLife.finish(S,key,now(),invited);
-      if(key!=='palm')lessonDone(key);
+      if(mod===TankCare)lessonDone(key);
       if(mod===BabyTrails){
         const stamina=StatFeedback.signed(S.endurance-endurance),closeness=StatFeedback.signed(S.bond-bond);
         const after=EarlyLife.profile(S,key);
@@ -50626,7 +50690,7 @@ function startActivity(key,confirmed){
           after.next-after.count+'번 더 완주하면 가장 능숙하게 움직여요.';
         const flags=BabyTrails.points.length;
         save();closeAll();
-        $('observeTitle').textContent=before.title+' 완주!';
+        $('observeTitle').textContent=route.title+' 완주!';
         $('observeText').textContent=[`체커기 ${flags}개 통과 · 총 ${after.count}회 완주`,next,
           invited?'아기의 초대에 응했어요!':'',bonus.join(' · ')].filter(Boolean).join('\n');
         show('observe');SND.happy();return
@@ -50649,7 +50713,6 @@ function startActivity(key,confirmed){
 }
 function stopActivity(){
   const a=activity;if(!a)return;
-  $('activityExit').classList.remove('lessonNext');$('activityExit').setAttribute('aria-label','활동 마치기');
   $('ov-activity').classList.remove('sendoff');
   activity=null;SND.motion();a.mod.close();$('activityHost').replaceChildren();
   document.documentElement.classList.remove('nurBusy');
@@ -50805,7 +50868,8 @@ const roomOnlyControls=document.querySelectorAll('#callb,[data-mode="pet"],[data
 function viewButton(){
   const level=cameraLevel(),b=$('roomBack');
   const house=level==='house',hall=viewedRoom()==='hall';
-  if(house&&!$('callb').disabled){
+  const voiceChanged=house!==$('callb').disabled;
+  if(house&&voiceChanged){
     closeTrays();nurseryQuiet();endFace(false);cancelGesture();
     if(mode!=='pet')setMode('pet',true)
   }
@@ -50817,6 +50881,8 @@ function viewButton(){
     const m=button.dataset.mode;
     uiDisabled(button,house||hall&&(m==='feed'||m==='play'))
   }
+  // A stale name lesson would intercept taps on the south rooms.
+  if(voiceChanged)namePrompt();
   const text=level==='focus'&&!hall?'방 전체':'집 전체';
   uiText($('roomBackText'),text);
   uiAttr(b,'aria-label',text+' 보기');uiAttr(b,'title',text+' 보기');
@@ -55160,25 +55226,6 @@ function cutHome(whole){
     z.setComponents(0,0,-sign,(corridor?mid-depth:depth)-inset+sign*(corridor?mid:cz))
   }
 }
-// The original lounge has a fourth wall only once the hallway is built.
-function starterFront(){
-  const map=canvasTex(1024,320,(c,w,h)=>{
-    const light=c.createLinearGradient(0,0,0,h);
-    for(const [u,color] of [[0,'#d9d1c3'],[.15,'#f8f2e7'],[.65,'#e6dfd0'],[1,'#d0c4b3']])light.addColorStop(u,color);
-    c.fillStyle=light;c.fillRect(0,0,w,h);
-    c.fillStyle='#aabeb1';c.fillRect(0,226,w,94);
-    for(let i=0;i<=16;i++){
-      c.fillStyle='#91a99f';c.fillRect(i*64-2,226,6,94);
-      c.fillStyle='#d2dbcf';c.fillRect(i*64-2,226,4,94)
-    }
-    c.fillStyle='#b59570';c.fillRect(0,224,w,6);
-    c.fillStyle='#fff3dc';c.fillRect(0,0,w,10);c.fillRect(0,305,w,15)
-  });
-  map.encoding=THREE.sRGBEncoding;
-  const wall=new THREE.Mesh(new THREE.PlaneGeometry(8.4,2.6),new THREE.MeshBasicMaterial({map,toneMapped:false}));
-  wall.position.set(0,1.3,HomeWings.layout.depth);wall.rotation.y=Math.PI;scene.add(wall);
-  return wall
-}
 function frameHome(dt,k){
   if(!look&&!pinch?.home)homeYaw=0;
   if(!orbitYaw)homeEye.copy(cam.position);
@@ -55193,9 +55240,6 @@ function frameHome(dt,k){
   const whole=(extensions.on||extensions.browsing)&&!extensions.session.view&&!activeMeeting();
   const reverse=!!orbitYaw&&cam.position.z<camLook.z+HomeWings.layout.depth;
   cutHome(whole);
-  const joined=gallery&&floorGroup.visible&&gallery.group.visible;
-  if(reverse&&!whole&&!joined&&!W.front)W.front=starterFront();
-  if(W.front)W.front.visible=!!(reverse&&!whole&&!joined);
   if(gallery&&floorGroup.visible){
     gallery.cutaway(camLook.z,whole,orbitYaw?cam.position.z:null);
     for(const [id,room] of houseRooms){
@@ -55490,7 +55534,7 @@ function lessonCard(key){
     ash:['재받이를 비워요','‘수조 관리’에서 ‘난로 재 치우기’를 골라요. 삽을 잡고 재 위로 끌어간 다음 양동이에 놓으세요. 불이 켜져 있어도 돼요.','#nurChores','수조 관리 → 난로 재 치우기'],
     steps:['첫걸음 연습','‘첫 연습’에서 깃발을 따라 걸어 보세요. 완주할수록 코스가 달라지고, 자란 뒤에는 더 빠르고 능숙하게 움직여요.',null,'첫걸음 연습 안내'],
     swim:[giant?'얕은 물 적응':'첫 수영 연습',giant?'갈라파고스땅거북은 ‘첫 연습’에서 ‘얕은 물 적응’을 고르면 물속을 걸으며 연습할 수 있어요.':'‘첫 연습’에서 ‘첫 수영 연습’을 고르면 아기와 함께 깃발을 따라 헤엄칠 수 있어요. 연습을 마치면 심폐지구력이 올라요.',null,giant?'얕은 물 적응 안내':'첫 수영 연습 안내'],
-    palm:['손바닥 위에서 쓰다듬기','오른쪽 ‘손바닥’을 누르고 아기가 스스로 올라올 때까지 기다려요. 머리나 등을 살살 쓰다듬어 하트를 띄워 보세요. 아기 때는 손 위에서만 쓰다듬을 수 있어요.','#nurPalm','손바닥에서 아기 쓰다듬기'],
+    palm:['손바닥 위에서 쓰다듬기','오른쪽의 ‘손바닥’을 누르면 아기가 스스로 손 위에 올라와요. 그때 머리나 등을 살살 쓰다듬으면 더 친해질 수 있어요.',null,'손바닥 안내'],
     youngPet:['방에서 쓰다듬기','‘말하기’로 이름을 부르면 가까이 와요. 얼굴이 가까이 보이면 머리나 등을 살살 문질러 주세요.','#callb','이름을 불러 쓰다듬기'],
     outfits:['나만의 옷장','오른쪽 ‘꾸미기’를 열어요. 산책 중 거북상점에서 산 옷과 안경을 여기서 입혀요. 서로 다른 부위의 장식은 함께 착용할 수 있어요.','#dressb','꾸미기 열기'],
     notebook:['훈련 수첩','왼쪽 아래 ‘훈련’을 눌러 수첩을 열어 보세요. 기본 동작과 고급 동작을 볼 수 있어요. 아직 배우지 않은 동작은 ???로 표시돼요. 친밀도가 40이 되면 훈련을 시작해요.','#bookb','훈련 수첩 열기'],
@@ -55511,10 +55555,6 @@ function lessonDone(key){
   S.tut.lesson=list[list.indexOf(key)+1]||'';
   if(key==='youngPet'&&FM.on)endFace(false);
   if(!S.tut.lesson&&S.stage===3)S.tut.ack=1;
-  if(activity?.key===key&&activity.mod===PalmTime){
-    $('activityExit').classList.add('lessonNext');
-    $('activityExit').setAttribute('aria-label','다음으로')
-  }
   delete S.tut.seen;TU.seen=TU.key='';TU.allowed=undefined;
   save();tutShow()
 }
@@ -60358,7 +60398,9 @@ let peekRig;
 function stopNurseryDuck(){
   if(!NUR.duck)return;
   NUR.duck.rig.o.removeFromParent();
-  NUR.duck=null
+  NUR.duck=null;
+  visitorDoor(0);clearDoorNotice();
+  houseLight.intensity=0
 }
 // Reserve the real spiral staircase alongside the glass. Keep the visitor
 // outside the tank group, whose meshes are disposed on a change of habitat.
@@ -60371,27 +60413,50 @@ function nurseryDuckStep(dt){
   if(!free)return stopNurseryDuck();
   if(!NUR.duck){
     if(NUR.outing||(NUR.duckWait-=dt)>0||B.busy>0||B.sleep>0||B.graze||look||drag||pinch)return;
+    const residents=extensions.session.background?extensions.session.actors:homePets.others;
+    const people=residents.map(p=>({x:p.x,z:p.z,r:.224*p.size}));
+    const {x,z}=rampPoint(-visitRamp.approach);
+    const route=Surprises.visitPath(roomObstacles(),people,POOL,[{x,z}]);
+    if(!route){NUR.duckWait=5;return}
     if(!peekRig){
       peekRig=buildWhiteDuck(true);pao(peekRig.o,0,0,.25,.19)
     }
     scene.add(peekRig.o);
     NUR.duckWait=145+Math.random()*110;
-    NUR.duck={rig:peekRig,t:0,hide:0,interest:V()};
+    NUR.duck={...route,rig:peekRig,t:0,hide:0,interest:V()};
+    visitorKnock();
     B.sleep=B.nap=B.look=0
   }
-  const e=NUR.duck,r=e.rig,t=e.t+=dt;
-  if(t>=11)return stopNurseryDuck();
+  const e=NUR.duck,r=e.rig,g=e.guest;
+  e.time+=dt;e.age+=dt;
+  if(e.age>52)return stopNurseryDuck();
+  if(e.age>=3.8&&e.age-dt<3.8)clearDoorNotice();
+  if(e.phase!=='show'){
+    if(!Surprises.walkGuest(e,dt,visitorDoor,Math.PI/2))return stopNurseryDuck();
+  }
+  // Turn to face the first tread before climbing. Keep the same rig and
+  // stride phase when transferring between the level floor and the spiral.
+  if(e.phase!=='show'){
+    r.attentive=false;r.gesture=r.speech=0;
+    animWhiteDuck(r,e.cycle,g.v,false,dt,'');
+    r.o.scale.setScalar(.94);
+    r.o.position.set(g.x,hAt(g.x,g.z),g.z);r.o.rotation.y=g.a;
+    r.head.getWorldPosition(e.interest);
+    return
+  }
+  const t=e.t=Math.min(11,e.t+dt);
   const arriving=sm01(t/3.8),departing=sm01((t-7.2)/3.8);
-  const u=arriving-departing,s=-.42+u*(rampRun+.698),p=rampPoint(s);
+  const u=arriving-departing,s=-visitRamp.approach+u*(rampRun+.278+visitRamp.approach),p=rampPoint(s);
   const bend=sm01((t-3.65)/.65)-sm01((t-6.13)/.5);
   const turn=sm01((t-6.67)/.62);
   const walk=Math.sin(Math.PI*u),tuck=sm01((s+.42)/.27)-sm01((s-.1)/.2);
   const scale=.94-.15*tuck;
   r.attentive=true;r.gesture=sm01((t-5)/.4)-sm01((t-6)/.42);
   r.speech=bend*Math.abs(Math.sin(t*13));
-  animWhiteDuck(r,5.2*(arriving+departing),walk*.55,false,dt,'');
-  r.o.scale.setScalar(scale*sm01(Math.min(t,11-t)/.24));
-  r.o.position.set(p.x,p.y+.002,p.z);
+  e.cycle+=walk*dt*2.55;
+  animWhiteDuck(r,e.cycle,walk*.55,false,dt,'');
+  r.o.scale.setScalar(scale);
+  r.o.position.set(p.x,Math.max(hAt(p.x,p.z),p.y),p.z);
   r.o.rotation.y=p.a+.46*sm01((t-3)/.8)*(1-turn)+turn*Math.PI;
   r.body.rotation.z-=.27*bend+.71*tuck;
   r.head.rotation.z-=bend*(.39+.08*Math.sin(t*6));
@@ -60399,6 +60464,10 @@ function nurseryDuckStep(dt){
   if(t>=4.08&&t-dt<4.08){SND.hide();B.cool=8}
   e.hide=sm01((t-4.08)/.16)-sm01((t-4.99)/1.04);
   if(t>=5.98&&t-dt<5.98){B.joy=1;B.nod=.65;puff('h',headPos(),2);SND.boop()}
+  if(t>=11){
+    Object.assign(g,{x:p.x,z:p.z,a:r.o.rotation.y});
+    Surprises.headOut(e)
+  }
 }
 function peekAtDuck(B,dt){
   const e=NUR.duck;
@@ -60440,10 +60509,11 @@ function nurStep(dt){const N=S.nur;
   for(let i=P.length-1;i>=0;i--)if(P[i].l<=0){P[i].s.parent.remove(P[i].s);P[i].s.material.dispose();P.splice(i,1)}
   T.sayT-=dt;T.blink-=dt;if(T.blink<-.14)T.blink=2+Math.random()*3.5;
   if(!NUR.ok)return;
+  // Keep the reserved return route clear, as in the adult visit.
   if(extensions.session.background){
-    if(!extensions.browsing)extensions.draw(dt)
+    if(!extensions.browsing)extensions.draw(NUR.duck?0:dt)
   }
-  else if(homePets.others.length){
+  else if(homePets.others.length&&!NUR.duck){
     stepFood(dt);
     const meals=roomMeals();
     for(const p of homePets.others)if(p!==visitor?.p){
@@ -60978,6 +61048,18 @@ function babyDraw(dt){floorUndo();const B=NUR.B,z=(S.stage===0?PetFamily.bodySiz
   babyBalance(W,B);poseBabyOuting(B)}
 function nurCam(dt,snap){
   if(NUR.duck&&!activity){
+    const e=NUR.duck,p=e.guest;
+    if(e.phase!=='show'||!e.t){
+      const mix=sm01((p.z-1.15)/1.9);
+      const k=snap?1:1-Math.exp(-dt*7);
+      // Track the guest across the lounge until the camera can frame both
+      // sides of the glass, then follow the same route back to the door.
+      const near=sm01((.36-p.z)/1.5);
+      camLook.lerp(tmp.set(p.x+.08*near,.29+.15*near,p.z-.65*near),k*(1-mix));
+      camPos.set(p.x+.44,1.64-.43*near,p.z+1.83-.63*near);
+      hallwayCamera(p,mix,dt);
+      frameHome(dt,k);return
+    }
     const t=NUR.duck.t,close=sm01((t-1.3)/2.3)-sm01((t-7)/2.1);
     const pair=(NL.tx+NUR.B.x+NUR.duck.rig.o.position.x)/2;
     frameCam(-1.13+(pair+1.13)*close,.44+.235*close,-1.79-.20*close,
@@ -61650,15 +61732,10 @@ scene.add(houseLight);
 const hasWing=id=>HomeWings.owned(S,id);
 const wingItems=Object.keys(DECO).filter(id=>DECO[id].room!=='home');
 function syncHouseFloor(){
-  const enabled=HomeWings.rooms.some(r=>hasWing(r.id));
-  if(!enabled){floorGroup.visible=!!homePets.surprise?.guest;floorKey='';return}
   const key=HomeWings.rooms.map(r=>S.wings[r.id]||0).join()+'|'+wingItems.map(id=>RoomDecor.count(S,id)).join();
   if(key!==floorKey&&!extensions.on){
     floorKey=key;
-    pready(()=>{
-      if(!HomeWings.rooms.some(r=>hasWing(r.id)))return;
-      extensions.furnish()
-    })
+    pready(()=>extensions.furnish())
   }
 }
 function furnishHouse(cache){
@@ -61677,22 +61754,17 @@ function furnishHouse(cache){
     if(!room.group.parent)floorGroup.add(room.group);
     room.group.visible=hasWing(id)
   }
-  floorGroup.visible=true;
-  gallery.group.visible=HomeWings.rooms.some(r=>hasWing(r.id));
   gallery.update(hasWing)
 }
 function restoreHouseCamera(){
   houseLight.intensity=0;
   sun.target.position.set(0,0,0);sun.position.copy(SUN_DIR).multiplyScalar(-7);
-  if(!HomeWings.rooms.some(r=>hasWing(r.id)))floorGroup.visible=false;
   if(cam.near!==.02){cam.near=.02;cam.updateProjectionMatrix()}
 }
 function houseDraw(session,dt){
   const view=session.view,k=1-Math.exp(-dt*5.7);
-  floorGroup.visible=true;
-  const expanded=HomeWings.rooms.some(r=>hasWing(r.id));
+  const expanded=HomeWings.hallEnd(S)>HomeWings.layout.half;
   const visit=activeMeeting();
-  gallery.group.visible=expanded||!!visit?.guest;
   const follow=view?.key&&session.actors.find(a=>a.key===view.key);
   const room=view?.room,site=HomeWings.plan[room];
   const here=follow?HomeWings.zone(follow):room;
@@ -61702,18 +61774,21 @@ function houseDraw(session,dt){
   const {half,mid}=HomeWings.layout;
   let x=half,y=.28,z=mid,elevation=.847,distance=Math.max(23.5,3.5+2*half/(halfWidth*.85));
   if(!expanded){
-    x=0;z=.15;elevation=.84;
-    distance=Math.max(10.6,1.6+4.9/halfWidth)
-  }else if(follow){
+    // Frame the lounge and the complete west landing, including the door.
+    x=-.43;z=.48;elevation=.86;
+    distance=Math.max(13.1,2.6+5.7/halfWidth)
+  }
+  if(follow){
     x=follow.x;z=follow.z;
     y=follow.r.o.position.y+.105*follow.size;
     // Keep the same low sight line across the pool, patio and doorways.
     elevation=followRise;
     distance=(1.12+.69*follow.size)*Math.max(1,.49/halfWidth)
   }
-  if(!view&&expanded&&orbitYaw){
+  if(!view&&orbitYaw){
     // Keep the widest diagonal in the plan when rotating a rectangular house.
-    const reach=2*half*Math.abs(Math.sin(orbitYaw))+(mid+HomeWings.layout.depth)*Math.abs(Math.cos(orbitYaw));
+    const reach=(expanded?2*half:5.1)*Math.abs(Math.sin(orbitYaw))+
+      (expanded?mid+HomeWings.layout.depth:3.95)*Math.abs(Math.cos(orbitYaw));
     distance=Math.max(distance,1.7+reach*(elevation/Math.tan(cam.fov*Math.PI/360)+Math.sqrt(1-elevation*elevation)))
   }
   const blend=session.id?k*sm01(Math.min(1,session.time/.6)):k;
@@ -61891,7 +61966,7 @@ function start(data){
 // extra full-resolution frame or advancing any gameplay or camera timers.
 function warmHome(){
   const view=new THREE.PerspectiveCamera(55,1.5,.02,60);
-  const expanded=!!gallery&&floorGroup.visible;
+  const expanded=HomeWings.hallEnd(S)>HomeWings.layout.half;
   const x=expanded?HomeWings.layout.half:0,z=expanded?HomeWings.layout.mid:0;
   view.position.set(x,expanded?13:6,z+(expanded?12:6));
   view.lookAt(x,.5,z);
