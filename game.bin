@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001962111,0019267754-->
+<head><!--turtle-media:0001964074,0019269717-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -499,6 +499,9 @@ body.racing .tag,body.racing .clock,body.racing .date,body.racing .dock,body.rac
 .msheet{width:min(100%,940px,calc(115dvh - 92px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
 .msheet .sh{flex:none}
 .msheet .map{min-height:0}
+#mapHint{flex:none;margin:6px 0 0;text-align:center;font:clamp(14px,3.9dvh,19px)/1.2 Jua,sans-serif;color:var(--soft)}
+#msvg [data-locked]{cursor:pointer;outline:none}
+#msvg [data-locked]:is(:hover,:focus-visible) circle[stroke]{fill:#ffda87}
 .map{position:relative;aspect-ratio:76/63;border-radius:16px;overflow:hidden;border:3px solid var(--line);background:#b8db8d}
 .map svg{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:Jua,sans-serif}
 .go.big{width:100%;min-height:52px;font-size:21px;box-shadow:0 4px 0 #a8321f}
@@ -1070,7 +1073,7 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 .intro .insub{color:#fffdf0;margin-top:.5em;text-shadow:0 2px 5px #302614,0 0 12px #281a08}
 .intro .instart{padding:.58em 1.3em;box-shadow:0 4px 0 #236657}
 :is(#fan,#journal) button:disabled,#callb:disabled{opacity:.52;cursor:default}
-:is(#fan,#journal) button:where(#bookb,#dressb):disabled::after{content:"어른";position:absolute;right:0;top:0;background:#f4dc9d;color:#403822;border-radius:7px;font-size:10px;padding:2px 4px}
+:is(#fan,#journal) button:where(#bookb:not(.needsBond),#dressb):disabled::after{content:"어른";position:absolute;right:0;top:0;background:#f4dc9d;color:#403822;border-radius:7px;font-size:10px;padding:2px 4px}
 @media(max-height:570px){:is(#fan,#journal) button:disabled::after{display:none}}
 #ov-stat .sh{gap:2px}
 #ov-stat .sh .x{margin-left:auto;flex:none}
@@ -2781,7 +2784,9 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 #phud:has(#chefKitchen:not([hidden])) :is(.wcoin,#pname){display:none}
 #restaurant #chefOpen{color:white;background:#dc4b31;border-color:#963a25;box-shadow:0 3px 0 #843422;min-width:138px;min-height:46px}
 #chefNotice{position:absolute;bottom:calc(100% + 9px);padding:5px 12px;border-radius:15px;color:#fff9ec;
-  font-size:clamp(13px,3.8vw,17px);background:#113f36ed}
+  font-size:clamp(13px,3.8vw,17px);background:#113f36ed;width:max-content;max-width:91vw;white-space:normal;
+  text-align:center;line-height:1.35;word-break:keep-all;text-wrap:balance}
+#chefNotice.tasting{color:#fff5d8;border:2px solid #ffc971;background:#63351af5}
 #chefNotice:empty{display:none}
 #chefOpen svg{width:25px;height:25px;vertical-align:middle;margin-right:6px}
 #chefLobby #chefStock,#chefLobby #chefPractice,#chefLobby #chefEquipment{min-height:46px}
@@ -2874,6 +2879,9 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   #restaurant #chefControls button{min-height:36px;padding-inline:9px;font-size:14px}
   #chefWait{font-size:15px;gap:5px}
   .cookStock span{font-size:15px;padding:6px 8px}
+}
+@media(max-width:490px) and (orientation:portrait){
+  #chefControls:has(#chefClose:not([hidden])){top:calc(var(--top) + 48px);right:max(12px,env(safe-area-inset-right))}
 }
 @media(max-height:415px){
   #chefLobby{--base:max(9px,env(safe-area-inset-bottom))}
@@ -3103,6 +3111,8 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   transform:rotate(45deg);width:.34em;height:.34em;background:inherit;
   border:solid #194d43;border-width:0 2px 2px 0;box-shadow:2px 2px #174a40
 }
+#restaurant #chefOrder button.tasting{width:auto;padding-inline:.8em;color:#80340e;background:#ffdf8a;
+  border-radius:1.3em;font-size:clamp(17px,min(4.6vh,5.3vw),26px);white-space:nowrap}
 #restaurant #chefOrder button:is(:hover,:focus-visible){background:#ffedba}
 #restaurant #chefOrder button:active{transform:translate(-50%,-100%) scale(.95)}
 #restaurant #chefReview:not([hidden]){top:auto;bottom:var(--base);max-width:95vw}
@@ -3118,6 +3128,15 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 #chefReview,.cookGrade{border:2px solid #155948;padding:.55em .85em;border-radius:15px;background:#fffbed;color:#13473b;
   box-shadow:0 3px 0 #13372e,0 6px 14px #502c1438;text-align:center;font-size:clamp(16px,2.7vh,21px);line-height:1.3;word-break:keep-all}
 #chefReview{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);width:max-content;max-width:48%;pointer-events:none}
+#chefReview.tasting{background:#fff8e2;border-color:#97481c;font-size:clamp(14px,3.3vh,19px)}
+#chefReview.tasting strong{color:#923e11;font-weight:normal;font-size:1.16em}
+@media(orientation:landscape){
+  #chefReview.tasting{transform:none;left:auto;right:var(--base)}
+  #chefReview.tasting[data-seat="1"]{left:var(--base);right:auto}
+}
+.tastingMarks{display:flex;gap:1em;justify-content:center;margin:.25em 0 .55em}
+.tastingMarks>span{display:grid;justify-items:center;font-size:.93em}
+.tastingMarks .dishArt{width:2.75em;margin-bottom:-.25em}
 #chefReview .gradeHead,.cookGrade .gradeHead{display:flex;align-items:center;justify-content:center;column-gap:.65em;flex-wrap:wrap}
 /* One ink mark per step, repeated on the customer's verdict. */
 .gradeStamp{--ink:#ac3026;display:inline-grid;position:relative;place-items:center;color:var(--ink);
@@ -3167,6 +3186,15 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 .errandStep b{color:var(--leaf);white-space:nowrap;font-weight:normal}
 .errandGoal .questIcon{width:25px;height:25px}
 #neighbourTask{flex:1}
+.oxGoal{display:block;margin-bottom:5px;color:var(--soft);font-size:15px}
+.oxList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.oxList .errandStep{margin-top:0;font-size:16px;line-height:1.25}
+.oxList .errandStep:only-child{grid-column:1/-1}
+.oxList .errandStep b{font-variant-numeric:tabular-nums}
+@media(max-width:375px){
+ .oxList{gap:6px}
+ .oxList .errandStep{flex-wrap:wrap;gap:2px;font-size:15px}
+}
 
 #walkErrands{pointer-events:auto;display:flex;align-items:center;gap:5px;cursor:pointer;color:white;
  background:#103d36e3;border:1px solid var(--edge);border-radius:22px;padding:4px 5px 4px 11px;font:16px/1 Jua,sans-serif;min-height:36px;white-space:nowrap}
@@ -3195,6 +3223,10 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 #oxExchange button:disabled b{background:#e4dac8;color:#735635}
 #ov-errand:has(#oxExchange:not([hidden])) #neighbourLine{margin:7px 2px;min-height:0;font-size:16px}
 @media(max-height:440px){
+ #ov-errand:has(.oxList) .sheet{padding:8px 14px}
+ #ov-errand:has(.oxList) #neighbourPic{width:55px;height:55px}
+ #ov-errand:has(.oxList) #neighbourLine{margin:5px 2px;min-height:0;line-height:1.28}
+ #ov-errand:has(.oxList) .errandActions{margin-top:7px}
  #ov-errand:has(#oxExchange:not([hidden])) .sheet{padding:7px 14px}
  #ov-errand:has(#oxExchange:not([hidden])) #neighbourPic{width:48px;height:48px}
  #ov-errand:has(#oxExchange:not([hidden])) #neighbourLine{margin:4px 2px}
@@ -3546,7 +3578,6 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     <div class="tray" id="tray" hidden></div>
     <div class="tray" id="ttray" hidden></div>
       <div class="fan" id="fan" role="group" aria-label="돌봄 메뉴">
-        <button class="fb" data-mode="pet"><span class="ico"><svg aria-hidden="true"><use href="#i-pet"/></svg></span>쓰다듬기</button>
         <button class="fb" data-mode="feed"><span class="ico"><svg aria-hidden="true"><use href="#i-feed"/></svg></span>먹이</button>
         <button class="fb" data-mode="brush"><span class="ico"><svg aria-hidden="true"><use href="#i-brush"/></svg></span>목욕 <small id="bathCount"></small></button>
         <button class="fb" data-mode="play"><span class="ico"><svg aria-hidden="true"><use href="#i-play"/></svg></span>장난감</button>
@@ -4267,6 +4298,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 <div class="ov" id="ov-walk" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="sheet msheet">
   <div class="sh"><h2 id="wt">우리 마을</h2><button class="x" data-close>닫기</button></div>
   <div class="map" id="map"><svg id="msvg" viewBox="-37 -36 76 63" role="img" aria-label="우리 마을의 길과 장소, 현재 위치"></svg></div>
+  <div id="mapHint" role="status" hidden></div>
 </div></div>
 <div class="ov" id="ov-wres" role="dialog" aria-modal="true" aria-labelledby="wrt"><div class="sheet">
   <div class="sh"><h2 id="wrt">산책 끝!</h2></div>
@@ -4301,7 +4333,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   </div>
 </div></div>
 <div class="ov stillScene" id="ov-shed" role="dialog" aria-modal="true" aria-labelledby="shedTitle"><div class="sheet">
-  <div class="sh"><h2 id="shedTitle" tabindex="-1">수확물 창고</h2><span id="shedTotal"></span><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="shedTitle" tabindex="-1">보유 작물</h2><span id="shedTotal"></span><button class="x" data-close>닫기</button></div>
   <ul id="shedItems"></ul>
 </div></div>
 <div class="ov stillScene" id="ov-grower" role="dialog" aria-modal="true" aria-labelledby="growerTitle" aria-describedby="growerInfo"><div class="sheet">
@@ -4436,7 +4468,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 </div></div>
 
 <div class="ov stillScene" id="ov-work" role="dialog" aria-modal="true" aria-labelledby="workTitle"><div class="sheet">
-  <div class="sh"><h2 id="workTitle">현재 작업</h2><button class="x" id="workShed" aria-haspopup="dialog" aria-controls="ov-shed">수확물 창고</button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="workTitle">현재 작업</h2><button class="x" id="workShed" aria-haspopup="dialog" aria-controls="ov-shed">보유 작물</button><button class="x" data-close>닫기</button></div>
   <div id="workList"></div>
 </div></div>
 
@@ -12722,10 +12754,17 @@ const PetFamily=(()=>{
       default:return 1
     }
   }
+  // Record the first crossing, including lessons earned before adulthood.
+  // A later loss of affection must not lock the training book again.
+  const trainingBond=70;
+  function rememberBond(p){
+    if(p.bond>=trainingBond)(p.practiceData??={}).trainingBond=true
+  }
   function gainBond(p,amount,activity,limit=100){
     const before=+p.bond||0;
     const delta=amount>0?Math.min(limit,amount*bondFactor(p,activity)):amount;
     p.bond=Math.max(0,Math.min(100,before+delta));
+    rememberBond(p);
     return p.bond-before
   }
   // Match the requests' local 05:00 reset. Record completions separately
@@ -12860,7 +12899,7 @@ const PetFamily=(()=>{
     const cm=p.stage===3?33:p.stage===2?14+14*t:p.stage===1?9+5*t:9;
     return cm/30*buildScale(p.egg,p.stage)
   }
-  return {personalities,assignPersonalities,pace,gainBond,gameDay,playBond,bodySize,keys,names,prices,turtles,owns,firstTurtle,normalize,adopt,select,rename,renameWait,satiety,feed,buildScale,members,oldest,releaseStatus,releaseOldest}
+  return {personalities,assignPersonalities,pace,gainBond,trainingBond,rememberBond,gameDay,playBond,bodySize,keys,names,prices,turtles,owns,firstTurtle,normalize,adopt,select,rename,renameWait,satiety,feed,buildScale,members,oldest,releaseStatus,releaseOldest}
 })();
 
 
@@ -16742,8 +16781,8 @@ const Tournament=(()=>{
   function entryRequirement(s,id,trained=()=>false){
     if(s.practiceData?.unlocked?.[id]===true)return '';
     if(id==='talent'){
-      const count=basicCount(trained);
-      return count>=2?'':'기본 동작 2개를 배우면 출전할 수 있어요 · '+count+'/2'
+      const count=basicCount(trained)+advanced.filter(trained).length,total=basic.length+advanced.length;
+      return count===total?'':'모든 훈련 동작을 익히면 출전할 수 있어요 · '+count+'/'+total
     }
     return (id==='swim'?'수영':'어질리티')+' 연습을 한 번 하면 출전할 수 있어요'
   }
@@ -16936,7 +16975,7 @@ const Tournament=(()=>{
       courses[tier].limit+(2-i)*(1.7-.18*tier)+(random()-.5)*.6)
   }
   return {sports,medals,sec,book,trophies,collection,normalize,basicCount,unlockSport,entryRequirement,cooldown,remaining,enter,waitText,award,agility,courses,ahead,
-    stepCourse,talent,canPerform,perform,stepShow,showRules,failRate,advanced,targets,score,opponentScores}
+    stepCourse,talent,canPerform,perform,stepShow,showRules,failRate,basic,advanced,targets,score,opponentScores}
 })();
 if(typeof module!=='undefined')module.exports=Tournament;
 
@@ -24754,7 +24793,7 @@ function HomeGallery(tools){
 const HomeWings=(()=>{
   const rooms=[
     {id:'sun',name:'베란다',price:500,caption:'통창 너머로 햇살이 드는 방',color:'#f8cf70'},
-    {id:'yard',name:'뒷마당',price:1000,caption:'수확물 창고가 있는 잔디밭',color:'#a4d796'},
+    {id:'yard',name:'뒷마당',price:1000,caption:'소풍을 즐기는 넓은 잔디밭',color:'#a4d796'},
     {id:'pool',name:'대형 수영장',price:1500,caption:'자유 수영 · 놀이 시설 별매',color:'#84d9eb'}
   ];
   // Keep the aisle around the low end wide enough for a full-grown tortoise.
@@ -25031,11 +25070,13 @@ const HomeWings=(()=>{
         ''
     }
     function menu(){
+      if(!api.canExpand())return;
       if(!session.id&&!canEnter())return;
       session.menu='';paintPlan();show()
     }
     $('wingb').onclick=menu;
     $('wingGrid').onclick=e=>{
+      if(!api.canExpand())return;
       const el=e.target.closest('button');if(!el||el.disabled)return;
       const id=el.dataset.wing;
       if(el.hasAttribute('data-reconsider')){session.menu='';paintPlan();return}
@@ -26090,59 +26131,6 @@ function HomeWingArt(id,tools){
     ptree(tree,-3.57,-1.91,.91);pplants(tree);scene.add(tree);
     obs.push({x:-3.57,z:-1.91,r:.22});
     pao(tree,-3.36,-1.75,1.8,1.2);
-    // The shed is a fixed part of the yard. Its footprint leaves the central
-    // path from the hall free, even with the picnic table installed.
-    const shed=room.shed=group(scene,-2,0,-1.51);
-    // Keep small turtles out of the concealed strip between shed and fence.
-    obs.push({x:shed.position.x,z:shed.position.z-.16,hx:1.02,hz:.92});
-    pao(scene,shed.position.x,shed.position.z,3.22,2.52);
-    pao(scene,shed.position.x,-.91,2.68,.83);
-    const cedar=['#ba7444','#c08250','#ca8653'].map(loungeWood);
-    const trim=loungeWood('#fff3d5'),door=loungeWood('#367566');
-    const hardware=pm('#352e29',.46,{metalness:.5});
-    pbx(shed,2.02,.125,1.36,'#90877a',0,0,0);
-    pbx(shed,1.96,1.13,1.27,cedar[0],0,.1,0);
-    // Lapped boards, corner casings and wide eaves.
-    for(let i=0;i<10;i++)pbx(shed,1.978,.109,1.303,cedar[i%3],0,.11+i*.11,0);
-    for(const side of [-1,1]){
-      for(const end of [-1,1])pbx(shed,.083,1.10,.096,trim,side*.965,.11,end*.622);
-      pbx(shed,2.02,.073,.078,trim,0,1.158,side*.643);
-      pbx(shed,.066,.082,1.50,trim,side*1.07,1.113,0);
-      tools.pwin(shed,side*.992,.55,0,.54,.37).rotation.y=side*pi/2
-    }
-    const roof=group(shed);
-    roof.rotation.y=pi/2;
-    tools.proof(roof,1.31,2,1.223,.46,.126,pmt('shingle',1.95,1.45,{c:'#496162',bump:.023}),cedar[1]);
-    for(const side of [-1,1])for(const end of [-1,1]){
-      pbx(shed,1.252,.069,.056,trim,side*.555,1.384,end*.78,{rz:-side*Math.atan(.46)})
-    }
-    // Board-and-batten double doors with forged straps and recessed handles.
-    pbx(shed,1.18,1.06,.038,hardware,0,.1,.667);
-    for(const side of [-1,1]){
-      const x=side*.282;
-      pbx(shed,.077,1.064,.073,trim,side*.6,.1,.692);
-      for(let i=0;i<6;i++)pbx(shed,.089,1.009,.034,door,x+(i-2.5)*.092,.126,.697);
-      for(const edge of [-1,1])pbx(shed,.045,1.008,.033,trim,x+edge*.253,.126,.726);
-      for(const y of [.136,.712,1.069])pbx(shed,.518,.058,.033,trim,x,y,.726);
-      pbx(shed,.681,.052,.027,trim,x,.427,.726,{rz:-side*.833});
-      tools.pwin(shed,x,.81,.714,.373,.213);
-      for(const y of [.164,.742]){
-        pbx(shed,.189,.032,.019,hardware,.495*side,y-.016,.753);
-        pcy(shed,.016,.016,.074,hardware,.565*side,y-.037,.758,{},10);
-        for(const offset of [-.058,.044])psp(shed,.008,trim,side*(.495+offset),y,.764)
-      }
-      for(const y of [.545,.648])pbx(shed,.018,.018,.059,hardware,.071*side,y,.739);
-      pcy(shed,.012,.012,.12,hardware,side*.071,.543,.768,{},10)
-    }
-    const sign=ptex(512,128,(c,w,h)=>{
-      c.fillStyle='#235045';c.fillRect(0,0,w,h);
-      c.strokeStyle='#ecd89e';c.lineWidth=5;c.strokeRect(8,8,w-16,h-16);
-      c.font='87px Jua,sans-serif';c.fillStyle='#fff9dd';c.textAlign='center';
-      c.fillText('수확물 창고',w/2,95)
-    });
-    pbx(shed,.928,.244,.061,trim,0,1.227,.681);
-    pmk(shed,new T.PlaneGeometry(.902,.225),mat(sign),0,1.349,.713);
-    pmerge(shed);
     // A trestle, two fixed benches and their basket are sold as one set.
     const x=1.63,z=-.70,picnic=group(scene,x,0,z);
     room.furniture={picnic};picnic.visible=false;
@@ -31285,10 +31273,12 @@ if(typeof module!=='undefined')module.exports=ZodiacArt;
 
 </script>
 <script>
-// One request per neighbour, shared by the household. Both goals can be
-// worked on in either order. Only progress and IDs are kept in the save.
+// One request per neighbour, shared by the household. The farmer checks
+// live catch records and harvest stock, even when collected before the offer.
 const Errands=(()=>{
   const {gameDay}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
+  const {species}=typeof module==='undefined'?Fishing:require('./fishing.js');
+  const {crops,groups}=typeof module==='undefined'?Cultivation:require('./cultivation.js');
   const places={restaurant:'거북식당',hospital:'거북이 병원',pets:'애완동물샵',gym:'체육관',bakery:'거북상점',
     pond:'연못',play:'놀이터',garden:'농지',tree:'정자나무',friend:'곽곽이 집'};
   const stops=new Set(Object.keys(places).map(id=>'walk_'+id));
@@ -31307,6 +31297,11 @@ const Errands=(()=>{
     return {event,goal,coins,line,task:first.task+' · '+second.task,first,second,
       legacy:{...objective(event,oldGoal),coins}}
   }
+  function harvest(needs,coins,line){
+    const items=Object.entries(needs).map(([key,goal])=>({key,goal,task:crops[key].n}));
+    const task=items.map(item=>item.task+' '+item.goal+'개').join(' · ')+' 가져오기';
+    return {event:'deliver',items,task,coins,line}
+  }
   const resident=(name,animal,job,gender,colour,tasks)=>({name,animal,job,gender,colour,tasks});
   const residents={
     rat:resident('자돌이','쥐','사업가','남','#bfe0ec',{
@@ -31315,11 +31310,16 @@ const Errands=(()=>{
       survey:job('stops',2,18,'metres',85,'새 가게 자리를 찾고 있어. 마을을 넉넉히 걸으며 두 곳을 비교해 줄래?',2)
     }),
     ox:resident('축돌이','소','농부','남','#f6d899',{
-      field:job('walk_garden',1,12,'photo',2,'밭에 새 허수아비를 세웠어. 농지에 들러 앞뒤로 사진을 남겨 줄래?'),
-      road:job('metres',65,15,'walk_garden',1,'수레가 다닐 길을 살펴야 해. 길을 넉넉히 걷고 농지 입구도 확인해 줄래?',25),
-      crop:job('harvest',1,24,'walk_restaurant',1,'갓 거둔 작물로 점심 메뉴를 짤 거야. 수확도 도와주고 식당에도 들러 줘!'),
-      market:job('harvest',3,32,'metres',120,'장날에 쓸 작물이 많이 필요해. 세 번 수확하고 마을을 돌며 장날 소식을 전해 줄래?'),
-      feast:job('harvest',5,48,'serve',3,'수확 잔치를 열자! 작물을 거두고 식당에서 세 테이블을 대접해 줘. 그럼 앞으로 작물을 고기나 계란으로 바꿔 줄게.')
+      pond:{event:'caught',items:species.filter(f=>f.id!=='turtle').map(f=>({key:f.id,goal:1,task:f.name})),
+        task:'연못에서 다섯 종류 모두 낚기',coins:12,
+        line:'친구를 구해 줘서 고마워! 연못에서 다섯 종류를 모두 낚아 볼래? 전에 낚은 것도 괜찮아.'},
+      potato:harvest({potato:3},12,'감자 세 개만 가져다줄래? 텃밭 한 칸이면 충분해.'),
+      corn:harvest({corn:6},15,'이번엔 옥수수 여섯 개가 필요해. 텃밭에 심어 가져다줘!'),
+      grain:harvest({rice:20,wheat:20},24,'경작지에 벼와 밀을 심어 봐. 스무 개씩 거두면 나한테 가져와 줘.'),
+      fruit:harvest(Object.fromEntries([...groups.orchard,'strawberry'].map(id=>[id,1])),32,
+        '과수원에서 난 과일에 텃밭 딸기까지, 한 개씩 가져다줄래?'),
+      tractor:{event:'own',items:[{key:'tractor',goal:1,task:'트랙터 구입'}],task:'트랙터 구입하기',coins:48,
+        line:'마지막으로 농지에서 트랙터를 장만해 봐. 이미 샀다면 바로 알려 줘!'}
     }),
     tiger:resident('인순이','호랑이','사냥꾼','여','#ffd39b',{
       trail:job('metres',95,20,'photo',3,'마을에 낯선 발자국이 있어. 길을 따라가며 사진 세 장을 남겨 줘.',40),
@@ -31373,17 +31373,30 @@ const Errands=(()=>{
     })
   };
   const oxChain=Object.freeze(Object.keys(residents.ox.tasks));
+  const farmOpen=book=>book?.oxDone?.includes('pond')===true;
+  const tradeOpen=book=>oxChain.every(id=>book?.oxDone?.includes(id));
   const nextOx=book=>oxChain.find(id=>!book.oxDone?.includes(id));
   function details(kind,id,q){
     if(typeof kind!=='string'||typeof id!=='string'||!Object.hasOwn(residents,kind))return;
     const {tasks}=residents[kind];
     if(!Object.hasOwn(tasks,id))return;
     const d=tasks[id];
+    if(kind==='ox')return d;
     return q&&!Object.hasOwn(q,'extra')?d.legacy:d
   }
-  function objectives(kind,id,q){
+  function available(place,event,key){
+    if(event==='caught')return Number(place?.progress?.caught?.[key]===true);
+    if(event==='own')return Number(place?.garden?.tractor===true);
+    const n=place?.garden?.crop?.[key];
+    return Number.isSafeInteger(n)&&n>0?n:0
+  }
+  function objectives(kind,id,q,place){
     const d=details(kind,id,q);
     if(!d)return [];
+    if(kind==='ox'){
+      if(q?.earned)return [{task:'이전 부탁 완료',goal:1,count:1}];
+      return d.items.map(item=>({...item,event:d.event,count:available(place,d.event,item.key)}))
+    }
     const first={event:d.event,goal:d.goal,task:d.first?.task??d.task,count:q?.count??0};
     return d.second?[first,{...d.second,count:q?.extra??0}]:[first]
   }
@@ -31391,9 +31404,41 @@ const Errands=(()=>{
     const valid=d.event==='metres'?Number.isFinite(value):Number.isInteger(value);
     return valid&&value>=0&&value<=d.goal?value:0
   }
+  // The retired chain could include "visit the restaurant" before the new
+  // restaurant opens. Carry over completed steps, not inaccessible goals.
+  const priorOx={field:[1,2],road:[65,1],crop:[1,1],market:[3,120],feast:[5,3]};
+  function restoreOx(book,old){
+    const q=old?.active?.ox,last=old?.last?.ox;
+    const log=Array.isArray(old?.oxDone)?old.oxDone:q?[]:[last];
+    const prior=Object.keys(priorOx).filter(id=>log.includes(id)&&q?.id!==id);
+    const retired=typeof q?.id==='string'&&Object.hasOwn(priorOx,q.id);
+    if(prior.length||retired){
+      book.oxDone=oxChain.slice(0,1+prior.length);
+      if(retired){
+        const [count,extra]=priorOx[q.id];
+        const paidDue=Object.hasOwn(q,'extra')?q.count===count&&q.extra===extra:q.count===(q.id==='road'?25:1);
+        book.active.ox={id:nextOx(book)};
+        if(paidDue)book.active.ox.earned=true
+      }
+    }else{
+      const done=[];
+      for(const id of oxChain){
+        if(!log.includes(id)||id===q?.id)break;
+        done.push(id)
+      }
+      if(done.length)book.oxDone=done;
+      if(q?.id&&q.id===nextOx(book)){
+        book.active.ox={id:q.id};
+        if(q.earned===true)book.active.ox.earned=true
+      }
+    }
+    const recent=book.active.ox?.id??book.oxDone?.at(-1);
+    if(recent)book.last.ox=recent
+  }
   function open(place){
     const old=place.errands,book={active:{},last:{}};
     for(const kind of Object.keys(residents)){
+      if(kind==='ox')continue;
       const q=old?.active?.[kind],last=old?.last?.[kind],day=old?.completed?.[kind];
       if(typeof day==='string'&&day)(book.completed??={})[kind]=day;
       if(details(kind,last))book.last[kind]=last;
@@ -31409,29 +31454,34 @@ const Errands=(()=>{
         }else entry.count=0
       }
     }
-    // Old saves remembered only the last assignment. With no pending
-    // request it was already handed in. Keep in-flight jobs as they are.
-    const history=Array.isArray(old?.oxDone)?old.oxDone:old?.active?.ox?[]:[book.last.ox];
-    const done=oxChain.filter(id=>id!==book.active.ox?.id&&history.includes(id));
-    if(done.length)book.oxDone=done;
+    restoreOx(book,old);
     return place.errands=book
   }
   const ready=(q,d)=>q.count===d.goal&&(!d.second||q.extra===d.second.goal);
-  function status(book,kind){
+  function status(book,kind,place){
     if(typeof kind!=='string'||!Object.hasOwn(residents,kind))return;
     const q=book.active[kind];
-    if(!q)return kind==='ox'&&!nextOx(book)?'trade':'offer';
+    if(!q)return kind==='ox'&&tradeOpen(book)?'trade':'offer';
+    if(kind==='ox'){
+      const d=details(kind,q.id,q);
+      return q.id===nextOx(book)&&(q.earned||d?.items.every(i=>available(place,d.event,i.key)>=i.goal))?'ready':'active'
+    }
     return ready(q,details(kind,q.id,q))?'ready':'active'
   }
   function canOffer(book,kind,day=gameDay(Date.now())){
-    return status(book,kind)==='offer'&&book.completed?.[kind]!==day
+    return status(book,kind)==='offer'&&(kind==='ox'||book.completed?.[kind]!==day)
   }
-  function choose(book,kind,s,random=Math.random,day){
+  const needsPlace={fish:'pond',harvest:'garden',serve:'restaurant',practice:'gym',greet:'friend'};
+  function choose(book,kind,s,random=Math.random,day,placeOpen){
     if(!canOffer(book,kind,day))return;
     if(kind==='ox')return nextOx(book);
     const tasks=residents[kind].tasks;
     const ids=Object.keys(tasks).filter(id=>{
-      const {event}=tasks[id];
+      const {event,first,second}=tasks[id];
+      if(placeOpen)for(const objective of [first,second]){
+        const target=stops.has(objective.event)?objective.event.slice(5):needsPlace[objective.event];
+        if(target&&!placeOpen(target))return false
+      }
       if(event==='shine')return s.clean<100&&s.shampoo>0;
       if(event==='eat_lettuce')return s.food?.lettuce>0;
       if(event==='harvest')return [s.place?.garden?.plots,s.place?.garden?.field].some(beds=>beds?.some(p=>p?.c&&!p.dead));
@@ -31443,7 +31493,7 @@ const Errands=(()=>{
   function accept(book,kind,id,day){
     if(!details(kind,id)||!canOffer(book,kind,day))return false;
     if(kind==='ox'&&id!==nextOx(book))return false;
-    book.active[kind]={id,count:0,extra:0};book.last[kind]=id;
+    book.active[kind]=kind==='ox'?{id}:{id,count:0,extra:0};book.last[kind]=id;
     return true
   }
   // Completed requests stay in the book until claimed. Return only those
@@ -31452,6 +31502,7 @@ const Errands=(()=>{
     const done=[];
     if(!Number.isFinite(n)||n<=0||(event!=='metres'&&!Number.isInteger(n)))return done;
     for(const kind in book.active){
+      if(kind==='ox')continue;
       const q=book.active[kind],d=details(kind,q.id,q);
       if(ready(q,d))continue;
       if(d.second?.event===event)q.extra=Math.min(d.second.goal,q.extra+n);
@@ -31468,17 +31519,119 @@ const Errands=(()=>{
     }
     return done
   }
-  function claim(book,kind,day=gameDay(Date.now())){
-    if(status(book,kind)!=='ready')return;
+  function claim(book,kind,day=gameDay(Date.now()),place){
+    // Validate every target together before removing anything. The inventory
+    // may have changed between a completed bubble and tapping the button.
+    if(status(book,kind,place)!=='ready')return;
     const q=book.active[kind],d=details(kind,q.id,q);
     delete book.active[kind];
-    (book.completed??={})[kind]=day;
-    if(kind==='ox')(book.oxDone??=[]).push(q.id);
+    if(kind==='ox'){
+      if(!q.earned&&d.event==='deliver'){
+        for(const {key,goal} of d.items)place.garden.crop[key]-=goal
+      }
+      (book.oxDone??=[]).push(q.id)
+    }else (book.completed??={})[kind]=day;
     return {kind,...d}
   }
-  return {residents,oxChain,details,objectives,open,status,canOffer,choose,accept,advance,claim}
+  return {residents,oxChain,details,objectives,open,status,canOffer,choose,accept,advance,claim,farmOpen,tradeOpen}
 })();
 if(typeof module!=='undefined')module.exports=Errands;
+
+</script>
+<script>
+// Permanent household discoveries, separate from today's catch limits and
+// from the training records which travel with each individual turtle.
+const TownProgress=(()=>{
+  const quests=typeof module!=='undefined'&&module.exports?require('./errands'):Errands;
+  const delay=10*86400000;
+  const destinations=['bakery','hospital','gym','tree','friend','play','pond','garden','restaurant'];
+  const catches=quests.residents.ox.tasks.pond.items.map(item=>item.key);
+  function prepare(s,time){
+    const {place}=s,old=place.progress;
+    const p=place.progress=old&&typeof old==='object'&&!Array.isArray(old)?old:{};
+    const adult=[s,...Object.values(s.family||{})].some(t=>t.stage===3);
+    if(!Number.isFinite(p.adultAt)||p.adultAt<=0||p.adultAt>time){
+      delete p.adultAt;
+      // A legacy adult was already grown at the time of its last save.
+      if(adult)p.adultAt=!old&&Number.isFinite(s.last)&&s.last>0&&s.last<time?s.last:time
+    }
+    p.caught=Object.fromEntries(catches.filter(k=>p.caught?.[k]===true).map(k=>[k,true]));
+    // Grandfather evidence of actual use once. In particular, fishing creates
+    // the pantry, so possession of ingredients is not proof of restaurant use.
+    if(!old){
+      const {restaurant:r,errands:b,pond,garden,play}=place;
+      for(const k of catches)if(r?.seen?.[k]||r?.stock?.[k]>0)p.caught[k]=true;
+      if(adult&&s.albumId)p.checkAlbum=true;
+      if(pond?.fishing?.rescued)p.rescued=true;
+      if(pond?.fishing||pond?.bestSkip||Object.keys(p.caught).length||p.rescued)p.pond=true;
+      if(play?.swingBest||play?.sand||play?.castle)p.omok=true;
+      if(garden?.tractor||garden?.plots?.length||Object.values(garden?.crop||{}).some(n=>n>0))p.legacyFarm=true;
+      if(r?.equipment?.oven||r?.equipment?.soda||r?.shifts)p.legacyKitchen=true;
+      if(s.snail?.adopted||s.serial>1)p.pets=true;
+      if(b?.active?.ox)p.rescued=true
+    }
+    if(s.serial>1||Object.keys(s.family||{}).length||['sun','pool','yard'].some(id=>s.wings?.[id]))p.expansion=true;
+    if(quests.farmOpen(place.errands))p.rescued=true;
+    if(p.rescued)p.pond=true;
+    advance(place,time);
+    return p
+  }
+  function advance(place,time){
+    const p=place.progress;
+    if(!p.pond&&p.adultAt&&time-p.adultAt>=delay)p.pond=true;
+    if(p.pond)delete p.checkAlbum;
+    if(!p.pets&&destinations.every(id=>open(place,id)))p.pets=true
+  }
+  function open(place,id){
+    const p=place.progress||{};
+    switch(id){
+      case 'home':case 'gym':case 'tree':case 'friend':case 'bakery':case 'hospital':return true;
+      case 'play':return !!p.omok;
+      case 'pond':return !!p.pond;
+      case 'garden':return !!p.legacyFarm||quests.farmOpen(place.errands);
+      case 'restaurant':return !!p.legacyKitchen||quests.tradeOpen(place.errands);
+      case 'pets':return !!p.pets;
+      case 'market':return place.restaurant?.nightUnlocked===true;
+      default:return false
+    }
+  }
+  function hint(place,id,time){
+    const p=place.progress;
+    if(open(place,id))return '';
+    switch(id){
+      case 'pond':{
+        const left=Math.max(0,p.adultAt+delay-time);
+        return '어른 거북이를 열흘 키우면 열려요.'+(left?' '+(left>=86400000?Math.ceil(left/86400000)+'일':Math.ceil(left/3600000)+'시간')+' 남음':'')
+      }
+      case 'play':return '정자나무에서 이장 할아버지와 오목을 두고 이겨 보세요.';
+      case 'garden':return !p.rescued?'연못에서 거북이를 구출하면 다리 근처에 축돌이가 찾아와요.':'축돌이의 낚시 부탁을 마치세요. 낚시 생물 '+catches.filter(k=>p.caught[k]).length+'/5종';
+      case 'restaurant':return '축돌이의 농사 부탁을 모두 마치세요. '+Math.max(0,(place.errands?.oxDone?.length||0)-1)+'/5';
+      case 'pets':return '다른 마을 장소가 모두 열리면 새 가족을 만날 수 있어요. '+destinations.filter(k=>open(place,k)).length+'/9';
+      case 'market':return '미식가의 네 요리를 모두 완벽하게 완성해 보세요.';
+      default:return ''
+    }
+  }
+  function restoreDate(place,rows,time){
+    const p=place.progress;
+    if(!p.checkAlbum)return;
+    for(const card of rows){
+      if(card.kind==='adult'&&Number.isFinite(card.time)&&card.time>0&&card.time<p.adultAt)p.adultAt=card.time
+    }
+    delete p.checkAlbum;
+    advance(place,time)
+  }
+  function catchOne(place,id){
+    const p=place.progress;
+    if(id==='turtle'){
+      if(p.rescued)return false;
+      p.rescued=true;return true
+    }
+    if(catches.includes(id))p.caught[id]=true;
+    return false
+  }
+  return {prepare,restoreDate,advance,open,hint,catchOne,delay,destinations,catches}
+})();
+if(typeof module!=='undefined')module.exports=TownProgress;
 
 </script>
 <script>
@@ -31541,7 +31694,7 @@ const Neighbors=(()=>{
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   const face=(a,b)=>Math.atan2(a.z-b.z,b.x-a.x);
   const angle=d=>Math.atan2(Math.sin(d),Math.cos(d));
-  function create(roads,obstacles,blocked,friend={},random=Math.random,scaleOf=turtleScale,readyForReturn=()=>false,atFarm=()=>false){
+  function create(roads,obstacles,blocked,friend={},random=Math.random,scaleOf=turtleScale,readyForReturn=()=>false,atFarm=()=>false,eligible=()=>true){
     // Entrances must stay open even when someone stops to wave.
     const keepOut=obstacles.concat(roads.doors.map(({x,z,r})=>({x,z,r:r+.08})));
     // Cache only nearby inflated walls when a resident changes four-metre
@@ -31559,7 +31712,7 @@ const Neighbors=(()=>{
     const slots=turtleRoutes.map(route=>points(route[3]));
     const residents=visitors.map(([kind,speed,radius])=>({kind,speed,radius,zodiac:true}));
     // Only active neighbours take part in drawing, collision and dialogue.
-    const actors=[friend,...turtles];
+    const actors=[];
     const pick=list=>list[Math.floor(random()*list.length)];
     // Models are reused between outings. A different walker or growth stage
     // changes both the rendered shell and the footprint used by localWalls.
@@ -31571,10 +31724,10 @@ const Neighbors=(()=>{
       a.shadow?.scale.setScalar(scale)
     }
     let shift=turtles.findIndex(a=>a.kind==='slider')+(random()<.5?0:1);
-    const state={actors,offer:null,reset,step,clear,dismiss,canTalk,talk};
+    const state={actors,offer:null,reset,refresh,step,clear,dismiss,canTalk,talk};
     const minVisitors=2,maxVisitors=4;
     const interval=()=>55+40*random();
-    let previous,lastRadius,changeIn;
+    let previous,lastRadius,changeIn,allowedCount=0;
     const reserve=[];
     function place(a,path){
       resize(a);
@@ -31603,19 +31756,29 @@ const Neighbors=(()=>{
       if(!p)return paths;
       return paths.filter(([start])=>dist(p,start)>14&&clear(start,start,.55))
     }
-    function reset(){
-      state.offer=null;
+    function addDuck(){
       previous=pick(strolls.filter(path=>path!==previous));
       const patrol=points(previous);
       if(random()<.5)patrol.reverse();
+      place(friend,patrol);
+      actors.unshift(friend);
+      if(!friend.shadow)state.mount?.(friend)
+    }
+    function reset(){
+      state.offer=null;
+      for(const a of actors.filter(a=>a.zodiac))depart(a);
+      actors.length=0;
+      if(eligible('feathers'))addDuck();
+      else if(friend.o){
+        friend.o.visible=false;
+        if(friend.shadow)friend.shadow.visible=false
+      }
       // Rotate the same five turtle rigs through their normal routes.
       slots.forEach((path,i)=>{
         const a=turtles[(i+shift)%turtles.length];
-        a.points=path;actors[i+1]=a
+        a.points=path;actors.push(a)
       });
       shift=(shift+1)%turtles.length;
-      for(const a of actors.filter(a=>a.zodiac))depart(a);
-      place(friend,patrol);
       for(const a of actors)if(a.turtle){
         a.stage=random()<.5?2:3;
         place(a,a.points)
@@ -31623,13 +31786,14 @@ const Neighbors=(()=>{
       // Shuffle once per outing. Only a neighbour awaiting a hand-in gets
       // a guaranteed place by the gate. Other routes can start unoccupied.
       reserve.length=0;
-      const others=residents.slice();
+      const others=residents.filter(a=>eligible(a.kind));
+      allowedCount=others.length;
       while(others.length)reserve.push(others.splice(Math.floor(random()*others.length),1)[0]);
       const count=minVisitors+Math.floor(random()*(maxVisitors-minVisitors+1));
       const paths=districts.map(pick);
       // Keep one of the existing visitor slots on the farm bridge for
       // the farmer's next assignment or trade. Hand-ins still use the gate.
-      const farmer=atFarm()&&!readyForReturn('ox');
+      const farmer=atFarm()&&reserve.some(a=>a.kind==='ox')&&!readyForReturn('ox');
       if(farmer)paths.splice(3,1);
       if(reserve.some(a=>readyForReturn(a.kind))){
         arrive(paths.shift());
@@ -31637,7 +31801,22 @@ const Neighbors=(()=>{
         greeter.a=face(greeter,roads.home);greeter.rest=3.2
       }
       if(farmer)arrive(districts[3][2],reserve.findIndex(a=>a.kind==='ox'));
-      while(reserve.length>residents.length-count)arrive(paths.splice(Math.floor(random()*paths.length),1)[0]);
+      while(reserve.length&&reserve.length>allowedCount-count)arrive(paths.splice(Math.floor(random()*paths.length),1)[0]);
+      changeIn=interval()
+    }
+    // A first win, rescue or farm hand-in can happen mid-walk. Keep the
+    // speaker, existing walkers and their positions while adding newcomers.
+    function refresh(){
+      if(!actors.includes(friend)&&eligible('feathers'))addDuck();
+      const incoming=residents.filter(a=>eligible(a.kind)&&!actors.includes(a)&&!reserve.includes(a));
+      if(!incoming.length)return;
+      allowedCount+=incoming.length;
+      while(incoming.length)reserve.push(incoming.splice(Math.floor(random()*incoming.length),1)[0]);
+      const farmer=reserve.findIndex(a=>a.kind==='ox');
+      if(farmer>=0)arrive(districts[3][2],farmer);
+      const count=minVisitors+Math.floor(random()*(maxVisitors-minVisitors+1));
+      const paths=districts.filter((_,i)=>i!==3).map(pick);
+      while(reserve.length&&allowedCount-reserve.length<count)arrive(paths.splice(Math.floor(random()*paths.length),1)[0]);
       changeIn=interval()
     }
     // Enter and leave beyond the 13-metre rendering boundary. Pause the
@@ -31645,11 +31824,11 @@ const Neighbors=(()=>{
     // itself pauses in dialogue. A persistent bubble can stay up indefinitely
     // while distant residents continue to enter and leave the neighbourhood.
     function changeVisitors(p){
-      const count=residents.length-reserve.length;
+      const count=allowedCount-reserve.length;
       const waiting=reserve.some(a=>readyForReturn(a.kind));
       const exits=actors.filter(a=>a.zodiac&&dist(a,p)>14&&(!readyForReturn(a.kind)||waiting)&&!(a.kind==='ox'&&atFarm()));
       const entries=vacant(p);
-      if(count<maxVisitors&&entries.length&&(waiting||count===minVisitors||!exits.length||random()<.5)){
+      if(reserve.length&&count<maxVisitors&&entries.length&&(waiting||count===minVisitors||!exits.length||random()<.5)){
         arrive(pick(entries))
       }else if(count>minVisitors&&exits.length){
         depart(pick(exits))
@@ -31683,7 +31862,7 @@ const Neighbors=(()=>{
     const ahead=(a,b,d)=>({x:a.x+d*Math.cos(b),z:a.z-d*Math.sin(b)});
     // Only an explicit press starts speech. Walking away closes the conversation.
     function canTalk(p){
-      return !state.offer&&dist(friend,p)<=1.45
+      return actors.includes(friend)&&!state.offer&&dist(friend,p)<=1.45
     }
     function talk(p){
       if(!canTalk(p))return;
@@ -32395,7 +32574,7 @@ const MemoryBook=(()=>{
         if(!dlg.open&&api.ready())grid()
       })
     }
-    return {key,setPreview,milestone,showFor,dismiss(){after=null;close()},get active(){return dlg.open}}
+    return {key,setPreview,milestone,showFor,history:roll=>saved.list(roll),dismiss(){after=null;close()},get active(){return dlg.open}}
   }
   return {key,entry,titles,library,create}
 })();
@@ -36759,8 +36938,24 @@ const Cooking=(()=>{
   function orders(S,unlimited=false){
     return dishes.filter(r=>plan(S,r,unlimited))
   }
+  // One critic can taste four mains, with a single drink on the first
+  // ticket. His drink is prepared and paid for but not part of the tasting.
+  function ticketReview(ticket){
+    return review(ticket.critic?ticket.results.filter(r=>r?.kind!=='pour'):ticket.results)
+  }
+  const tastingSize=4,visitEvery=3;
   function service(S,first=0,unlimited=false,partySize=null,{tableCount=6,random=Math.random}={}){
     rememberRecipes(S);
+    // Count completed shifts, not taps on the door. A partial shift saves
+    // paid tables and the tasting verdict, never jobs or prepared food.
+    const demo={shifts:S.place?.restaurant?.shifts,nightUnlocked:S.place?.restaurant?.nightUnlocked};
+    const ledger=()=>unlimited?demo:S.place?.restaurant;
+    const positive=n=>Number.isSafeInteger(n)&&n>0?n:0;
+    const number=()=>positive(ledger()?.shifts)+1;
+    const paid=()=>Math.min(minimum,positive(ledger()?.shiftServed));
+    const tasting=()=>number()%visitEvery===0;
+    const criticDue=()=>tasting()&&!(paid()&&['완벽','좋음','나쁨'].includes(ledger()?.criticGrade));
+    const portions=()=>Math.max(+criticDue(),minimum-paid())+(criticDue()?tastingSize-1:0);
     // side identifies the party (and its characters), tableId a physical
     // table. Keep a reservation from entering the doorway until leaving it.
     const visits=Array(tableCount).fill(0);
@@ -36775,7 +36970,8 @@ const Cooking=(()=>{
       }
       // Randomize ties so every table gets used even in a short service.
       const fresh=available.filter(id=>id!==t.tableId);
-      const choices=fresh.length?fresh:available;
+      const front=t.critic&&available.filter(id=>id<2);
+      const choices=front?.length?front:fresh.length?fresh:available;
       t.tableId=choices[Math.floor(random()*choices.length)];
       visits[t.tableId]++
     }
@@ -36794,37 +36990,40 @@ const Cooking=(()=>{
         const dish=t.drinks[i]?{...main,drink:t.drinks[i]}:main;
         const p=plan(S,dish,unlimited,bag);
         if(!p)return null;
-        const ticket={side:t.side,tableId:t.tableId,dish,...p,step:0,pressed:false,results:[]};
+        const ticket={side:t.side,tableId:t.tableId,critic:t.critic,dish,...p,step:0,pressed:false,results:[]};
         reserve(bag,ticket);
         tickets.push(ticket)
       }
       return tickets
     }
-    function move(t,phase){
+    function move(t,phase,critic=false){
       t.phase=phase;t.time=0;
       if(phase==='arrive'){
         // No remaining stock outside the other party's order. Stock
         // cannot be replenished during service, so stop polling the door.
+        t.critic=critic;
         if(!offer(t)){t.phase='away';t.time=-Infinity;return}
         seat(t)
       }
       if(phase==='away'){
         t.dish=null;t.dishes=[];t.drinks=[];t.partySize=0;
-        t.review=null;t.reviews=[]
+        t.review=null;t.reviews=[];t.critic=false;t.verdict=null
       }
     }
     // A menu choice can use up the last ingredients for two other dishes.
     // Try alternatives before shrinking the group, and reserve a single
     // portion for each future table still needed to complete this shift.
-    function choose(candidates,n,bag={}){
+    function choose(candidates,n,bag={},distinct=0){
       const chosen=[],failed=new Set();
       function fill(reserved){
         if(chosen.length===n)return true;
-        const key=Object.keys(reserved).sort().map(k=>k+reserved[k]).join('/');
+        const key=chosen.length+':'+Object.keys(reserved).sort().map(k=>k+reserved[k]).join('/')+
+          (chosen.length<distinct?'|'+chosen.map(d=>d.id).sort().join('/'):'');
         if(failed.has(key))return false;
         // Prefer different meals, but guests may order the same dish.
         const menu=candidates.slice().sort((a,b)=>Number(chosen.includes(a))-Number(chosen.includes(b)));
         for(const dish of menu){
+          if(chosen.length<distinct&&chosen.includes(dish))continue;
           const p=plan(S,dish,unlimited,reserved);
           if(!p)continue;
           const next={...reserved};
@@ -36845,20 +37044,32 @@ const Cooking=(()=>{
       const candidates=dishes.slice(cursor).concat(dishes.slice(0,cursor));
       const rank=d=>Number(other.dishes.includes(d));
       candidates.sort((a,b)=>rank(a)-rank(b));
-      const size=partySize??(1+Math.floor(random()*4));
-      for(let n=size;n>=1;n--){
-        const meals=choose(candidates,n+later,bag);
+      const size=t.critic?tastingSize:partySize??(1+Math.floor(random()*4));
+      for(let n=size;n>=(t.critic?tastingSize:1);n--){
+        // Reserve the rest of the minimum service as well. Prefer four
+        // different dishes; with a small pantry allow repeats on request.
+        const meals=(t.critic&&choose(candidates,n+later,bag,tastingSize))||choose(candidates,n+later,bag);
         if(!meals)continue;
-        t.dishes=meals.slice(0,n);t.dish=t.dishes[0];t.partySize=n;
-        t.drinks=owns(S,'soda')?t.dishes.map(()=>drinkIds[Math.floor(random()*drinkIds.length)]):[];
+        t.dishes=meals.slice(0,n);t.dish=t.dishes[0];t.partySize=t.critic?1:n;
+        t.drinks=owns(S,'soda')?Array.from({length:t.partySize},()=>drinkIds[Math.floor(random()*drinkIds.length)]):[];
         cursor=(dishes.indexOf(t.dishes.at(-1))+1)%dishes.length;
         return true
       }
       return false
     }
     const closing=()=>!open&&tables.some(t=>t.phase!=='away');
+    const canClose=()=>open&&!active&&served>=minimum&&!criticDue();
+    function completeShift(){
+      const book=ledger();
+      book.shifts=number();
+      delete book.shiftServed;delete book.criticGrade;delete book.tastingStart;
+    }
+    // Leaving the page after all required diners were served counts as
+    // closing. Do not offer a fresh shift with no ingredients on reload.
+    if(paid()>=minimum&&!criticDue())completeShift();
     function endService(){
-      if(!open||active||served<minimum)return false;
+      if(!canClose())return false;
+      completeShift();
       open=false;unlimited=nextUnlimited;
       // The tables share one doorway. A pair that has barely stepped in
       // turns back first, and seated parties follow a stride apart.
@@ -36876,11 +37087,19 @@ const Cooking=(()=>{
       return true
     }
     function canOpen(){
-      return !open&&!closing()&&(unlimited||!!choose(dishes,minimum))
+      return !open&&!closing()&&(unlimited||!!choose(dishes,portions()))
     }
     function start(){
       if(!canOpen())return false;
-      served=0;open=true;move(tables[0],'arrive');tables[1].time=.45;
+      served=paid();open=true;
+      if(criticDue()){
+        // Reopening a saved visit with the same inventory must not reroll
+        // the four recipes. Store the rotation, not a copy of the dishes.
+        const book=ledger();
+        if(!Number.isInteger(book.tastingStart)||!dishes[book.tastingStart])book.tastingStart=cursor;
+        cursor=book.tastingStart
+      }
+      move(tables[0],'arrive',criticDue());tables[1].time=.45;
       return true
     }
     function tick(dt){
@@ -36928,10 +37147,19 @@ const Cooking=(()=>{
         rememberRecipes(S);
         for(const [key,n] of Object.entries(bill))source(S,key)[key]-=n
       }
-      table.reviews=tickets.map(p=>review(p.results));
+      table.reviews=tickets.map(ticketReview);
       table.review=table.reviews.find(r=>r?.grade==='나쁨')||
         table.reviews.find(r=>r?.grade==='좋음')||table.reviews.find(Boolean)||null;
       move(table,'eat');active=null;served++;
+      const book=ledger();
+      book.shiftServed=served;
+      if(table.critic){
+        const perfect=table.reviews.filter(r=>r?.grade==='완벽').length;
+        book.criticGrade=table.review.grade;
+        table.verdict={perfect,unlocked:perfect===tastingSize&&!unlimited&&book.nightUnlocked!==true,
+          practice:unlimited,next:number()+visitEvery};
+        if(table.verdict.unlocked)book.nightUnlocked=true
+      }
       return {dish,dishes:tickets.map(p=>p.dish),side,tableId:table.tableId,payment}
     }
     function setUnlimited(on){
@@ -36941,6 +37169,13 @@ const Cooking=(()=>{
       if(!open)unlimited=on
     }
     return {start,endService,tick,take,press,finish,tables,setUnlimited,minimum,
+      get number(){return number()},
+      get continuing(){return paid()>0},
+      get criticDue(){return criticDue()},
+      get criticIn(){return (visitEvery-number()%visitEvery)%visitEvery},
+      get nightUnlocked(){return ledger()?.nightUnlocked===true},
+      get portions(){return portions()},
+      get canClose(){return canClose()},
       purchase:key=>!open&&!closing()&&!active&&buy(S,key),
       get canOpen(){return canOpen()},
       get served(){return served},
@@ -36949,7 +37184,7 @@ const Cooking=(()=>{
       progress:t=>Math.max(0,Math.min(1,t.time/duration[t.phase])),
       get open(){return open},get active(){return active}}
   }
-  return {names,fish,garlic,meats,tradeIds,trades,trade,equipment,owns,installed,drinks,drinkPrice,pourZone,
+  return {names,fish,garlic,meats,tradeIds,trades,trade,equipment,owns,installed,drinks,drinkPrice,pourZone,ticketReview,tastingSize,
     recipes,dishes,discoveryIngredients,foundIngredient,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,orders,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
@@ -38442,6 +38677,7 @@ function diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,
       basil(food,-.069,.054,-.066,.036);
       detail(food,.028,'#ffde63',.065,.036,.077,{s:[1.32,.74,.73]})
     }
+    food.name='plateFood';
     pmerge(bowl);pmerge(food);
     cache.set(id,g);return g.clone()
   }
@@ -38548,6 +38784,8 @@ function diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,
   P.beginServing=(which,tableId=which)=>{
     if(walking||taking||!tray.visible)return;
     side=which;time=cycle=depart=0;walking=true;
+    // One guest at a tasting can have four plates.
+    party=plates.filter(p=>p.visible).length;
     returnTray.visible=false;
     P.serviceHall=false;
     useTable(tableId);
@@ -39036,24 +39274,41 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
       pm,plaque,plate,bottle,wood,oak,blue,brass,glass,shine,tile,passZ,fabric,clay,herb,glaze:shopArt.frost()});
     diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,ring,plate,pm,pcy,detail,
       pbx,prb,pao,pmerge,pipe,basil,brass,wood,oak,blue,tile,iron,fabric});
-    function diner(side,index){
+    function diner(side,index,critic=false){
       const companion=index%2===1,secondPair=index>=2;
       const alternate=(side>0)!==secondPair;
       const cat=!companion&&alternate,panda=companion&&alternate;
       let seat;
-      const fur=companion?(panda?'#fffaeb':'#bc7642'):cat?'#e89953':'#fff2d8';
+      const fur=critic?'#bb6739':companion?(panda?'#fffaeb':'#bc7642'):cat?'#e89953':'#fff2d8';
       const snout='#fff6df',ink='#402a26',rose='#f59b8a';
-      const shirt=secondPair?(companion?'#b45b80':'#5184ad'):companion?(panda?'#5884bb':'#f6b043'):cat?'#ee6848':'#48a897';
+      const shirt=critic?'#213a56':secondPair?(companion?'#b45b80':'#5184ad'):companion?(panda?'#5884bb':'#f6b043'):cat?'#ee6848':'#48a897';
       const anchor=group(s);
       const guest=group(anchor,0,0,-.68);
       const head=group(guest,0,.673,.046);
       const coat=group(guest),eyes=group(head),face=group(head);
       const hands=[];
-      psp(coat,.197,shirt,0,.449,-.009,{s:[.93,1,.805]});
-      psp(coat,.168,snout,0,.471,.014,{s:[.976,.528,.958]});
+      psp(coat,.197,shirt,0,.449,-.009,{s:[critic?1.08:.93,1,.805]});
+      psp(coat,.168,critic?shirt:snout,0,.471,.014,{s:[.976,.528,.958]});
       psp(face,.228,fur,0,0,0,{s:[1.062,.929,.965]});
+      if(critic){
+        // A chestnut bear in a double-breasted jacket and a little toque.
+        pcy(face,.139,.131,.078,cream,0,.211,-.026);
+        pcy(face,.138,.137,.022,'#a22822',0,.196,-.026);
+        for(let i=-1;i<=1;i++)psp(face,.093,snout,.089*i,.28-.023*Math.abs(i),-.026,{s:[1.03,1,1.36]});
+        pipe(face,[[-.035,.01,.233],[0,.02,.238],[.035,.01,.233]],.007,brass);
+        pipe(face,[[-.026,-.046,.234],[0,-.057,.233],[.026,-.046,.234]],.004,ink);
+        detail(coat,.029,'#c63523',0,.521,.167)
+      }
       for(const e of [-1,1]){
-        if(companion){
+        if(critic){
+          psp(face,.093,'#763a27',.185*e,.136,-.044,{s:[1,1,.67]});
+          psp(face,.061,'#edac77',.187*e,.136,-.002,{s:[1,1,.46]});
+          psp(face,.041,ink,.094*e,.084,.185,{s:[1,.34,.38],rz:e*.24,ry:e*.38});
+          pmk(face,new T.TorusGeometry(.058,.007,6,24),brass,.089*e,.005,.229,{ry:e*.32});
+          pipe(face,[[.144*e,.008,.211],[.205*e,.015,.122],[.238*e,.011,.016]],.005,brass);
+          psp(coat,.054,'#c63523',.048*e,.52,.157,{s:[1.13,.65,.49],rz:e*.24});
+          for(let j=0;j<2;j++)detail(coat,.012,brass,.043*e,.456-j*.048,.172)
+        }else if(companion){
           const dark=panda?'#303036':'#975029';
           psp(face,.091,dark,.165*e,.15,-.038,{s:[1,1,.69]});
           psp(face,.056,panda?'#67534e':'#eaa174',.17*e,.153,.003,{s:[1,1,.44]});
@@ -39077,7 +39332,7 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
         psp(hand,.064,panda?'#303036':fur,0,.01,.12,{s:[.952,.91,1.04]});
         hands.push(hand)
       }
-      detail(face,.023,cat||companion?ink:'#a95049',0,-.024,.231,{s:[1,.71,.604]});
+      detail(face,critic?.031:.023,critic||cat||companion?ink:'#a95049',0,-.024,.231,{s:[1,.71,.604]});
       const dish=group(anchor,0,.422,-.264);
       for(const batch of [coat,eyes,face])pmerge(batch);
       const feet=[];
@@ -39093,8 +39348,8 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
         const v=Math.max(0,Math.min(1,(u-a)/(b-a)));
         return v*v*(3-2*v)
       };
-      let phase='away',progress=0,served=false,count=1;
-      const set=(next,p=0,size=1,tableId=side)=>{
+      let phase='away',progress=0,food=null,count=1,plateOnly=false;
+      const set=(next,p=0,size=1,tableId=side,only=false)=>{
         // A party keeps its identity while moving between physical tables.
         // This also works on a first draw after skipping the entrance.
         const place=floor.seats[tableId][index];
@@ -39104,10 +39359,11 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
           anchor.rotation.y=seat.heading
         }
         phase=next;
+        plateOnly=only;
         count=size;
         progress=Math.max(0,Math.min(1,p));
         if(next==='away'){
-          served=false;
+          food=null;
           dish.visible=guest.visible=shadow.visible=false
         }
       };
@@ -39116,7 +39372,8 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
         set,
         serve(){
           const meal=P.portion(side,index);
-          dish.clear();served=!!meal;
+          dish.clear();
+          food=meal?.getObjectByName('plateFood');
           if(meal)dish.add(meal)
         },
         step(time){
@@ -39138,15 +39395,16 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
           const walk=u*length*2*pi;
           const swing=Math.sin(walk)*stride;
           const bite=phase==='eat'?Math.sin(progress*pi*(companion?5:4))**4:0;
-          guest.visible=approach>0;
+          guest.visible=!plateOnly&&approach>0;
           shadow.visible=moving&&length*u>1.2&&remaining>.138;
-          if(phase==='leave')served=false;
-          dish.visible=served&&phase==='eat'&&progress<1;
+          if(phase==='leave')food=null;
+          dish.visible=!!food&&phase==='eat'&&progress<1;
           if(dish.visible){
             dish.scale.setScalar(.926);
-            dish.children[0].children[1].scale.setScalar(Math.max(0,1-.94*progress))
+            const eaten=critic||plateOnly?smooth(index,index+1,progress*4):progress;
+            food.scale.setScalar(Math.max(0,1-.94*eaten))
           }
-
+          if(plateOnly)return 0;
           guest.scale.setScalar(approach);
           let door=0;
           if(moving){
@@ -39175,7 +39433,7 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
           head.position.y=.698+.009*Math.sin(t)-bite*.059;
           head.position.z=.046+bite*.057;
           head.rotation.y=settle*(1-bite)*(-.32*Math.sin(seat.heading)+.072*Math.sin(t*.67));
-          head.rotation.x=.063+.042*Math.sin(t*.75)+bite*.39;
+          head.rotation.x=.063+.042*Math.sin(t*.75)+bite*.39-(critic?.19*settle*(1-bite):0);
           head.rotation.z=.054*Math.cos(t*.812)*(1-bite);
           eyes.scale.y=(time+(side?1.68:0)+index*.88)%4.52<.12||bite>.87?.128:1;
           for(let j=0;j<2;j++){
@@ -39191,17 +39449,25 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
     }
     const guests=[0,1].map(side=>{
       const members=Array.from({length:4},(_,i)=>diner(side,i));
+      let critic=null,tasting=false;
       return {
-        set(phase,progress,size=1,tableId=side){
-          members.forEach((guest,i)=>guest.set(i<size?phase:'away',progress,size,tableId))
+        set(phase,progress,size=1,tableId=side,asCritic=false){
+          tasting=asCritic;
+          if(tasting&&!critic)critic=diner(side,0,true);
+          critic?.set(tasting?phase:'away',progress,1,tableId);
+          members.forEach((guest,i)=>{
+            // The other place settings hold the remaining tasting plates.
+            const plateOnly=tasting&&i>0&&phase==='eat';
+            guest.set(plateOnly||(!tasting&&i<size)?phase:'away',progress,size,tableId,plateOnly)
+          })
         },
         serve(dishes){
-          dishes.forEach((dish,i)=>members[i].serve())
+          dishes.forEach((dish,i)=>(tasting&&i===0?critic:members[i]).serve())
         },
-        step:time=>members.reduce((door,guest)=>Math.max(door,guest.step(time)),0)
+        step:time=>members.reduce((door,guest)=>Math.max(door,guest.step(time)),tasting?critic.step(time):0)
       }
     });
-    P.guest=(side,phase,progress,partySize=1,tableId=side)=>guests[side]?.set(phase,progress,partySize,tableId);
+    P.guest=(side,phase,progress,partySize=1,tableId=side,critic=false)=>guests[side]?.set(phase,progress,partySize,tableId,critic);
     P.serve=(side,dishes)=>guests[side]?.serve(dishes);
 
     const stations=Object.values(modules).flat();
@@ -44720,7 +44986,7 @@ const KitchenMenu=(()=>{
     if(!folded)expandRecipe(i);
     if(complete(ticket)){
       const host=el('chefFinale');
-      const grade=Cooking.review(ticket.results).grade;
+      const grade=Cooking.ticketReview(ticket).grade;
       CookFinale.show(host,ticket.dish,grade,art(ticket.dish));
       host.classList.add('replay');CookFinale.stamp(host);
       host.onclick=dismissReplay;replayTimer=setTimeout(dismissReplay,2400)
@@ -44805,6 +45071,27 @@ const KitchenMenu=(()=>{
   function backToKitchen(){
     inspection=action=null;game.inspect(false);folded=true;view()
   }
+  function shiftNotice(){
+    if(shift.open||shift.closing)return '';
+    const lines=[shift.number+'번째 영업'];
+    if(shift.criticDue){
+      lines.push('미식가 방문');
+      if(!shift.unlimited)lines.push('총 '+shift.portions+'인분 필요');
+      lines.push(shift.nightUnlocked?'요리 4개를 주문해요':'요리 4개가 모두 완벽하면 야시장이 열려요')
+    }else if(shift.criticIn){
+      lines.push('미식가는 '+(shift.number+shift.criticIn)+'번째 영업에 찾아와요')
+    }else lines.push('미식가 시식 완료');
+    if(!shift.criticDue&&el('chefOpen').disabled)lines.push('재료 '+shift.portions+'인분 필요');
+    return (shift.unlimited?'연습 영업 · ':'')+lines.join(' · ')
+  }
+  function tastingResult(diner){
+    const {perfect,unlocked,practice,next}=diner.verdict;
+    const message=unlocked?'야시장이 열렸어요!':perfect<Cooking.tastingSize?'다음에는 '+next+'번째 영업에 올게요.':
+      practice?'연습 성공! 실제 영업에서 야시장을 열어 보세요.':'네 접시 모두 훌륭했어요!';
+    return '<strong>미식가 · 완벽 '+perfect+'/'+Cooking.tastingSize+'</strong>'+
+      '<div class="tastingMarks">'+diner.reviews.map((r,i)=>'<span aria-label="'+diner.dishes[i].n+' '+r.grade+'">'+
+        art(diner.dishes[i])+stamp(r.grade)+'</span>').join('')+'</div>'+message
+  }
   function view(){
     bubbleLayout='';
     const ticket=current();
@@ -44819,21 +45106,24 @@ const KitchenMenu=(()=>{
     el('chefExit').textContent=rehearsal?'연습실':'나가기';
     const close=el('chefClose');
     close.hidden=!!ticket||!shift.open;
-    close.disabled=shift.served<shift.minimum;
-    close.textContent=close.disabled?'가게 닫기 · '+shift.served+'/'+shift.minimum+' 테이블':'가게 닫기';
+    close.disabled=!shift.canClose;
+    close.textContent=shift.served<shift.minimum?'가게 닫기 · '+shift.served+'/'+shift.minimum+' 테이블':
+      shift.criticDue?'미식가 주문 대기':'가게 닫기';
     el('chefOpen').disabled=!shift.canOpen;
     el('chefEquipment').disabled=shift.closing;
-    el('chefNotice').textContent=!shift.open&&!shift.closing&&el('chefOpen').disabled?
-      '가게를 열려면 요리 '+shift.minimum+'인분의 재료가 필요해요':'';
-    el('chefOpen').querySelector('span').textContent=shift.closing?'마감 중':'가게 열기';
+    el('chefNotice').textContent=shiftNotice();
+    el('chefNotice').classList.toggle('tasting',shift.criticDue);
+    el('chefOpen').querySelector('span').textContent=shift.closing?'마감 중':shift.continuing?'영업 이어가기':'가게 열기';
     el('chefKitchen').classList.toggle('zooming',!!action);
     el('chefKitchen').classList.toggle('inspecting',!!inspection);
     el('chefOverview').hidden=!inspection||!!action;
     if(inspection)el('chefOverview').textContent='‹ 주방  ·  '+deviceName(inspection.key,inspection.slot);
     const review=el('chefReview');
     const diner=shift.tables.filter(t=>t.phase==='eat'&&t.review).sort((a,b)=>a.time-b.time)[0];
-    review.hidden=!!ticket||!diner;
-    if(!review.hidden)review.innerHTML=diner.reviews.map((r,i)=>r?
+    review.hidden=!!ticket||!diner||!shift.open;
+    review.classList.toggle('tasting',!!diner?.verdict);
+    if(diner?.verdict)review.dataset.seat=diner.tableId;
+    if(!review.hidden)review.innerHTML=diner.verdict?tastingResult(diner):diner.reviews.map((r,i)=>r?
       '<div>'+rating(r,diner.dishes[i].n)+'</div>':'').join('');
     if((collecting&&!hanging)||serving)return;
     if(ticket){
@@ -44843,11 +45133,13 @@ const KitchenMenu=(()=>{
     }
     if(!shift.open)return;
     let visible=0;
-    for(const {side,phase,dish,tableId} of shift.tables){
+    for(const {side,phase,dish,tableId,critic} of shift.tables){
       const button=el('chefGuest'+side);
       button.hidden=phase!=='wait'||!dish;
       if(!button.hidden){
-        button.setAttribute('aria-label','곽곽이에게 '+(tableId+1)+'번 테이블 주문 부탁하기');
+        button.textContent=critic?'미식가 주문':'주문';
+        button.classList.toggle('tasting',!!critic);
+        button.setAttribute('aria-label','곽곽이에게 '+(tableId+1)+'번 테이블 '+button.textContent+' 부탁하기');
         visible++
       }
     }
@@ -44870,7 +45162,7 @@ const KitchenMenu=(()=>{
     // Reserve the whole party immediately but reveal the slips only on return.
     collecting='table';folded=true;
     selected=0;
-    game.collect(side,ticket.tickets.length,ticket.tableId);
+    game.collect(side,shift.tables[side].partySize,ticket.tableId);
     view()
   }
   function collect(dt){
@@ -44886,7 +45178,7 @@ const KitchenMenu=(()=>{
         counts.set(name,(counts.get(name)||0)+1)
       }
       const items=Array.from(counts,([name,n])=>name+(n>1?' × '+n:'')).join(', ');
-      const call=el('chefCall'),line=(shift.active.tableId+1)+'번 테이블 주문이야!';
+      const call=el('chefCall'),line=(shift.active.tableId+1)+'번 테이블 '+(shift.active.critic?'미식가가 네 접시를 주문했어!':'주문이야!');
       call.firstElementChild.textContent=line;
       call.lastElementChild.textContent=items;
       game.announce(line+' '+items)
@@ -44995,7 +45287,7 @@ const KitchenMenu=(()=>{
     plating=Math.max(0,plating-dt);
     const host=el('chefFinale'),ticket=current();
     if(before>displaySeconds&&plating<=displaySeconds){
-      CookFinale.show(host,ticket.dish,Cooking.review(ticket.results).grade,art(ticket.dish));
+      CookFinale.show(host,ticket.dish,Cooking.ticketReview(ticket).grade,art(ticket.dish));
       game.sound('serve')
     }
     const impact=displaySeconds-stampDelay;
@@ -45044,7 +45336,7 @@ const KitchenMenu=(()=>{
     if(!w||!h||key===bubbleLayout)return;
     bubbleLayout=key;
     const bounds=group.getBoundingClientRect(),obstacles=[],requests=[];
-    for(const node of [el('chefControls'),el('phud').querySelector('.ptop'),el('phud').querySelector('.walkTools')]){
+    for(const node of [el('chefControls'),el('chefReview'),el('phud').querySelector('.ptop'),el('phud').querySelector('.walkTools')]){
       const b=node.getBoundingClientRect();
       if(b.width&&b.height)obstacles.push([b.left-bounds.left,b.top-bounds.top,b.right-bounds.left,b.bottom-bounds.top])
     }
@@ -46612,7 +46904,18 @@ function boot(hot,switching=false){
   }
   Growth.migrate(S);
   delete S.place.bridge;delete S.place.flower;
-  Errands.open(S.place);errandButtons();
+  Errands.open(S.place);
+  const progress=TownProgress.prepare(S,now());
+  if(progress.checkAlbum&&!playtest){
+    // Read only the existing album's index, never full-size images.
+    memories.history(storagePrefix+'album:'+S.albumId).then(({rows,blocked})=>{
+      if(blocked||S.place.progress!==progress||!progress.checkAlbum)return;
+      TownProgress.restoreDate(S.place,rows,now());
+      if(WK.on)refreshTown();
+      if(ready)save()
+    })
+  }
+  errandButtons();
   if(S.place?.garden&&typeof S.place.garden==='object')Cultivation.prepare(S.place.garden);
   Cooking.rememberRecipes(S);
   for(const pet of PetFamily.members(S)){
@@ -46653,7 +46956,7 @@ function boot(hot,switching=false){
   if(switching){T.welcome=null;setDeveloper(developer)}
   else if(imported)setDeveloper(false);
   else try{developer=localStorage.getItem(devKey)===String(S.born)}catch{}
-  TU.seen=S.tut.seen||'';vEnsure(S);
+  vEnsure(S);TU.seen=S.tut.seen||'';
   for(const pet of Object.values(S.family))if(pet.voice)vEnsure(pet);
   if(switching)statFeedback.baseline(S);
   else return resumeCare()
@@ -47417,9 +47720,11 @@ const TRK={
   dance:{n:'춤춰',lv:1,pre:'stand',dur:3.6,sayit:'실룩실룩~',go:'일어선 거북이를 누른 채 위아래로 흔들고',pl:'일어선 거북이를 누른 채 위아래로 흔들어',how:'일어서 상태에서 누른 채 위아래로 흔들기',act:'실룩실룩 춤을 춰요'}};
 const vNeed=k=>TRK[k].lv?VNA:VNB,skOdds=k=>Math.min(.95,.25+.1*(S.voice.sk[k]||0));
 const trainedTrick=k=>S.voice.tr[k]?.n>=vNeed(k);
-const advancedNeed=3,advancedHint=`기본 동작 ${advancedNeed}개를 익히면 새 고급 동작을 배울 수 있어요.`;
+const TBOND=PetFamily.trainingBond;
+const trainingReady=()=>S.stage===3&&(developer||S.practiceData.trainingBond===true||S.bond>=TBOND);
+const advancedHint=`기본 동작 ${Tournament.basic.length}개를 모두 익히면 고급 동작을 배울 수 있어요.`;
 // Count completed words on the current turtle. A lesson in an older save can always continue.
-const trickUnlocked=k=>developer||!TRK[k].lv||S.voice.tr[k]?.n>0||Tournament.basicCount(trainedTrick)>=advancedNeed;
+const trickUnlocked=k=>trainingReady()&&(developer||!TRK[k].lv||S.voice.tr[k]?.n>0||Tournament.basic.every(trainedTrick));
 const VC={d:null,st:'idle',idle:0,typed:false,error:'',retry:false,done:true,ready:false};
 const speechOwner=pet=>JSON.stringify([pet.petId,pet.joined,pet.order]);
 const TR={on:false,k:null,idle:0,offer:null,offT:0};
@@ -47436,6 +47741,12 @@ function vEnsure(pet){
     if(d.lv&&skill)sk[k]=skill
   }
   pet.voice={name:{n:count(name.n,VN),w:[]},tr,sk};
+  // Keep earned lessons on older saves, even after a fall in affection.
+  if(!pet.practiceData||typeof pet.practiceData!=='object'||Array.isArray(pet.practiceData))pet.practiceData={};
+  PetFamily.rememberBond(pet);
+  if(pet.stage===3&&Object.keys(tr).length)pet.practiceData.trainingBond=true;
+  if(pet.tut?.lesson==='notebook')delete pet.tut.seen;
+  if(/^tr[1-4]$/.test(pet.tut?.st)&&!pet.practiceData.trainingBond)pet.tut={st:'wait',ack:1};
   if(name.pending===true&&pet.name)pet.voice.name.pending=true
 }
 const vName=()=>S.voice.name.n>=VN;
@@ -47538,7 +47849,7 @@ function hear(raw,match){
   }
   // An unheard word, an untrained move and a physical stumble are distinct.
   // A turtle with no lessons can still turn towards its own name.
-  const k=m.key&&S.stage>=3&&(developer||S.voice.tr[m.key]?.n)?m.key:null;
+  const k=m.key&&(developer||S.voice.tr[m.key]?.n)&&trickUnlocked(m.key)?m.key:null;
   if(!k&&!m.call){T.face=Math.max(T.face,.65);return}
   FM.q={k,call:m.call};
   runNextCommand()
@@ -47699,6 +48010,7 @@ function trickStep(dt){const q=T.trick;
   if(T.chain&&!T.trick){const k=T.chain,pp=TRK[k].pre;if(T.pose!==pp)T.chain=null;else if(pp==='hide'?T.hide>.9:T.pw[pp]>=.999){T.chain=null;doTrick(k,{voice:true})}}}
 // a trick led by hand while the turtle is called
 function gestTrick(k,o){
+  if(!trainingReady())return;
   if(S.tut.st==='tr2'&&k!=='down'){hush('등껍질을 위에서 아래로 밀어 주세요.');return}
   if(!FM.on||!FM.arr||mode!=='pet')return;const D=TRK[k];
   if(!trickUnlocked(k)){
@@ -49595,7 +49907,7 @@ function step(dt,actor=null){
             T.nod=S.bond>=72?.8:.38;
             if(S.bond>=72)puff('h',headPos(),2)
           }
-          if(!Object.keys(S.voice.tr).length)hush('가까이 왔어요! 밀거나 톡톡 치거나 원을 그려 보세요. 방법은 훈련 수첩에 있어요.')
+          if(!Object.keys(S.voice.tr).length)hush(trainingReady()?'가까이 왔어요! 밀거나 톡톡 치거나 원을 그려 보세요.':'가까이 왔어요! 머리나 등을 살살 문질러 주세요.')
         }}}
       else turnTo(Math.atan2(-FM.dz,FM.dx),dt)}
     if(FM.arr&&FM.idle>FMWAIT+6*Routines.close(S)&&!/^tr[23]$/.test(S.tut.st)&&!T.trick&&!T.pose&&!T.handFood&&!TR.on&&VC.st==='idle'&&!VC.typed&&!TU.open&&T.busy<=0){endFace(true);goPlay()}
@@ -50322,7 +50634,7 @@ function drawStatus(){
   for(const [k] of ST){
     const measured=(s===1||s===2)&&k==='hunger'||s===2&&k==='clean';
     // A value just below a threshold should not round up to "clean" or "fed".
-    const low=p[k]<Growth.limits[k];
+    const low=p[k]<Growth.limits[k]||k==='bond'&&p.bond<TBOND&&!p.practiceData?.trainingBond;
     const v=k==='mood'?Mood.display(p):measured||low?Math.floor(p[k]):Math.round(p[k]);
     uiText($('v-'+k),v);$('b-'+k).style.width=v+'%'
   }
@@ -50337,7 +50649,9 @@ function ui(){syncTipsyScreen();tutTick();stageUI();updateRoster();roomShelf();s
   updateWork($('ov-work').classList.contains('on'));
   uiText($('coin'),coinBalance());
   for(const k in FOODS)uiText($('c-'+k),S.food[k]);
-  vendorUI();settingsUI();uiText($('bathCount'),bathPaid?'사용 중':S.shampoo+'개')
+  // Returning to a paused bath in the same pool doesn't spend another shampoo.
+  if(bathPaid&&mode!=='brush'&&!inPool(T.x,T.z))bathPaid=bathFinished=false;
+  vendorUI();settingsUI();uiText($('bathCount'),bathPaid&&mode==='brush'?'사용 중':S.shampoo+'개')
 }
 // The seller waits at home. Opening a visit never interrupts a lesson or
 // changes which turtle the player is caring for.
@@ -50345,7 +50659,7 @@ const vendorBell=$('vendorBell'),vendorSheet=$('ov-vendor');
 const vendorLabels={pellet:FOODS.pellet,lettuce:FOODS.lettuce,shampoo:{n:'샴푸',unit:'개'}};
 let greetedVisit,displayedVisit;
 function vendorAvailable(){
-  return ready&&S.egg&&!TU.intro&&!TU.open&&!lessonControls()&&!activity&&!NUR.anim&&!NUR.evo&&
+  return ready&&S.egg&&S.stage>=1&&!TU.intro&&!TU.open&&!lessonControls()&&!activity&&!NUR.anim&&!NUR.evo&&
     NUR.hatch<0&&!MG.on&&!WK.on&&!RC.on&&!PX.on&&!T.handFood&&!drag&&!FM.on&&!NUR.called&&
     VC.st==='idle'&&!VC.typed&&(mode==='pet'||mode==='feed')
 }
@@ -50436,7 +50750,7 @@ function setMode(m,quiet){
   }
   if(m==='brush'&&S.tut.st==='bath'&&S.tut.washing)bathPaid=true;
   if(m==='brush'&&!bathPaid&&!S.shampoo){note('목욕하려면 샴푸가 필요해요. 산책 중 거북상점에 들러 주세요.');return}
-  if(m!=='brush')bathPaid=bathFinished=false;
+  if(m!=='brush'&&(m!=='pet'||bathFinished))bathPaid=bathFinished=false;
   if(m==='feed'){
     if(NUR.called){NUR.called=0;trst()}
     if(!Object.values(S.food).some(n=>n>0)&&(S.stage<2||S.hunger<20)){
@@ -50450,7 +50764,7 @@ function setMode(m,quiet){
   // camera, watch overlay and other independent UI classes intact.
   document.body.classList.replace('mode-'+mode,'mode-'+m);
   mode=m;
-  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  markCareMode(m);
   $('tray').hidden=m!=='feed';$('ttray').hidden=m!=='play';if(m==='brush')endFace(false);
   if(m!=='play'&&TY.g){
     if(TY.st==='held')handAt(0,0,false);
@@ -50864,9 +51178,10 @@ function cameraLevel(){
     camMode!=='wide'||FM.on||mode==='brush'||mode==='play'&&TY.g&&!TY.wand;
   return focused?'focus':'room'
 }
-const roomOnlyControls=document.querySelectorAll('#callb,[data-mode="pet"],[data-mode="feed"],[data-mode="play"]');
+const roomOnlyControls=document.querySelectorAll('#callb,#fan [data-mode="feed"],#fan [data-mode="play"]');
 function viewButton(){
   const level=cameraLevel(),b=$('roomBack');
+  markCareMode(extensions.session.recall?'brush':mode);
   const house=level==='house',hall=viewedRoom()==='hall';
   const voiceChanged=house!==$('callb').disabled;
   if(house&&voiceChanged){
@@ -50985,9 +51300,10 @@ $('familyList').onclick=e=>{
   if(familyView.confirm!==id){
     familyView.confirm=id;hint.textContent=price.toLocaleString('ko-KR')+'쉘로 '+name+(id==='snail'?'를':' 알을')+' 데려올까요?'
   }else if(PetFamily.adopt(S,id,fresh,now(),developer)){
+    if(id!=='snail')S.place.progress.expansion=true;
     purchaseNotice(id==='snail'?name:name+' 알');
     familyView.confirm='';SND.happy();save();$('coin').textContent=coinBalance();
-    hint.textContent=id==='snail'?'달팽이가 전용 수조에 도착했어요.':'새 알을 수조에 옮겼어요.'
+    hint.textContent=id==='snail'?'달팽이가 전용 수조에 도착했어요.':'새 알을 수조에 옮겼어요. 집에서 방을 확장할 수 있어요.'
   }
   familyCards()
 };
@@ -52738,12 +53054,7 @@ function cropWait(ms){
   return [m>=60?Math.floor(m/60)+'시간':'',m%60?m%60+'분':''].filter(Boolean).join(' ')
 }
 function tapWingFixture(e){
-  const id=viewedRoom();
-  if(id==='sun')return tryHarvestLettuce(e);
-  if(id!=='yard'||!hasWing('yard'))return false;
-  const shed=houseRooms?.get('yard')?.shed;
-  if(!shed?.visible||!visibleHit(e,[shed]))return false;
-  return openHarvestStore()
+  return viewedRoom()==='sun'&&tryHarvestLettuce(e)
 }
 function openHarvestStore(){
   const stock=S.place?.garden?.crop||{};
@@ -52965,7 +53276,7 @@ $('newGame').onclick=()=>{closeAll();show('restart')};
 $('rst').onclick=()=>{
   checkpoint('새로 시작 전');endFace(false);setDeveloper(false);
   commands.reset();
-  S=fresh();Errands.open(S.place);errandButtons();HomeWings.normalize(S);Tournament.normalize(S,CUPS);toyTray();
+  S=fresh();Errands.open(S.place);TownProgress.prepare(S,now());errandButtons();HomeWings.normalize(S);Tournament.normalize(S,CUPS);toyTray();
   resetScene()
 };
 
@@ -53310,8 +53621,26 @@ const roads=Streets.create(VG),shopRoads=Streets.create(VG,{shopOnly:true});
 const canMapTravel=()=>developer&&WK.on&&WK.phase==='go'&&!PX.on&&!RC.on;
 // Shop hours follow the device clock, including when the map is open.
 const marketDate=worldDate;
+function placeOpen(id){
+  return developer||TownProgress.open(S.place,id)
+}
+function neighborOpen(kind){
+  if(WK.shopOnly)return false;
+  if(developer)return true;
+  const {progress:p,errands:book}=S.place;
+  if(kind==='feathers')return p.freeze===true;
+  if(kind==='ox')return p.rescued===true;
+  return Errands.farmOpen(book)
+}
+function refreshTown(){
+  TownProgress.advance(S.place,now());
+  if(!WK.on)return;
+  VW?.neighbors?.refresh();
+  if($('mnr'))refreshMini();
+  if(mapIsOpen())$('bigStops').innerHTML=mapStops(false)
+}
 function syncMarket(reset=false){
-  const kind=VillageMarkets.at(marketDate());
+  const kind=!WK.shopOnly&&placeOpen('market')?VillageMarkets.at(marketDate()):null;
   if(!reset&&WK.market===kind)return;
   for(const d of WK.marketDoors||[])d.aura.visible=false;
   if(VW.nightMarket)VW.nightMarket.visible=false;
@@ -53358,7 +53687,7 @@ $('marketGoods').onclick=e=>{
   const button=e.target.closest('[data-trade]'),date=marketDate();
   if(!button||button.disabled||!$('ov-market').classList.contains('on')||
      !WK.on||PX.on||WK.phase!=='go'||!WK.marketDoor||!Streets.nearby(WK,[WK.marketDoor]))return;
-  if(VillageMarkets.at(date)!==WK.market){syncMarket();return}
+  if(!placeOpen('market')||VillageMarkets.at(date)!==WK.market){syncMarket();return}
   const id=button.dataset.trade,{hunger,mood}=S;
   if(!VillageMarkets.buy(S,id,date,developer,WK.marketDoor.stall,now())){marketView();return}
   purchaseNotice(VillageMarkets.stalls.night.deals.find(deal=>deal.id===id).name);
@@ -53375,15 +53704,17 @@ function mapStops(small){
   const unit=small?.18:Math.max(.083,Math.min(.185,76/($('msvg').clientWidth||650)));
   return (VW?.sandPlan||'')+snowBallMarker(small)+VillageWeather.map(S.place?.weather,unit)+(WK.doors||roads.doors).map(d=>{
     const shop=(lesson||WK.shopOnly)&&d.id==='bakery';
-    const color=shop?'#ef9c22':d.id==='hospital'?'#bd4644':'#1d6453';
+    const locked=!placeOpen(d.id);
+    const color=locked?'#6e7775':shop?'#ef9c22':d.id==='hospital'?'#bd4644':'#1d6453';
     const x=d.id==='home'?-31:d.x,z=d.z;
-    const role=travel?'role="button" tabindex="0" data-door="'+(d.stall||d.id)+'"':'role="img"';
+    const role=locked&&!small?'role="button" tabindex="0" data-locked="'+d.id+'"':travel?'role="button" tabindex="0" data-door="'+(d.stall||d.id)+'"':'role="img"';
     if(d.stall)return NightFair.mapIcon(d,role,VillageMarkets.row.z);
-    return '<g '+role+' aria-label="'+d.n+'" transform="translate('+x+' '+z+') scale('+unit+')">'+
-      (travel?'<circle r="18" fill="transparent"/>':'')+
+    const lock=locked?'<g transform="translate(10 8)"><circle r="9" fill="#374947" stroke="#fff9eb"/><path d="M-3 0v-3a3 3 0 1 1 6 0v3" fill="none" stroke="#ffd887" stroke-width="2"/><rect x="-5" y="-1" width="10" height="7" rx="1.5" fill="#ffd887"/></g>':'';
+    return '<g '+role+' aria-label="'+d.n+(locked?' 잠김, 조건 보기':'')+'" transform="translate('+x+' '+z+') scale('+unit+')">'+
+      (travel||locked?'<circle r="18" fill="transparent"/>':'')+
       (shop?'<circle r="19" fill="#ffc541" opacity=".56"/>':'')+
       '<circle r="13" stroke="'+color+'" stroke-width="2.4" fill="#fff9eb"/>'+
-      '<use href="#s-'+VSTOP[d.id].ic+'" x="-9" y="-9" width="18" height="18" color="'+color+'"/></g>'
+      '<use href="#s-'+VSTOP[d.id].ic+'" x="-9" y="-9" width="18" height="18" color="'+color+'"/>'+lock+'</g>'
   }).join('')
 }
 function mapArrow(){
@@ -53420,9 +53751,12 @@ function fullMap(){
     svg.innerHTML=mapBase().replace(/id="/g,'id="big-').replace(/url\(#/g,'url(#big-')+
       '<g id="bigEvents"></g><g id="bigStops"></g><g id="bigArrow">'+arrowShape+'</g>'
   }
-  const travel=canMapTravel();
+  TownProgress.advance(S.place,now());
+  const travel=canMapTravel(),locked=WK.doors.some(d=>!placeOpen(d.id));
+  uiHidden($('mapHint'),!locked);
+  uiText($('mapHint'),'자물쇠를 누르면 장소가 열리는 조건을 볼 수 있어요.');
   $('wt').textContent=travel?'눌러서 이동':'우리 마을';
-  svg.setAttribute('role',travel?'group':'img');
+  svg.setAttribute('role',travel||locked?'group':'img');
   $('bigEvents').innerHTML=routeLine;
   uiAttr($('bigEvents').firstElementChild,'points',homePoints());
   $('bigArrow').setAttribute('transform',mapArrow());
@@ -53431,7 +53765,16 @@ function fullMap(){
 }
 $('miniMap').onclick=fullMap;
 function mapTravel(event){
-  if(!canMapTravel()||!mapIsOpen())return;
+  if(!mapIsOpen())return;
+  const locked=event.target.closest('[data-locked]')?.dataset.locked;
+  if(locked){
+    if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+    event.preventDefault();
+    const door=WK.doors.find(d=>d.id===locked);
+    if(door)uiText($('mapHint'),door.n+' · '+TownProgress.hint(S.place,locked,now()));
+    return
+  }
+  if(!canMapTravel())return;
   const id=event.target.closest('[data-door]')?.dataset.door;
   const door=WK.doors.find(d=>(d.stall||d.id)===id);
   if(event.type==='keydown'){
@@ -53480,7 +53823,7 @@ function finishHomePlay(){
 function openWalk(){
   if(S.stage<2||!ready||RC.on||WK.on||PX.on||ovOn()||document.body.classList.contains('walking'))return;
   uiText($('departTitle'),S.stage===2?'거북상점까지 산책할까요?':
-    hasWalkEnergy()?'산책을 떠나시겠습니까?':'거북상점, 식당, 체육관, 병원에 들를 수 있어요. 출발할까요?');
+    hasWalkEnergy()?'산책을 떠나시겠습니까?':'배가 고파도 거북상점과 체육관, 병원에 갈 수 있어요. 출발할까요?');
   show('depart');$('departNo').focus({preventScroll:true})
 }
 $('departYes').onclick=()=>{
@@ -54082,6 +54425,7 @@ function beginWalk(){
   resetSteer();
   // Face from the doorway out to the road, including on the first shop walk.
   WK.shopOnly=S.stage===2;
+  TownProgress.advance(S.place,now());
   WK.roads=WK.shopOnly?shopRoads:roads;
   const {x,z}=WK.roads.home,[roadX,roadZ]=VNODE[VSTOP.home.node];
   const a=Math.atan2(z-roadZ,roadX-x);
@@ -54119,8 +54463,8 @@ function beginWalk(){
       ?PetFamily.bodySize({egg,stage},progressFor(S))*GRK
       :PetFamily.bodySize({egg,stage},.5);
     const crowd=Neighbors.create(roads,villageObstacles(),GroundPath.blocked,VW.fr,Math.random,walkSize,
-      kind=>Errands.status(S.place.errands,kind)==='ready',
-      ()=>!WK.shopOnly&&(Errands.status(S.place.errands,'ox')==='trade'||Errands.canOffer(S.place.errands,'ox',reqDay())));
+      kind=>Errands.status(S.place.errands,kind,S.place)==='ready',
+      ()=>neighborOpen('ox'),neighborOpen);
     VW.neighbors=Neighbors.attach(crowd,VW,{cloneTurtle,animTurtle,animWhiteDuck,groundY})
   }else VW.neighbors.reset();
   $('friendInvite').hidden=true;streetCall.reset();
@@ -54168,6 +54512,7 @@ function walkMeters(st){
 }
 // Consult the walk's first-visit flags before visit() records this stop.
 function payVisit(door){
+  if(!placeOpen(door.id))return false;
   if(developer)return true;
   const cost=Activities.enterStop(S,door.id,WK.seen);
   if(cost===null)return false;
@@ -54259,9 +54604,11 @@ function returnWalk(dt){
 function updateVillageSand(){Sandcastle.village(VW,S.place.play,VG.playground)}
 function leaveStop(){
   if(!WK.on||WK.phase!=='visit')return;
+  refreshTown();
+  syncMarket();
   if(WK.stop==='play')updateVillageSand();
   resetSteer();SND.stopTalk();T.sayT=0;WK.phase='go';WK.vt=0;WK.stop=null;WK.v=0;
-  refreshMini();hudWalk();streetActions()
+  refreshMini();hudWalk();errandButtons();streetActions()
 }
 function streetClear(p,q){
   const x0=Math.min(p.x,q.x),x1=Math.max(p.x,q.x),z0=Math.min(p.z,q.z),z1=Math.max(p.z,q.z);
@@ -54481,12 +54828,14 @@ const questLabels={offer:'새 부탁',active:'진행 중',ready:'완료 가능',
 function errandRole(kind){
   const job=Errands.residents[kind].job;
   if(kind!=='ox')return job;
-  const total=Errands.oxChain.length,done=S.place.errands.oxDone?.length??0;
-  return job+' · '+(done===total?'식재료 물물교환':`부탁 ${done+1}/${total}`)
+  const book=S.place.errands;
+  if(!Errands.farmOpen(book))return job+' · 연못의 부탁';
+  if(Errands.tradeOpen(book))return job+' · 식재료 물물교환';
+  return job+' · 농지 부탁 '+book.oxDone.length+'/'+(Errands.oxChain.length-1)
 }
 function errandButtons(){
   const book=S.place.errands,kinds=Object.keys(book.active),count=kinds.length;
-  const ready=kinds.some(k=>Errands.status(book,k)==='ready');
+  const ready=kinds.some(k=>Errands.status(book,k,S.place)==='ready');
   uiHidden($('errandBook'),!count);
   uiAttr($('journal'),'aria-label',count?'주민 부탁, 훈련과 현재 작업':'훈련과 현재 작업');
   uiHidden($('walkErrands'),!count||WK.shopOnly||WK.phase!=='go'||!!WK.rolling);
@@ -54501,10 +54850,17 @@ function errandHit(event,n=1){
   if(!book)return;
   if(Errands.advance(book,event,n).length){
     errandButtons();save()
-  }
+  }else if(book.active.ox&&(event==='fish'||event==='harvest'))errandButtons()
 }
 function errandGoals(kind,id,q){
-  return Errands.objectives(kind,id,q).map(({task,goal,count})=>
+  const items=Errands.objectives(kind,id,q,S.place);
+  if(kind==='ox'&&!q?.earned){
+    const title=id==='pond'?'연못에서 모두 낚기':id==='tractor'?'농지에서 구입하기':'수확물 가져오기';
+    return '<span class="oxGoal">'+title+'</span><span class="oxList">'+items.map(({task,goal,count})=>
+      '<span class="errandStep">'+task+'<b>'+(count>=goal?'✓ ':'')+Math.min(count,goal)+'/'+goal+'</b></span>'
+    ).join('')+'</span>'
+  }
+  return items.map(({task,goal,count})=>
     '<span class="errandStep">'+task+(q?'<b>'+(count>=goal?'✓':Math.floor(count)+'/'+goal)+'</b>':'')+'</span>'
   ).join('')
 }
@@ -54522,7 +54878,7 @@ function openErrands(){
   if(WK.on){resetSteer();WK.drag=null;WK.v=WK.want=0}
   $('errandList').innerHTML=active.map(([kind,q])=>{
     const r=Errands.residents[kind],d=Errands.details(kind,q.id,q);
-    const state=Errands.status(S.place.errands,kind);
+    const state=Errands.status(S.place.errands,kind,S.place);
     return `<li><header><span class="questOwner"><svg class="questIcon" role="img" aria-label="${questLabels[state]}"><use href="#i-quest-${state}"/></svg>${r.name} <small>${errandRole(kind)}</small></span>
       <span class="errandPay"><svg role="img" aria-label="쉘"><use href="#i-coin"/></svg>+${d.coins}</span></header>
       ${errandGoals(kind,q.id,q)}${state==='ready'?`<small>${returnHint(kind)}</small>`:''}</li>`
@@ -54571,7 +54927,7 @@ const streetCall=(()=>{
       if(WK.walls.some(o=>GroundPath.blocked(WK,a,o)))continue;
       if(!known){
         // One draw per encounter per outing, including a quiet encounter.
-        const id=farmer||random()<.3?Errands.choose(book,a.kind,S,random,reqDay()):null;
+        const id=farmer||random()<.3?Errands.choose(book,a.kind,S,random,reqDay(),placeOpen):null;
         if(!farmer||id)invites.set(a.kind,id);
         if(!id)continue;
         a.wave=1.6
@@ -54612,7 +54968,7 @@ const streetCall=(()=>{
       point.y+=a.callHeight;
       point.project(cam);
       if(Math.abs(point.z)>1||Math.abs(point.x)>1.02||point.y<-.94)continue;
-      const node=marker(count),state=Errands.status(S.place.errands,a.kind);
+      const node=marker(count),state=Errands.status(S.place.errands,a.kind,S.place);
       if(node.actor!==a||node.dataset.state!==state){
         const name=Errands.residents[a.kind].name;
         node.actor=a;node.dataset.state=state;
@@ -54663,7 +55019,7 @@ const streetCall=(()=>{
   function talk(a=current()){
     if(!a||!allowed()||!visible.includes(a)||!VW.neighbors.actors.includes(a))return;
     if(!nearby(a)){note('주민에게 가까이 다가가 주세요.');return}
-    const book=S.place.errands,state=Errands.status(book,a.kind),q=book.active[a.kind];
+    const book=S.place.errands,state=Errands.status(book,a.kind,S.place),q=book.active[a.kind];
     const id=q?.id??invites.get(a.kind);
     const r=Errands.residents[a.kind],d=Errands.details(a.kind,id,q);
     const trading=state==='trade';
@@ -54684,8 +55040,11 @@ const streetCall=(()=>{
     uiText($('neighbourName'),r.name);
     uiText($('neighbourWho'),errandRole(a.kind));
     const line=trading?'네가 기른 작물을 고기나 계란으로 바꿔 갈래?':
+      state==='ready'&&isDelivery(d,q)?'다 모았구나! 아래 수확물을 나한테 건네줄래?':
+      state==='ready'&&a.kind==='ox'&&id==='pond'?'다섯 종류를 다 낚았네! 내가 농지를 열고 다른 친구들도 데려올게.':
+      state==='ready'&&a.kind==='ox'&&id==='tractor'&&!q.earned?'트랙터도 장만했구나! 이젠 식당을 열고 나랑 물물교환도 할 수 있어.':
       state==='ready'?'부탁을 들어줬구나! 고마워. 이건 내 답례야.':
-      state==='active'?'아직 시간은 충분해. 다 끝나면 알려 줘!':d.line;
+      state==='active'&&a.kind!=='ox'?'아직 시간은 충분해. 다 끝나면 알려 줘!':d.line;
     uiText($('neighbourLine'),line);
     uiHidden($('ov-errand').querySelector('.errandGoal'),trading);
     uiHidden($('oxExchange'),!trading);
@@ -54697,9 +55056,12 @@ const streetCall=(()=>{
     }
     uiText($('ov-errand').querySelector('[data-close]'),trading?'닫기':state==='active'?'확인':'다음에');
     uiHidden($('errandAccept'),trading||state==='active');
-    uiText($('errandAccept'),state==='ready'?'완료하기':'부탁 받기');
+    uiText($('errandAccept'),state==='ready'?(isDelivery(d,q)?'건네주기':'완료하기'):'부탁 받기');
     for(const node of markers)node.hidden=true;
     show('errand');SND.talk(line,2,{gender:r.gender});streetActions()
+  }
+  function isDelivery(d,q){
+    return d?.event==='deliver'&&!q?.earned
   }
   function showTrades(){
     const item=(id,n)=>`<span>${Cooking.names[id]} ${n}개 <small>보유 ${Cooking.count(S,id)}</small></span>`;
@@ -54726,13 +55088,14 @@ const streetCall=(()=>{
     const {actor,id,state}=dialog,{kind}=actor,book=S.place.errands;
     if(!nearby(actor))return;
     if(state==='ready'){
-      const paid=Errands.claim(book,kind,reqDay());
+      const paid=Errands.claim(book,kind,reqDay(),S.place);
       if(!paid)return;
       invites.delete(kind);
       S.coins+=paid.coins;
       recordWalkGain('coins',paid.coins);
-      const title=kind==='ox'&&Errands.status(book,kind)==='trade'?
-        '이제 축돌이와 작물을 고기나 계란으로 교환할 수 있어요. 산책할 때 농지로 가는 다리에서 만나요!':paid.task;
+      if(kind==='ox')refreshTown();
+      const title=kind==='ox'&&id==='pond'?'농지가 열렸어요! 마을에서 다른 주민들도 만나 보세요.':
+        kind==='ox'&&Errands.tradeOpen(book)?'거북식당이 열렸어요! 이제 축돌이와 작물을 고기나 계란으로 교환할 수 있어요.':paid.task;
       S.rewards.pending.push({title,coins:paid.coins,neighbour:kind});
       closeAll();errandButtons();save();flushReward();return
     }
@@ -54754,7 +55117,7 @@ function streetActions(){
   uiHidden($('walkErrands'),!free||WK.shopOnly||!!WK.rolling||$('errandBook').hidden);
   uiDisabled($('miniMap'),!free&&!returning);
   uiHidden($('homeSpeed'),!returning||!WK.trip.path.length);
-  const label=target?.id==='home'?'귀가하기':target?.id==='market'?'장보기':'들어가기';
+  const label=target&&!placeOpen(target.id)?'열리는 조건':target?.id==='home'?'귀가하기':target?.id==='market'?'장보기':'들어가기';
   snowActions(free);
   if(free&&!target&&!WK.rolling&&atSnowman())interactionButton('눈사람',VillageWeather.action(S.place.weather));
   else if(free&&!target&&canTalkOnStreet())interactionButton('곽곽이','대화하기');
@@ -54764,7 +55127,7 @@ function streetActions(){
   const shortfall=lesson&&!canAfford(TOYS.ball.price);
   uiHidden(hint,!returning&&(!free||!$('pinteract').hidden||!!VW.neighbors.offer||!hungry&&!shortfall));
   if(!returning)uiText(hint,hungry?(WK.shopOnly?'배부름이 0이에요. 거북상점에 가거나 집으로 돌아가요.':
-    '배부름이 0이에요. 거북상점, 식당, 체육관, 병원에 들르거나 귀가해요.'):
+    '배부름이 0이에요. 가까운 가게에 들르거나 귀가해요.'):
     shortfall?'첫 장난감을 사려면 길에 있는 쉘을 '+(TOYS.ball.price-S.coins)+'개 더 모아요.':'');
   for(const d of WK.doors){
     const show=(free||returning&&d.id==='home')&&(developer||Activities.canVisit(S,d.id))&&(!lesson||d.id==='bakery'||d.id==='home')&&Math.hypot(WK.x-d.x,WK.z-d.z)<15;
@@ -54789,6 +55152,7 @@ function streetInteract(){
   declineFriend();
   resetSteer();WK.drag=null;WK.v=WK.want=WK.vt=0;
   if(target.id==='home'){goHome();return}
+  if(!placeOpen(target.id)){note(TownProgress.hint(S.place,target.id,now()));return}
   if(target.id==='market'){
     syncMarket();
     if(!WK.marketDoors.includes(target)||!payVisit(target))return;
@@ -55157,7 +55521,7 @@ cv.addEventListener('pointerdown',e=>{if(!ready)return;e.preventDefault();SND.wa
 /* while the turtle is called (and being petted), what the hand does on it leads it into a trick:
    a quick push up, down or sideways, a front paw lifted, two taps on the shell, a circle drawn on it, the head shaken left and right;
    and from a held pose: one more push down, a circle, a flick, a shake up and down */
-const gestOK=()=>S.stage===3&&FM.on&&FM.arr&&mode==='pet'&&!T.handFood;
+const gestOK=()=>FM.on&&FM.arr&&mode==='pet'&&!T.handFood&&trainingReady();
 const gMin=()=>Math.max(44,Math.min(stage.clientWidth,stage.clientHeight)*.085);
 const GBOX=new THREE.Box3(),GV=new THREE.Vector3();
 function pawAt(x,y){if(T.pose==='hide'||T.pose==='flip'||T.trick)return -1;const r=cv.getBoundingClientRect(),R=Math.max(26,Math.min(r.width,r.height)*.055);let best=-1,bd=R;
@@ -55247,7 +55611,6 @@ function frameHome(dt,k){
       if(!room.front)continue;
       room.front.visible=whole||reverse;
       if(room.tree)room.tree.visible=whole||camLook.z>4.4;
-      if(room.shed)room.shed.visible=whole||camLook.z>4.4;
       room.group.visible=hasWing(id)&&(whole||camLook.z>3.9||cam.position.y>9||reverse)
     }
   }
@@ -55312,12 +55675,19 @@ cv.addEventListener('pointerup',e=>{
   drag=null;if(!T.handFood)handAt(0,0,false)
 });
 cv.addEventListener('pointercancel',cancelGesture);
-document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
-  const m=b.dataset.mode;
-  if(m===mode&&((m==='feed'&&!$('tray').hidden)||(m==='play'&&!$('ttray').hidden)))return closeTrays();
+const careButtons=document.querySelectorAll('#fan [data-mode]');
+function markCareMode(value){
+  for(const b of careButtons)uiAttr(b,'aria-pressed',b.dataset.mode===value)
+}
+careButtons.forEach(b=>b.addEventListener('click',()=>{
+  const m=b.dataset.mode,deselect=m===mode||(m==='brush'&&extensions.session.recall);
   extensions.cancelRecall();
+  if(deselect){
+    cancelGesture();noteOff();TU.foodChosen=false;
+    setMode('pet',true);tutShow();return
+  }
   if(extensions.on&&m==='brush'&&mode!=='brush'&&(S.shampoo||bathPaid)){
-    finishHomePlay();
+    finishHomePlay();markCareMode('brush');
     extensions.recall(S.petId,()=>{setMode('brush',!!lessonControls());tutShow()});return
   }
   if(m==='play'&&ownedToys().length&&mode!=='play'){
@@ -55329,7 +55699,6 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
     if(extensions.on)extensions.watch({room},true)
   }
   setMode(m,!!lessonControls());tutShow();
-  if(m==='pet'&&S.stage>0&&!canPet()&&!NUR.called&&!lessonControls())note('말하기로 이름을 부르고 가까이 오면 쓰다듬어 주세요.')
 }));
 let settingsTaps=0,firstTap=0;
 $('settingsb').onclick=()=>{
@@ -55491,7 +55860,7 @@ vInit();
 document.addEventListener('yumi-exit',()=>{if(S&&ready)save()});   // the Android app, just before it closes
 
 /* ============ first days: the title screen, then a guide card that walks the keeper through naming the turtle by voice, feeding, washing and play, and, once they are close, training ============ */
-const TU={key:'',tgt:null,intro:false,arm:null,seen:'',open:false,sp:null,foodChosen:false},TBOND=40;
+const TU={key:'',tgt:null,intro:false,arm:null,seen:'',open:false,sp:null,foodChosen:false};
 // Only the original turtle progresses through the introductory lessons.
 const guides={
   incub:['light','heart','wipe','ash'],
@@ -55535,16 +55904,16 @@ function lessonCard(key){
     steps:['첫걸음 연습','‘첫 연습’에서 깃발을 따라 걸어 보세요. 완주할수록 코스가 달라지고, 자란 뒤에는 더 빠르고 능숙하게 움직여요.',null,'첫걸음 연습 안내'],
     swim:[giant?'얕은 물 적응':'첫 수영 연습',giant?'갈라파고스땅거북은 ‘첫 연습’에서 ‘얕은 물 적응’을 고르면 물속을 걸으며 연습할 수 있어요.':'‘첫 연습’에서 ‘첫 수영 연습’을 고르면 아기와 함께 깃발을 따라 헤엄칠 수 있어요. 연습을 마치면 심폐지구력이 올라요.',null,giant?'얕은 물 적응 안내':'첫 수영 연습 안내'],
     palm:['손바닥 위에서 쓰다듬기','오른쪽의 ‘손바닥’을 누르면 아기가 스스로 손 위에 올라와요. 그때 머리나 등을 살살 쓰다듬으면 더 친해질 수 있어요.',null,'손바닥 안내'],
-    youngPet:['방에서 쓰다듬기','‘말하기’로 이름을 부르면 가까이 와요. 얼굴이 가까이 보이면 머리나 등을 살살 문질러 주세요.','#callb','이름을 불러 쓰다듬기'],
+    youngPet:['방에서 쓰다듬기','‘말하기’로 이름을 불러 가까이 오면 머리나 등을 살살 문질러 주세요. 먹이, 목욕, 장난감을 쓰는 중이라면 켜진 버튼을 한 번 더 눌러 끄세요.','#callb','이름을 불러 쓰다듬기'],
     outfits:['나만의 옷장','오른쪽 ‘꾸미기’를 열어요. 산책 중 거북상점에서 산 옷과 안경을 여기서 입혀요. 서로 다른 부위의 장식은 함께 착용할 수 있어요.','#dressb','꾸미기 열기'],
-    notebook:['훈련 수첩','왼쪽 아래 ‘훈련’을 눌러 수첩을 열어 보세요. 기본 동작과 고급 동작을 볼 수 있어요. 아직 배우지 않은 동작은 ???로 표시돼요. 친밀도가 40이 되면 훈련을 시작해요.','#bookb','훈련 수첩 열기'],
+    notebook:['훈련 수첩',`친밀도 ${TBOND}을 달성하면 왼쪽 아래 ‘훈련’이 열려요. ${advancedHint}`,null,'훈련 안내'],
     trophies:['모아 둔 트로피','대회에서 처음 우승하면 거실에 트로피함이 생겨요. 트로피함을 누르면 가족이 함께 모은 트로피와 기념사진을 볼 수 있어요.',null,'거실의 트로피함'],
-    town:['마을 산책',toyLesson()?'먼저 거북상점에 들러 첫 장난감을 골라요. 장난감을 사면 마을 전체를 둘러볼 수 있어요. 집 앞에서 ‘귀가하기’를 누르면 산책이 끝나요.':'이제 온 마을을 돌아다닐 수 있어요. 가고 싶은 곳의 빛나는 원에서 ‘들어가기’를 누르고, 돌아올 때는 집 앞에서 ‘귀가하기’를 눌러요.','#walkb','산책과 상점'],
-    gym:['체육관과 새 가족','수영과 어질리티는 한 번씩 연습하면 해당 대회가 열려요. 장기자랑은 기본 동작 2개를 배우면 열려요. 출전할 때 배부름이 '+Activities.entryCost+' 줄어요. 애완동물샵에서 데려온 알은 집 안 수조에서 돌봐요.','#walkb','마을 둘러보기']
+    town:['마을 산책',toyLesson()?'먼저 거북상점에서 첫 장난감을 골라요. 그다음엔 지도의 자물쇠를 눌러 새 장소가 열리는 조건을 확인해요.':'빛나는 원에서 장소에 들어갈 수 있어요. 지도의 자물쇠를 누르면 열리는 조건이 보여요. 돌아올 때는 집 앞에서 ‘귀가하기’를 눌러요.','#walkb','산책과 상점'],
+    gym:['체육관과 새 가족','수영과 어질리티는 한 번씩 연습하면 해당 대회가 열려요. 장기자랑은 훈련 동작 11개를 모두 배우면 열려요. 다른 장소가 모두 열리면 애완동물샵에서 새 가족도 맞이할 수 있어요.','#walkb','마을 둘러보기']
   };
   const [title,x,target,c]=cards[key],list=course(),number=list.indexOf(key)+1;
   const pet=key==='youngPet'&&FM.on;
-  const info=EarlyLife.isIntro(key)||key==='gym'||key==='town'||key==='trophies';
+  const info=EarlyLife.isIntro(key)||key==='gym'||key==='town'||key==='trophies'||key==='notebook';
   return {id:'lesson-'+key,t:GST[S.stage].n+' · '+number+'/'+list.length+'　'+title,x,
     c:pet?(FM.arr?'거북이의 등을 문질러요':'가까이 올 때까지 기다려요'):c,tg:pet?null:target,
     b:[[info?(key==='gym'?'알겠어요':'다음'):'해 볼게요',info?'nextLesson':'go',1]]}
@@ -55561,7 +55930,7 @@ function lessonDone(key){
 function lessonTargets(key){
   if($('ov-early').classList.contains('on'))return `#ov-early [data-early="${key}"],#ov-early [data-close],#ov-early .sheet`;
   if(ovOn())return '.ov.on,.ov.on *';
-  if(TU.open||EarlyLife.isIntro(key))return '#tut [data-tu]';
+  if(TU.open||EarlyLife.isIntro(key)||key==='notebook')return '#tut [data-tu]';
   if(NUR.anim||NUR.hatch>=0)return ':not(*)';
   const voice='#callb,#vbar input,#vbar button';
   if(key==='youngPet')return '#tchip,'+voice+',#stage > canvas';
@@ -55605,15 +55974,14 @@ function lessonControls(){
     case 'call':allowed=voice+',#nameType';break;
     case 'nfeed':
       if(NUR.F.length)break;
-      if(TU.foodChosen)allowed=surface;
-      else allowed=$('tray').hidden?'[data-mode="feed"]':'[data-food]';
+      allowed='[data-mode="feed"]'+(TU.foodChosen?','+surface:!$('tray').hidden?',[data-food]':'');
       break;
     case 'feed':
-      if(!hasPellets())allowed=TU.foodChosen?surface:mode==='feed'&&!$('tray').hidden?'[data-food="pellet"]':'[data-mode="feed"]';
+      if(!hasPellets())allowed='[data-mode="feed"]'+(TU.foodChosen?','+surface:!$('tray').hidden?',[data-food="pellet"]':'');
       break;
-    case 'bath':allowed=mode==='brush'?surface:'[data-mode="brush"]';break;
+    case 'bath':allowed='[data-mode="brush"]'+(mode==='brush'?','+surface:'');break;
     case 'play':allowed=mode==='play'?'[data-mode="play"],[data-toy],'+surface:'[data-mode="play"]';break;
-    case 'tr1':allowed=mode==='pet'?voice:'[data-mode="pet"]';break;
+    case 'tr1':allowed=voice;break;
     case 'tr2':allowed=surface;break;
     case 'tr3':allowed=TR.on?voice:'#trainb';break
   }
@@ -55690,7 +56058,7 @@ function tutSpec(){const st=S.tut.st,nm=NM(),via=s=>s,go=['알겠어요','go',1]
     case 'bath':return{id:'bath',t:'목욕시키기',x:`등껍질에 물때가 끼었어요. 오른쪽에서 ‘목욕’을 고르면 ${jo(nm,'이','가')} 풀장으로 들어가요. 물에 들어가면 청결이 90이 될 때까지 등껍질을 문질러 주세요.`,c:mode!=='brush'?'목욕 · 오른쪽에서 ‘목욕’':'등껍질을 문질러요 · 청결 '+Math.floor(S.clean)+'/90',tg:mode!=='brush'?via('[data-mode="brush"]'):null,b:[go]};
     case 'play':return{id:'play',t:'놀아 주기',x:`오른쪽에서 ‘장난감’을 고르세요. 낚싯대는 화면을 쓸어 깃털을 흔들고, 다른 장난감은 가볍게 튕겨서 던져 주세요.`,c:mode!=='play'?'놀아 주기 · 오른쪽에서 ‘장난감’':TY.wand?'놀아 주기 · 깃털을 흔들어요':'놀아 주기 · 장난감을 톡 튕겨요',tg:mode!=='play'?via('[data-mode="play"]'):null,b:[go]};
     case 'wait':return S.tut.ack?null:{id:'wait',t:'돌보기를 다 배웠어요!',x:`어린 거북이는 배가 부르고 몸이 깨끗할수록 빨리 자라요. 거북상점까지 산책하며 장난감을 골라 보세요. 어른이 되고 친밀도가 ${TBOND}까지 오르면 훈련하는 법을 알려 드릴게요.`,c:'돌보기 완료',b:[['알겠어요','ack',1]]};
-    case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 제법 친해졌어요! ‘쓰다듬기’ 상태에서 ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:mode!=='pet'?'훈련 · 오른쪽에서 ‘쓰다듬기’':'훈련 · 이름을 불러요',tg:mode!=='pet'?via('[data-mode="pet"]'):'#callb',b:[go]};
+    case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`${jo(nm,'과','와')} 친밀도 ${TBOND}을 달성했어요! ‘말하기’를 누르고 이름을 불러 앞으로 오게 해 주세요.`,c:'훈련 · 이름을 불러요',tg:'#callb',b:[go]};
     case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go]};
     case 'tr3':return{id:'tr3',t:'엎드려 훈련',x:'‘말하기’ 위의 ‘훈련’을 눌러요. ‘지금 말하기’가 뜨면 “엎드려”라고 한 번 말해 주세요. 글자로도 입력할 수 있어요.',c:TR.on?'훈련 · “엎드려”라고 말해요':'‘말하기’ 위의 ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
     case 'tr4':return{id:'tr4',t:'동작을 익히는 법',x:`손으로 엎드리게 한 뒤 “엎드려”라고 말하는 연습을 총 ${VNB}번 하면, 말만 해도 엎드려요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 수첩',tg:'#bookb',b:[['알겠어요','end',1]]}}
@@ -55733,7 +56101,9 @@ function tutTick(){if(!S||!S.tut||!ready)return;const st=S.tut.st;
   if(S.stage>=2&&/^(egg|warm|fuel|pump|boil|incub|nfeed|grow)$/.test(st))return tutSet(S.name?'call':'name');
   if(st==='call'&&vName())return tutSet('feed');
   if(S.stage<3&&/^tr[0-9]/.test(st))return tutSet('wait');
-  if(S.stage===3&&st==='wait'&&!lessonKey()&&S.tut.ack&&S.bond>=TBOND&&!RC.on&&!WK.on&&!pxOn()&&!ovOn()&&!drag&&!T.trick&&!VC.typed&&VC.st==='idle')return tutSet(Object.values(S.voice.tr).some(r=>r&&r.n>0)?'done':'tr1');   // whoever has already taught a word needs no lesson
+  if(st==='wait'&&!lessonKey()&&S.tut.ack&&trainingReady()&&mode==='pet'&&!$('callb').disabled&&
+     !RC.on&&!WK.on&&!pxOn()&&!ovOn()&&!drag&&!T.trick&&!VC.typed&&VC.st==='idle')
+    return tutSet(Object.keys(S.voice.tr).length?'done':'tr1');
   if(st==='tr1'&&FM.on&&FM.arr&&mode==='pet')return tutSet('tr2');
   if(st==='tr2'&&!FM.on)return tutSet('tr1');
   if(st==='tr3'&&!TR.on&&!TR.offer)return tutSet(FM.on?'tr2':'tr1');
@@ -55867,7 +56237,7 @@ if(localApp&&window.TurtleApp){
   };
   describe();$('settingsb').addEventListener('click',describe);
 }
-$('bookb').addEventListener('click',()=>{if(S.stage===3){vList();show('book');$('vlist').scrollTop=0;lessonDone('notebook')}});
+$('bookb').addEventListener('click',()=>{if(trainingReady()){vList();show('book');$('vlist').scrollTop=0}});
 $('workShed').onclick=()=>{
   $('ov-work').classList.remove('on');
   openHarvestStore()
@@ -55886,6 +56256,7 @@ function updateWork(open){
   uiAttr(button,'aria-label',ready?'현재 작업, 수확 가능':'현재 작업');
   uiAttr(button,'title',ready?'현재 작업 보기 · 수확 가능':'현재 작업 보기');
   if(!open)return;
+  uiHidden($('workShed'),!placeOpen('garden')&&!Object.values(garden?.crop||{}).some(q=>q>0));
   const rows=[];
   const icon=id=>`<svg aria-hidden="true"><use href="#${id}"/></svg>`;
   function row(art,area,name,ready,status,action,left,fraction,care=''){
@@ -55929,7 +56300,7 @@ document.addEventListener('keydown',e=>{
 });
 // A preview with no roaming residents has no active floor simulation.
 document.addEventListener('click',e=>{
-  if($('callb').disabled&&e.target.closest('#callb,#vbar,#tray,#ttray,[data-mode="pet"],[data-mode="feed"],[data-mode="play"]')){
+  if($('callb').disabled&&e.target.closest('#callb,#vbar,#tray,#ttray,[data-mode="feed"],[data-mode="play"]')){
     e.preventDefault();e.stopImmediatePropagation();return
   }
   if(!ovOn()&&extensions.browsing&&e.target.closest('#fan button:not(#wingb),#tchip'))extensions.resetCamera()
@@ -56829,8 +57200,8 @@ function openRestaurant(P){
     },
     sound:SND.cook,
     available:()=>present()&&!ovOn(),
-    open(){P.businessOpen=true;SND.shopBell()},
-    endService(){P.businessOpen=false;SND.shopBell()},
+    open(){P.businessOpen=true;SND.shopBell();save()},
+    endService(){P.businessOpen=false;SND.shopBell();save()},
     hall(on){
       if(!on)arrival();
       PX.hall=on;PX.station=null;P.panFrom=null;P.zoom=0;PX.a=Math.PI/2;PX.v=0;T.sayT=0;
@@ -56893,7 +57264,7 @@ function revealPlace(fd){
   fd.classList.remove('on');
   placeFadeTimer=setTimeout(()=>fd.style.removeProperty('transition-duration'),placeFadeMs+30)
 }
-function enterPlace(id,fromWalk){if(S.stage<2||S.stage===2&&id!=='bakery')return;const D=PLD[id];if(!D||pxOn())return;
+function enterPlace(id,fromWalk){if(!placeOpen(id)||S.stage<2||S.stage===2&&id!=='bakery')return;const D=PLD[id];if(!D||pxOn())return;
   arrival();const fd=coverPlace(),isShop=id==='bakery'||id==='pets'||id==='restaurant';
   if(!isShop)SND.whoosh();
   setTimeout(()=>pready(()=>{const P=buildPlace(id);PX.on=true;PX.id=id;PX.P=P;PX.fromWalk=!!fromWalk;PX.inPool=false;
@@ -57449,7 +57820,7 @@ function drawPlace(dt,snap){
   tipsyView(t,PX,!PX.mini&&!b);
   cam.updateMatrixWorld();placeMarks(P);
   if(PX.service){
-    for(const t of PX.service.tables)P.guest(t.side,t.phase,PX.service.progress(t),t.partySize,t.tableId);
+    for(const t of PX.service.tables)P.guest(t.side,t.phase,PX.service.progress(t),t.partySize,t.tableId,t.critic);
     if(PX.hall)KitchenMenu.pointTables(P.diningSeats,cam);
     else KitchenMenu.pointStations(P.stationTargets,cam,P.bellTarget)
   }
@@ -57878,7 +58249,15 @@ function leaveHowTo(play,choice){
   }
   SND.wake();
   if(kind==='omok'){
-    pavilionGame??=createOmokBoard({sound:SND,show,rng,visitHud:$('phud'),onFinish:won=>{if(won)pgain({mood:5},'omok');finishPlay('omok');save()}});
+    pavilionGame??=createOmokBoard({sound:SND,show,rng,visitHud:$('phud'),onFinish:won=>{
+      if(won){
+        pgain({mood:5},'omok');
+        if(!S.place.progress.omok){
+          S.place.progress.omok=true;refreshTown();note('오목 승리! 놀이터가 열렸어요.')
+        }
+      }
+      finishPlay('omok');save()
+    }});
     pavilionGame.open(PX.P.elder);
     return
   }
@@ -58121,6 +58500,8 @@ function endFishing(m){
   if(m.won)SND.fishCatch();else SND.fishEscape();
   PX.P.fish.lure(0);
   const kept=m.won&&Cooking.land(S,id);
+  const firstRescue=m.won&&TownProgress.catchOne(S.place,id);
+  if(firstRescue)refreshTown();
   if(m.won){
     if(!m.rescuing)errandHit('fish');
     pgain({mood:4},'fishing');finishPlay('fishing');
@@ -58141,6 +58522,10 @@ function endFishing(m){
     kept?'거북식당에 '+name+' 1마리 보관':'',
     reward?'오늘 일반 낚시 '+daily.normal+'/'+Fishing.normalLimit+'쉘':''
   ].filter(Boolean).join(' · '));
+  if(firstRescue){
+    uiHidden($('fishDaily'),false);
+    uiText($('fishDaily'),'농지로 가는 다리 근처에서 축돌이를 만나요!')
+  }
   if(m.rescuing){
     uiText($('fishNews'),$('fishTitle').textContent);
     // The developer species picker can replay the scene without another payout.
@@ -58196,6 +58581,7 @@ const tagSpawns=Object.values(VNODE).map(([x,z])=>({x,z}));
 const tagWater=VillageTag.waterBarriers(VG,BRG,BRR);
 const tagEscapeBonusAt=20;
 function startTag(it='feathers'){
+  if(!developer&&!S.place.progress.freeze)return;
   const street=!PX.on;
   if(street){streetCall.clear();WK.phase='tag';WK.drag=null;$('bub').classList.remove('on')}
   const pending=PX.mini={kind:'tag',hot:PX.hot,state:'loading'};
@@ -58221,6 +58607,10 @@ function startTag(it='feathers'){
     const shadow=VW.blob.clone();VW.scene.add(shadow);
     const posts=(VW.scene.userData.lamps||[]).map(([x,,z])=>({x,z,r:.08}));
     const walls=villageObstacles().concat(posts,VillageTag.scenery(VG,night&&VillageMarkets.row));
+    if(!placeOpen('play')){
+      const pg=VG.playground;
+      walls.push({x:pg.x,z:pg.z,hx:pg.d*pg.scale,hz:pg.w*pg.scale})
+    }
     const screens=walls.map(o=>o.r?
       {...o,r:o.r+.2}:{...o,hx:o.hx+.18,hz:o.hz+.18});
     tagView={restore,shadow,screens,night,frVisible:VW.fr.o.visible,frScale:VW.fr.o.scale.x,near:cam.near,far:cam.far,zoom:cam.zoom,
@@ -58230,7 +58620,7 @@ function startTag(it='feathers'){
     cam.near=.05;cam.far=500;cam.zoom=1;cam.updateProjectionMatrix();
     const [x,z]=street?[WK.x,WK.z]:VNODE[VSTOP.friend.node];
     // A replay may cross market opening hours.
-    const layout=night?'night':'day';
+    const layout=(night?'night':'day')+':'+placeOpen('play');
     const m=VillageTag.create(walls,VG.ground,{x,z},size(),Activities.walkSpeed*PetFamily.pace(S)*Activities.trainingFactor(S),
       {it,spawns:tagSpawns,previous:lastTagSpawn,water:tagWater,arena:tagArena?.layout===layout?tagArena.arena:null});
     if(!m){stopMini();note('달릴 수 있는 길을 찾지 못했어요.');return}
@@ -58515,6 +58905,9 @@ function finishMini(m){
   m.settled=true;resetSteer();
   finishPlay('friend');
   if(m.won&&!m.rewarded)rewardFriendGame(m);
+  if(m.won&&m.kind==='freeze'&&!S.place.progress.freeze){
+    S.place.progress.freeze=true;refreshTown();note('이제 길에서 곽곽이를 만나고 술래잡기도 할 수 있어요!')
+  }
   hudPlace();save()
 }
 function stopMini(){
@@ -58998,7 +59391,7 @@ function harvest(G,p){
   if(fruit)SND.fruitPick();else SND.farmHarvest();
   // Let the snap of the stem come through before the turtle reacts.
   pgain({mood:5},'harvest');SND.happy(fruit?.32:0);pfxAt('s',1.2,6);errandHit('harvest');ui();
-  note(recipes.length?`${CROP[k].n} ${n}개 수확 · 새 레시피 ${recipes.length}개 발견!`:`${CROP[k].n} ${n}개를 수확물 창고에 보관했어요.`)
+  note(recipes.length?`${CROP[k].n} ${n}개 수확 · 새 레시피 ${recipes.length}개 발견!`:`${CROP[k].n} ${n}개를 수확했어요.`)
 }
 function atSeedShop(){
   return PX.on&&PX.id==='garden'&&!PX.leaving&&PX.hot?.seedShop&&inAura(PX.hot,PX)
@@ -59035,7 +59428,7 @@ function stallActs(G){const A=[];
   A.push({section:'tractor',t:'트랙터',icon:'tractor',sub:G.tractor?'구입 완료':price+'쉘',
     dis:G.tractor?'이미 구입했어요.':!canAfford(price)?'쉘이 모자라요.':'',why:!G.tractor,go:()=>{
       if(!atSeedShop()||G.tractor||!payCoins(price))return;
-      G.tractor=true;PX.P.vehicle.park();purchaseNotice('트랙터')
+      G.tractor=true;errandButtons();PX.P.vehicle.park();purchaseNotice('트랙터')
     }});
   A.push({section:'equipment',t:'비료',icon:'fert',sub:'4쉘 · 수확 +1개',dis:!canAfford(4)?'쉘이 모자라요.':'',go:()=>{
     if(!payCoins(4))return;
@@ -59753,10 +60146,9 @@ function friendActs(P,F){
     if(!F.bq)return;F.bq--;F.f=(+F.f||0)+10;pgain({mood:8},'friend:gift');
     pearn(4,'곽곽이가 답례로 4쉘을 줬어요.');pfx('h',P.fr.x,.25,P.fr.z,6)
   }});
-  return acts.concat([
-    {t:Outing.chant,talk:'freeze',game:'freeze',cs:'hello',d:3.7},
-    {t:'술래잡기',talk:'tag',game:'tag',cs:'hello',d:4.8}
-  ])
+  acts.push({t:Outing.chant,talk:'freeze',game:'freeze',cs:'hello',d:3.7});
+  if(developer||S.place.progress.freeze)acts.push({t:'술래잡기',talk:'tag',game:'tag',cs:'hello',d:4.8});
+  return acts
 }
 
 /* ============ growing up: an egg picked from three is kept in the glass tank by the wood stove. Logs in the stove hold the warmth (26 to 30 degrees);
@@ -61147,7 +61539,7 @@ function evoShow(n){NUR.evo=true;const nm=petLabel(S),i=$('evi');i.className='ev
     $('evb').textContent=S.name?'좋아요':'이름 지어 주기'
   }
   else if(n===2){$('evt').textContent=`${jo(nm,'이','가')} 자랐어요!`;$('evx').textContent='난황을 다 흡수했어요. 이제 수조 밖에서 지내고 거북상점까지 산책할 수 있어요.';$('evb').textContent='수조 밖으로 꺼내 주기'}
-  else{$('evt').textContent=`${jo(nm,'이','가')} 다 자랐어요!`;$('evx').textContent='이제 마을 전체를 산책하고 대회, 훈련, 꾸미기를 즐길 수 있어요.';$('evb').textContent='좋아요'}
+  else{$('evt').textContent=`${jo(nm,'이','가')} 다 자랐어요!`;$('evx').textContent='이제 마을을 산책하고 집을 꾸밀 수 있어요. 친밀도 70에 훈련이 열려요.';$('evb').textContent='좋아요'}
   sendGrowth(n===1?PetFamily.names[S.egg]+' · 알이 깨어났어요!':$('evt').textContent,n);
   NUR.evoN=n;NUR.evoLeft=n===1?8:6;evoCountdown();show('evo');SND.fanfare()}
 function evoDone(){const n=NUR.evoN;if(!n)return;NUR.evoN=0;closeAll();
@@ -61162,7 +61554,7 @@ function evoDone(){const n=NUR.evoN;if(!n)return;NUR.evoN=0;closeAll();
       Object.assign(T,{x:NL.tx,z:NL.sz+.55,a:-Math.PI/2,tx:NL.tx+.3,tz:NL.sz+.8,idle:3,busy:1,hideT:0,v:0});T.y=hAt(T.x,T.z);camMode='wide';camLook.set(T.x,T.y+.06,T.z);cam.position.set(T.x+.4,T.y+.45,T.z+1.2);ZM=1;
       if(extensions.session.background){extensions.rebind();extensions.background(false)}
       if(/^(nfeed|grow)$/.test(S.tut.st))tutSet(vName()?'feed':'call');NUR.evo=false;save();ui();setTimeout(()=>{fd.classList.remove('on');say('나왔다!');puff('h',headPos(),4);SND.happy()},80)},340)}
-  else{GRK=bodySize(S)/bodySize({egg:S.egg,stage:3});S.stage=3;S.grow=0;NUR.portrait='adult';tutSet('wait');
+  else{GRK=bodySize(S)/bodySize({egg:S.egg,stage:3});S.stage=3;S.grow=0;NUR.portrait='adult';TownProgress.prepare(S,now());tutSet('wait');
     if(extensions.on)extensions.rebind();
     NUR.evo=false;save();ui();puff('h',headPos(),5);say('다 컸어요!')}}
 
@@ -61332,16 +61724,19 @@ function growTick(dt,visible=true){
 /* --- what the screen offers at each stage --- */
 function stageUI(){if(!S)return;
   if(W.yolk&&NUR.hatch<0)W.yolk.visible=S.stage===1;const s=S.stage,nr=s<2,R=document.documentElement,key=s+'|'+(S.tut&&S.tut.st==='name')+'|'+mode;
+  uiHidden($('wingb'),nr||(!developer&&!S.place.progress?.expansion));
   if(key!==stageUI.k){stageUI.k=key;
   R.classList.toggle('nur',nr);R.classList.toggle('egg',s===0);
   for(const q of ['[data-mode="brush"]','[data-mode="play"]','#walkb'])document.querySelector(q).hidden=nr;
   document.querySelector('[data-mode="feed"]').hidden=s===0;
-  uiHidden($('wingb'),nr);
   for(const id of ['bookb','dressb']){
     const b=$(id);b.hidden=nr;b.disabled=s<3;b.title=s<3?'어른 거북이부터 이용할 수 있어요':''
   }
-  document.querySelector('[data-mode="pet"]').hidden=nr;
   if(nr&&(mode==='brush'||mode==='play'||(s===0&&mode==='feed')))setMode('pet',true)}
+  const book=$('bookb'),locked=!trainingReady();
+  uiDisabled(book,locked);book.classList.toggle('needsBond',s===3&&locked);
+  uiAttr(book,'title',!locked?'배운 훈련 보기':s<3?'어른 거북이부터 이용할 수 있어요':`친밀도 ${TBOND}을 달성하면 훈련할 수 있어요`);
+  uiText(book.lastElementChild,s===3&&locked?`훈련 ♥${TBOND}`:'훈련');
   const early=nr&&S.egg&&NUR.ok&&NUR.hatch<0&&!MG.on&&!TU.intro;
   uiHidden($('nurPalm'),!early||s!==1);
   const text=s?'첫 연습':'알 관찰';
@@ -61824,6 +62219,7 @@ function houseDraw(session,dt){
   if(visit||session.id&&!session.background)homeBubble(size())
 }
 const extensions=HomeWings.create({
+  canExpand:()=>developer||S.place.progress?.expansion===true,
   food:wingFood,toys:wingToys,
   hour:()=>RL.weather?.hour??new Date().getHours(),
   active:()=>mode!=='pet'||FM.on||TR.on||VC.typed||VC.st!=='idle'||camMode==='display'||
@@ -61955,6 +62351,8 @@ function start(data){
     if(TY.st==='held')handAt(0,0,false);spawnToy(k);SND.boop();hush(`${jo(t.n,'을','를')} 꺼냈어요. ${t.d}${bat(t.d)?'이에요':'예요'}.`)});
   setMode('pet',true);setFood('lettuce');clock();clockTimer=setInterval(()=>{
     clock();
+    const p=S.place.progress;
+    if(!p.pond&&p.adultAt&&now()-p.adultAt>=TownProgress.delay){refreshTown();save();note('어른이 된 지 열흘, 연못이 열렸어요!')}
     if($('ov-weather').classList.contains('on'))weatherView.render();
     if(!document.hidden&&ready)waterFromRain()
   },10000);
