@@ -35357,7 +35357,7 @@ const LocalCalls=(()=>{
     if(pcm.length>rate*2.5||analysis.heard.length>Math.max(...labels.map(s=>s.length))+3)return false;
     return matches(analyze(pcm,rate*1.18),true)||matches(analyze(pcm,rate*.875),true)
   }
-  function recognize(pcm,rate,vocabulary={},analysis=analyze(pcm,rate)){
+  function recognize(pcm,rate,vocabulary={},analysis=analyze(pcm,rate),moveResult){
     const heard=analysis?.heard||'';
     const result=choose(heard,vocabulary);
     const {stage,training,nameLesson,egg,tricks={},names=[]}=vocabulary;
@@ -35366,7 +35366,7 @@ const LocalCalls=(()=>{
     if(home&&nameLesson)return checkName(analysis,pcm,rate,names,tricks)?{call:true}:null;
     // Check isolated commands against the fixed trick classifier as well.
     // This helps keep 손 and 쏘옥 apart without persisting personal samples.
-    const move=movesNet.analyze(pcm,rate);
+    const move=moveResult===undefined?movesNet.analyze(pcm,rate):moveResult;
     const key=result?.key||result?.sequence?.[0];
     if(move?.match){
       const k=move.key;
@@ -35761,6 +35761,7 @@ const SpeechJudge=(()=>{
   const browser=node?require('./classic-words'):ClassicWords;
   const local=node?require('./local-calls'):LocalCalls;
   const korean=node?require('./korean-dictation'):KoreanDictation;
+  const moves=node?require('./move-net'):MoveNet;
   function exact(words,ctx){
     for(const raw of words){
       const text=typed.clean(raw);
@@ -35785,26 +35786,50 @@ const SpeechJudge=(()=>{
     const name=ctx.tricks[match.key]?.name;
     return name==='쏘옥'?['쏘옥','쏙']:name?[name]:[]
   }
-  function recognize(pcm,rate,ctx,words=[],memory){
+  // Compare complete Hangul candidates, including the name's vocative forms.
+  // The same whole-phrase phoneme distances and active move list apply to
+  // both the decoded spelling and the acoustic model's phoneme path.
+  function fromText(words,ctx){
+    const spelling=exact(words,ctx);
+    if(spelling)return {match:spelling,exact:true};
+    // Only use near matches from the top hypotheses. Never strip arbitrary
+    // non-Korean characters to manufacture a command, e.g. 손 in 손2.
+    for(const word of words.slice(0,2)){
+      const text=typed.clean(word);
+      if(!/^[가-힣]{1,24}$/.test(text))continue;
+      const match=local.choose(local.sounds(text),ctx);
+      if(match)return {match,exact:false}
+    }
+    return null
+  }
+  function listen(pcm,rate,ctx){
+    let analysis,decoded=[];
+    try{analysis=local.analyze(pcm,rate)}catch{}
+    if(analysis)try{decoded=korean.transcribe(analysis,ctx)}catch{}
+    let text=fromText(decoded,ctx),move;
+    // A dropped final consonant can make both 손 and 쏙 sound like 소.
+    // Complete a short prefix only with independent, high-confidence
+    // acoustic support. Do not generalize a syllable inside a longer word.
+    if(!text&&!ctx.nameLesson&&decoded[0]==='소'){
+      move=moves.analyze(pcm,rate);
+      if(move?.match&&['paw','hide'].includes(move.key)){
+        const label=ctx.tricks[move.key]?.name;
+        const match=label&&exact([label],ctx);
+        if((match?.key||match?.sequence?.[0])===move.key)text={match,exact:false}
+      }
+    }
+    return {analysis,decoded,text,move}
+  }
+  function recognize(pcm,rate,ctx,words=[],memory,heard){
     if(ctx.egg)return {call:true};
     // Only native dictation may suggest the spelling of a new name.
     if(!ctx.name&&!ctx.stage&&!ctx.training)return words.length?{text:words[0]}:null;
     const native=exact(words,ctx);
-    let analysis,decoded=[],phonetic,personal;
-    try{analysis=local.analyze(pcm,rate)}catch{}
-    if(analysis){
-      try{decoded=korean.transcribe(analysis,ctx)}catch{}
-      try{phonetic=local.recognize(pcm,rate,ctx,analysis)}catch{}
-    }
+    const {analysis,decoded,text,move}=heard||listen(pcm,rate,ctx);
+    let phonetic,personal;
+    if(analysis&&(!text||ctx.nameLesson))try{phonetic=local.recognize(pcm,rate,ctx,analysis,move)}catch{}
     try{personal=memory?.judge(pcm,rate,ctx)}catch{}
-    // A whole word wins over a similar-sounding fragment. The local
-    // transcript must match the complete vocabulary, including any chain.
-    const spelling=exact(decoded,ctx);
-    // A short, isolated 손 or 쏘옥 can come from a single uncertain
-    // syllable. Keep the short-word classifier on that route.
-    const solo=spelling?.call?null:spelling?.sequence?.length===1?spelling.sequence[0]:spelling?.key;
-    const transcript=solo==='paw'||solo==='hide'?null:spelling;
-    const match=native||transcript||phonetic||personal?.match||
+    const match=native||text?.match||phonetic||personal?.match||
       (words.length?browser.choose(words,ctx):null);
     if(!match||!personal?.signature||ctx.stage)return match;
     // Do not reinforce a guess from the personal bank, or train on a
@@ -35819,7 +35844,7 @@ const SpeechJudge=(()=>{
     if(confirmed)try{memory.learn(personal.signature,match,ctx)}catch{}
     return match
   }
-  return {recognize}
+  return {recognize,listen,fromText}
 })();
 if(typeof module!=='undefined')module.exports=SpeechJudge;
 
@@ -36101,7 +36126,30 @@ const VoicePatterns=(()=>{
     }
     return {score,shift}
   }
-  const copy=entry=>entry?{...entry,reference:entry.reference.slice()}:null;
+  // For teaching only, let a near miss through if the slower rhythm agrees.
+  // Compare sums of five adjacent peaks so small fluctuations inside a vowel
+  // carry less weight. The stricter 150-bin score still controls gameplay.
+  function similarRhythm(reference,input,shift){
+    let cross=0,rr=0,xx=0;
+    for(let i=0;i<length;i+=5){
+      let r=0,x=0;
+      for(let j=i;j<i+5;j++){
+        r+=reference[j];
+        x+=input[j+shift]??0
+      }
+      cross+=r*x;rr+=r*r;xx+=x*x
+    }
+    return rr>0&&xx>0&&cross>=.94*Math.sqrt(rr*xx)
+  }
+  function blend(reference,input,shift,count){
+    // Align by the same shift used for scoring. Keep the two-take mean
+    // unscaled so each recording contributes exactly one third at the end.
+    const mean=reference.map((v,i)=>v+((input[i+shift]??v)-v)/count);
+    if(count<3)return mean;
+    const peak=Math.max(...mean);
+    return mean.map(v=>v/peak)
+  }
+  const copy=entry=>entry?{id:entry.id,name:entry.name,progress:entry.progress,reference:entry.reference.slice()}:null;
   function result(status,entry=null,similarity=null){
     return {status,id:entry?.id??null,name:entry?.name??'',progress:entry?.progress??0,
       reference:entry?.reference.slice()??null,score:similarity?.score??null,shift:similarity?.shift??null}
@@ -36123,7 +36171,10 @@ const VoicePatterns=(()=>{
           const {id,name,progress,reference}=item;
           if(!allowed.has(id)||entries.has(id)||!validName(name)||
              ![1,2,3].includes(progress)||!valid(reference))continue;
-          entries.set(id,{id,name:name.trim(),progress,reference})
+          const entry={id,name:name.trim(),progress,reference};
+          // Older two-take saves contain only the original reference.
+          if(progress===2&&valid(item.first))entry.first=item.first;
+          entries.set(id,entry)
         }
       }
     }
@@ -36150,30 +36201,40 @@ const VoicePatterns=(()=>{
       next.delete(id);
       return save(next)
     }
-    function acceptTake(id,name,input,old,restart,commit){
+    function acceptTake(id,name,input,old,restart,confirmed,commit){
       if(!allowed.has(id)||!validName(name)||!valid(input)||old?.progress===3&&!restart)
         return result('invalid',old);
       if(!entries.has(id)&&entries.size>=limit)return result('full');
       const match=old&&!restart?compare(old.reference,input):null;
-      let progress=match?old.progress+(match.score>=settings.threshold?1:-1):0;
-      let reference=old?.reference;
-      if(!progress){
-        // Replacing the template is the only time a second binding could
-        // acquire the same reference. Include unfinished lessons in this check.
-        for(const entry of entries.values()){
-          if(entry.id===id)continue;
-          const other=compare(entry.reference,input);
-          if(other.score>=duplicateScore)return result('duplicate',entry,other)
+      // A matching spoken label is independent support for a close miss.
+      // Even then, never average a completely different rhythm into it.
+      const accepted=!match||match.score>=settings.threshold||
+        match.score>=settings.threshold-10&&(confirmed||similarRhythm(old.reference,input,match.shift));
+      const progress=match?Math.max(1,old.progress+(accepted?1:-1)):1;
+      let reference;
+      if(progress>1)reference=blend(old.reference,input,match.shift,progress);
+      else if(match&&old.progress===2)reference=old.first??old.reference;
+      else reference=input.slice();
+      // A blend can collide with a different command even when neither
+      // recording did. Never commit that blend or learn someone else's cue.
+      for(const entry of entries.values()){
+        if(entry.id===id)continue;
+        const other=compare(entry.reference,reference);
+        if(other.score>=duplicateScore)return result('duplicate',entry,other);
+        if(progress>1){
+          const take=compare(entry.reference,input);
+          if(take.score>=duplicateScore)return result('duplicate',entry,take)
         }
-        reference=input.slice();progress=1
       }
       const current={id,name:name.trim(),progress,reference};
+      if(progress===2)current.first=old.reference;
       if(!commit(current))return result('error',old);
-      // At 1 → 0 → 1 the score still describes the *old* reference.
-      return result(progress===3?'complete':'learn',match?{...current,reference:old.reference}:current,match)
+      // The score describes the previous reference, before the blend.
+      const scored=match?{...current,reference:old.reference}:current;
+      return {...result(progress===3?'complete':'learn',scored,match),accepted}
     }
-    function train(id,name,input,{restart=false}={}){
-      return acceptTake(id,name,input,entries.get(id),restart,
+    function train(id,name,input,{restart=false,confirmed=false}={}){
+      return acceptTake(id,name,input,entries.get(id),restart,confirmed,
         current=>save(new Map(entries).set(id,current)))
     }
     // Settings lessons never displace a working sound until three matches.
@@ -36186,7 +36247,7 @@ const VoicePatterns=(()=>{
         draft=current;
         return true
       }
-      function take(input){
+      function take(input,{confirmed=false}={}){
         if(draft?.progress===3)return result('invalid',draft);
         if(readBlocked)return result('error',draft);
         // A rename, reset, or write from another tab invalidates this lesson.
@@ -36194,7 +36255,7 @@ const VoicePatterns=(()=>{
         try{
           if(storage&&storage.getItem(key)!==raw)return result('stale',draft)
         }catch{return result('error',draft)}
-        return acceptTake(id,name,input,draft,false,commit)
+        return acceptTake(id,name,input,draft,false,confirmed,commit)
       }
       return {take,progress:()=>draft?.progress||0,reference:()=>draft?.reference.slice()}
     }
@@ -36467,6 +36528,36 @@ const VoiceCapture=(()=>{
     return {cancel}
   }
 
+  // Only level a successful take's playback copy. A breath or tap with
+  // one high peak should not set the volume of the entire word.
+  function levelReplay(pcm,rate,out){
+    const size=Math.round(rate/100),levels=[],peaks=[];
+    for(let i=0;i<pcm.length;i+=size){
+      const end=Math.min(i+size,pcm.length);
+      let energy=0,peak=0;
+      for(let j=i;j<end;j++){
+        const x=pcm[j];
+        energy+=x*x;peak=Math.max(peak,Math.abs(x))
+      }
+      peaks.push(peak);
+      const rms=Math.sqrt(energy/(end-i));
+      if(rms>.003)levels.push(rms)
+    }
+    levels.sort((a,b)=>a-b);
+    const speech=levels[Math.floor(levels.length*.8)]||1;
+    const gain=Math.min(24,Math.max(.85/Math.max(...peaks),.29/speech));
+    // Ramp down one frame ahead of a loud peak, recover over up to 50 ms.
+    // Both ends of each ramp respect that frame's peak, without clipping
+    // consonants or changing pitch, duration or the PCM used for matching.
+    let from=Math.min(gain,.92/peaks[0]);
+    for(let n=0,i=0;i<pcm.length;n++,i+=size){
+      const end=Math.min(i+size,pcm.length);
+      const to=Math.min(gain,.92/Math.max(peaks[n],peaks[n+1]||0),from+gain*.2);
+      const step=(to-from)/(end-i);
+      for(let j=i;j<end;j++)out[j]=pcm[j]*(from+(j-i)*step);
+      from=to
+    }
+  }
   function replay(win,result,playbackContext,onEnded){
     const shared=playbackContext&&playbackContext.state!=='closed';
     let ctx,source,timer,done=false;
@@ -36488,17 +36579,16 @@ const VoiceCapture=(()=>{
       ctx=shared?playbackContext:new (win.AudioContext||win.webkitAudioContext)();
       if(ctx.state!=='running')ctx.resume()?.catch(stop);
       const buffer=ctx.createBuffer(1,pcm.length,rate);
-      const out=buffer.getChannelData(0);
-      // Raise playback volume only after analysis. Never modify the input PCM.
-      let peak=0;
-      for(const value of pcm)peak=Math.max(peak,Math.abs(value));
-      const gain=Math.min(6,.82/peak);
-      for(let i=0;i<pcm.length;i++)out[i]=pcm[i]*gain;
+      levelReplay(pcm,rate,buffer.getChannelData(0));
       source=ctx.createBufferSource();
       source.buffer=buffer;source.onended=stop;
       source.connect(ctx.destination);
-      timer=setTimeout(stop,buffer.duration*1000+1200);
-      source.start()
+      // Let mobile devices switch from microphone to media output before
+      // the first syllable. The scheduled node is still cancellable.
+      const mobile=device.samsung(win)||/Android|iPhone|iPad|iPod/i.test(win.navigator?.userAgent);
+      const delay=mobile ? .1 : 0;
+      timer=setTimeout(stop,(buffer.duration+delay)*1000+1200);
+      source.start(ctx.currentTime+delay)
     }catch{stop()}
     return stop
   }
@@ -36582,41 +36672,58 @@ const VoiceCommands=(()=>{
       api.voiceOnly(false);
       old.cancelled?.()
     }
-    function match(clip,ctx,b){
+    // Both judges use the same accepted, unamplified clip. Only the local
+    // Korean model needs the four 15 ms context frames on each side.
+    function readWord({pcm,rate},ctx){
+      if(!pcm?.length||ctx.egg||ctx.compareOnly)return null;
+      const vocabulary=api.vocabulary(ctx);
+      const pad=Math.round(.060*rate);
+      const audio=new Float32Array(pcm.length+pad*2);
+      audio.set(pcm,pad);
+      try{
+        return {audio,vocabulary,heard:SpeechJudge.listen(audio,rate,vocabulary)}
+      }catch{return null} // A missing decoder must not disable a taught sound.
+    }
+    function wordId(m){
+      if(m?.bye)return 'bye';
+      return m?.key||m?.sequence?.[0]||(m?.call?'call':null)
+    }
+    function match(clip,ctx,b,reading){
       if(ctx.egg)return {status:'egg'};
-      const {envelope,pcm,rate}=clip;
-      const id=ctx.trick||(ctx.lesson?'call':null);
-      if(id){
-        // Hand-guided lessons supply the label, never a guessed spelling.
-        // Extra advanced repetitions still need to match after take three.
-        if(b.progress(id)===3){
-          const hit=b.recognize(envelope);
-          return hit.status==='match'&&hit.id===id?hit:{status:'miss'}
-        }
-        return b.train(id,api.title(id),envelope)
+      const {envelope,rate}=clip;
+      const target=ctx.trick||(ctx.lesson?'call':null);
+      const text=reading?.heard.text,spoken=wordId(text?.match);
+      if(target&&b.progress(target)<3){
+        // The gesture always chooses the training label. A recognized word
+        // can support a close take but cannot skip any repetitions.
+        return b.train(target,api.title(target),envelope,{confirmed:spoken===target})
       }
       const hit=b.recognize(envelope);
-      if(hit.status==='ambiguous')return hit;
-      if(hit.status==='match'&&api.allowed(hit.id,ctx))return hit;
-      if(!pcm?.length)return {status:'miss'};
-      // Existing pets and keyboard-trained tricks can already know words
-      // with no envelope. Preserve the old offline pronunciation route for
-      // those words. Never replace a failed or ambiguous taught pattern.
-      const vocabulary=api.vocabulary(ctx);
-      let legacy;
-      // The previous local model expects four 15 ms frames on each side
-      // of speech. Supply silence only to that model, never to replay or
-      // the envelope comparison. No second recording is needed.
-      const pad=Math.round(.060*rate);
-      const wordAudio=new Float32Array(pcm.length+pad*2);
-      wordAudio.set(pcm,pad);
-      try{legacy=SpeechJudge.recognize(wordAudio,rate,vocabulary,[],memory())}catch{}
-      if(!legacy)return {status:'miss'};
-      if(legacy.bye&&!ctx.stage)return {status:'match',id:'bye'};
-      const word=legacy.key||legacy.sequence?.[0]||(legacy.call?'call':null);
-      if(!word||b.progress(word)===3||!api.allowed(word,ctx))return {status:'miss'};
-      if(!ctx.stage&&!(legacy.key&&legacy.call))b.train(word,api.title(word),envelope);
-      return {status:'match',id:word}
+      function allowed(id){
+        if(target)return id===target;
+        return id==='bye'?!ctx.stage:api.allowed(id,ctx)
+      }
+      const rhythm=hit.status==='match'&&allowed(hit.id);
+      // A complete word resolves ambiguous rhythms. Preserve a clearly
+      // taught custom sound over a different approximate spelling.
+      if(rhythm&&(!spoken||spoken===hit.id||!text.exact&&hit.score>=85))return hit;
+      let word=text?.match;
+      if(!word&&reading){
+        // Reuse the analysis for any older pronunciation or personal
+        // templates. Do not write a new profile over a completed lesson.
+        const {audio,vocabulary,heard}=reading;
+        try{word=SpeechJudge.recognize(audio,rate,vocabulary,[],target?null:memory(),heard)}catch{}
+      }
+      const id=wordId(word);
+      if(!id||!allowed(id)){
+        if(rhythm)return hit;
+        return hit.status==='ambiguous'?hit:{status:'miss'}
+      }
+      // Older saves may have a learned move but no device-specific pattern.
+      // A completed reference only changes via an explicit new lesson.
+      if(!target&&!ctx.stage&&id!=='bye'&&b.progress(id)<3&&!(word.key&&word.call))
+        b.train(id,api.title(id),envelope,{confirmed:!!text});
+      return {status:'match',id}
     }
     function start(context,lesson){
       if(turn)return;
@@ -36634,14 +36741,16 @@ const VoiceCommands=(()=>{
         api.voiceOnly(false);
         if(!valid())return handler.end(context);
         if(!clip.ok)return handler.end(context,null,clip);
+        const reading=readWord(clip,context);
         if(lesson){
-          const result=context.compareOnly?{status:'compared'}:context.draft.take(clip.envelope);
+          const confirmed=wordId(reading?.heard.text?.match)===context.id;
+          const result=context.compareOnly?{status:'compared'}:context.draft.take(clip.envelope,{confirmed});
           if(result.status==='complete')memory()?.forgetWord(current,wordKey(context.id));
-          // The lesson's reference can be the first take or a conflicting
-          // word. The graph always needs the actual peaks of this utterance.
+          // Always plot the actual take, not the blended reference or a
+          // conflicting word from the bank.
           return handler.end(context,{...result,input:clip.envelope})
         }
-        api.end(context,match(clip,context,b))
+        api.end(context,match(clip,context,b,reading))
       }
       function end(clip){
         if(turn!==session||session.captured)return;
@@ -36715,7 +36824,7 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
     $('voiceHelp').textContent=done?
       (selection.id==='call'?'말하기를 눌러 이름을 불러 보세요.':'집과 장기자랑에서 새 목소리를 써요.'):
       selection.stale?'게임을 다시 열어 확인해 주세요.':live?'한 번에 한 마디씩 들려주세요.':
-      hasReference&&!n?'비교해도 저장된 목소리는 그대로예요.':'같은 리듬으로 세 번 들려주세요.'
+      hasReference&&!n?'비교해도 저장된 목소리는 그대로예요.':'억양이 조금 달라도 괜찮아요.'
   }
   function confirmErase(on){
     $('voicePractice').hidden=on;
@@ -36796,8 +36905,8 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
           describe('새 목소리를 기억했어요!','complete');
           break;
         case 'learn':
-          if(r.score!=null&&r.score<commands.book().settings().threshold)
-            describe(target.previous===1?'방금 낸 소리로 다시 시작해요.':'소리가 조금 달라요. 같은 리듬으로 말해 주세요.','',true);
+          if(r.accepted===false)
+            describe(target.previous===1?'방금 낸 소리로 다시 시작해요.':'다른 말로 들렸어요. 같은 말을 한 번 더 해 주세요.','',true);
           else describe(r.progress===2?'좋아요! 한 번만 더 들려주세요.':'같은 소리로 한 번 더 말해 주세요.');
           break;
         case 'duplicate':
@@ -48233,7 +48342,7 @@ function voiceEnd(c,result,skip){
     VC.error='기기에 저장할 공간을 확인해 주세요.';VC.retry=true;vbar();return
   }
   const wrong=status==='miss'||status==='ambiguous'||status==='duplicate'||status==='invalid'||
-    status==='learn'&&result.score!=null&&result.score<58;
+    status==='learn'&&result.accepted===false;
   if(wrong){
     puzzled();
     if(c.trick){VC.retry=true;TR.idle=0}
