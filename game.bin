@@ -36689,7 +36689,7 @@ const Cooking=(()=>{
     recipe('strawberryJam','딸기잼','jam','#c92542',{strawberry:1},10,
       '씻은 딸기를 절구에 으깬 뒤 설탕을 넣고 천천히 저으며 졸여요.'),
     recipe('potatoFries','감자튀김','fries','#f3ad32',{potato:1},10,
-      '감자를 도톰하게 썰고 조각을 세워 반대 방향으로 채 썬 뒤 바삭하게 튀겨요.'),
+      '감자를 도톰하게 썰고 한 덩이씩 돌려 채 썬 뒤 바삭하게 튀겨요.'),
     recipe('garlicRice','마늘볶음밥','rice','#efc66b',{garlic:1,rice:1},18,
       '쌀을 씻어 냄비에 밥을 짓고 얇게 썬 마늘과 함께 고슬고슬하게 볶아요.'),
     recipe('butterCorn','버터 옥수수구이','corn','#ffc928',{corn:1},12,
@@ -36891,7 +36891,7 @@ const Cooking=(()=>{
   const prepSeconds={
     wash:6,dough:10,press:9,pepper:6,corn:4,meat:10,salt:6,mash:7,pesto:8,dumpling:16,place:6,
     slice:{aglioOlio:14,crawfishBoil:6,basilTomato:5,crucianSteam:6,crucianSoup:6,braisedCarp:6,
-      potatoFries:12,garlicRice:14,porkRoast:14,roastBeef:14,lemonMinnow:6},
+      potatoFries:24,garlicRice:14,porkRoast:14,roastBeef:14,lemonMinnow:6},
     grate:{basilPesto:7,sweetPumpkin:9},garnish:{basilTomato:7,sweetPumpkin:10}
   };
   function prepLimit(kind,dish){
@@ -37844,9 +37844,10 @@ function kitchenHob(base,{group,mesh,box,cyl,mat,steel}){
 
 // Oil darkens under the lip and reflects overhead strips. A hot basket
 // distorts the reflections and releases small bubbles along the batter.
-function kitchenOil(){
+function kitchenOil(fries){
   return new THREE.ShaderMaterial({
-    uniforms:{clock:{value:0},foam:{value:0}},toneMapped:false,
+    uniforms:{clock:{value:0},foam:{value:0},sticks:{value:fries?1:0}},
+    transparent:true,depthWrite:false,toneMapped:false,
     vertexShader:`
       varying vec2 surface;
       void main(){
@@ -37854,7 +37855,7 @@ function kitchenOil(){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform float clock,foam;
+      uniform float clock,foam,sticks;
       varying vec2 surface;
       vec2 hash(vec2 p){
         vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -37889,20 +37890,28 @@ function kitchenOil(){
           q.y-=q.x*(.22+k*.069);
           crust=min(crust,length(q*vec2(.4,1.)));
         }
-        float heat=foam*(1.-smoothstep(.28,.76,crust));
+        // Chips fill almost the entire basket, while fish leave open
+        // patches of oil between them. Foam follows the respective load.
+        float chips=length(max(abs(p)-vec2(1.15,1.04),vec2(0.)));
+        float heat=foam*(1.-smoothstep(.18,.71,mix(crust,chips,sticks)+.054*wave));
         float slope=(.029+.046*heat)*(wave+ripple*.51);
         float glint=p.y+.24*p.x+slope;
         float strip=1.-smoothstep(.015,.065,abs(glint+.93));
         float second=1.-smoothstep(.0,.043,abs(glint+.76));
         float shine=pow(max(0.,.34*wave+.32*ripple),4.);
         vec3 oil=mix(vec3(.178,.041,.003),vec3(.984,.451,.033),.19+.65*depth+.075*wave);
-        oil+=vec3(.14,.137,.037)*(1.-smoothstep(0.,2.36,length(p)));
-        oil*=1.-.35*heat;
-        oil+=vec3(.82,.84,.66)*(.41*strip+.29*second+.75*shine+.19*exp(-wall*32.));
-        float a=.088+heat*.92;
-        vec2 flow=p+vec2(slope,.014*wave);
-        float fizz=bubbles(flow*4.9,a)+bubbles(flow*9.3+.39,a)+bubbles(flow*15.,heat*.76);
-        gl_FragColor=vec4(mix(oil,vec3(1.,.962,.727),min(1.,fizz)),1.);
+        oil+=vec3(.14,.112,.022)*(1.-smoothstep(0.,2.36,length(p)));
+        oil*=1.-.39*heat;
+        float reflection=.52*strip+.35*second+.75*shine+.19*exp(-wall*32.);
+        oil+=vec3(.82,.84,.66)*reflection;
+        float a=.027+heat*.98;
+        vec2 flow=p+vec2(.009*ripple,.012*wave);
+        float fizz=bubbles(flow*4.9,a)+bubbles(flow*9.3+.39,a)+bubbles(flow*14.,heat*.74);
+        float froth=min(1.,fizz);
+        // Depth testing leaves exposed food dry. Only the immersed part
+        // picks up the amber film, specular streaks and bursting bubbles.
+        float alpha=.41+.34*(1.-depth)+.05*wave+.42*reflection+.72*froth;
+        gl_FragColor=vec4(mix(oil,vec3(1.,.913,.64),froth),min(alpha,1.));
         #include <encodings_fragment>
       }`
   })
@@ -37910,13 +37919,14 @@ function kitchenOil(){
 
 // Units here are workbench units. The basket is separate so the same
 // stainless-steel mesh can slide into the oil or drain above it.
-function kitchenFryer(base,basket,tools){
+function kitchenFryer(base,basket,tools,dish){
   const {group,box,cyl,rod,mat,steel,mesh}=tools;
   const dark=mat('#272b2e',.46,.17),brass=mat('#da9146',.28,.53);
   const edge=mat('#e6e9ed',.18,.71),iron=mat('#413f3a',.56,.45);
   const brushed=kitchenSteel('#f5f8fc',.295);
   const glow=new THREE.MeshBasicMaterial({color:0xff693a,toneMapped:false});
-  basket.position.y=1.31;
+  const raised=1.31,lowered=-.24,level=1.444;
+  basket.position.y=raised;
   box(base,dark,0,.122,-.13,5.594,.222,5.08,.108);
   // Recess the oil well inside the steel housing. The basket runs down the
   // straight section and leaves a real air gap for hot oil to expand into.
@@ -37926,14 +37936,25 @@ function kitchenFryer(base,basket,tools){
     [5.075,4.422,1.958,.296],[4.97,4.321,1.913,.29],[4.912,4.26,1.813,.287],
     [4.88,4.226,.54,.291],[4.79,4.126,.39,.282],[4.51,3.846,.312,.254]]);
   const amber=mat('#8d430e',.225,.2);
-  box(base,amber,0,.643,0,4.879,.628,4.184,.153);
-  const liquid=kitchenOil();
-  const bath=mesh(base,new THREE.PlaneGeometry(4.901,4.237),liquid,0,1.161,0);
+  box(base,amber,0,.483,0,4.879,.321,4.184,.142);
+  const fries=dish==='potatoFries',displacement=fries?.089:.056;
+  const liquid=kitchenOil(fries);
+  const bath=mesh(base,new THREE.PlaneGeometry(4.901,4.237),liquid,0,level,0);
+  bath.name='fryer-oil';
   bath.rotation.x=-Math.PI/2;
-  kitchenAnimate(bath,()=>{
-    const depth=Math.max(0,1-basket.position.y/.24);
-    liquid.uniforms.foam.value=depth*depth
-  });
+  kitchenAnimate(bath);
+  const heightAt=fraction=>raised+(lowered-raised)*fraction;
+  function dip(fraction,temperature){
+    basket.position.y=heightAt(fraction);
+    // Fraction of the load below the resting oil line, independent of
+    // the camera and still updated while cooking at another station.
+    const depth=level-basket.parent.position.y-basket.position.y-.73;
+    const wet=Math.max(0,Math.min(1,depth/(fries?.51:.42)));
+    bath.position.y=level+displacement*wet;
+    liquid.uniforms.foam.value=wet*wet*(3-2*wet)*temperature;
+    glow.color.setRGB(temperature*.935,temperature*.124,.036*temperature);
+    return wet
+  }
   const panel=group(base,0,1.874,-2.65);
   panel.rotation.x=.53;
   box(base,brushed,0,1.05,-2.696,5.66,1.867,.58,.126);
@@ -37967,9 +37988,9 @@ function kitchenFryer(base,basket,tools){
       grid(edge,[-x,y,s*z],[x,y,s*z],r);
       grid(edge,[s*x,y,-z],[s*x,y,z],r)
     }
-    rod(basket,edge,[s*.624,1.7,1.88],[s*.181,2.18,3.01],.064);
+    rod(basket,edge,[s*.624,1.82,1.88],[s*.181,2.18,3.01],.064);
     rod(basket,steel,[s*.49,1.435,1.866],[s*.61,1.841,1.921],.052);
-    rod(basket,edge,[s*1.37,1.706,-1.871],[s*1.37,1.818,-2.224],.042)
+    rod(basket,edge,[s*1.37,1.706,-1.871],[s*1.37,1.94,-2.224],.042)
   }
   box(basket,dark,0,2.18,3.579,.542,.36,1.387,.164);
   box(basket,brass,0,2.18,3.024,.553,.379,.115,.049);
@@ -37978,7 +37999,7 @@ function kitchenFryer(base,basket,tools){
     grid(iron,[-1.924,.705,i*.19],[1.924,.705,i*.19],.014);
     grid(iron,[i*.214,.705,-1.73],[i*.214,.705,1.73],.014)
   }
-  return glow
+  return {dip,bath,heightAt}
 }
 
 // The same roller, die and crank fit the idle machine and both kinds of pasta.
@@ -40444,14 +40465,15 @@ function cookCut(c,kind,dish){
     poseKnife(dt,x,h,active?.53+(across?0:travel):.15,active?(across?pi/2:slope*.84):-.03,active,working,draw,friction)
   }
   return {tick,down,move,up};
-  // Keep the same pieces from the first knife stroke to the last. Three
-  // vertical slices free four planks. Roll them a quarter turn, then turn
-  // their long axes across the board for five right-to-left strokes.
+  // Keep the same 24 sticks throughout. Lay out all four planks separately
+  // and finish the five seams in one before moving to the next.
   function potatoStrips(){
-    const seams=[.5,0,-.5],rows=[.6,.3,0,-.3,-.6];
+    const seams=[.5,0,-.5],step=.24,layer=.5,length=2.6;
+    const rows=[2,1,0,-1,-2].map(j=>j*step);
+    const verticalEnd=length/2+.12,edge=length/2-.1;
     const vertical=group(root),across=group(root);
-    const lengthwise=x=>[[x,-1.55],[x,1.55]],crosswise=v=>[[3,v],[-3,v]];
-    dash(vertical,lengthwise(0));dash(across,crosswise(0));
+    const lengthwise=x=>[[x,-verticalEnd],[x,verticalEnd]],crosswise=(x,v)=>[[x+edge,v],[x-edge,v]];
+    dash(vertical,lengthwise(0));dash(across,crosswise(0,0));
     c.hint(lengthwise(seams[0]));
     const map=tex(128,256,(g,w,h)=>{
       g.fillStyle='#ffda85';g.fillRect(0,0,w,h);
@@ -40461,52 +40483,64 @@ function cookCut(c,kind,dish){
       }
     });
     const spud=mat('#ffffff',.39,0,{map,bumpMap:map,bumpScale:.006,vertexColors:true});
-    const dy=c.plane(.3),half=3*dy,layer=.5,z0=c.plane(0,boardY+.91),z1=c.plane(0,boardY+2*layer);
+    const dy=c.plane(step),half=3*dy,z0=c.plane(0,boardY+half);
+    const lines=[];
     const planks=Array.from({length:4},(_,i)=>{
       const plank=group(root),center=(i-1.5)*layer;
-      const shade=shadow(root,center,boardY+.007,z0,.45,1.97,.26);
+      const side=i<2?-1:1,front=i===0||i===3;
+      const x=side*1.5,v=front?.68:-1.04,z=c.plane(v,boardY+layer);
+      const order=(side<0?2:0)+(front?0:1),start=seams.length+order*rows.length;
+      rows.forEach((offset,j)=>lines[start+j]={x,v:v+offset,z:z+c.plane(offset)});
+      const shade=shadow(root,center,boardY+.007,z0,.45,length*.6,.26);
       const strips=Array.from({length:6},(_,j)=>{
         // Round the outside of one solid, sharing exact boundaries between
         // adjacent strips. Interior faces stay flat once exposed by the cut.
-        const y=(j-2.5)*dy,geo=new T.BoxGeometry(layer,dy,3.12,4,3,16);
+        const y=(j-2.5)*dy,geo=new T.BoxGeometry(layer,dy,length,4,3,16);
         const p=geo.attributes.position,color=new T.BufferAttribute(new Float32Array(p.count*3),3);
         for(let k=0;k<p.count;k++){
           const a=p.getX(k)+center,b=p.getY(k)+y,d=p.getZ(k);
-          const radius=Math.max(1,Math.cbrt(Math.abs(a)**3+Math.abs(b/half)**3+Math.abs(d/1.56)**3));
-          p.setXYZ(k,a/radius-center,b/radius-y,d/radius);
+          // Taper the two ends without flattening internal faces onto the
+          // rounded skin. Otherwise the hidden seams show up as dark flecks.
+          const u=a*a,w=(b/half)**2,t=(2*d/length)**2;
+          const round=(r,s)=>Math.sqrt(1-.37*(r+s)+.19*r*s);
+          p.setXYZ(k,a*round(w,t)-center,b*round(u,t)-y,d*round(u,w));
           const cut=geo.attributes.normal.getY(k)!==0&&Math.abs(b)<half-.01;
-          const shade=cut?.72:1;
+          const shade=cut?.89:1;
           color.setXYZ(k,shade,shade,shade)
         }
         geo.setAttribute('color',color);
         geo.computeVertexNormals();
         return mesh(plank,geo,spud,0,y,0)
       });
-      return {plank,center,shade,strips}
+      return {plank,center,shade,strips,side,front,x,z,start}
     });
     let stroke=null,aim=0,turned=false;
-    const times=[],total=seams.length+rows.length;
+    const times=[],total=lines.length;
     function down(x,v){
       const n=times.length;
       if(n===total||(!turned&&n===seams.length))return;
       if(turned){
-        if(x<1.25||Math.abs(v-rows[n-seams.length])>.285)return;
-        aim=x;stroke={start:x}
+        const line=lines[n],dx=x-line.x;
+        if(dx<.3||dx>edge+.6||Math.abs(v-line.v)>.3)return;
+        aim=clamp(dx,-edge,edge);stroke={start:x}
       }else{
         if(Math.abs(x-seams[n])>.4||Math.abs(v)>2.46)return;
         aim=v;stroke={start:v}
       }
     }
-    function move(x,v,t){
+    function move(x,v,t,released=false){
       if(!stroke)return;
       const n=times.length;
       if(turned){
-        if(Math.abs(v-rows[n-seams.length])>.41){stroke=null;return}
-        aim=clamp(x,-3,3);
-        if(x>-1.25||stroke.start-x<3.4)return
+        const line=lines[n],dx=x-line.x;
+        // Require the gesture to end on this plank too. A single sweep
+        // across the entire board never cuts through a second potato.
+        if(Math.abs(dx)>edge+.6||Math.abs(v-line.v)>.4){stroke=null;return}
+        aim=clamp(dx,-edge,edge);
+        if(!released||dx>-.36||stroke.start-x<1.15)return
       }else{
         if(Math.abs(x-seams[n])>.54){stroke=null;return}
-        aim=clamp(v,-1.55,1.55);
+        aim=clamp(v,-verticalEnd,verticalEnd);
         if(Math.abs(stroke.start)<.44)stroke.start=v;
         if(Math.min(stroke.start,v)>-.44||Math.max(stroke.start,v)<.44||Math.abs(stroke.start-v)<1.65)return
       }
@@ -40514,43 +40548,44 @@ function cookCut(c,kind,dish){
       if(times.length===total)done()
     }
     function up(x,v,t,cancelled){
-      if(!cancelled)move(x,v,t);
+      if(!cancelled)move(x,v,t,true);
       stroke=null
     }
     function tick(dt,t){
       const n=times.length,turn=n<seams.length?0:ease((t-times[seams.length-1]-.16)/.64);
-      if(turn===1&&!turned){turned=true;c.hint(crosswise(rows[0]))}
+      if(turn===1&&!turned){turned=true;c.hint(crosswise(lines[n].x,lines[n].v))}
       vertical.visible=n<seams.length;
       if(vertical.visible)vertical.position.x=seams[n];
       across.visible=turned&&n<total;
-      if(across.visible)across.position.z=c.plane(rows[n-seams.length]);
-      planks.forEach(({plank,center,shade,strips},i)=>{
+      if(across.visible)across.position.set(lines[n].x,0,c.plane(lines[n].v));
+      planks.forEach(({plank,center,shade,strips,side,front,x,z,start},i)=>{
         const release=times[Math.min(2,3-i)],p=release==null?0:ease((t-release)/.22);
-        const side=i<2?-1:1,top=i===1||i===2;
-        const x=center+p*center*.88,roll=pi/2*turn-.055*p*(1-turn);
+        const from=center+p*center*.88,roll=pi/2*turn-.055*p*(1-turn);
         const height=half*cos(roll)+layer*.5*Math.abs(sin(roll));
         plank.rotation.set(0,side*pi/2*turn,side*roll,'YXZ');
-        const stack=side*(top?1.61:1.57);
-        plank.position.set(x+(stack-x)*turn+side*(top?.6:.38)*sin(pi*turn),
-          boardY+height+(top?layer:0)*turn+(top?1.07:.28)*sin(pi*turn),z0+(z1-z0)*turn);
+        const arc=sin(pi*turn);
+        plank.position.set(from+(x-from)*turn+side*(front?.52:.65)*arc,
+          boardY+height+(front?.16:1.14)*arc,z0+(z-z0)*turn);
         shade.position.x=plank.position.x;shade.position.z=plank.position.z;
-        shade.scale.x=1+2.35*turn;shade.scale.y=1-.17*turn;
-        if(n<=seams.length)return;
+        shade.scale.x=1+2.35*turn;shade.scale.y=1-.23*turn;
+        if(n<=start)return;
         strips.forEach((strip,j)=>{
-          const freed=times[seams.length+Math.min(4,5-j)];
+          const freed=times[start+Math.min(rows.length-1,rows.length-j)];
           if(freed==null)return;
-          const slide=ease((t-freed)/.32);
-          strip.position.y=(j-2.5)*dy+(j?.133*j:-.29)*slide;
-          strip.position.z=(.114*sin(5*i+4*j)+.045)*slide;
-          strip.position.x=side*.14*sin(pi*slide);
-          strip.rotation.x=.04*sin(i+3*j)*slide
+          const slide=ease((t-freed)/.23);
+          strip.position.y=(j-2.5)*dy+(j?.051*j-.077:-.125)*slide;
+          strip.position.z=(.074*sin(5*i+4*j)+.021)*slide;
+          strip.position.x=side*.047*sin(pi*slide);
+          strip.rotation.x=.018*sin(i+3*j)*slide
         })
       });
       const age=n?t-times[n-1]:1,active=stroke||age<.245;
       const index=stroke?n:Math.max(0,n-1),horizontal=index>=seams.length;
-      const x=horizontal?.64+aim*.67:seams[index];
-      const z=horizontal?z1+c.plane(rows[index-seams.length]):z0+.4+aim*.55;
-      const h=stroke?(horizontal?1.23:2.18):.32+1.8*Math.abs(sin(pi*(age-.08)/.35));
+      const x=horizontal?lines[index].x+1+aim*.16:seams[index];
+      const z=horizontal?lines[index].z:z0+.4+aim*.55;
+      const h=horizontal?(stroke?.62+.4*aim/edge:.28+.86*ease(age/.18)):
+        stroke?2.18:.32+1.8*Math.abs(sin(pi*(age-.08)/.35));
+      knife.scale.setScalar(1-.13*turn);
       poseKnife(dt,active?x:3.56,active?h:.105,active?z:.15,active?(horizontal?pi/2:0):-.03,active)
     }
     return {tick,down,move,up}
@@ -42301,18 +42336,20 @@ function cookHeat(c,kind,dish){
     return (t,power,lift)=>fire(power,1-lift)
   }
   const burner=fry?null:grill?charcoalGrill():gasBurner();
-  let glow;
-  const surface=pan?.116:fry?.69:1.07;
+  let fryer,wet=0;
+  const surface=pan?.116:fry?.724:1.07;
   const soup=ricePot?'#ede1c8':jam?'#ec4761':soupFish?'#d39c49':carp?'#961806':beans?(simmer?'#b64629':'#822523'):id==='sweetPumpkin'?'#e4800f':
     stir?'#a87b28':id==='crucianSteam'?'#9b2b12':'#c94210';
   const enamel=mat('#973624',.26,.27);
   const basket=group(vessel),dipTime=.49;
-  let raised;
   let dippedAt=null,immersion=0,releaseDepth=0;
+  const liftFraction=elapsed=>{
+    const u=clamp(elapsed/dipTime);
+    return u*u*(3-2*u)
+  };
   if(fry){
     shadow(base,0,.01,0,3.68,3.44,.76);
-    glow=kitchenFryer(base,basket,c);
-    raised=basket.position.y;
+    fryer=kitchenFryer(base,basket,c,id);
   }else if(pan){
     profile(vessel,steel,[[.001,0],[1.59,0],[1.75,.037],[1.932,.20],[2.126,.48],[2.23,.57],[2.25,.61]]);
     profile(vessel,fleck('#414346',.51,.19),[[2.244,.614],[2.212,.614],[2.07,.51],[1.886,.286],[1.778,.174],[1.625,.118],[.001,.118]]);
@@ -42344,7 +42381,7 @@ function cookHeat(c,kind,dish){
     }
   }
   const food=group(fry?basket:vessel,0,surface,0),pieces=[];
-  if(fry)c.carry(food);
+  if(fry)food.name='fryer-food';
   const red=mat('#bc1b06',.26),yellow=mat('#ffcb48',.36),leaf=mat('#39820f',.4);
   const peel=mat('#f46c17',.36),white=mat('#fff8e2',.38);
   const dough=fleck('#f5ce7d',.33,.015),caramel=fleck('#fed592',.45,.01,.42);
@@ -42626,12 +42663,13 @@ function cookHeat(c,kind,dish){
     });
     const crisp=cooks(mat('#ffd47e',.31),'#ac521a');toasted.push(crisp);
     for(let i=0;i<24;i++){
-      const a=i%12-5.5,w=.162+random()*.032,len=1.73+random()*.86;
-      const offset=(random()-.5)*.71;
-      const q=i<12?morsel(offset,.147,a*.235):morsel(a*.26,.371,offset);
-      q.rotation.y=(i<12?.14:1.43)+.17*sin(i*.78)+.085*random();
-      q.rotation.x=(random()-.5)*.44;
-      q.rotation.z=(random()-.5)*.062;
+      const a=i%12-5.5,w=.16+random()*.03,len=1.73+random()*.86;
+      const offset=(random()-.5)*.57;
+      const q=i<12?morsel(offset,w/2+.013,a*.236):morsel(a*.26,.301,offset);
+      q.rotation.order='YXZ';
+      q.rotation.y=(i<12?.062:1.5)+.079*sin(i*.62)+.033*random();
+      q.rotation.x=(random()-.5)*.22;
+      q.rotation.z=(random()-.5)*(i<12?.014:.039);
       box(q,colors[i%3],0,0,0,len,w,w,.047);
       for(const s of [-1,1])box(q,crisp,s*(len*.5-.019),0,0,.052,w*.92,w*.88,.022)
     }
@@ -42752,7 +42790,7 @@ function cookHeat(c,kind,dish){
   else if(grill||fry){
     if(fry)cooks(caramel,'#d37516');
     for(let i=-1;i<=1;i++){
-      const q=morsel(-.39*i,grill?.181:.051,i*.765);
+      const q=morsel(-.39*i,grill?.181:.206,i*.765);
       minnow(q);q.rotation.y=-.22-i*.069
     }
     if(id==='lemonMinnow'){
@@ -42919,6 +42957,27 @@ function cookHeat(c,kind,dish){
       drop.castShadow=false
     }
   }
+  // Drop successive pieces into the already raised basket from above.
+  // The last piece settles before the handle becomes interactive.
+  if(fry)c.onArrival(p=>{
+    for(const {q,x,y,phase,r} of pieces){
+      const delay=id==='potatoFries'?(y>.2?.16:0)+r*.11:r*.24;
+      const u=clamp((p-.09-delay)/.59);
+      q.visible=u>0;
+      q.position.y=y+2.46*(1-u*u);
+      q.position.x=x+.32*cos(phase)*(1-u)
+    }
+  });
+  // A single batch of oil beads drops from the draining mesh. Each drop
+  // starts at the basket height at release and ends at the oil surface.
+  let drain,bead;
+  if(fry){
+    const oil=mat('#ffc052',.12,.21,{transparent:true,opacity:.8,depthWrite:false});
+    drain=new T.InstancedMesh(new T.SphereGeometry(1,8,6),oil,21);
+    drain.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    drain.visible=false;drain.frustumCulled=false;
+    bead=new T.Object3D();vessel.add(drain)
+  }
   const bubbles=[];
   if(!pan){
     const foam=mat('#fff4bc',.13,.18,{transparent:true,opacity:fry?.34:.46,depthWrite:false});
@@ -43042,7 +43101,9 @@ function cookHeat(c,kind,dish){
         if(depth<=-.54&&-depth>Math.abs(x-grab.x)*.72)finish(t);
         return
       }
-      immersion=.75*clamp(depth/.54);
+      // Limit pre-release travel to the gap between the mesh and oil.
+      // A quick flick still animates through the whole submerged portion.
+      immersion=.61*clamp(depth/.54);
       if(depth>=.54&&depth>Math.abs(x-grab.x)*.72){
         dippedAt=t;releaseDepth=immersion;grab=null;
       }
@@ -43094,7 +43155,6 @@ function cookHeat(c,kind,dish){
     const burnt=fault==='burn'||fault==='stuck'||hottest>=1;
     const leap=clamp((t-yank)/flightTime),lift=sin(pi*leap);
     if(burner)burner(t,power,lift);
-    else glow.color.setRGB(temperature*.935,temperature*.124,.036*temperature);
     if(grill)searGrill();
     if(cookDown)cookDown(cooked);
     if(pan){
@@ -43106,10 +43166,10 @@ function cookHeat(c,kind,dish){
     if(fry){
       if(dippedAt!==null){
         const settle=clamp(1-(t-dippedAt)/dipTime);
-        const lift=liftedAt===null?0:clamp((t-liftedAt)/dipTime);
-        immersion=1-(1-releaseDepth)*settle**2-lift**2*(3-2*lift)
+        const lift=liftedAt===null?0:liftFraction(t-liftedAt);
+        immersion=(1-(1-releaseDepth)*settle**2)*(1-lift)
       }else if(!grab)immersion*=Math.exp(-dt*14);
-      basket.position.y=raised*(1-immersion)
+      wet=fryer.dip(immersion,temperature)
     }
     const scorching=.82*clamp((hottest-CookZone.end)/(1-CookZone.end));
     const char=fault==='burn'?.9:fault==='stuck'?.57:0;
@@ -43202,25 +43262,45 @@ function cookHeat(c,kind,dish){
           }
           pos.needsUpdate=true
         }
-      }else if(!fry||immersion>.95){
+      }else if(fry){
+        q.position.y=y+wet*(.023+.022*sin(t*3.76+phase));
+        q.position.x=x+wet*.026*cos(t*2.73+phase)
+      }else{
         q.position.y=y+.029*sin(t*2.99+phase)-fall;
         q.position.x=x+.047*cos(t*2.03+phase)
       }
     }
+    const liquidY=fry?fryer.bath.position.y-vessel.position.y:surface-fall;
+    if(fry&&liftedAt!==null){
+      const time=t-liftedAt;
+      drain.count=0;
+      if(time<.93)for(let i=0;i<21;i++){
+        const release=.326+i*.019,age=time-release;
+        if(age<0)break;
+        const y=fryer.heightAt(1-liftFraction(release))+.705-48*age*age;
+        if(y<=liquidY)continue;
+        const width=.034+.019*cos(i*7)**2;
+        bead.position.set(1.49*sin(i*2.4),y,1.46*cos(i*3.4));
+        bead.scale.set(width,width*(1.22+7*age),width);
+        bead.updateMatrix();drain.setMatrixAt(drain.count++,bead.matrix)
+      }
+      drain.visible=drain.count>0;
+      if(drain.visible)drain.instanceMatrix.needsUpdate=true
+    }
     for(const [q,rate,offset,r] of bubbles){
       const k=(t*rate+offset)%1;
-      const size=r*sin(pi*k)*(.62+.43*cooked)*Math.sqrt(temperature)*(ricePot?1-cooked:1);
-      q.visible=!spread&&!burnt&&(!fry||immersion>.91);
+      const size=r*sin(pi*k)*(.62+.43*cooked)*Math.sqrt(temperature)*(ricePot?1-cooked:fry?wet:1);
+      q.visible=!spread&&!burnt&&(!fry||wet>.01);
       if(mixing&&hypot(q.position.x-sxWorld,q.position.z-szWorld)<.46)q.visible=false;
       q.scale.set(size,size*.54,size);
-      q.position.y=surface+.018+k**6*.147-fall
+      q.position.y=liquidY+.018+k**6*.147
     }
     for(let i=0;i<steam.length;i++){
       const q=steam[i],f=(t*.627+i/steam.length)%1;
-      q.position.set(1.36*sin(i*2.4)+f*.521,surface+.15+f*2.61+lift,.74*cos(i*2.8)-f*.71);
+      q.position.set(1.36*sin(i*2.4)+f*.521,(fry?liquidY:surface)+.15+f*2.61+lift,.74*cos(i*2.8)-f*.71);
       q.material.opacity=sin(f*pi)*(.193+.209*cooked+.451*singe+.37*evaporated);
       q.material.opacity*=Math.sqrt(temperature);
-      if(fry)q.material.opacity*=clamp((immersion-.9)*10);
+      if(fry)q.material.opacity*=wet;
       if(burnt)q.material.color.copy(charred);
       const s=.786+f*.743;
       q.scale.set(s,s*1.375,1)
@@ -44429,8 +44509,8 @@ const KitchenMenu=(()=>{
       simmer:['strawberryJam','으깬 딸기 · 설탕','저으며 졸이기']
     },
     potatoFries:{
-      wash:['potatoes','감자','깨끗이 씻기'],slice:['potatoes','씻은 감자','두 방향으로 채썰기'],
-      fry:['fries','길게 썬 감자','바삭하게 튀기기']
+      wash:['potatoes','감자','깨끗이 씻기'],slice:['potatoes','씻은 감자','한 덩이씩 채썰기'],
+      fry:['fries','채 썬 감자','바삭하게 튀기기']
     },
     garlicRice:{
       wash:['grains','쌀','깨끗이 씻기'],steam:['potRice','씻은 쌀 · 물','냄비밥 짓기'],
@@ -44477,7 +44557,7 @@ const KitchenMenu=(()=>{
     const active=nextIndex(ticket),kind=steps[active];
     let hint=hints[kind];
     if(kind==='pour')hint='버튼을 꾹 눌러 두 선 사이에서 떼요';
-    if(kind==='slice'&&dish.id==='potatoFries')hint='세로로 썰고 조각이 서면 가로로 썰어요';
+    if(kind==='slice'&&dish.id==='potatoFries')hint='세로로 썬 뒤 한 덩이씩 짧게 가로로 썰어요';
     if(kind==='slice'&&preparations[dish.id].slice[0]==='radish')hint='오른쪽부터 반으로 갈라 썰어요';
     if(kind==='garnish'&&dish.id==='basilTomato')hint='바질 잎을 토마토에 올려요';
     if(kind&&freeSlot(ticket,active)<0)hint=devices[stationOf(ticket,active)]+' 사용 중';
