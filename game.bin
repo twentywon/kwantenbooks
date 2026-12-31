@@ -22978,10 +22978,11 @@ const EggWatch=(()=>{
     const eye=new ResizeObserver(resize);eye.observe(el);resize();
     function audio(){
       if(!listen||!api.S.snd||bus)return;
-      ac=api.sound();
-      if(ac){
+      const mix=api.sound();
+      if(mix){
+        ac=mix.ac;
         if(ac.state==='suspended')ac.resume().catch(()=>{});
-        bus=ac.createGain();bus.connect(ac.destination)
+        bus=ac.createGain();bus.connect(mix.out)
       }
     }
     function aimAt(x,y){
@@ -23203,7 +23204,7 @@ const TankCare=(()=>{
     }
   }
   function sound(api,key){
-    const ac=api.sound();
+    const {ac,out}=api.sound()||{};
     if(!ac||ac.state!=='running')return;
     const t=ac.currentTime;
     const [hz,vol,dur]=({scoop:[700,.06,.3],drop:[435,.035,.25]})[key];
@@ -23219,7 +23220,7 @@ const TankCare=(()=>{
         src=node=ac.createOscillator();src.type='triangle';
         src.frequency.setValueAtTime(f,at)
       }
-      node.connect(env);env.connect(ac.destination);
+      node.connect(env);env.connect(out);
       env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(vol,at+(noise?.036:.005));
       env.gain.exponentialRampToValueAtTime(.0001,at+dur);src.start(at);src.stop(at+dur)
     };
@@ -36578,6 +36579,7 @@ const VoiceCommands=(()=>{
         old.rec?.cancel();
         api.microphone(false)
       }
+      api.voiceOnly(false);
       old.cancelled?.()
     }
     function match(clip,ctx,b){
@@ -36629,6 +36631,7 @@ const VoiceCommands=(()=>{
       function respond(clip){
         if(turn!==session)return;
         turn=null;
+        api.voiceOnly(false);
         if(!valid())return handler.end(context);
         if(!clip.ok)return handler.end(context,null,clip);
         if(lesson){
@@ -36651,7 +36654,7 @@ const VoiceCommands=(()=>{
         state('replaying');
         session.stopReplay=VoiceCapture.replay(window,clip,api.audio(),()=>respond(clip))
       }
-      state('starting');api.microphone(true);
+      state('starting');api.voiceOnly(true);api.microphone(true);
       try{session.rec=VoiceCapture.open(window,{level:'normal',onState:state,onEnd:end,playbackContext:api.audio()})}
       catch{end({ok:false,code:'device',reason:'음성 입력을 시작할 수 없어요.'})}
     }
@@ -45656,8 +45659,19 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     }
   }
   // Safari can route playback and capture through the same audio session.
-  // Only manage a session we took over from auto. Keep the mix unchanged while listening.
-  let session=null,recording=false,started=false,away=false;
+  // Only manage a session we took over from auto. The microphone closes
+  // before local replay, but both phases need a quiet game mix.
+  let session=null,recording=false,voiceOnly=false,started=false,away=false;
+  const gameLevel=()=>S?.snd&&!voiceOnly ? .8 : 0;
+  function mixVolume(){
+    if(!out||ac.state==='closed')return;
+    if(voiceOnly){
+      // A prior fade-in may still be running when the next word starts.
+      // Set the gain immediately even if the audio clock hasn't ticked yet.
+      out.gain.cancelScheduledValues(0);
+      out.gain.value=0
+    }else out.gain.setTargetAtTime(gameLevel(),ac.currentTime,.015)
+  }
   function playback(on){
     if(samsungBrowser)return;
     try{
@@ -45684,7 +45698,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     if(!ac||ac.state==='closed'){
       try{
         const ctx=new C(),gain=ctx.createGain();
-        gain.gain.value=.8;gain.connect(ctx.destination);
+        gain.gain.value=gameLevel();gain.connect(ctx.destination);
         ac=ctx;out=gain;nb=rumble=null;
         speech=stove=hose=engine=swim=rain=crickets=leaves=null;nextStep=0;
         for(const k in last)delete last[k]
@@ -45875,6 +45889,13 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
   const wipes=[.048,.352,.622,.924,1.24];
   let wipeIndex=0;
   return{wake,talk,stopTalk,fire,motion,farmHose,tractorDrive,ambience,
+    voiceOnly(on){
+      if(voiceOnly===on)return;
+      voiceOnly=on;
+      // Mute the game, not the shared AudioContext used by capture and replay.
+      mixVolume();
+      try{window.TurtleMicAudio?.setRecording(on)}catch{}
+    },
     microphone(on){
       // Samsung keeps its current playback route during microphone setup.
       if(samsungBrowser)return;
@@ -45894,7 +45915,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
     micContext(){return ac?.state==='closed'?null:ac},
     volume(){
       if(S.snd)wake();else silence();
-      if(out)out.gain.setTargetAtTime(S.snd?.8:0,ac.currentTime,.02)
+      mixVolume()
     },
     n:()=>Object.keys(BUF).length,
     snore(){
@@ -48135,7 +48156,7 @@ const commands=VoiceCommands.create({
   allowed:(id,c)=>c.stage?RC.game.moves.includes(id):id==='call'||S.stage>=3&&
     Object.hasOwn(TRK,id)&&(developer||trainedTrick(id)),
   vocabulary:c=>speechContext(c.stage?RC.game.moves:null),
-  sound:()=>S.snd,audio:()=>SND.micContext(),
+  sound:()=>S.snd,audio:()=>SND.micContext(),voiceOnly:SND.voiceOnly,
   microphone(on){
     if(on)micRecovery.begin();else micRecovery.finish();
     SND.microphone(on)
@@ -51001,7 +51022,7 @@ function startActivity(key){
     point(){SND.boop()},
     motion(actor,water){a.actor=actor;a.water=water},
     anchor(rig,camera){a.rig=rig;a.camera=camera},
-    pane:glassPane,wipe:SND.wipe,sound:()=>SND.soundtrack()?.ac||null,
+    pane:glassPane,wipe:SND.wipe,sound:SND.soundtrack,
     exit(){if(activity===a)leaveActivity()},
     stroke(){
       if(activity!==a||!a.done)return;
