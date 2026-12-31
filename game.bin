@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001961704,0019045282-->
+<head><!--turtle-media:0001962385,0019045963-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1985,11 +1985,12 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
 #voiceTarget{background:#e3f2e5;border-radius:17px;padding:14px}
 #voiceTargetName{display:flex;align-items:center;justify-content:center;gap:12px}
 #voiceEnvelope{margin:9px 0 0}
-#voiceEnvelope figcaption{display:flex;justify-content:center;gap:14px;font-size:14px;color:#125d49}
+#voiceEnvelope figcaption{display:flex;align-items:center;justify-content:center;gap:4px 12px;flex-wrap:wrap;font-size:14px;color:#125d49}
 #voiceEnvelope figcaption span{display:inline-flex;align-items:center;gap:5px}
 #voiceEnvelope figcaption span::before{content:"";width:14px;border-top:3px solid currentColor;border-radius:2px}
 #voiceDraftLabel{color:#a34121}
 #voiceDraftLabel::before{border-top-style:dashed!important}
+#voiceSimilarity{margin-left:auto;border-radius:12px;padding:2px 10px;background:#146851;color:#fff;white-space:nowrap;font-size:15px;font-variant-numeric:tabular-nums}
 #ov-voiceLesson #voiceGraph{display:block;width:100%;height:80px;margin-top:5px;background:#fffef8;border-radius:10px}
 #voiceGraph .trace{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
 #voiceMissing{margin:6px 0 0;color:var(--soft);font-size:14px}
@@ -2005,6 +2006,7 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
 .voiceActions{display:flex;max-width:335px;margin:0 auto;justify-content:center;gap:9px}
 .voiceActions button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font:18px Jua,sans-serif;min-height:48px}
 #voiceRecord:enabled,#voiceDone{background:#146851;box-shadow:0 3px 0 #0a4939}
+#voiceCompare:enabled{color:#125d49;background:#e3f2e5;box-shadow:0 3px 0 #a4caba}
 #voiceRecord[data-live]{background:#bb452d;box-shadow:0 3px 0 #86301f}
 #voiceFoot{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--soft);margin-top:10px;font-size:15px;min-height:40px}
 #voiceErase{margin-left:auto;border:none;background:transparent;font:15px Jua,sans-serif;color:#a3402e;padding:10px 4px;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
@@ -2022,6 +2024,14 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
  #voiceSteps{margin-top:10px}
  #voiceFoot{margin-top:6px}
  #voiceTrickHead{margin-top:9px}
+}
+@media(max-height:359px){
+ #voiceStatus{min-height:1.55em;margin-bottom:5px;font-size:15px}
+ #voiceSteps{margin:5px 0 3px}
+ #voiceTarget{padding:5px 8px}
+ #ov-voiceLesson #voiceGraph{height:44px}
+ #voiceFoot{margin-top:4px;min-height:32px}
+ #voiceErase{padding:6px 4px}
 }
 @media(max-width:440px){#voiceTricks{grid-template-columns:1fr}#voiceFoot{font-size:14px}}
 #weatherValue{max-width:62%;white-space:nowrap;overflow:hidden}
@@ -4016,7 +4026,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
    <div id="voiceTarget">
     <div id="voiceTargetName"><span id="voiceKind"></span><strong id="voiceWord"></strong></div>
     <figure id="voiceEnvelope" hidden>
-     <figcaption><span id="voiceSavedLabel">저장된 포락선</span><span id="voiceDraftLabel">새로 학습 중</span></figcaption>
+     <figcaption><span id="voiceSavedLabel">저장된 포락선</span><span id="voiceDraftLabel">방금 말한 소리</span><output id="voiceSimilarity" hidden></output></figcaption>
      <svg id="voiceGraph" viewBox="0 0 310 72" preserveAspectRatio="none" role="img" aria-label="왼쪽부터 시간순으로 본 목소리의 강약">
       <path d="M6 20H304 M6 36H304 M6 52H304 M6 68H304 M80.5 4V68 M155 4V68 M229.5 4V68" fill="none" stroke="#dfe9de"/>
       <polygon id="voiceFill" fill="#84d2ae" opacity=".4"/>
@@ -4031,6 +4041,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     <p id="voiceStatus" role="status" aria-live="polite"></p>
     <div class="voiceActions">
      <button id="voiceCancel" class="x" hidden>녹음 취소</button>
+     <button class="tb" id="voiceCompare" hidden>비교하기</button>
      <button class="tb" id="voiceRecord"><svg aria-hidden="true"><use href="#i-mic"/></svg><span>녹음하기</span></button>
      <button class="tb" id="voiceDone" hidden>목록으로</button>
     </div>
@@ -36621,9 +36632,11 @@ const VoiceCommands=(()=>{
         if(!valid())return handler.end(context);
         if(!clip.ok)return handler.end(context,null,clip);
         if(lesson){
-          const result=context.draft.take(clip.envelope);
+          const result=context.compareOnly?{status:'compared'}:context.draft.take(clip.envelope);
           if(result.status==='complete')memory()?.forgetWord(current,wordKey(context.id));
-          return handler.end(context,result)
+          // The lesson's reference can be the first take or a conflicting
+          // word. The graph always needs the actual peaks of this utterance.
+          return handler.end(context,{...result,input:clip.envelope})
         }
         api.end(context,match(clip,context,b))
       }
@@ -36653,7 +36666,7 @@ const VoiceCommands=(()=>{
 // and the participant's name are never written from this view.
 function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
   const panel=$('ov-voiceLesson'),pick=$('voicePick'),detail=$('voiceDetail');
-  const record=$('voiceRecord'),status=$('voiceStatus'),back=$('voiceBack');
+  const record=$('voiceRecord'),compare=$('voiceCompare'),status=$('voiceStatus'),back=$('voiceBack');
   let owner=null,selection=null,live=false;
   function open(){return panel.classList.contains('on')}
   function current(target){
@@ -36663,39 +36676,43 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
   function describe(text,phase='',warn=false){
     status.textContent=text;status.dataset.state=phase;status.toggleAttribute('data-warn',warn)
   }
-  function drawEnvelope(){
-    const {id,draft}=selection;
-    const entry=commands.book().get(id);
+  function drawEnvelope(input){
+    const entry=selection&&commands.book().get(selection.id);
     const saved=entry?.reference;
-    const learning=draft.progress()<3&&draft.reference();
-    // Plot the actual 150 peaks in order. A settings take stays separate
-    // from the saved reference until the third matching recording.
+    // Compare exactly the two curves plotted, independently of the
+    // in-progress replacement template and other words in the bank.
+    const match=saved&&input&&VoicePatterns.compare(saved,input);
+    const score=$('voiceSimilarity');
+    score.textContent=match?'유사도 '+match.score.toFixed(1)+'점':'';
+    score.hidden=!match;
     const points=values=>values?values.map((v,i)=>(6+2*i)+','+(68-64*v).toFixed(2)).join(' '):'';
     const line=points(saved);
     $('voiceSavedLine').setAttribute('points',line);
     $('voiceFill').setAttribute('points',line?'6,68 '+line+' 304,68':'');
-    $('voiceDraftLine').setAttribute('points',points(learning));
+    $('voiceDraftLine').setAttribute('points',points(input));
     $('voiceSavedLabel').textContent=entry?.progress===3?'저장된 포락선':'학습 중인 포락선';
     $('voiceSavedLabel').hidden=!saved;
-    $('voiceDraftLabel').hidden=!learning;
-    $('voiceEnvelope').hidden=!saved&&!learning;
-    $('voiceMissing').hidden=!!(saved||learning)||!commands.saved(id)
+    $('voiceDraftLabel').hidden=!input;
+    $('voiceEnvelope').hidden=!saved&&!input;
+    $('voiceMissing').hidden=!!(saved||input)||!selection||!commands.saved(selection.id)
   }
   function controls(){
     const n=selection.draft.progress(),done=n===3;
+    const hasReference=commands.book().progress(selection.id)>0;
     $('voiceProgress').textContent=n+' / 3';
     [...$('voiceSteps').querySelectorAll('i')].forEach((el,i)=>el.classList.toggle('on',i<n));
     record.hidden=done;
-    record.disabled=!mic()||selection.stale;
+    compare.hidden=live||done||!hasReference;
+    compare.disabled=record.disabled=!mic()||selection.stale;
     record.toggleAttribute('data-live',live);
-    record.lastElementChild.textContent=live?'녹음 끝내기':n?'한 번 더 녹음':'녹음하기';
+    record.lastElementChild.textContent=live?'녹음 끝내기':n?'한 번 더 녹음':hasReference?'다시 학습':'녹음하기';
     $('voiceDone').hidden=!done;
     $('voiceCancel').hidden=!live;
     $('voiceErase').hidden=live||done||selection.stale||!commands.saved(selection.id);
     $('voiceHelp').textContent=done?
       (selection.id==='call'?'말하기를 눌러 이름을 불러 보세요.':'집과 장기자랑에서 새 목소리를 써요.'):
       selection.stale?'게임을 다시 열어 확인해 주세요.':live?'한 번에 한 마디씩 들려주세요.':
-      '같은 리듬으로 세 번 들려주세요.'
+      hasReference&&!n?'비교해도 저장된 목소리는 그대로예요.':'같은 리듬으로 세 번 들려주세요.'
   }
   function confirmErase(on){
     $('voicePractice').hidden=on;
@@ -36713,7 +36730,7 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
     confirmErase(false);drawEnvelope();controls();
     describe(mic()?row.id==='call'?'평소에 이름을 부르는 소리를 들려주세요.':'이 동작을 시킬 때 쓰는 말을 들려주세요.':
       '이 환경에서는 마이크를 사용할 수 없어요.', '', !mic());
-    if(!record.disabled)record.focus({preventScroll:true})
+    if(!record.disabled)(compare.hidden?record:compare).focus({preventScroll:true})
   }
   function button(row){
     const el=document.createElement('button'),title=document.createElement('span'),state=document.createElement('small');
@@ -36727,14 +36744,14 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
     title.append(row.name);
     const saved=commands.saved(row.id);
     el.toggleAttribute('data-saved',saved);
-    state.textContent=saved?'다시 학습':'가르치기';
+    state.textContent=commands.book().progress(row.id)?'비교 · 학습':saved?'다시 학습':'가르치기';
     el.append(title,state);
     el.onclick=()=>choose(row);
     return el
   }
   function close(){
     selection=null;owner=null;live=false;
-    commands.cancel()
+    commands.cancel();drawEnvelope()
   }
   function list(){
     const before=selection?.id;
@@ -36768,6 +36785,9 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
       live=false;
       if(skip)describe(skip.reason||'녹음을 취소했어요.','',skip.code!=='cancelled');
       else switch(r.status){
+        case 'compared':
+          describe('방금 말한 소리를 저장된 목소리와 비교했어요.');
+          break;
         case 'complete':
           learned();
           describe('새 목소리를 기억했어요!','complete');
@@ -36786,18 +36806,22 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
         case 'error':describe('저장 공간을 확인하고 다시 녹음해 주세요.','',true);break;
         default:describe('소리를 다시 들려주세요.','',true)
       }
-      if(r?.status==='complete'||r?.status==='learn')drawEnvelope();
+      if(r?.input&&r.status!=='stale')drawEnvelope(r.input);
       controls();
       if(r?.status==='complete')$('voiceDone').focus({preventScroll:true})
     }
   };
-  record.onclick=()=>{
+  function capture(compareOnly){
     if(!selection||!current(selection)||!mic()||selection.stale||selection.draft.progress()===3)return;
     if(live){commands.stop();return}
     if(commands.active())return;
+    if(compareOnly&&!commands.book().progress(selection.id))return;
+    selection.compareOnly=compareOnly;
     selection.previous=selection.draft.progress();
     live=true;controls();commands.start(selection,handlers)
-  };
+  }
+  compare.onclick=()=>capture(true);
+  record.onclick=()=>capture(false);
   $('voiceCancel').onclick=()=>{if(live)commands.cancel()};
   $('voiceDone').onclick=list;
   $('voiceErase').onclick=()=>{if(!live&&selection&&current(selection)){commands.silence();confirmErase(true)}};
