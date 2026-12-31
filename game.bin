@@ -37005,8 +37005,6 @@ const Cooking=(()=>{
       '치즈를 갈아 바질과 함께 찧고 삶은 넓적면에 페스토를 넣어 볶아요.'),
     recipe('crawfishBoil','크로우 피쉬 보일','bowl','#da4723',{crayfish:1},17,
       '민물가재를 씻고 레몬과 옥수수를 썰어 함께 끓여요.'),
-    recipe('minnowFry','송사리 튀김','grill','#e99c35',{minnow:1},8,
-      '깨끗이 씻은 송사리를 튀김 바구니에 담아 바삭하게 튀겨요.'),
     recipe('basilTomato','바질 토마토 샐러드','salad','#ef7450',{tomato:1,basil:1},12,
       '방울토마토를 반으로 갈라 향긋한 바질 잎을 얹어요.'),
     recipe('strawberryJam','딸기잼과 빵','jam','#c92542',{strawberry:1,wheat:1},22,
@@ -37092,7 +37090,6 @@ const Cooking=(()=>{
     basilPesto:['dough','press','grate','pesto','stir','toss'],
     sweetPumpkin:['wash','grate','simmer','garnish'],beanPorridge:['wash','simmer','mash','dumpling','stir'],
     crawfishBoil:['wash','slice','corn','simmer'],
-    minnowFry:['wash','fry'],
     braisedCarp:['slice','meat','pepper','place','simmer'],basilTomato:['wash','slice','garnish'],
     strawberryJam:['wash','mash','simmer','dough','bake'],fishChips:['wash','slice','meat','place','fry'],
     garlicRice:['wash','steam','slice','toss'],butterCorn:['wash','corn','grill'],lemonMinnow:['wash','slice','salt','grill'],
@@ -37116,9 +37113,10 @@ const Cooking=(()=>{
   // makes this safe to repeat on startup, a backup restore or a later visit.
   const refunds=new Map(recipes.map(d=>[d.id,d.needs]));
   for(const [id,needs] of Object.entries({
-    // Pre-made jam predates bread. Only return the old recipe's fruit.
     crucianSteam:{crucian:1,radish:1},crucianSoup:{crucian:1,radish:1},potatoFries:{potato:1},
-    minnowRoast:{minnow:1},strawberryJam:{strawberry:1},
+    minnowRoast:{minnow:1},minnowFry:{minnow:1},
+    // Pre-made jam predates bread. Only return the old recipe's fruit.
+    strawberryJam:{strawberry:1},
     noodles:{wheat:1},veggieRice:{rice:1,carrot:1,cabbage:1},crayfishRice:{crayfish:1,rice:1},
     gardenNoodles:{wheat:1,carrot:1,cabbage:1},tomatoNoodles:{wheat:1,tomato:1,basil:1},
     fishNoodles:{wheat:1,crucian:1,pepper:1},orchard:{melon:1,pear:1,mandarin:1},
@@ -37175,7 +37173,6 @@ const Cooking=(()=>{
     sweetPumpkin:{grate:['wash'],simmer:['grate'],garnish:['simmer']},
     beanPorridge:{simmer:['wash'],mash:['simmer'],stir:['mash','dumpling']},
     crawfishBoil:{simmer:['wash','slice','corn']},
-    minnowFry:{fry:['wash']},
     braisedCarp:{place:['slice','meat'],simmer:['place','pepper']},
     basilTomato:{slice:['wash'],garnish:['slice']},
     strawberryJam:{mash:['wash'],simmer:['mash'],bake:['dough']},
@@ -38165,9 +38162,9 @@ function kitchenHob(base,{group,mesh,box,cyl,mat,steel}){
 
 // Oil darkens under the lip and reflects overhead strips. A hot basket
 // distorts the reflections and releases small bubbles along the batter.
-function kitchenOil(fries){
+function kitchenOil(){
   return new THREE.ShaderMaterial({
-    uniforms:{clock:{value:0},foam:{value:0},sticks:{value:fries?1:0}},
+    uniforms:{clock:{value:0},foam:{value:0}},
     transparent:true,depthWrite:false,toneMapped:false,
     vertexShader:`
       varying vec2 surface;
@@ -38176,7 +38173,7 @@ function kitchenOil(fries){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform float clock,foam,sticks;
+      uniform float clock,foam;
       varying vec2 surface;
       vec2 hash(vec2 p){
         vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -38205,22 +38202,12 @@ function kitchenOil(fries){
         float depth=smoothstep(.0,.47,wall+.018*wave);
         // Foam follows the food in the wire basket. Leave exposed oil
         // around each of the battered pieces beside the pile of chips.
-        float crust=5.;
-        if(sticks>.5){
-          crust=length(max(abs(p-vec2(.896,0.))-vec2(.68,1.1),vec2(0.)));
-          for(int i=0;i<4;i++){
-            vec2 q=p-vec2(-1.01,(float(i)-1.5)*.801);
-            crust=min(crust,length(q*vec2(.53,1.)));
-          }
-        }else{
-          for(int i=-1;i<=1;i++){
-            float k=float(i);
-            vec2 q=p-vec2(-.39,.765)*k;
-            q.y-=q.x*(.22+k*.069);
-            crust=min(crust,length(q*vec2(.4,1.)));
-          }
+        float crust=length(max(abs(p-vec2(.896,0.))-vec2(.68,1.1),vec2(0.)));
+        for(int i=0;i<4;i++){
+          vec2 q=p-vec2(-1.01,(float(i)-1.5)*.801);
+          crust=min(crust,length(q*vec2(.53,1.)));
         }
-        float heat=foam*(1.-smoothstep(.18,.71-.16*sticks,crust+.054*wave));
+        float heat=foam*(1.-smoothstep(.18,.55,crust+.054*wave));
         float slope=(.029+.046*heat)*(wave+ripple*.51);
         float glint=p.y+.24*p.x+slope;
         float strip=1.-smoothstep(.015,.065,abs(glint+.93));
@@ -38246,7 +38233,7 @@ function kitchenOil(fries){
 
 // Units here are workbench units. The basket is separate so the same
 // stainless-steel mesh can slide into the oil or drain above it.
-function kitchenFryer(base,basket,tools,dish){
+function kitchenFryer(base,basket,tools){
   const {group,box,cyl,rod,mat,steel,mesh}=tools;
   const dark=mat('#272b2e',.46,.17),brass=mat('#da9146',.28,.53);
   const edge=mat('#e6e9ed',.18,.71),iron=mat('#413f3a',.56,.45);
@@ -38264,8 +38251,8 @@ function kitchenFryer(base,basket,tools,dish){
     [4.88,4.226,.54,.291],[4.79,4.126,.39,.282],[4.51,3.846,.312,.254]]);
   const amber=mat('#8d430e',.225,.2);
   box(base,amber,0,.483,0,4.879,.321,4.184,.142);
-  const fries=dish==='fishChips',displacement=fries?.105:.056;
-  const liquid=kitchenOil(fries);
+  const displacement=.105;
+  const liquid=kitchenOil();
   const bath=mesh(base,new THREE.PlaneGeometry(4.901,4.237),liquid,0,level,0);
   bath.name='fryer-oil';
   bath.rotation.x=-Math.PI/2;
@@ -38276,7 +38263,7 @@ function kitchenFryer(base,basket,tools,dish){
     // Fraction of the load below the resting oil line, independent of
     // the camera and still updated while cooking at another station.
     const depth=level-basket.parent.position.y-basket.position.y-.73;
-    const wet=Math.max(0,Math.min(1,depth/(fries?.51:.42)));
+    const wet=Math.max(0,Math.min(1,depth/.51));
     bath.position.y=level+displacement*wet;
     liquid.uniforms.foam.value=wet*wet*(3-2*wet)*temperature;
     glow.color.setRGB(temperature*.935,temperature*.124,.036*temperature);
@@ -38960,19 +38947,18 @@ function diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,
       }
       basil(food,0,.086,0,.041)
     }else{
-      const lemon=id==='lemonMinnow',small=id==='minnowFry'||lemon;
+      const lemon=id==='lemonMinnow';
       for(let i=0;i<3;i++){
         const q=group(food,0,.039+.009*(i%2),(i-1)*.059);q.rotation.y=.31;
         detail(q,.031,sauce,-.007,0,0,{s:[3.1,.83,.93]});
-        detail(q,.018,small?'#734528':'#ca6631',.101,0,0,{s:[1.35,.32,1.41]});
-        if(small)detail(q,.007,iron,-.082,.017,0);
+        detail(q,.018,lemon?'#734528':'#ca6631',.101,0,0,{s:[1.35,.32,1.41]});
         if(lemon){
+          detail(q,.007,iron,-.082,.017,0);
           for(let j=-1;j<2;j++)pbx(q,.009,.004,.041,oak,.024*j,.019,0,{ry:.41});
           pcy(q,.031,.031,.008,'#ffcf2d',.012,.025,0,null,18);
           ring(q,.012,.033,0,.026,.002,chineseWhite);
           for(let j=0;j<3;j++)pbx(q,.05,.001,.002,chineseWhite,.012,.033,0,{ry:j*pi/3})
         }
-        if(id==='minnowFry')for(let j=0;j<13;j++)detail(q,.009,'#ffcc5f',.012*j-.071,.02,.012*cos(j*1.9))
       }
       basil(food,-.069,.054,-.066,.036);
       detail(food,.028,'#ffde63',.065,.036,.077,{s:[1.32,.74,.73]})
@@ -42051,7 +42037,7 @@ function cookWash(c,kind,dish){
       ball(q,shell,0,.053,-.423,.275,.246,.352)
     }
   }
-  ({sweetPumpkin:pumpkin,beanPorridge:grains,garlicRice:grains,minnowFry:minnows,crawfishBoil:crayfish,basilTomato:tomatoes,
+  ({sweetPumpkin:pumpkin,beanPorridge:grains,garlicRice:grains,crawfishBoil:crayfish,basilTomato:tomatoes,
     bakedPotato:potatoes,roastChicken:corn,
     strawberryJam:strawberries,fishChips:potatoes,butterCorn:corn,lemonMinnow:minnows})[id]();
 
@@ -42674,7 +42660,7 @@ function cookHeat(c,kind,dish){
   const toss=kind==='toss',stir=kind==='stir',fry=kind==='fry',grill=kind==='grill';
   const simmer=kind==='simmer',mixing=simmer||stir;
   const pan=toss||grill,id=dish.id,beans=id==='beanPorridge',pesto=id==='basilPesto';
-  const chips=id==='fishChips',carp=id==='braisedCarp';
+  const carp=id==='braisedCarp';
   const ricePot=kind==='steam'&&id==='garlicRice';
   const jam=id==='strawberryJam',butterCorn=id==='butterCorn';
   const {x:cx,z:cz}=KitchenLine.centre(kind);
@@ -42775,7 +42761,7 @@ function cookHeat(c,kind,dish){
   };
   if(fry){
     shadow(base,0,.01,0,3.68,3.44,.76);
-    fryer=kitchenFryer(base,basket,c,id);
+    fryer=kitchenFryer(base,basket,c);
   }else if(pan){
     profile(vessel,steel,[[.001,0],[1.59,0],[1.75,.037],[1.932,.20],[2.126,.48],[2.23,.57],[2.25,.61]]);
     profile(vessel,fleck('#414346',.51,.19),[[2.244,.614],[2.212,.614],[2.07,.51],[1.886,.286],[1.778,.174],[1.625,.118],[.001,.118]]);
@@ -43148,49 +43134,26 @@ function cookHeat(c,kind,dish){
     }
   }
   function minnow(q){
-    if(grill){
-      // Two separate hemispheres keep the sear on the correct side as
-      // each fish rotates about its own long axis in the air.
-      for(let side=0;side<2;side++){
-        const sign=side?1:-1;
-        const o=mesh(q,new T.SphereGeometry(1,32,12,0,tau,side?0:pi/2,pi/2),faces[side],-.026,0,0);
-        o.scale.set(.815,.183,.251);
-        for(let i=-2;i<=2;i++){
-          const x=i*.204;
-          const band=ball(q,grillLines[side],x,sign*(.176-.162*x*x),0,.031,.012,.143);
-          band.rotation.y=-.52;
-          band.rotation.z=-sign*x*.34
-        }
-        ball(q,edge,-.735,sign*.113,-.019,.065,.03,.065);
-        ball(q,dark,-.735,sign*.138,-.019,.046,.029,.046)
+    // Two separate hemispheres keep the sear on the correct side as
+    // each fish rotates about its own long axis in the air.
+    for(let side=0;side<2;side++){
+      const sign=side?1:-1;
+      const o=mesh(q,new T.SphereGeometry(1,32,12,0,tau,side?0:pi/2,pi/2),faces[side],-.026,0,0);
+      o.scale.set(.815,.183,.251);
+      for(let i=-2;i<=2;i++){
+        const x=i*.204;
+        const band=ball(q,grillLines[side],x,sign*(.176-.162*x*x),0,.031,.012,.143);
+        band.rotation.y=-.52;
+        band.rotation.z=-sign*x*.34
       }
-      q.rotation.order='YXZ'
-    }else{
-      ball(q,caramel,-.026,0,0,.799,.171,.242);
-      // Thin flakes follow the curved batter and brown with it. One
-      // instance batch per fish lets the coating travel with the basket.
-      const crumbs=new T.InstancedMesh(new T.IcosahedronGeometry(1),caramel,112);
-      const part=new T.Object3D(),tint=new T.Color();
-      for(let j=0;j<crumbs.count;j++){
-        const x=random()*1.64-.79,r=Math.sqrt(1-x*x),a=j*2.4;
-        part.position.set(.799*x-.026,.169*r*cos(a),.239*r*sin(a));
-        part.rotation.set(a,random()*pi,random()*.67);
-        part.scale.set(.04+.032*random(),.029,.032+.013*random());
-        part.updateMatrix();
-        crumbs.setMatrixAt(j,part.matrix);
-        crumbs.setColorAt(j,tint.setScalar(.59+random()*.67))
-      }
-      crumbs.receiveShadow=true;q.add(crumbs)
+      ball(q,edge,-.735,sign*.113,-.019,.065,.03,.065);
+      ball(q,dark,-.735,sign*.138,-.019,.046,.029,.046)
     }
-    const coat=fry?caramel:skin;
+    q.rotation.order='YXZ';
     const fin=new T.ConeGeometry(.226,.42,15);
-    const tail=mesh(q,fin,coat,.769,0,0);
+    const tail=mesh(q,fin,skin,.769,0,0);
     tail.rotation.z=pi/2;tail.scale.x=.235;
-    ball(q,coat,-.672,-.01,0,.26,.124,.188);
-    if(fry){
-      ball(q,edge,-.735,.102,-.019,.065,.03,.065);
-      ball(q,dark,-.735,.125,-.019,.046,.029,.046)
-    }
+    ball(q,skin,-.672,-.01,0,.26,.124,.188);
   }
   function grillCorn(){
     const kernel=new T.SphereGeometry(1,10,7),o=new T.Object3D(),shade=new T.Color();
@@ -43249,30 +43212,25 @@ function cookHeat(c,kind,dish){
   if(jam)cookDown=berryPulp();
   else if(ricePot)cookDown=potRice();
   else if(id==='garlicRice')friedRice();
-  else if(chips)fishAndChips();
+  else if(id==='fishChips')fishAndChips();
   else if(butterCorn)cookDown=grillCorn();
-  else if(grill||fry){
-    if(fry)cooks(caramel,'#d37516');
+  else if(id==='lemonMinnow'){
     for(let i=-1;i<=1;i++){
-      const q=morsel(-.39*i,grill?.181:.206,i*.765);
+      const q=morsel(-.39*i,.181,i*.765);
       minnow(q);q.rotation.y=-.22-i*.069
     }
-    if(id==='lemonMinnow'){
-      // Tuck the six centre slices around the fish, turning both with it.
-      for(const s of [-1,1])for(const [x,z] of [[1.36,.21],[1.02,.895],[.20,1.342]]){
-        const q=morsel(x*s,.122,z*s);q.rotation.order='YXZ';
-        lemon(q);q.scale.setScalar(.871);
-        for(const a of [0,.73]){
-          const sprig=group(q);sprig.rotation.y=a+(s<0?pi:0);
-          ball(sprig,leaf,-.35,0,.21,.122,.037,.047)
-        }
+    // Tuck the six centre slices around the fish, turning both with it.
+    for(const s of [-1,1])for(const [x,z] of [[1.36,.21],[1.02,.895],[.20,1.342]]){
+      const q=morsel(x*s,.122,z*s);q.rotation.order='YXZ';
+      lemon(q);q.scale.setScalar(.871);
+      for(const a of [0,.73]){
+        const sprig=group(q);sprig.rotation.y=a+(s<0?pi:0);
+        ball(sprig,leaf,-.35,0,.21,.122,.037,.047)
       }
     }
-    if(grill){
-      for(let i=0;i<24;i++){
-        const a=random()*tau,r=random()*1.3;
-        ball(food,white,r*cos(a),.181,r*sin(a),.024,.025,.018)
-      }
+    for(let i=0;i<24;i++){
+      const a=random()*tau,r=random()*1.3;
+      ball(food,white,r*cos(a),.181,r*sin(a),.024,.025,.018)
     }
   }else if(toss||stir&&!beans){
     rollPasta()
@@ -43415,7 +43373,7 @@ function cookHeat(c,kind,dish){
   // The last piece settles before the handle becomes interactive.
   if(fry)c.onArrival(p=>{
     for(const {q,x,y,phase,r} of pieces){
-      const delay=chips&&x>0?Math.floor(y/.16)*.098+r*.066:r*.24;
+      const delay=x>0?Math.floor(y/.16)*.098+r*.066:r*.24;
       const u=clamp((p-.09-delay)/.59);
       q.visible=u>0;
       q.position.y=y+2.46*(1-u*u);
@@ -43717,7 +43675,7 @@ function cookHeat(c,kind,dish){
           pos.needsUpdate=true
         }
       }else if(fry){
-        const stacked=chips&&x>0;
+        const stacked=x>0;
         q.position.y=y+wet*(.023+(stacked?.006:.022)*sin(t*3.76+phase));
         q.position.x=x+wet*(stacked?.007:.026)*cos(t*2.73+phase)
       }else{
@@ -44038,7 +43996,7 @@ const Stove=(()=>{
   function stageName(s,dish){
     const id=dish.id;
     if(s==='pour')return Cooking.drinks[dish.drink].name+' 따르기';
-    if(s==='wash')return ({minnowFry:'송사리',sweetPumpkin:'호박',beanPorridge:'팥',
+    if(s==='wash')return ({sweetPumpkin:'호박',beanPorridge:'팥',
       bakedPotato:'감자',roastChicken:'옥수수',
       strawberryJam:'딸기',fishChips:'감자',garlicRice:'쌀',butterCorn:'옥수수',lemonMinnow:'송사리',
       basilTomato:'방울토마토',crawfishBoil:'가재'})[id]+' 씻기';
@@ -44953,7 +44911,6 @@ const KitchenMenu=(()=>{
     return {bakedPotato,roastChicken,porkRoast:roast('#c36b33','#ffa779'),roastBeef:roast('#9a4427','#d65e58'),
       strawberries,crushedBerry,jam,bread,strawberryJam,potatoes,slicedPotato,fishSide,batter,fishChips,grains,potRice,garlicRice,butterCorn,lemonMinnow,
       tomatoes,halves,leaves:place(basil,12,-4,.88,-27)+place(basil,-12,4,1.05,29),
-      fried:place(golden,0,2,.92,12)+place(golden,-6,-6,.69,-15),
       carp:place(fish,1,-1,1.1)+line('#9a672a','M-6-6Q0-3-5 1M1-5Q7-2 2 1M-3 2Q3 5-3 8'),
       stew:place(pieces,0,4,.93)+place(chili,4,-9,.82,12),
       fillet,dough,sheet,noodles,garlic,chili,cheese,pumpkin,wedge,seeds,beans,rice,radish,fish,pieces,minnow,corn,cray,
@@ -45000,9 +44957,6 @@ const KitchenMenu=(()=>{
     beanPorridge:{
       wash:['beans','팥','깨끗이 씻기'],simmer:['beans','팥 · 물','푹 삶기'],mash:['mashed','삶은 팥','절구로 으깨기'],
       dumpling:['rice','쌀 반죽','새알심 빚기'],stir:['beanSoup','팥 · 새알심','팥죽 젓기']
-    },
-    minnowFry:{
-      wash:['minnow','송사리','깨끗이 씻기'],fry:['fried','송사리 · 튀김옷','바삭하게 튀기기']
     },
     braisedCarp:{
       slice:['radish','무','반달썰기'],meat:['carp','잉어살','네 토막 내기'],
