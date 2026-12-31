@@ -33847,6 +33847,15 @@ const TypedCommands=(()=>{
   const clean=s=>String(s??'').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,'').toLowerCase();
   const bye=new Set(['그만','잘가','가서놀아','이제가','들어가']);
   const come=new Set(['이리와','이리와봐','이리와줘','여기와','이쪽으로와','와봐','와줘','나한테와']);
+  function nameForms(name){
+    const n=clean(name);
+    if(!n)return [];
+    const hasFinal=c=>/[가-힣]/.test(c)&&(c.charCodeAt(0)-0xac00)%28!==0;
+    const forms=[n,n+(hasFinal(n.at(-1))?'아':'야')];
+    // Both 별이야 and 별아 are natural ways of calling 별이.
+    if(n.endsWith('이')&&hasFinal(n.at(-2)))forms.push(n.slice(0,-1)+'아');
+    return forms
+  }
   function parse(text,{names=[],tricks,training,stage,chain=1,nameLesson}){
     const input=String(text).normalize('NFC').trim().toLowerCase();
     const word=clean(input);
@@ -33877,7 +33886,7 @@ const TypedCommands=(()=>{
     }
     return {bye:bye.has(word)}
   }
-  return {clean,parse}
+  return {clean,nameForms,parse}
 })();
 if(typeof module!=='undefined')module.exports=TypedCommands;
 
@@ -33921,14 +33930,25 @@ const ClassicWords=(()=>{
     }
     const keys=names.map(vkey).filter(Boolean);
     if(!keys.length)return {text:candidates[0]};
-    const word=candidates.find(w=>keys.includes(vkey(w))||
-      (!nameLesson&&moves.some(([,d])=>d.name===trickWord(w))))||candidates[0];
+    const exact=candidates.find(w=>keys.includes(vkey(w))||
+      (!nameLesson&&moves.some(([,d])=>d.name===trickWord(w))));
+    const command=w=>Object.values(tricks).some(d=>d.name===trickWord(w));
+    // Other final transcripts may preserve a name that the first one
+    // dropped. Never reinterpret an isolated trick as a similar name.
+    const closeName=w=>{
+      if(command(w))return false;
+      const h=vkey(w);
+      return keys.some(p=>p.length>=4&&vsame(h,p)>=.75)
+    };
+    const word=exact||candidates[0];
     const h=vkey(word);
     if(nameLesson){
-      const score=Math.max(...keys.map(p=>Math.max(vsame(h,p),vfind(h,p))));
-      return score>=.6?{call:true}:null
+      if(exact)return {call:true};
+      if(command(word))return null;
+      const hit=keys.some(p=>vhit(h,p)||p.length>=4&&vsame(h,p)>=.6);
+      return hit||candidates.slice(1).some(closeName)?{call:true}:null
     }
-    const call=keys.some(p=>vhit(h,p));
+    const call=keys.includes(h)||!command(word)&&keys.some(p=>vhit(h,p));
     let best=0,key;
     for(const [k,d] of moves){
       // Never cut a single-syllable command out of another word.
@@ -33939,7 +33959,8 @@ const ClassicWords=(()=>{
       if(score>best){best=score;key=k}
     }
     if(call||key)return {call,key};
-    return bye.some(p=>vhit(h,p))?{bye:true}:null
+    if(bye.some(p=>vhit(h,p)))return {bye:true};
+    return !command(word)&&candidates.some(closeName)?{call:true}:null
   }
   return {choose}
 })();
@@ -34771,9 +34792,9 @@ const LocalCalls=(()=>{
     const w=Float32Array.from(new Int8Array(bytes(weights)),(v,i)=>v*gains[i%b.length]);
     return {width,stride,dilation,w,b}
   }
-  function decode(pcm,rate){
+  function analyze(pcm,rate){
     let x=features.callFrames(pcm,rate),cols=24;
-    if(!x)return '';
+    if(!x)return null;
     layers??=model.layers.map(unpack);
     // Time convolutions keep short consonants and pauses within the call.
     for(const {width,stride,dilation,w,b} of layers){
@@ -34800,9 +34821,35 @@ const LocalCalls=(()=>{
       let best=0;
       for(let k=1;k<cols;k++)if(x[t+k]>x[t+best])best=k;
       if(best&&best!==prev)out+=model.keys[best];
+      // Keep the cost of each phoneme relative to this frame's winner.
+      const peak=x[t+best];
+      for(let k=0;k<cols;k++)x[t+k]=peak-x[t+k];
       prev=best
     }
-    return out
+    return {heard:out,costs:x}
+  }
+  function decode(pcm,rate){return analyze(pcm,rate)?.heard||''}
+
+  // Best CTC alignment for the actual name. A quiet final consonant can
+  // be a close second to a blank without ever winning a single frame.
+  function fitsName(costs,label,limit){
+    const path=[0];
+    for(const c of label)path.push(model.keys.indexOf(c),0);
+    const row=new Float32Array(path.length).fill(Infinity);
+    row[0]=0;
+    for(let t=0;t<costs.length;t+=model.keys.length){
+      let low=Infinity;
+      for(let j=path.length-1;j>=0;j--){
+        let prev=row[j];
+        if(j)prev=Math.min(prev,row[j-1]);
+        // Two identical phonemes require a blank between them.
+        if(j>1&&path[j]&&path[j]!==path[j-2])prev=Math.min(prev,row[j-2]);
+        row[j]=prev+costs[t+path[j]];
+        low=Math.min(low,row[j])
+      }
+      if(low>limit)return false
+    }
+    return Math.min(row.at(-1),row.at(-2))<=limit
   }
   const initials='ggnttrmbbss jjjgtbh',vowels='a e ya ye E e yE ye o wa we we yo u wE we wi yu U Ui i'.split(' ');
   const endings=' g g g n n n t r g m r r r b r m b b t t N t t g t b t'.split(' ');
@@ -34831,6 +34878,20 @@ const LocalCalls=(()=>{
     return row[b.length]
   }
   const byes=['그만','잘가','이제 가','가서 놀아','들어가'].map(sounds);
+  const come=['이리와','여기와','이리와봐','이리와줘','이쪽으로와','나한테와','와줘','와봐'].map(sounds);
+  function isCommand(heard,tricks){
+    return Object.values(tricks).some(t=>sounds(t.name)===heard||t.name==='쏘옥'&&heard===sounds('쏙'))
+  }
+  function nameTolerance(label,heard){
+    // The shared ending 야 contributes no evidence for the name itself.
+    const n=label.length-(label.endsWith('ya')&&heard.endsWith('ya')?2:0);
+    return Math.floor(n*.34)
+  }
+  // Some voices consistently shift ㅜ towards ㅗ or the reverse.
+  // Only allow the same shift throughout an otherwise identical call.
+  function vowelShift(heard,label){
+    return label.length>=4&&(heard.replaceAll('o','u')===label||heard.replaceAll('u','o')===label)
+  }
   function choose(heard,{names=[],tricks={},training,stage,chain=1,nameLesson,egg}={}){
     if(egg)return {call:true};
     if(!heard||heard.length>62)return null;
@@ -34843,13 +34904,22 @@ const LocalCalls=(()=>{
         result=match
       }
     }
-    const labels=names.map(sounds).filter(Boolean);
+    // Don't keep a bare 야 after a non-Hangul name has been filtered out.
+    const labels=names.map(sounds);
+    if(!labels[0])labels.length=0;
     if(!stage&&!training){
       // 돌아 and 토리 can differ by just one vowel. A complete trick
       // word must not turn into an approximate name or teach a new one.
-      const command=Object.values(tricks).some(t=>sounds(t.name)===heard);
-      for(const label of labels)
-        consider(label,{call:true},command||label.length<3?0:Math.max(1,Math.floor(label.length*(nameLesson?.43:.34))));
+      const command=isCommand(heard,tricks);
+      for(const label of labels){
+        consider(label,{call:true},command?0:nameTolerance(label,heard));
+        if(!command&&vowelShift(heard,label))return {call:true};
+        if(!command&&label.length>=3){
+          for(const tail of come){
+            if(heard.endsWith(tail))consider(label+tail,{call:true},nameTolerance(label,heard.slice(0,-tail.length)))
+          }
+        }
+      }
       if(nameLesson||!best)return result;
       for(const label of byes)consider(label,{bye:true},label.length>=5?1:0)
     }
@@ -34876,12 +34946,31 @@ const LocalCalls=(()=>{
     tryMove('',[]);
     return result
   }
+  function checkName(analysis,pcm,rate,names,tricks){
+    const labels=names.map(sounds).filter(s=>s.length>=3);
+    if(!analysis||!labels.length||isCommand(analysis.heard,tricks))return false;
+    function matches(frame,alternate){
+      if(!frame||frame.heard.length<2||(alternate&&isCommand(frame.heard,tricks)))return false;
+      const {heard,costs}=frame;
+      return labels.some(label=>{
+        if(alternate&&distance(heard,label)<=Math.floor(label.length*.25))return true;
+        return label.length>=4&&heard.length>=label.length*.5&&
+          fitsName(costs,label,label.length*(alternate ? .75 : 1))
+      })
+    }
+    if(matches(analysis,false))return true;
+    // Only a missed name gets a bounded pitch/tempo check. Read the same
+    // samples at two nearby rates without changing the clip for replay.
+    if(pcm.length>rate*2.5||analysis.heard.length>Math.max(...labels.map(s=>s.length))+3)return false;
+    return matches(analyze(pcm,rate*1.18),true)||matches(analyze(pcm,rate*.875),true)
+  }
   function recognize(pcm,rate,vocabulary={}){
-    const heard=decode(pcm,rate);
+    const analysis=analyze(pcm,rate),heard=analysis?.heard||'';
     const result=choose(heard,vocabulary);
-    const {stage,training,nameLesson,egg,tricks={}}=vocabulary;
-    if(egg||result?.call||result?.bye||result?.sequence?.length>1||
-       (!stage&&!training&&nameLesson))return result;
+    const {stage,training,nameLesson,egg,tricks={},names=[]}=vocabulary;
+    if(egg||result?.call||result?.bye||result?.sequence?.length>1)return result;
+    const home=!stage&&!training;
+    if(home&&nameLesson)return checkName(analysis,pcm,rate,names,tricks)?{call:true}:null;
     // Check isolated commands against the fixed trick classifier as well.
     // This helps keep 손 and 쏘옥 apart without persisting personal samples.
     const move=movesNet.analyze(pcm,rate);
@@ -34891,6 +34980,7 @@ const LocalCalls=(()=>{
       if(stage)return stage.includes(k)?{sequence:[k]}:null;
       return (training?training===k:tricks[k]?.learned)?{key:k}:null
     }
+    if(home&&!result&&checkName(analysis,pcm,rate,names,tricks))return {call:true};
     if(key==='paw'||key==='hide')
       return move?.key===key&&move.score>=.55?result:null;
     if(key&&heard!==sounds(tricks[key].name)&&move?.scores[key]<.15)return null;
@@ -43477,7 +43567,6 @@ const CUPS=Swim.cups;
 const now=()=>Date.now(),cl=v=>Math.max(0,Math.min(100,+v||0)),V=()=>new THREE.Vector3();
 const bat=w=>{const c=w.charCodeAt(w.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0};
 const jo=(w,a,b)=>w+(bat(w)?a:b);
-const callName=n=>{if(n.length>1&&n.endsWith('이')&&bat(n.slice(0,-1)))return n.slice(0,-1)+'아';return n+(bat(n)?'아':'야')};
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=(pet=S)=>pet?.tipsyUntil>0&&VillageMarkets.tipsy(pet,marketDate().getTime());
 const INITIAL_HUMIDITY=60;
@@ -45673,7 +45762,7 @@ function speechContext(stage=null){
   for(const [key,d] of Object.entries(TRK)){
     tricks[key]={name:d.n,learned:developer||trainedTrick(key)}
   }
-  return {names:S.name?[S.name,callName(S.name)]:[],tricks,
+  return {names:TypedCommands.nameForms(S.name),tricks,
     training:!stage&&TR.on?TR.k:null,stage,
     nameLesson:!stage&&(S.stage===1||needsNameLesson())}
 }
