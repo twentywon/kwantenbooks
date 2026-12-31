@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001959852,0019043430-->
+<head><!--turtle-media:0001961704,0019045282-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1982,7 +1982,17 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
 #voiceNameSlot b{font-weight:400;font-size:15px;color:#44755e;display:block}
 #voiceNameSlot svg{color:#146451;width:36px;height:36px;transform:rotate(15deg)}
 #voiceDetail{text-align:center;word-break:keep-all}
-#voiceTarget{background:#e3f2e5;border-radius:17px;padding:14px;display:flex;align-items:center;justify-content:center;gap:12px}
+#voiceTarget{background:#e3f2e5;border-radius:17px;padding:14px}
+#voiceTargetName{display:flex;align-items:center;justify-content:center;gap:12px}
+#voiceEnvelope{margin:9px 0 0}
+#voiceEnvelope figcaption{display:flex;justify-content:center;gap:14px;font-size:14px;color:#125d49}
+#voiceEnvelope figcaption span{display:inline-flex;align-items:center;gap:5px}
+#voiceEnvelope figcaption span::before{content:"";width:14px;border-top:3px solid currentColor;border-radius:2px}
+#voiceDraftLabel{color:#a34121}
+#voiceDraftLabel::before{border-top-style:dashed!important}
+#ov-voiceLesson #voiceGraph{display:block;width:100%;height:80px;margin-top:5px;background:#fffef8;border-radius:10px}
+#voiceGraph .trace{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+#voiceMissing{margin:6px 0 0;color:var(--soft);font-size:14px}
 #voiceWord{font:28px/1.18 Jua,sans-serif;overflow-wrap:anywhere}
 #voiceKind{font-size:15px;color:#236847}
 #voiceSteps{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 6px}
@@ -2005,6 +2015,10 @@ button:enabled .prefValue::after{content:"";width:6px;height:6px;transform:rotat
  #ov-voiceLesson .sheet{padding:9px 13px 10px}
  #ov-voiceLesson .sh{margin-bottom:7px}
  #voiceTarget{padding:9px}
+ #voiceTarget:has(#voiceEnvelope:not([hidden])){display:grid;grid-template-columns:1fr 2.3fr;gap:9px;align-items:center}
+ #voiceTarget:has(#voiceEnvelope:not([hidden])) #voiceTargetName{flex-direction:column;gap:1px}
+ #voiceEnvelope{margin:0}
+ #ov-voiceLesson #voiceGraph{height:54px;margin-top:2px}
  #voiceSteps{margin-top:10px}
  #voiceFoot{margin-top:6px}
  #voiceTrickHead{margin-top:9px}
@@ -3999,7 +4013,19 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
    <p id="voiceEmpty" hidden>동작을 배우면 여기에서 다시 가르칠 수 있어요.</p>
   </div>
   <div id="voiceDetail" hidden>
-   <div id="voiceTarget"><span id="voiceKind"></span><strong id="voiceWord"></strong></div>
+   <div id="voiceTarget">
+    <div id="voiceTargetName"><span id="voiceKind"></span><strong id="voiceWord"></strong></div>
+    <figure id="voiceEnvelope" hidden>
+     <figcaption><span id="voiceSavedLabel">저장된 포락선</span><span id="voiceDraftLabel">새로 학습 중</span></figcaption>
+     <svg id="voiceGraph" viewBox="0 0 310 72" preserveAspectRatio="none" role="img" aria-label="왼쪽부터 시간순으로 본 목소리의 강약">
+      <path d="M6 20H304 M6 36H304 M6 52H304 M6 68H304 M80.5 4V68 M155 4V68 M229.5 4V68" fill="none" stroke="#dfe9de"/>
+      <polygon id="voiceFill" fill="#84d2ae" opacity=".4"/>
+      <polyline class="trace" id="voiceSavedLine" stroke="#127254"/>
+      <polyline class="trace" id="voiceDraftLine" stroke="#c5522b" stroke-dasharray="5 4"/>
+     </svg>
+    </figure>
+    <p id="voiceMissing" hidden>이전 기록에는 포락선이 없어요.</p>
+   </div>
    <div id="voicePractice">
     <div id="voiceSteps"><i></i><i></i><i></i><span id="voiceProgress">0 / 3</span></div>
     <p id="voiceStatus" role="status" aria-live="polite"></p>
@@ -9948,7 +9974,7 @@ const Streets=(()=>{
   function protectButtons(root){
     const taps=new Map();
     const slop=14;
-    const direct='#farmAction,#swingPump,#skipGo,#outGo,#fishTap,#stunt,#rbtn,#mggo,#snailScene';
+    const direct='#farmAction,#swingPump,#skipGo,#outGo,#fishTap,#stunt,#rbtn,#mggo,#snailScene,#callb,#showMic';
     const skip=direct+',#ov-code button,#memoryShare,#appb,[aria-disabled="true"]';
     const passive={passive:true};
     // Some WebKit versions still send a mouse click after a cancelled
@@ -11646,8 +11672,59 @@ const FishingArt={
     const scale=width/(g.boundingBox.max.x-g.boundingBox.min.x);
     return g.scale(scale,scale*1.15,scale)
   },
+  // Bend the single baked mesh along a constant-length spine. The tangent
+  // rotates later and farther toward the tail, leaving the skull rigid.
+  spine(T,g,fins,hinge,scale){
+    const {position,normal}=g.attributes;
+    for(const attr of [position,normal])attr.setUsage(T.DynamicDrawUsage);
+    const rest=position.array.slice(),norm=normal.array.slice();
+    const pivots=new Float32Array(position.count);
+    for(const {start,end,z} of fins)pivots.fill(z*scale,start,end);
+    const count=24,mid=count/2;
+    const stations=Array.from({length:count+1},(_,i)=>({
+      tail:Math.max(0,1-i/(count*.68)),x:0,z:0,c:1,s:0
+    }));
+    let resting=false;
+    return (phase,power)=>{
+      if(!power&&resting)return false;
+      resting=!power;
+      const recoil=-.15*Math.sin(phase);
+      for(let i=0;i<=count;i++){
+        const a=stations[i],u=a.tail;
+        const yaw=power*(recoil+1.49*u*u*Math.sin(phase-3.1*u));
+        a.c=Math.cos(yaw);a.s=Math.sin(yaw);
+        if(i){
+          const b=stations[i-1];
+          a.x=b.x+(a.c+b.c)/2/count;
+          a.z=b.z-(a.s+b.s)/2/count
+        }
+      }
+      const anchor=stations[mid];
+      // Sweep both pectoral fins from their roots, just behind the gills.
+      const flap=power*(.26*Math.sin(phase+.92)+.13);
+      const fc=Math.cos(flap),fs=Math.sin(flap);
+      for(let i=0;i<rest.length;i+=3){
+        let x=rest[i],z=rest[i+2],nx=norm[i],nz=norm[i+2];
+        const pivot=pivots[i/3];
+        if(pivot){
+          const sn=fs*Math.sign(pivot),dx=x-hinge,dz=z-pivot;
+          x=hinge+fc*dx+sn*dz;z=pivot+fc*dz-sn*dx;
+          nx=fc*norm[i]+sn*norm[i+2];nz=fc*norm[i+2]-sn*norm[i]
+        }
+        const u=Math.max(0,Math.min(count,(x+.5)*count));
+        const j=Math.min(count-1,Math.floor(u)),w=u-j,a=stations[j],b=stations[j+1];
+        const c=a.c+(b.c-a.c)*w,s=a.s+(b.s-a.s)*w;
+        position.array[i]=a.x+(b.x-a.x)*w-anchor.x+s*z;
+        position.array[i+2]=a.z+(b.z-a.z)*w-anchor.z+c*z;
+        normal.array[i]=c*nx+s*nz;
+        normal.array[i+2]=c*nz-s*nx
+      }
+      position.needsUpdate=normal.needsUpdate=true;
+      return true
+    }
+  },
   model(T,id){
-    const xyz=[],normals=[],colors=[],index=[];
+    const xyz=[],normals=[],colors=[],index=[],fins=[];
     const sides=[-1,1],pi=Math.PI,V=T.Vector3;
     const round=new T.SphereGeometry(1,22,14),bead=new T.SphereGeometry(1,12,8);
     const ink=0x231f31,ivory=0xfff4d2,blush=0xff9975;
@@ -11733,8 +11810,10 @@ const FishingArt={
             }),5)
           }
         }
+        const start=xyz.length/3;
         oval(fin,.105,-ry*.55,s*rz,.106,.05,.028,.48,s*.37);
         oval(ray,.102,-ry*.52,s*(rz+.019),.093,.014,.017,.48,s*.37);
+        fins.push({start,end:xyz.length/3,z:faceZ});
         eye(.319,.025,faceZ,tiny?.044:.05);
         oval(blush,.269,-.036,rz*.984*s,.032,.015,.012);
         if(carp)line(fin,.006,[[.409,-.038,.055*s],[.464,-.062,.092*s],[.431,-.114,.146*s]])
@@ -11827,10 +11906,13 @@ const FishingArt={
     const g=new T.BufferGeometry();
     for(const [k,a] of [['position',xyz],['normal',normals],['color',colors]])
       g.setAttribute(k,new T.Float32BufferAttribute(a,3));
-    g.setIndex(index);g.center();
+    g.setIndex(index);g.computeBoundingBox();
+    const hinge=.184-g.boundingBox.getCenter(new V()).x;
+    g.center();
     const scale=1/g.boundingBox.getSize(new V()).x;
     g.scale(scale,scale,scale);
     const group=new T.Group();
+    if(fins.length)group.flex=FishingArt.spine(T,g,fins,hinge*scale,scale);
     group.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.52})));
     return group
   }
@@ -11946,29 +12028,34 @@ const Fishing=(()=>{
     const line=new T.Line(curve,new T.LineBasicMaterial({color:0xfffaeb,transparent:true,opacity:.85}));
     line.frustumCulled=false;root.add(line);
     const axis=new V(0,1,0),dir=new V(),tip=new V(),models=new Map();
-    // A landing net lifts the catch clear of the line. Both strands of the
-    // diamond weave follow the same shallow bowl down to its centre.
-    const net=new T.Group(),radius=.412;
-    root.add(net);
+    // The catch and the knotted bag share the hoop's local coordinates.
+    // The cloth has a broad floor to support the tail and the head together.
+    const net=new T.Group(),bag=new T.Group(),radius=.412;
+    net.name='landing-net';bag.name='net-bag';
+    root.add(net);net.add(bag);
     const rim=new T.Mesh(new T.TorusGeometry(radius,.014,8,64),cane);
     rim.rotation.x=Math.PI/2;net.add(rim);
-    const strands=[];
-    function knot(u,a){
-      const r=radius*u;
-      return [r*Math.cos(a),-.16*Math.sqrt(1-u*u),r*Math.sin(a)]
-    }
-    for(let i=0;i<38;i++)for(const direction of [-1,1]){
-      const key=j=>knot(j/14,i*Math.PI/19+direction*j*.072);
-      for(let j=0;j<14;j++)strands.push(...key(j),...key(j+1))
+    const strands=[],rows=18,threads=26;
+    const sag=rr=>Math.sqrt(Math.max(0,1-rr*rr*rr));
+    const profile=Array.from({length:rows+1},(_,j)=>{
+      const u=Math.sin(Math.PI*.5*j/rows);
+      return new T.Vector2(radius*u,-sag(u*u))
+    });
+    for(let i=0;i<threads;i++)for(const direction of [-1,1]){
+      const key=j=>{
+        const a=(i*2+direction*j)*Math.PI/threads,{x,y}=profile[j];
+        return [x*Math.sin(a),y,x*Math.cos(a)]
+      };
+      for(let j=0;j<rows;j++)strands.push(...key(j),...key(j+1))
     }
     const lattice=new T.BufferGeometry();
     lattice.setAttribute('position',new T.Float32BufferAttribute(strands,3));
-    net.add(new T.LineSegments(lattice,new T.LineBasicMaterial({color:0x97c5aa,transparent:true,opacity:.8})));
-    const mesh=new T.Mesh(new T.SphereGeometry(1,36,14,0,Math.PI*2,Math.PI/2,Math.PI/2),
-      new T.MeshStandardMaterial({color:0x18635b,transparent:true,opacity:.53,depthWrite:false,side:T.DoubleSide}));
-    mesh.scale.set(radius,.16,radius);net.add(mesh);
+    bag.add(new T.LineSegments(lattice,new T.LineBasicMaterial({color:0xb1dac9,transparent:true,opacity:.56,depthWrite:false})));
+    const mesh=new T.Mesh(new T.LatheGeometry(profile,threads*2),
+      new T.MeshStandardMaterial({color:0x18635b,transparent:true,opacity:.11,depthWrite:false,side:T.DoubleSide}));
+    bag.add(mesh);
     const shaft=cylinder(net,.019,1,cane),socket=cylinder(net,.026,.092,green);
-    let shown=null,guest=null,bottom=0,purse,shadow,bagHeight;
+    let shown=null,guest=null,purse,shadow,bagHeight,depth;
     const thankAt=new V(),awardAt=new V(),bagWidth=.186;
     function show(id){
       if(shown)shown.visible=false;
@@ -11985,12 +12072,50 @@ const Fishing=(()=>{
           model.add(npc.o);
           const center=new T.Box3().setFromObject(npc.o).getCenter(new V());
           npc.o.position.sub(center)
+        }else{
+          // Lay fish on one flank, with the frog and crayfish belly down.
+          if(model.flex)model.rotation.x=-.45;
+          model.scale.setScalar(id==='minnow'?.51:id==='frog'?.46:model.flex?.65:.58)
         }
-        const minY=new T.Box3().setFromObject(model).min.y;
-        models.set(kind,{model,npc,minY});root.add(model)
+        // Measure the fins once per species and leave room for the sway.
+        const bounds=new T.Box3().setFromObject(model,true);
+        model.name='net-catch-'+id;
+        model.rotation.order='YXZ';
+        const margin=model.flex?.12:npc?.082:.068;
+        model.position.y=-bounds.max.y-margin;
+        models.set(kind,{model,npc,depth:margin+bounds.max.y-bounds.min.y+.019});
+        net.add(model)
       }
       const entry=models.get(kind);
-      shown=entry.model;guest=entry.npc;bottom=entry.minY;shown.visible=true
+      shown=entry.model;guest=entry.npc;shown.visible=true;
+      bag.scale.y=depth=entry.depth
+    }
+    function burst(t,start,duration){
+      return t<=start||t>=start+duration?0:Math.sin(Math.PI*(t-start)/duration)**2
+    }
+    function wriggle(id,t){
+      // Short, tiring bursts interrupted by rests. A minnow beats faster
+      // than the heavier carp. Skip all vertex work between bursts.
+      const beat=id==='minnow'?38:id==='crucian'?28:25;
+      const phase=t*beat+.61*Math.sin(6.3*t);
+      const force=.73*burst(t,.08,.53)+burst(t,.55,.74)+.86*burst(t,1.48,.45)+
+        .66*burst(t,2.25,.53)+.53*burst(t,3.45,.41)+.46*burst(t%5.82,5.05,.5);
+      if(!shown.flex(phase,force))return 0;
+      shown.rotation.y+=.19*force*Math.sin(phase-.82);
+      shown.rotation.z+=.032*force*Math.sin(phase-.3);
+      // Give under the kicking tail. Seat the lowest fin on the curved mesh
+      // and allow the body to rock up from that contact, never through it.
+      bag.scale.y=depth+.014*force*(1+Math.cos(phase-.1));
+      const positions=shown.children[0].geometry.attributes.position;
+      let seat=-Infinity;
+      for(let i=0;i<positions.count;i++){
+        dir.fromBufferAttribute(positions,i).multiplyScalar(shown.scale.x).applyQuaternion(shown.quaternion);
+        const rr=(dir.x*dir.x+dir.z*dir.z)/(radius*radius);
+        const floor=-bag.scale.y*sag(rr);
+        seat=Math.max(seat,floor-dir.y)
+      }
+      shown.position.y=seat+.008;
+      return force*Math.sin(phase-1.85)
     }
     function giveCoins(t,player,scale){
       if(t<rescue.present)return;
@@ -12070,22 +12195,22 @@ const Fishing=(()=>{
       }
       points.needsUpdate=true;
       if(shown){
-        const pop=1-(1-Math.min(1,t*2.25))**3;
+        // The whole scoop comes out of the pond at its real size. Keep a
+        // little submerged drag at first and damp the sway as it comes to rest.
+        const rise=ease(t,0,retrieval),sway=Math.sin(13*t)*Math.exp(-3*t);
         const turn=guest?ease(t,rescue.turn,rescue.thanks+.32):0;
-        net.position.set(target.x,-.025+.344*pop+.013*Math.sin(4*t)-.159*turn,netDepth(t));
-        dir.set(bx,by,bz).sub(net.position);
-        const length=Math.max(.06,dir.length()-radius);
-        dir.normalize();
-        shaft.scale.y=length;
-        shaft.position.copy(dir).multiplyScalar(radius+length*.5);
-        socket.position.copy(dir).multiplyScalar(radius+.035);
-        shaft.quaternion.setFromUnitVectors(axis,dir);
+        shown.rotation.y=(guest?.19:.61)+.12*sway+.027*Math.sin(t*2.6);
+        shown.rotation.z=shown.flex?0:.028*sway;
+        const tug=shown.flex?wriggle(m.catch.id,t):0;
+        net.position.set(target.x+.013*tug,-.045+(.615+.04*sway)*rise+.009*Math.sin(4*t)-.17*turn+.008*tug,netDepth(t));
+        dir.set(bx-net.position.x,0,bz-net.position.z).normalize().multiplyScalar(radius);
+        socket.position.copy(dir);
+        dir.set(bx,by,bz).sub(net.position).sub(socket.position);
+        shaft.scale.y=dir.length();
+        shaft.position.copy(socket.position).addScaledVector(dir,.5);
+        socket.position.addScaledVector(dir,.035/shaft.scale.y);
+        shaft.quaternion.setFromUnitVectors(axis,dir.normalize());
         socket.quaternion.copy(shaft.quaternion);
-        const width=guest?1:m.catch.id==='minnow'?.51:m.catch.id==='frog'?.54:.67;
-        shown.scale.setScalar(width*(.27+.73*pop));
-        shown.position.copy(net.position);
-        shown.position.y+=-bottom*shown.scale.y-.032;
-        shown.rotation.set(.035*Math.cos(4*t),(guest?.19:.61)+.1*Math.sin(t*2.6),.048*Math.sin(4*t),'YXZ');
         if(guest){
           const toward=Math.atan2(net.position.z-player.z,player.x-net.position.x)+.16;
           shown.rotation.y+=(toward-shown.rotation.y)*turn;
@@ -12095,7 +12220,7 @@ const Fishing=(()=>{
           guest.head.rotation.z+=.12-.49*bow+.32*toss;
           if(guest.mouth)guest.mouth.scale.y=1+(t>=rescue.thanks&&t<rescue.toss?Math.abs(Math.sin(t*16))*1.4:0);
           for(const e of guest.eyes)e.scale.y=bow>.9||t%3.2>3.08?.1:1;
-          thankAt.copy(shown.position);thankAt.y+=.2;
+          thankAt.copy(net.position);thankAt.y+=.105;
           giveCoins(t,player,scale)
         }
       }
@@ -14439,8 +14564,8 @@ const Footing=(()=>{
   }
   function current(scene,now){
     const b=batches.get(scene);
-    if(b&&(b.generation!==generation||b.until<=now)){
-      b.generation=generation;b.next=b.until=b.mesh.count=0
+    if(b&&(b.generation!==generation||b.until<=now||b.inSnow&&scene.userData.climate?.depth===0)){
+      b.generation=generation;b.next=b.until=b.mesh.count=0;b.inSnow=false
     }
     return b
   }
@@ -14458,6 +14583,7 @@ const Footing=(()=>{
     // A rear foot often lands in the hollow made by the front foot.
     // Compact that impression rather than drawing a second set of claws.
     if(powder){
+      b.inSnow=true;
       const positions=b.mesh.instanceMatrix.array;
       for(let k=0;k<b.mesh.count;k++){
         if(!b.relief.getX(k)||now-b.marks.getX(k)>snowLife)continue;
@@ -27708,7 +27834,9 @@ const VillageWeather=(()=>{
     const dt=Number.isFinite(state.at)?Math.max(0,time-state.at):0;
     let depth=Number.isFinite(state.depth)?clamp(state.depth):0;
     let step=Number.isInteger(state.step)&&state.step>=0&&state.step<=3?state.step:0;
-    const snow=clamp(w.snow||0),rain=clamp(w.rain||0);
+    // Rain wins even when two game weather fronts overlap. Melt before
+    // computing puddles, and never rebuild the pack during the same shower.
+    const rain=clamp(w.rain||0),snow=rain>0?0:clamp(w.snow||0);
     // A heavy snowfall starts with a mantle already on the ground and
     // builds quickly. A flurry dusts the grass first. A gap in observations
     // cannot turn the entire time away into a snowstorm.
@@ -27721,7 +27849,7 @@ const VillageWeather=(()=>{
       state.snowEnd=dt<=30000?time:last
     }
     const end=Number.isFinite(state.snowEnd)?Math.min(time,state.snowEnd):last;
-    if(time-end>=snowLife||depth===0){
+    if(rain>0||time-end>=snowLife||depth===0){
       depth=0;step=0;
       delete state.ball;delete state.roll;delete state.redo;delete state.snowEnd
     }
@@ -35709,9 +35837,9 @@ const VoiceEnvelope=(()=>{
   // Box-average a 36 ms window to 8 kHz. A peak *inside* the permitted
   // lag interval is necessary: rumble can have high correlation at the
   // left boundary merely because adjacent samples change very slowly.
-  function periodic(signal,end,origin,rate,wave,minimum){
+  function periodic(signal,end,rate,wave,minimum){
     const stride=rate/8000;
-    const count=Math.min(wave.length,Math.floor((end-origin)/stride));
+    const count=Math.min(wave.length,Math.floor(end/stride));
     if(count<160)return false;
     let start=end-Math.round(count*stride),sum=0;
     for(let i=0;i<count;i++){
@@ -35776,12 +35904,12 @@ const VoiceEnvelope=(()=>{
       return {push:()=>skip('invalid'),finish:()=>skip('invalid')}
     }
     const gate=Object.hasOwn(presets,level)?presets[level]:presets.normal;
-    const origin=file?0:40;
-    // 400 ms measurement + 6 s wait + 3 s word + 600 ms release.
+    // Up to 6 s to start, 3 s of speech and 600 ms of quiet, plus one
+    // frame window to confirm the onset. Sample zero can be part of a word.
     // Round *positions* so a 22050 Hz stream never drifts a half sample
     // per frame. Process blocks of any size, including worklet quanta.
     const edge=i=>Math.round(i*rate/100);
-    const limit=file?file.length:edge(1010);
+    const limit=file?file.length:edge(970);
     const raw=new Float32Array(limit),signal=new Float32Array(limit);
     const wave=new Float32Array(288),rms=[];
     // Second-order Butterworth high pass at 85 Hz.
@@ -35789,7 +35917,7 @@ const VoiceEnvelope=(()=>{
     const a1=2*(k*k-1)*d,a2=(1-Math.SQRT2*k+k*k)*d;
     let z1=0,z2=0,p=0,energy=0,next=edge(1);
     let noise=0,threshold=0,first=-1,last=-1,voiced=0,heard=false;
-    let result=null,lead=origin,phase='ready';
+    let result=null,lead=0,phase='ready';
     const hits=[];
     function quality(){
       if(first<0)return skip(heard?'noise':'quiet');
@@ -35818,30 +35946,43 @@ const VoiceEnvelope=(()=>{
     }
     function checkFrame(i){
       const value=rms[i];
-      if(i<origin){
-        if(i===origin-1){
-          noise=percentile(sorted(rms.slice(5,origin)),.60);
-          onState('ready')
-        }
-        return null
-      }
       if(first<0)threshold=Math.max(gate.min,gate.mult*noise);
       const candidate=value>=threshold;
       if(candidate)heard=true;
-      const valid=candidate&&periodic(signal,edge(i+1),edge(origin),rate,wave,gate.corr);
+      const valid=candidate&&periodic(signal,edge(i+1),rate,wave,gate.corr);
       if(first<0){
         if(valid)hits.push(i);
         if(hits.length&&i-hits[0]>=gate.span)hits.shift();
         if(hits.length>=gate.hits){
           first=hits[0];last=i;voiced=hits.length;
           // Include up to two frames needed to fill the pitch window.
-          while(first>Math.max(origin,hits[0]-2)&&rms[first-1]>=threshold)first--;
+          while(first>Math.max(lead,hits[0]-2)&&rms[first-1]>=threshold)first--;
           if(phase!=='speech')onState(phase='speech')
         }else if(!file){
-          if(i+1-origin>=600)return skip(heard?'noise':'timeout');
-          if(!valid)noise+=.02*(Math.min(value,threshold)-noise)
+          if(i+1>=600)return skip(heard?'noise':'timeout');
+          // Adapt between candidates, limiting the effect of a tap or
+          // initial consonant. Freeze this estimate for the whole word.
+          if(!hits.length){
+            // Recover promptly when a loud background source stops.
+            const smoothing=value<noise*.5 ? .32 : .04;
+            noise+=smoothing*(Math.min(value,threshold)-noise)
+          }
         }
       }else{
+        // Without a silent lead-in, a fan can already be periodic at
+        // sample zero. A sustained flat prefix is room tone. Continue
+        // listening for an actual word over it in the same recording.
+        if(!file&&i-first===24&&voiced>=22){
+          const prefix=sorted(rms.slice(first,i+1));
+          if(percentile(prefix,.15)>.83*percentile(prefix,.92)){
+            noise=percentile(prefix,.60);
+            lead=i+1;
+            first=last=-1;voiced=0;hits.length=0;
+            if(i+1>=600)return skip('steady');
+            onState(phase='ready');
+            return null
+          }
+        }
         // A burst of machinery or an impact can be followed by the real
         // word during hangover. Drop only a rejected prefix, never split
         // an already valid word on a syllable boundary.
@@ -35890,6 +36031,7 @@ const VoiceEnvelope=(()=>{
       }
       return result=classify()
     }
+    if(!file)onState('ready');
     return {push,finish}
   }
   function create(rate,level='normal',onState=()=>{}){
@@ -36042,7 +36184,7 @@ const VoicePatterns=(()=>{
         }catch{return result('error',draft)}
         return acceptTake(id,name,input,draft,false,commit)
       }
-      return {take,progress:()=>draft?.progress||0}
+      return {take,progress:()=>draft?.progress||0,reference:()=>draft?.reference.slice()}
     }
     function recognize(input){
       if(!valid(input))return result('invalid');
@@ -36133,8 +36275,12 @@ const VoiceCapture=(()=>{
     }
     registerProcessor('turtle-input',TurtleInput)`;
   async function install(win,ctx){
+    modules.set(ctx,false);
     const url=win.URL.createObjectURL(new win.Blob([processor],{type:'text/javascript'}));
-    try{await ctx.audioWorklet.addModule(url)}
+    try{
+      await ctx.audioWorklet.addModule(url);
+      modules.set(ctx,true)
+    }
     finally{win.URL.revokeObjectURL(url)}
   }
   function open(win,{level='normal',onState,onEnd,onRelease,playbackContext}){
@@ -36211,6 +36357,14 @@ const VoiceCapture=(()=>{
       if(!supported(win))return end(failure('unavailable','이 브라우저에서는 마이크를 쓸 수 없어요. HTTPS 연결을 확인해 주세요.'));
       ctx=shared?playbackContext:new (win.AudioContext||win.webkitAudioContext)();
       if(ctx.state!=='running')ctx.resume()?.catch(lost);
+      // Prepare the graph while the browser opens the microphone. If it
+      // takes longer than the device, collect this turn with the fallback
+      // instead of losing the beginning of a word to module loading.
+      const worklet=!samsung&&ctx.audioWorklet&&win.AudioWorkletNode;
+      if(worklet&&!modules.has(ctx)){
+        const graph=ctx;
+        install(win,graph).catch(()=>modules.delete(graph))
+      }
       const mic=await win.navigator.mediaDevices.getUserMedia({
         audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:false}
       });
@@ -36221,20 +36375,14 @@ const VoiceCapture=(()=>{
       if(!track||track.readyState==='ended')return lost();
       track.addEventListener('ended',lost);
       source=ctx.createMediaStreamSource(stream);
-      if(!samsung&&ctx.audioWorklet&&win.AudioWorkletNode){
+      if(worklet&&modules.get(ctx)){
         try{
-          if(!modules.has(ctx))modules.set(ctx,install(win,ctx));
-          await modules.get(ctx);
-          if(done)return;
           node=new win.AudioWorkletNode(ctx,'turtle-input',{
             channelCount:1,channelCountMode:'explicit',outputChannelCount:[1]
           });
           node.port.onmessage=e=>receive(e.data);
           node.onprocessorerror=lost
-        }catch{
-          // WebKit versions and policies that block blob modules keep the same gate.
-          if(done)return
-        }
+        }catch{node=null}
       }
       if(!node&&!samsung&&ctx.createScriptProcessor){
         node=ctx.createScriptProcessor(512,1,1);
@@ -36243,13 +36391,12 @@ const VoiceCapture=(()=>{
           receive(e.inputBuffer.getChannelData(0))
         }
       }
-      detector=gate.create(ctx.sampleRate,level,state=>{if(!done)onState?.(state)});
       if(node){source.connect(node);node.connect(ctx.destination)}
       else analyse();
       // The sample clock handles the six-second wait and the quiet tail.
       // A separate wall clock bounds a device that stops delivering samples.
       watch(11500);
-      onState?.('measuring')
+      detector=gate.create(ctx.sampleRate,level,state=>{if(!done)onState?.(state)})
     }
     watch(20000);
     const begin=()=>start().catch(e=>end(error(e)));
@@ -36352,10 +36499,10 @@ if(typeof module!=='undefined')module.exports=VoiceCapture;
 // A recording is only made for an existing game interaction. The selected
 // turtle, lesson or stage cue must still be current when the audio ends.
 const VoiceCommands=(()=>{
-  const labels={starting:'마이크 준비 중',measuring:'주변 소음 측정 중',ready:'지금 말하기',speech:'듣는 중'};
+  const labels={starting:'마이크 준비 중',ready:'지금 말하기',speech:'듣는 중',replaying:'다시 듣는 중'};
   function create(api){
     const key=owner=>api.prefix+'turtle-commands-v1:'+owner;
-    let current,bank,turn,replay,previous;
+    let current,bank,turn,previous;
     function book(){
       const owner=api.owner();
       if(current!==owner){
@@ -36410,13 +36557,16 @@ const VoiceCommands=(()=>{
       memory()?.forgetWord(current,wordKey(id));
       return true
     }
-    function silence(){replay?.();replay=null}
+    function silence(){turn?.stopReplay?.()}
     function cancel(){
-      silence();
       if(!turn)return;
       const old=turn;turn=null;
-      old.rec?.cancel();
-      api.microphone(false);
+      // Stopping a source may invoke its completion callback synchronously.
+      if(old.captured)old.stopReplay?.();
+      else{
+        old.rec?.cancel();
+        api.microphone(false)
+      }
       old.cancelled?.()
     }
     function match(clip,ctx,b){
@@ -36457,25 +36607,36 @@ const VoiceCommands=(()=>{
     }
     function start(context,lesson){
       if(turn)return;
-      silence();
       const b=book(),session=turn={owner:current,cancelled:lesson?.cancelled};
       const handler=lesson||api;
       function state(s){
         if(turn===session)handler.phase(s,labels[s])
       }
-      function end(clip){
+      function valid(){
+        return !document.hidden&&api.owner()===session.owner&&handler.current(context)
+      }
+      function respond(clip){
         if(turn!==session)return;
         turn=null;
-        api.microphone(false);
-        if(document.hidden||api.owner()!==session.owner||!handler.current(context))return handler.end(context);
+        if(!valid())return handler.end(context);
         if(!clip.ok)return handler.end(context,null,clip);
-        if(api.sound())replay=VoiceCapture.replay(window,clip,api.audio());
         if(lesson){
           const result=context.draft.take(clip.envelope);
           if(result.status==='complete')memory()?.forgetWord(current,wordKey(context.id));
           return handler.end(context,result)
         }
         api.end(context,match(clip,context,b))
+      }
+      function end(clip){
+        if(turn!==session||session.captured)return;
+        session.captured=true;
+        session.rec=null;
+        api.microphone(false);
+        if(!clip.ok||!valid()||!api.sound())return respond(clip);
+        // Keep this turn reserved until playback actually ends. A turtle,
+        // lesson or stage cue can change while the speaker is playing.
+        state('replaying');
+        session.stopReplay=VoiceCapture.replay(window,clip,api.audio(),()=>respond(clip))
       }
       state('starting');api.microphone(true);
       try{session.rec=VoiceCapture.open(window,{level:'normal',onState:state,onEnd:end,playbackContext:api.audio()})}
@@ -36501,6 +36662,24 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
   }
   function describe(text,phase='',warn=false){
     status.textContent=text;status.dataset.state=phase;status.toggleAttribute('data-warn',warn)
+  }
+  function drawEnvelope(){
+    const {id,draft}=selection;
+    const entry=commands.book().get(id);
+    const saved=entry?.reference;
+    const learning=draft.progress()<3&&draft.reference();
+    // Plot the actual 150 peaks in order. A settings take stays separate
+    // from the saved reference until the third matching recording.
+    const points=values=>values?values.map((v,i)=>(6+2*i)+','+(68-64*v).toFixed(2)).join(' '):'';
+    const line=points(saved);
+    $('voiceSavedLine').setAttribute('points',line);
+    $('voiceFill').setAttribute('points',line?'6,68 '+line+' 304,68':'');
+    $('voiceDraftLine').setAttribute('points',points(learning));
+    $('voiceSavedLabel').textContent=entry?.progress===3?'저장된 포락선':'학습 중인 포락선';
+    $('voiceSavedLabel').hidden=!saved;
+    $('voiceDraftLabel').hidden=!learning;
+    $('voiceEnvelope').hidden=!saved&&!learning;
+    $('voiceMissing').hidden=!!(saved||learning)||!commands.saved(id)
   }
   function controls(){
     const n=selection.draft.progress(),done=n===3;
@@ -36531,7 +36710,7 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
     back.setAttribute('aria-label','학습 목록으로');
     $('voiceKind').textContent=row.id==='call'?'이름 부르기':row.kind;
     $('voiceWord').textContent=row.name;
-    confirmErase(false);controls();
+    confirmErase(false);drawEnvelope();controls();
     describe(mic()?row.id==='call'?'평소에 이름을 부르는 소리를 들려주세요.':'이 동작을 시킬 때 쓰는 말을 들려주세요.':
       '이 환경에서는 마이크를 사용할 수 없어요.', '', !mic());
     if(!record.disabled)record.focus({preventScroll:true})
@@ -36576,7 +36755,13 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
   }
   const handlers={
     current,cancelled,
-    phase(s,label){describe(label,s)},
+    phase(s,label){
+      describe(label,s);
+      if(s==='replaying'){
+        record.disabled=true;
+        record.lastElementChild.textContent='재생 중'
+      }
+    },
     end(target,r,skip){
       if(!current(target)){if(open()){close();settings()}return}
       if(!r&&!skip)return cancelled();
@@ -36601,6 +36786,7 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
         case 'error':describe('저장 공간을 확인하고 다시 녹음해 주세요.','',true);break;
         default:describe('소리를 다시 들려주세요.','',true)
       }
+      if(r?.status==='complete'||r?.status==='learn')drawEnvelope();
       controls();
       if(r?.status==='complete')$('voiceDone').focus({preventScroll:true})
     }
@@ -47973,7 +48159,7 @@ function currentTurn(c){
 }
 function voicePhase(state,label){
   if(VC.done)return;
-  VC.st=state==='starting'?'starting':'listening';
+  VC.st=state==='ready'||state==='speech'?'listening':state;
   VC.ready=state==='ready'||state==='speech';
   VC.message=label;
   if(RC.mic)micLabel(true);else vbar()
@@ -48060,7 +48246,6 @@ function vTick(){
   if((VC.error||VC.retry)&&(VC.idle+=dt)>25)cancelSpeech()
 }
 window.addEventListener('yumi-mic-stop',()=>{
-  commands.silence();
   if(VC.st!=='idle'||commands.active())cancelSpeech()
 });
 function vList(){
@@ -50676,7 +50861,26 @@ function setMode(m,quiet){
 function streetWeather(w,time){
   const state=pst('weather');
   if(playtest?.sky?.afterRain&&state.at==null){state.rainAt=time;state.rainSize=1}
-  return VillageWeather.advance(state,w,time)
+  const snowy=state.depth>0;
+  // On launch the game sky can be rainy while location weather is still
+  // pending. Wait for an observation or a confirmed switch to game weather.
+  if(snowy&&w.rain&&!w.live&&!playtest?.sky){
+    const {pref,status}=townWeather.state();
+    if(pref.mode==='location'&&(status==='game'||status==='loading'))
+      return {depth:state.depth,step:state.step,puddles:0,rainbow:0}
+  }
+  const ground=VillageWeather.advance(state,w,time);
+  if(snowy&&!ground.depth){
+    if(WK.on&&VW?.neighbors){
+      if(WK.rolling)snowReset();
+      if(VW.snowAura)VW.snowAura.visible=false;
+      if($('ov-howto').dataset.kind==='snow')leaveHowTo(false);
+      if($('mnr'))refreshMini();
+      if(mapIsOpen())$('bigStops').innerHTML=mapStops(false)
+    }
+    if(ready&&!playtest)save()
+  }
+  return ground
 }
 function clock(){
   const d=worldDate(),h=d.getHours(),w=Climate.at(d),night=(DN.force??w.daylight)<.4;
@@ -51957,7 +52161,26 @@ function stageCommand(word){
   if(!sequence)return puzzled();
   for(const k of sequence)if(!showMove(k))break
 }
-$('showMic').onclick=stageListen;
+// Start on contact. A release can come after a very short word has
+// already finished. Never let its click stop or start a second turn.
+function bindTalkButton(button,activate,canRecord){
+  let startedOnPress=false;
+  button.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    startedOnPress=false;
+    if(button.disabled||!VC.d||VC.st!=='idle'||!canRecord())return;
+    startedOnPress=true;
+    activate();
+  });
+  button.addEventListener('pointercancel',()=>{startedOnPress=false});
+  button.addEventListener('click',e=>{
+    const consumed=startedOnPress&&e.detail>0;
+    startedOnPress=false;
+    // Keyboard, assistive and script activation have no preceding press.
+    if(!consumed)activate()
+  })
+}
+bindTalkButton($('showMic'),stageListen,()=>!RC.mic);
 $('stageType').onkeydown=e=>{
   e.stopPropagation();
   if(e.key==='Escape')closeStageInput()
@@ -55103,6 +55326,7 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   const slope=Footing.attitude(x,depth,a,z,groundY);
   t.o.position.set(x,slope.y+yo,depth);t.o.rotation.set(slope.roll,a,slope.pitch,'YXZ');
   snowPushPose(t,z,cycle);
+  VW.climate.update(dt,QS.lv,ren.domElement.height,DN.force,shadeAt(WK.x,WK.z));
   Footing.tick(VW.scene,tm,VW.sun.position);
   Footing.track(t.o,t.legs,groundY,cycle,pace,gaitDuty(pace),{
     scene:VW.scene,now:tm,weather:VW.climate.state?.weather,skip:!!WK.micro,pushing:!!WK.push,
@@ -55113,7 +55337,6 @@ function drawWalk(dt){if(!VW)return;(VW.scene.userData.focus||(VW.scene.userData
   Trust.lookBack(t,act);
   VW.blob.position.set(x,groundY(x,depth)+.004,depth);VW.blob.rotation.z=a;VW.blob.scale.setScalar(z*(1-yo*3));
   VW.neighbors.draw(dt,WK);
-  VW.climate.update(dt,QS.lv,ren.domElement.height,DN.force,shadeAt(WK.x,WK.z));
   VW.weatherScene.update(S.place.weather,dt,VW.climate.state?.rainbow,!!WK.rolling);
   VW.blob.material.opacity=.8-.23*VW.climate.state.cloud;
   VW.coinM.emissiveIntensity=.06+.37*(1-VW.climate.state.daylight);
@@ -55634,7 +55857,7 @@ $('devStages').onclick=e=>{
 
 $('sndb').addEventListener('click',()=>{S.snd=!S.snd;if(!S.snd)commands.silence();SND.volume();framePace.reset();ui();save();hush(S.snd?'소리를 켰어요.':'소리를 껐어요.');if(S.snd)SND.boop()});
 
-$('callb').addEventListener('click',()=>micOpen(false));
+bindTalkButton($('callb'),()=>micOpen(false),()=>!VC.typed&&(!S.stage||!!S.name));
 $('vx').addEventListener('click',()=>cancelSpeech());
 $('vRetry').addEventListener('click',()=>{
   if(keyboardOnly&&!keyboardLink){
@@ -58526,8 +58749,9 @@ function drawTag(m,dt){
   tagView.shadow.position.set(h.x,tagFloor(h.x,h.z)+.004,h.z);
   tagView.shadow.rotation.z=h.a;
   (s.userData.focus||(s.userData.focus=V())).copy(t.o.position);
-  VW.sky.position.copy(cam.position);Footing.tick(s,tm);
+  VW.sky.position.copy(cam.position);
   VW.climate.update(dt,QS.lv,ren.domElement.height,DN.force,shadeAt(p.x,p.z));
+  Footing.tick(s,tm);
   VW.weatherScene.update(S.place.weather,dt,VW.climate.state?.rainbow);
   vlifeDraw();glazing.update();ren.render(s,cam);
   VillageTag.radar(tagView.radar,VG,m,tagView.yaw)
