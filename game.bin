@@ -33974,17 +33974,35 @@ const ClassicDictation=(()=>{
   function canReplay(win){
     // Engines that ignore start(track) can silently open a second microphone.
     const nav=win.navigator,ua=nav?.userAgent||'';
-    if(/Android|iPhone|iPad|iPod|Mobile|SamsungBrowser/i.test(ua)||nav?.userAgentData?.mobile)return false;
+    if(/Android|iPhone|iPad|iPod|Mobile|SamsungBrowser/i.test(ua)||nav?.userAgentData?.mobile||
+       nav?.userAgentData?.brands?.some(b=>/Samsung\s*(Internet|Browser)/i.test(b.brand)))return false;
     const chrome=Number(/Chrome\/(\d+)/.exec(ua)?.[1]);
     const firefox=Number(/Firefox\/(\d+)/.exec(ua)?.[1]);
     return !!((chrome>=135||firefox>=160)&&nav?.mediaDevices?.getUserMedia&&
       win.MediaRecorder&&win.Audio&&win.URL?.createObjectURL&&win.URL?.revokeObjectURL)
   }
-  function create(win,local){
+  // A desktop recorder may include the wait for the user to begin speaking.
+  // Trim only the analysis view. Playback still owns the original Blob.
+  function spokenPart(data,rate){
+    if(!Number.isFinite(rate)||rate<8000||rate>192000||data.length>rate*22)return null;
+    const hop=Math.round(rate*.01),power=[];
+    let peak=0;
+    for(let i=0;i<data.length;i+=hop){
+      let energy=0;
+      for(let j=i;j<Math.min(i+hop,data.length);j++)energy+=data[j]*data[j];
+      power.push(energy);peak=Math.max(peak,energy)
+    }
+    if(!peak)return null;
+    let first=0,last=power.length-1;
+    while(power[first]<peak*.005)first++;
+    while(power[last]<peak*.005)last--;
+    return data.subarray(Math.max(0,first-18)*hop,(last+10)*hop)
+  }
+  function create(win,local,judge=local?.recognize){
     if(!local&&!('SpeechRecognition' in win||'webkitSpeechRecognition' in win))return null;
     const doc=win.document;
     let current,echo,state=()=>{},partial=()=>{},final=()=>{};
-    function silence(){echo?.cancel()}
+    function silence(){echo?.cancel();current?.mute()}
     function abort(){silence();current?.finish('aborted')}
     function visibility(){if(doc.hidden)abort()}
     function guard(){
@@ -34054,8 +34072,8 @@ const ClassicDictation=(()=>{
       if(current)return;
       silence();
       let r,stream,recorder,blob,recorded=false,timer,stopping=false;
-      let listening=false,heard=false,session,frame;
-      const turn=current={finish,stop};
+      let listening=false,heard=false,session,frame,processing=false;
+      const turn=current={finish,stop,mute(){replay=false}};
       const live=()=>current===turn;
       function watch(ms,fn){
         clearTimeout(timer);
@@ -34064,9 +34082,26 @@ const ClassicDictation=(()=>{
       function seal(){
         if(recorder?.state==='recording')try{recorder.stop()}catch{recorded=true}
       }
-      function finish(reason,value,clip){
+      function deliver(reason,value,clip){
         if(!live())return;
         current=null;
+        clearTimeout(timer);
+        if(recorder)recorder.ondataavailable=recorder.onstop=recorder.onerror=null;
+        if(replay&&clip&&!doc?.hidden)playback({...clip,context});
+        unguard();
+        try{
+          if(value&&!doc?.hidden)final(value)
+        }finally{
+          if(!current)state({state:'idle',reason})
+        }
+      }
+      function finish(reason,value,clip){
+        if(!live())return;
+        if(processing){
+          if(reason==='aborted')deliver(reason);
+          return
+        }
+        processing=true;
         clearTimeout(timer);
         if(frame!=null)win.cancelAnimationFrame(frame);
         session?.abort();
@@ -34083,16 +34118,37 @@ const ClassicDictation=(()=>{
         }
         stream?.getTracks().forEach(track=>track.stop());
         stream=null;
-        if(replay&&clip&&!doc?.hidden)playback({...clip,context});
-        unguard();
-        try{
-          if(value&&!doc?.hidden)final(value)
-        }finally{
-          if(!current)state({state:'idle',reason})
+        if(!judge||!recorder||!clip||doc?.hidden)return deliver(reason,value,clip);
+        state({state:'processing'});
+        if(!live())return;
+        // Native dictation and recording used the very same desktop track.
+        // Close it before awaiting audio data, and ignore any stale callbacks.
+        const fallback=()=>deliver(reason,value,blob?.size?{blob}:null);
+        async function evaluate(){
+          if(!live())return;
+          if(!blob?.size||blob.size>4000000)return fallback();
+          try{
+            const decoder=context||new win.OfflineAudioContext(1,1,16000);
+            const audio=await decoder.decodeAudioData(await blob.arrayBuffer());
+            if(!live()||doc?.hidden)return;
+            const pcm=spokenPart(audio.getChannelData(0),audio.sampleRate);
+            if(pcm){
+              const match=judge(pcm,audio.sampleRate,vocabulary,value?.words||[]);
+              if(match)return deliver('stopped',{match},{blob})
+            }
+          }catch{} // A codec failure must not discard a native transcript.
+          fallback()
+        }
+        watch(1800,fallback);
+        if(recorded)evaluate();
+        else{
+          recorder.ondataavailable=e=>{blob=e.data};
+          recorder.onstop=evaluate;
+          recorder.onerror=fallback
         }
       }
       function stop(){
-        if(!live())return;
+        if(!live()||processing)return;
         if(session)return session.stop();
         if(!r||!listening)return finish('stopped');
         if(stopping)return;
@@ -34123,13 +34179,13 @@ const ClassicDictation=(()=>{
           session=local.capture(win,{
             playbackContext:context,long:true,onReady:ready,
             onEnd({pcm,rate,reason}){
-              if(!live())return;
+              if(!live()||processing)return;
               session=null;
               if(doc?.hidden)return abort();
               if(!pcm?.length)return finish(reason||'no-speech');
               const clip={pcm,rate};
               let match;
-              try{match=local.recognize(pcm,rate,vocabulary)}catch{}
+              try{match=judge(pcm,rate,vocabulary)}catch{}
               if(!match)return finish('no-match',null,clip);
               finish('stopped',{match},clip)
             }
@@ -34159,7 +34215,7 @@ const ClassicDictation=(()=>{
         r.onerror=e=>{if(r)fail(e)};
         r.onnomatch=()=>{if(r){heard=true;finish('no-match')}};
         r.onend=()=>{if(r)finish(stopping?'stopped':'no-match')};
-        if(!replay||!canReplay(win))return r.start();
+        if((!replay&&!judge)||!canReplay(win))return r.start();
         const mic=await win.navigator.mediaDevices.getUserMedia({audio:true});
         if(!live()){mic.getTracks().forEach(track=>track.stop());return}
         stream=mic;
@@ -34358,7 +34414,7 @@ const KeywordMic=(()=>{
   function capture(win,{onReady,onSpeech,onEnd,onClip,onReplay,describeName,onTrack,onRelease,long=false,playbackContext}){
     const doc=win.document;
     const samsung=device.samsung(win);
-    const shared=samsung&&playbackContext?.state==='running';
+    const shared=samsung&&!!playbackContext&&playbackContext.state!=='closed';
     let done=false,ready=false,ctx,stream,source,node,detector,timer,url,poll,history;
     let replaying=false,player;
     const stopTracks=s=>s?.getTracks().forEach(track=>{
@@ -34502,10 +34558,10 @@ const KeywordMic=(()=>{
       doc?.addEventListener('visibilitychange',visibility);
       win.addEventListener?.('pagehide',abort);
       watch(20000,'timeout');
-      // With sound off there may be no game context. Only resume and close
-      // a context that belongs to this capture.
+      // Resume Samsung's existing audio graph, even after an interruption.
+      // Close only a context that belongs to this capture.
       ctx=shared?playbackContext:new (win.AudioContext||win.webkitAudioContext)();
-      if(!shared&&ctx.state!=='running')ctx.resume()?.catch(lost);
+      if(ctx.state!=='running')ctx.resume()?.catch(lost);
       const granted=await win.navigator.mediaDevices.getUserMedia({
         // Leave the phone's audio route at its defaults on Samsung Internet.
         // Elsewhere avoid gain and noise filters that can clip short words.
@@ -34826,7 +34882,7 @@ const LocalCalls=(()=>{
       for(let k=0;k<cols;k++)x[t+k]=peak-x[t+k];
       prev=best
     }
-    return {heard:out,costs:x}
+    return {heard:out,costs:x,keys:model.keys}
   }
   function decode(pcm,rate){return analyze(pcm,rate)?.heard||''}
 
@@ -34964,8 +35020,8 @@ const LocalCalls=(()=>{
     if(pcm.length>rate*2.5||analysis.heard.length>Math.max(...labels.map(s=>s.length))+3)return false;
     return matches(analyze(pcm,rate*1.18),true)||matches(analyze(pcm,rate*.875),true)
   }
-  function recognize(pcm,rate,vocabulary={}){
-    const analysis=analyze(pcm,rate),heard=analysis?.heard||'';
+  function recognize(pcm,rate,vocabulary={},analysis=analyze(pcm,rate)){
+    const heard=analysis?.heard||'';
     const result=choose(heard,vocabulary);
     const {stage,training,nameLesson,egg,tricks={},names=[]}=vocabulary;
     if(egg||result?.call||result?.bye||result?.sequence?.length>1)return result;
@@ -34986,9 +35042,439 @@ const LocalCalls=(()=>{
     if(key&&heard!==sounds(tricks[key].name)&&move?.scores[key]<.15)return null;
     return result
   }
-  return {decode,sounds,choose,recognize}
+  return {analyze,decode,sounds,choose,recognize}
 })();
 if(typeof module!=='undefined')module.exports=LocalCalls;
+
+</script>
+<script>
+// Offline Korean dictation for short utterances. The frame scores come from
+// the same microphone clip as LocalCalls. No microphone or model of its own.
+const KoreanDictation=(()=>{
+  const calls=typeof module!=='undefined'?require('./local-calls'):LocalCalls;
+  const onsets={g:0,n:2,t:3,r:5,m:6,b:7,s:9,j:12,h:18};
+  const vowels={a:0,e:5,ya:2,ye:7,E:4,yE:6,o:8,wa:9,we:15,yo:12,u:13,wE:14,wi:16,yu:17,U:18,Ui:19,i:20};
+  const codas={g:1,n:4,t:7,r:8,m:16,b:17,N:21};
+  // The model folds sounds such as ㅌ/ㄷ and ㅆ/ㅅ. Use neutral spellings
+  // outside the vocabulary, without discarding an unrecognised syllable.
+  function compose(s){
+    let out='',i=0;
+    while(i<s.length){
+      let first=11;
+      if(onsets[s[i]]!==undefined)first=onsets[s[i++]];
+      const pair=i+1<s.length?vowels[s.slice(i,i+2)]:undefined;
+      const vowel=pair??vowels[s[i]];
+      if(vowel===undefined)return '';
+      i+=pair!==undefined?2:1;
+      let last=0;
+      if(codas[s[i]]&&(s[i]==='N'||!/[aeEouUiyw]/.test(s[i+1]||'')))last=codas[s[i++]];
+      out+=String.fromCharCode(44032+(first*21+vowel)*28+last)
+    }
+    return out
+  }
+  function vocabulary({names=[],tricks={},stage,training,chain=1}){
+    const words=new Map(),prefixes=new Set();
+    function add(word){
+      if(!/^[가-힣 ]+$/.test(word))return;
+      const path=calls.sounds(word);
+      words.set(path,word);
+      for(let i=1;i<=path.length;i++)prefixes.add(path.slice(0,i))
+    }
+    const moves=Object.values(tricks).map(t=>t.name);
+    for(const word of moves)add(word);
+    if(moves.includes('쏘옥')){
+      add('쏙');
+      words.set(calls.sounds('쏙'),'쏘옥')
+    }
+    const extras=[];
+    if(!stage&&!training){
+      extras.push('그만','잘가','이제 가','가서 놀아','들어가',
+        '이리 와','여기 와','이리 와 봐','이리 와 줘','이쪽으로 와','나한테 와','와 줘','와 봐');
+      for(const word of extras)add(word);
+      for(const name of names)add(name)
+    }
+    // Resolve mixed phrases after the search, without expanding every
+    // possible sequence of up to three tricks in advance.
+    function spell(path){
+      if(words.has(path))return words.get(path);
+      for(const [prefix,word] of words){
+        if(!path.startsWith(prefix)||!(stage?moves:names).includes(word))continue;
+        const rest=path.slice(prefix.length),next=words.get(rest);
+        if(!stage&&extras.includes(next))return word+' '+next;
+        if(moves.includes(next)&&(!stage||chain>=2))return word+' '+next;
+        if(stage&&chain>=3){
+          for(const [mid,move] of words){
+            if(!moves.includes(move)||!rest.startsWith(mid))continue;
+            const last=words.get(rest.slice(mid.length));
+            if(moves.includes(last))return word+' '+move+' '+last
+          }
+        }
+      }
+      return ''
+    }
+    return {prefixes,spell}
+  }
+  function transcribe(analysis,context={}){
+    if(!analysis||context.egg)return [];
+    const {keys,costs}=analysis;
+    if(!keys||keys[0]!=='_'||keys.length>32||!costs?.length||
+       costs.length%keys.length||costs.length>keys.length*180)return [];
+    const {prefixes,spell}=vocabulary(context);
+    // Prefix beam search sums the probability of all alignments retained
+    // for a spelling. Separate blank and nonblank endings for repeated
+    // phonemes, e.g. the two ㅗ sounds in 쏘옥.
+    let beam=[{s:'',blank:1,voice:0,mass:1}],strong=0;
+    const weights=new Float64Array(keys.length);
+    for(let t=0;t<costs.length;t+=keys.length){
+      const active=[];
+      let sum=0;
+      for(let j=0;j<keys.length;j++){
+        const cost=costs[t+j];
+        if(!Number.isFinite(cost)||cost<0)return [];
+        // Slightly soften the distribution so a quiet medial vowel has
+        // a chance to survive until the rest of the name is heard.
+        sum+=weights[j]=Math.exp(-cost*.75);
+        if(j&&cost<3.5)active.push(j)
+      }
+      if(weights[0]<1&&sum<3)strong++;
+      if(!active.length){
+        for(const b of beam){b.blank=b.mass;b.voice=0}
+        continue
+      }
+      const next=new Map();
+      function get(s){
+        let row=next.get(s);
+        if(!row){row={s,blank:0,voice:0};next.set(s,row)}
+        return row
+      }
+      for(const b of beam){
+        const hold=get(b.s);
+        hold.blank+=b.mass*weights[0];
+        for(const j of active){
+          const repeated=b.s.endsWith(keys[j]);
+          if(repeated)hold.voice+=b.voice*weights[j];
+          const mass=repeated?b.blank:b.mass;
+          if(mass)get(b.s+keys[j]).voice+=mass*weights[j]
+        }
+      }
+      let best=0;
+      for(const b of next.values()){
+        b.mass=b.blank+b.voice;
+        best=Math.max(best,b.mass);
+        // Bias pruning only. Don't compound the vocabulary bonus every frame.
+        b.rank=b.mass*(prefixes.has(b.s)?40:1)
+      }
+      if(!best)return [];
+      beam=Array.from(next.values()).sort((a,b)=>b.rank-a.rank).slice(0,16);
+      for(const b of beam){
+        b.mass/=best;b.blank/=best;b.voice/=best
+      }
+    }
+    if(strong<2)return [];
+    const candidates=[];
+    for(const b of beam){
+      if(b.s.length<2||b.s.length>62||b.mass<.012)continue;
+      const known=spell(b.s);
+      // In particular, a weak prefix 손 in 손님 must not become a command.
+      if(b.s.length<=4&&b.mass<.65)continue;
+      if(b.mass<.05&&!context.names?.includes(known))continue;
+      const text=known||compose(b.s);
+      if(!text)continue;
+      candidates.push({text,score:b.mass*(known?16:1)})
+    }
+    return candidates.sort((a,b)=>b.score-a.score).slice(0,5).map(c=>c.text)
+  }
+  return {transcribe}
+})();
+if(typeof module!=='undefined')module.exports=KoreanDictation;
+
+</script>
+<script>
+// Match the sound a player explicitly teaches for a turtle's name. This is
+// an isolated call, not dictation or speaker identification.
+const NameSound=(()=>{
+  const net=typeof module!=='undefined'?require('./voice-features'):VoiceFeatures;
+  const rows=21,cols=12,bytes=2+rows*cols/2,limit=1.45;
+  function describe(pcm,rate){
+    const x=net.nameFeatures(pcm,rate);
+    if(!x)return null;
+    const out=new Uint8Array(bytes);
+    out[0]=1;
+    out[1]=Math.round(40*Math.exp(x.at(-1)));
+    // Quantize pairs of mel bands into 4 bits per time-frequency cell.
+    for(let i=0;i<rows*cols;i++){
+      const v=Math.round(7.5*(x[2*i]+x[2*i+1]));
+      out[2+(i>>1)]|=v<<((i%2)*4)
+    }
+    const s=btoa(String.fromCharCode(...out));
+    return valid(s)?s:null
+  }
+  function decode(s){
+    if(typeof s!=='string'||s.length!==Math.ceil(bytes/3)*4)return null;
+    let data;
+    try{data=atob(s)}catch{return null}
+    if(data.length!==bytes||data.charCodeAt(0)!==1||btoa(data)!==s)return null;
+    const duration=data.charCodeAt(1);
+    if(duration<12||duration>220)return null;
+    const cells=new Uint8Array(rows*cols);
+    let contrast=0,motion=0,active=0;
+    for(let i=0;i<cells.length;i++){
+      cells[i]=(data.charCodeAt(2+(i>>1))>>((i%2)*4))&15;
+      if(cells[i]>=6)active++;
+      if(i%cols)contrast+=Math.abs(cells[i]-cells[i-1]);
+      if(i>=cols)motion+=Math.abs(cells[i]-cells[i-cols])
+    }
+    // Tones have little movement. Steady broadband noise has little
+    // spectral contrast, and impulsive noise has few active cells.
+    if(contrast<210||motion<107||active<20||active>248)return null;
+    // Estimate stationary background separately in each band. The second
+    // quietest cell ignores a single dropout, with a cap to retain vowels.
+    const floor=new Uint8Array(cols);
+    for(let f=0;f<cols;f++){
+      const bin=Uint8Array.from({length:rows},(_,i)=>cells[i*cols+f]);
+      floor[f]=Math.min(8,bin.sort()[1])
+    }
+    return {cells,duration,floor}
+  }
+  function valid(s){return !!decode(s)}
+  // Slight changes in pitch can move a vowel's energy to a neighboring
+  // mel band. Smooth only across frequencies within the same time step,
+  // after validating the original features. Keep the stored samples intact.
+  function smooth(values){
+    return Float32Array.from(values,(v,i)=>{
+      const left=i%cols?values[i-1]:v;
+      const right=i%cols===cols-1?v:values[i+1];
+      return (left+3*v+right)/5
+    })
+  }
+  function nameSample(s){
+    const a=decode(s);
+    return a&&{cells:smooth(a.cells),duration:a.duration,floor:smooth(a.floor)}
+  }
+  function distance(a,b,forName){
+    // Bounded dynamic time warping tolerates different syllable lengths.
+    // Penalize shifts and keep some energy even after discounting gain.
+    const ratio=Math.abs(Math.log(a.duration/b.duration));
+    if(ratio>.75)return Infinity;
+    const floor=Float32Array.from(a.floor,(x,k)=>Math.max(x,b.floor[k]));
+    const prev=new Float32Array(rows+1).fill(Infinity);
+    prev[0]=0;
+    for(let i=1;i<=rows;i++){
+      let diagonal=prev[0];
+      prev[0]=Infinity;
+      for(let j=1;j<=rows;j++){
+        const above=prev[j];
+        if(Math.abs(i-j)>4)prev[j]=Infinity;
+        else{
+          let sum=0,squared=0;
+          for(let k=0;k<cols;k++){
+            const d=Math.max(floor[k],a.cells[(i-1)*cols+k])-Math.max(floor[k],b.cells[(j-1)*cols+k]);
+            sum+=d;squared+=d*d
+          }
+          const cost=(squared-.75*sum*sum/cols)/cols;
+          prev[j]=cost+Math.min(diagonal,above+.3,prev[j-1]+.3)
+        }
+        diagonal=above
+      }
+    }
+    return Math.sqrt(prev[rows]/rows)+(forName ? .3 : .45)*ratio
+  }
+  function compatible(a,b){
+    const x=nameSample(a),y=nameSample(b);
+    return !!x&&!!y&&distance(x,y,true)<limit
+  }
+  function support(samples,candidate,forName=false){
+    if(!Array.isArray(samples)||samples.length<2)return Infinity;
+    // Name calls allow more variation in speed than fixed trick commands.
+    const read=forName?nameSample:decode;
+    const y=read(candidate);
+    if(!y)return Infinity;
+    // Require two independent examples, even for a very close first match.
+    return samples.map(read).filter(Boolean).map(x=>distance(x,y,forName)).sort((a,b)=>a-b)[1]??Infinity
+  }
+  const matches=(samples,candidate)=>support(samples,candidate,true)<limit;
+  return {describe,valid,compatible,matches,support,limit}
+})();
+if(typeof module!=='undefined')module.exports=NameSound;
+
+</script>
+<script>
+// Device-local examples from independently recognized, isolated words.
+// A template contains a quantized spectrogram and duration, never the PCM.
+const PersonalCalls=(()=>{
+  const sound=typeof module!=='undefined'?require('./name-sound'):NameSound;
+  const maxPets=6,maxWords=12,maxTakes=5;
+  const validId=id=>typeof id==='string'&&id.length>0&&id.length<=140;
+  const validKey=k=>typeof k==='string'&&/^[a-z]{1,16}$/.test(k);
+  const registered=ctx=>typeof ctx.name==='string'?ctx.name.trim().normalize('NFC'):'';
+  function allowed(ctx,k){
+    if(k==='name')return !ctx.training&&!ctx.stage;
+    if(!validKey(k)||!Object.hasOwn(ctx.tricks||{},k))return false;
+    if(ctx.stage)return ctx.stage.includes(k);
+    if(ctx.training)return ctx.training===k;
+    return !ctx.nameLesson&&!!ctx.tricks[k].learned
+  }
+  function create(storage,prefix=''){
+    const id=prefix+'turtle-personal-calls-v1';
+    // Avoid storage access on game startup. Keep playing in memory if the
+    // browser disallows storage or the device is out of space.
+    let banks;
+    function read(){
+      if(banks)return banks;
+      banks=new Map();
+      try{
+        const raw=storage?.getItem(id);
+        if(!raw||raw.length>90000)return banks;
+        const entries=JSON.parse(raw);
+        if(!Array.isArray(entries))return banks;
+        for(const e of entries.slice(-maxPets)){
+          if(!validId(e?.owner)||typeof e.name!=='string'||!e.name||e.name.length>16||
+             !e.words||typeof e.words!=='object'||Array.isArray(e.words))continue;
+          const words=Object.create(null);
+          for(const [k,list] of Object.entries(e.words).slice(0,maxWords)){
+            // NameSound validates the contents lazily when ranking a word.
+            if(validKey(k)&&Array.isArray(list))words[k]=list.slice(-maxTakes)
+              .filter(v=>typeof v==='string'&&v.length===172)
+          }
+          banks.set(e.owner,{owner:e.owner,name:e.name,words})
+        }
+      }catch{}
+      return banks
+    }
+    function save(){
+      try{
+        if(banks.size)storage?.setItem(id,JSON.stringify([...banks.values()]));
+        else storage?.removeItem(id)
+      }catch{}
+    }
+    function clear(){banks=new Map();save()}
+    function forget(petId){if(read().delete(petId))save()}
+    function judge(pcm,rate,ctx={}){
+      const result={match:null,signature:null};
+      const name=registered(ctx);
+      if(ctx.egg||!validId(ctx.petId)||!name||name.length>16)return result;
+      const v=result.signature=sound.describe(pcm,rate);
+      if(!v)return result;
+      const bank=read().get(ctx.petId);
+      if(bank?.name!==name)return result;
+      let best=Infinity,next=Infinity,winner;
+      for(const [k,takes] of Object.entries(bank.words)){
+        if(takes.length<2||!allowed(ctx,k))continue;
+        // Require two supporting examples. Compare the whole clip, and
+        // constrain tempo further for short tricks such as 손 and 쏘옥.
+        const short=k==='paw'||k==='hide';
+        const limit=k==='name'?1.15:short?1.25:1.35;
+        let pool=takes;
+        if(short){
+          const duration=atob(v).charCodeAt(1);
+          pool=takes.filter(s=>{
+            if(!sound.valid(s))return false;
+            const d=atob(s).charCodeAt(1);
+            return duration<=d*1.45&&d<=duration*1.45
+          })
+        }
+        const score=sound.support(pool,v,k==='name')/limit;
+        if(score<best){next=best;best=score;winner=k}
+        else if(score<next)next=score
+      }
+      if(best<1&&next-best>.09){
+        result.match=winner==='name'?{call:true}:ctx.stage?{sequence:[winner]}:{key:winner}
+      }
+      return result
+    }
+    function learn(signature,match,ctx={}){
+      if(!match||ctx.egg||ctx.stage||match.sequence||match.bye||
+         !!match.call===!!match.key||!validId(ctx.petId)||!sound.valid(signature))return false;
+      const k=match.call?'name':match.key,name=registered(ctx);
+      if(!name||name.length>16||!allowed(ctx,k)||(!match.call&&k==='name'))return false;
+      const owner=ctx.petId;
+      let bank=read().get(owner);
+      if(bank?.name!==name)bank={owner,name,words:Object.create(null)};
+      if(!bank.words[k]&&Object.keys(bank.words).length>=maxWords)return false;
+      bank.words[k]=[...(bank.words[k]||[]),signature].slice(-maxTakes);
+      banks.delete(owner);
+      banks.set(owner,bank);
+      if(banks.size>maxPets)banks.delete(banks.keys().next().value);
+      save();
+      return true
+    }
+    return {judge,learn,forget,clear}
+  }
+  return {create}
+})();
+if(typeof module!=='undefined')module.exports=PersonalCalls;
+
+</script>
+<script>
+// One utterance, one decision. The Hangul beam and the phonetic matcher
+// share the acoustic frames. Personal templates use the original samples.
+const SpeechJudge=(()=>{
+  const node=typeof module!=='undefined';
+  const typed=node?require('./typed-commands'):TypedCommands;
+  const browser=node?require('./classic-words'):ClassicWords;
+  const local=node?require('./local-calls'):LocalCalls;
+  const korean=node?require('./korean-dictation'):KoreanDictation;
+  function exact(words,ctx){
+    for(const raw of words){
+      const text=typed.clean(raw);
+      if(!text)continue;
+      if(!ctx.stage&&!ctx.training&&ctx.names?.includes(text))return {call:true};
+      const result=typed.parse(text==='쏙'?'쏘옥':raw,ctx);
+      if(ctx.stage){
+        if(result.sequence?.length)return result
+      }else if(ctx.training){
+        if(result.key===ctx.training)return result
+      }else if(ctx.nameLesson){
+        if(result.call&&!result.key&&!result.bye)return {call:true}
+      }else if(result.key&&!ctx.tricks[result.key]?.learned){
+        continue
+      }else if(result.call||result.key||result.bye)return result
+    }
+    return null
+  }
+  function isolated(match,ctx){
+    if(!match||match.bye||match.sequence||!!match.call===!!match.key)return [];
+    if(match.call)return ctx.names;
+    const name=ctx.tricks[match.key]?.name;
+    return name==='쏘옥'?['쏘옥','쏙']:name?[name]:[]
+  }
+  function recognize(pcm,rate,ctx,words=[],memory){
+    if(ctx.egg)return {call:true};
+    // Only native dictation may suggest the spelling of a new name.
+    if(!ctx.name&&!ctx.stage&&!ctx.training)return words.length?{text:words[0]}:null;
+    const native=exact(words,ctx);
+    let analysis,decoded=[],phonetic,personal;
+    try{analysis=local.analyze(pcm,rate)}catch{}
+    if(analysis){
+      try{decoded=korean.transcribe(analysis,ctx)}catch{}
+      try{phonetic=local.recognize(pcm,rate,ctx,analysis)}catch{}
+    }
+    try{personal=memory?.judge(pcm,rate,ctx)}catch{}
+    // A whole word wins over a similar-sounding fragment. The local
+    // transcript must match the complete vocabulary, including any chain.
+    const spelling=exact(decoded,ctx);
+    // A short, isolated 손 or 쏘옥 can come from a single uncertain
+    // syllable. Keep the short-word classifier on that route.
+    const solo=spelling?.call?null:spelling?.sequence?.length===1?spelling.sequence[0]:spelling?.key;
+    const transcript=solo==='paw'||solo==='hide'?null:spelling;
+    const match=native||transcript||phonetic||personal?.match||
+      (words.length?browser.choose(words,ctx):null);
+    if(!match||!personal?.signature||ctx.stage)return match;
+    // Do not reinforce a guess from the personal bank, or train on a
+    // multiword instruction as though it were the name alone.
+    const labels=isolated(match,ctx);
+    const exactWord=labels?.length&&(native?words:decoded).some(w=>labels.includes(typed.clean(w)));
+    // Accept a confirmed single name in a lesson even if the speaker
+    // rarely produces its exact spelling. Exclude longer phrases.
+    const lesson=ctx.nameLesson&&match.call&&phonetic?.call&&!phonetic.key&&
+      labels.some(word=>Math.abs(local.sounds(word).length-analysis.heard.length)<=1);
+    const confirmed=exactWord||lesson;
+    if(confirmed)try{memory.learn(personal.signature,match,ctx)}catch{}
+    return match
+  }
+  return {recognize}
+})();
+if(typeof module!=='undefined')module.exports=SpeechJudge;
 
 </script>
 <script>
@@ -43907,6 +44393,7 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
       const at=.18+.22*i;tone(490,270,.063,'sine',.085,at);hiss(.03,1800,650,.025,at)
     }},
     soundtrack(){return ok()?{ac,out,talk,stopTalk}:null},
+    micContext(){return ac?.state==='closed'?null:ac},
     volume(){
       if(S.snd)wake();else silence();
       if(out)out.gain.setTargetAtTime(S.snd?.8:0,ac.currentTime,.02)
@@ -45738,6 +46225,17 @@ const advancedNeed=3,advancedHint=`기본 동작 ${advancedNeed}개를 익히면
 // Count completed words on the current turtle. A lesson in an older save can always continue.
 const trickUnlocked=k=>developer||!TRK[k].lv||S.voice.tr[k]?.n>0||Tournament.basicCount(trainedTrick)>=advancedNeed;
 const VC={d:null,st:'idle',idle:0,typed:false,error:'',retry:false,done:true,ready:false};
+const speechOwner=pet=>JSON.stringify([pet.petId,pet.joined,pet.order]);
+let personalCalls;
+function speechMemory(){
+  if(playtest)return null;
+  if(!personalCalls){
+    let storage;
+    try{storage=window.localStorage}catch{}
+    personalCalls=PersonalCalls.create(storage,storagePrefix)
+  }
+  return personalCalls
+}
 const TR={on:false,k:null,idle:0,offer:null,offT:0};
 const GT={tapT:0};
 function vEnsure(pet){
@@ -45762,7 +46260,7 @@ function speechContext(stage=null){
   for(const [key,d] of Object.entries(TRK)){
     tricks[key]={name:d.n,learned:developer||trainedTrick(key)}
   }
-  return {names:TypedCommands.nameForms(S.name),tricks,
+  return {petId:speechOwner(S),name:S.name,names:TypedCommands.nameForms(S.name),tricks,
     training:!stage&&TR.on?TR.k:null,stage,
     nameLesson:!stage&&(S.stage===1||needsNameLesson())}
 }
@@ -46099,7 +46597,7 @@ function vAsk(){
   return needsNameLesson()?'이름 부르기':''
 }
 // Wait for the microphone before inviting a short, one-syllable command.
-const micLabels={starting:'',listening:'듣는 중',processing:'듣는 중'};
+const micLabels={starting:'',listening:'듣는 중',processing:''};
 const micMessages={
   not_granted:'마이크 권한이 꺼져 있어요. 설정에서 허용한 뒤 다시 눌러 주세요.',
   dismissed:'마이크를 허용하면 목소리로 말할 수 있어요.',
@@ -46182,9 +46680,14 @@ function micState({state,reason}){
 }
 function vInit(){
   if(keyboardOnly||!navigator.mediaDevices)return;
-  const local=KeywordMic.supported(window)&&(!ClassicDictation.canReplay(window)||
-    !('SpeechRecognition' in window||'webkitSpeechRecognition' in window));
-  const d=VC.d=ClassicDictation.create(window,local?{capture:KeywordMic.capture,recognize:LocalCalls.recognize}:null);
+  const local=samsungBrowser||!ClassicDictation.canReplay(window)||
+    !('SpeechRecognition' in window||'webkitSpeechRecognition' in window);
+  if(local&&!KeywordMic.supported(window))return;
+  function judge(pcm,rate,ctx,words){
+    if(VC.done||document.hidden||ctx.petId!==speechOwner(S)||ctx.name!==S.name)return null;
+    return SpeechJudge.recognize(pcm,rate,ctx,words,speechMemory())
+  }
+  const d=VC.d=ClassicDictation.create(window,local?{capture:KeywordMic.capture}:null,judge);
   if(!d)return;
   d.onState(micState);
   d.onFinal(({words,match:localMatch})=>{
@@ -46216,11 +46719,11 @@ function beginVoice(){
 }
 function startCapture(){
   const g=RC.mic?RC.game:null,part=g?.rounds[g.round];
-  const vocabulary=VC.d.local?{...speechContext(g?.moves),egg:!S.stage,
-    chain:part?.kind==='chain'?part.seq.length-g.index:1}:null;
+  const vocabulary={...speechContext(g?.moves),egg:!S.stage,
+    chain:part?.kind==='chain'?part.seq.length-g.index:1};
   beginVoice();
   try{
-    VC.d.start({replay:!!S.snd,context:SND.soundtrack()?.ac,vocabulary})
+    VC.d.start({replay:!!S.snd,context:SND.micContext(),vocabulary})
   }catch{finishSpeech('error')}
 }
 function stopCapture(){VC.d?.stop()}
@@ -49267,7 +49770,9 @@ function woodlandScene(kind,p){
       const time=now();
       if(PetFamily.releaseStatus(S,time)!=='due'||p.petId!==S.release.id)return;
       Friendships.farewell(PetFamily.members(S),p,name,time);
+      const owner=speechOwner(p);
       if(!PetFamily.releaseOldest(S,time))return;
+      speechMemory()?.forget(owner);
       boot(S,true);toyTray();resetScene();save();
       note(jo(name,'이','가')+' 자연으로 돌아갔어요.')
     }
@@ -49930,7 +50435,7 @@ function showMove(k,voice=false){
   return q
 }
 function micLabel(on){
-  const b=$('showMic'),listening=on&&VC.ready;
+  const b=$('showMic'),listening=on&&VC.ready&&VC.st==='listening';
   const mic=!!VC.d;
   uiAttr(b,'aria-pressed',on);
   uiAttr(b,'aria-label',listening?'듣는 중':mic?'음성으로 동작 지시':'글자로 동작 지시');
@@ -51068,6 +51573,7 @@ function saveName(){
   const name=$('nmi').value.trim();
   if(!name){$('nmi').focus();return}
   if(!PetFamily.rename(S,name))return closeAll();
+  speechMemory()?.forget(speechOwner(S));
   closeAll();
   endFace(false);ui();namePrompt();save()
 }
@@ -51115,6 +51621,7 @@ function resetScene(next,locations){
 $('newGame').onclick=()=>{closeAll();show('restart')};
 $('rst').onclick=()=>{
   checkpoint('새로 시작 전');endFace(false);setDeveloper(false);
+  speechMemory()?.clear();
   S=fresh();Errands.open(S.place);errandButtons();HomeWings.normalize(S);Tournament.normalize(S,CUPS);toyTray();
   resetScene()
 };
@@ -54258,8 +54765,8 @@ function movementAudio(dt){
 function sceneRate(n){
   // Hold the last room frame during the system permission prompt. Keep
   // the care clock, cancel controls and speech watchdog alive.
-  if(samsungBrowser&&!RC.on&&VC.st==='starting')return 0;
-  if(samsungBrowser&&!RC.on&&VC.st==='listening')return 15;
+  if(samsungBrowser&&VC.st==='starting')return RC.on?15:0;
+  if(samsungBrowser&&VC.st==='listening')return 15;
   if(stillSheets.length||PX.on&&PX.hot?.seedShop&&!$('pact').hidden)return 0;
   if(RC.on||MG.on||activity||PX.mini||WK.rolling||POUR.on||PX.on&&(PX.station||KitchenMenu.cooking))return 60;
   return n-lastInput>=20000&&!drag&&!look&&!pinch&&!WK.steer&&!PX.steer?20:30
