@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001964074,0019269717-->
+<head><!--turtle-media:0001964997,0019270640-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -777,6 +777,8 @@ button.hcard:hover{background:var(--glass2)}
 }
 .tutb{margin-top:16px}
 .tutb:empty{display:none}
+#tutorialBackups{margin-top:12px;background:none;border:0;color:var(--line);font:15px Jua,sans-serif;text-decoration:underline;cursor:pointer}
+.intro .insub.migration{text-align:center;white-space:pre-line;padding:6px 14px;max-width:94%;border-radius:14px;background:#174439de;line-height:1.35;font-size:clamp(14px,3vmin,20px)}
 :is(.tutb,#ov-evo .row,#ov-res .row)>button:is(:only-child,:first-child:nth-last-child(3)){grid-column:1/-1}
 :is(#ov-res,#ov-wres,#ov-mgres,#ov-name) .row .tb{min-width:0;white-space:normal;word-break:keep-all;line-height:1.25;padding:6px}
 #ov-mgres .row:has(#mgagain[hidden]){grid-template-columns:1fr}
@@ -3020,8 +3022,8 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
 .watchHeat[data-zone=hot]{box-shadow:0 0 0 2px #ff896c}
 #restaurant #chefReview:has(>div+div){display:flex;gap:1em;font-size:clamp(14px,2.15vh,20px);top:calc(var(--top) + 47px);max-width:91vw}
 #chefReview>div+div{border-left:1px dashed #bba179;padding-left:1em}
-#restaurant #chefReview:has(>div:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:.5em}
-#chefReview>div:nth-child(3){border:0;padding:0}
+#restaurant #chefReview:not(.tasting):has(>div:nth-child(3)){display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#chefReview:not(.tasting)>div:nth-child(3){border:0;padding:0}
 #chefTabs .guide .orderPlate:after{content:'';position:absolute;top:calc(100% + 6px);
   width:.44em;height:.44em;background:linear-gradient(#fff6bc,#ffb52b 68%,#e8891e);
   clip-path:polygon(50% 0,100% 56%,72% 56%,72% 100%,28% 100%,28% 56%,0 56%)}
@@ -3129,6 +3131,12 @@ body:has(#ov-kitchen.on #cookScene:not([hidden])) #stage>:not(canvas){visibility
   box-shadow:0 3px 0 #13372e,0 6px 14px #502c1438;text-align:center;font-size:clamp(16px,2.7vh,21px);line-height:1.3;word-break:keep-all}
 #chefReview{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);width:max-content;max-width:48%;pointer-events:none}
 #chefReview.tasting{background:#fff8e2;border-color:#97481c;font-size:clamp(14px,3.3vh,19px)}
+#chefReview.tasting:has(canvas){--portrait:min(6.25em,24vw);padding-left:calc(var(--portrait) + 1.4em);min-height:calc(var(--portrait) + 1em)}
+#chefReview.tasting canvas{position:absolute;left:.65em;top:50%;transform:translateY(-50%);width:var(--portrait);height:var(--portrait);border-radius:50%;box-shadow:0 0 0 2px #dfb357,0 2px 4px #62331055}
+@media(max-width:450px){
+ #chefReview.tasting:has(canvas){font-size:clamp(11px,3.85vw,16px)}
+ #chefReview.tasting .tastingMarks{gap:.65em}
+}
 #chefReview.tasting strong{color:#923e11;font-weight:normal;font-size:1.16em}
 @media(orientation:landscape){
   #chefReview.tasting{transform:none;left:auto;right:var(--base)}
@@ -3566,7 +3574,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   </span><span class="ck"><span><span class="ampm" id="ampm"></span> <span id="time"></span></span><small id="date2"></small></span></div>
   <div class="date" id="date" hidden></div>
   <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="tchipt"></span></button>
-  <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b></div><p id="tutx"></p><div class="tutb" id="tutb"></div></div></div>
+  <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b></div><p id="tutx"></p><div class="tutb" id="tutb"></div><button id="tutorialBackups" hidden>초기화 전 자동 백업 보기</button></div></div>
   <div class="toast" id="msg" aria-live="polite"></div>
   <div class="learn" id="learn" role="status" aria-live="polite" hidden></div>
   <div class="zoomi" id="zoomi" aria-hidden="true"></div>
@@ -12715,7 +12723,7 @@ const PetFamily=(()=>{
     return true
   }
   // Shared fields stay at the root even when the selected profile changes.
-  const shared=new Set(['vendor','bowls','growthVersion','albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
+  const shared=new Set(['vendor','bowls','growthVersion','stageReset','albumId','wings','family','snail','coins','food','shampoo','toys','tip','closet','deco','place','snd','rewards','serial','release','nur','last']);
   const profile=s=>Object.fromEntries(Object.entries(s).filter(([k])=>!shared.has(k)));
   const members=s=>[s,...Object.values(s.family)].filter(p=>turtles.includes(p.egg));
   // Adoption order survives switching, duplicate colours and the first pet's release.
@@ -38945,6 +38953,323 @@ function diningService(P,s,{pass,passZ,floor,buildWhiteDuck,animWhiteDuck,group,
 
 </script>
 <script>
+// Model the diner's silhouette and expression with vertex colours and lit
+// polygon surfaces. All measurements below use the same local head frame.
+function buildTastingChef({group,pmk,pm,psp,pipe,pmerge,coat,guest,head,face,hands,feet}){
+  const T=THREE,pi=Math.PI;
+  const ink=pm('#20262a',.94),trim=pm('#343a3c',.86),trousers=pm('#161c21',.91);
+  const skin=pm('#da916c',.85),warm=pm('#b96b51',.91),gold=pm('#e2b05c',.37,{metalness:.33});
+  const silver=pm('#f3ece1',.25,{metalness:.52});
+  guest.name='tastingChef';
+  head.name='criticHead';
+  // Face landmarks are in the same space as the sectional profile, in mm.
+  // Positive x is the diner's left. Height is measured up from the jaw.
+  const batches=new Map();
+  const mesh=(label,cols,rows,point,material,facet=.25)=>{
+    const pos=[],col=[],idx=[];
+    for(let r=0;r<=rows;r++)for(let i=0;i<=cols;i++){
+      const [x,y,z,c]=point(i/cols,r/rows);
+      pos.push(x/1000,(y-221)/1000,z/1000);col.push(c.r,c.g,c.b);
+      if(i&&r){
+        const k=r*(cols+1)+i;
+        idx.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1)
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+    geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+    geo.setIndex(idx);geo.computeVertexNormals();
+    const flat=geo.toNonIndexed();
+    // Keep readable planes under the dining room lights, rounding the edges.
+    const normal=flat.attributes.normal.array.slice();
+    flat.computeVertexNormals();
+    const dst=flat.attributes.normal.array;
+    for(let i=0;i<dst.length;i++)dst[i]=normal[i]+(dst[i]-normal[i])*facet;
+    flat.normalizeNormals();geo.dispose();
+    if(!batches.has(material))batches.set(material,[]);
+    batches.get(material).push({label,flat})
+  };
+  const color=h=>new T.Color(h).convertSRGBToLinear();
+  const tint=(hex,amount=1)=>color(hex).multiplyScalar(amount);
+  const sculpt=new T.MeshStandardMaterial({vertexColors:true,roughness:.87});
+  const hairMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,side:T.DoubleSide});
+  const bell=(x,w)=>Math.exp(-x*x/(w*w));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const saturate=t=>Math.min(1,Math.max(0,t));
+  // y, half-width, facial plane, back of the skull
+  const sections=[
+    [0,3,111,104],[7,45,134,36],[21,79,146,-28],[46,116,152,-88],
+    [77,134,155,-127],[113,148,158,-148],[141,153,161,-163],
+    [169,153,158,-176],[198,152,152,-185],[219,154,157,-190],
+    [249,157,161,-191],[281,156,160,-183],[320,152,143,-170],
+    [357,138,108,-150],[390,110,75,-114],[413,73,39,-83],[429,0,-25,-25]
+  ];
+  function profile(y){
+    let j=0;
+    while(j<sections.length-2&&sections[j+1][0]<y)j++;
+    const a=sections[Math.max(0,j-1)],b=sections[j],c=sections[j+1],d=sections[Math.min(j+2,sections.length-1)];
+    const t=saturate((y-b[0])/(c[0]-b[0]));
+    return [1,2,3].map(i=>{
+      const s=(c[0]-b[0])*t*(1-t);
+      return mix(b[i],c[i],t*t*(3-2*t))+s*((1-t)*(c[i]-a[i])/(c[0]-a[0])-t*(d[i]-b[i])/(d[0]-b[0]))
+    })
+  }
+  function relief(x,y){
+    const u=Math.abs(x),side=x>0?1:-1;
+    return 20*bell(x,22)*bell(y-179,50)+28*bell(x,27)*bell(y-145,20)+
+      20*bell(u-26,14)*bell(y-136,13)-5*bell(u-20,7)*bell(y-128,4)+
+      17*bell(u-86,42)*bell(y-150,36)-10*bell(u-60,37)*bell(y-192,20)+
+      9*bell(u-53,41)*bell(y-222-4*side,12)+
+      12*bell(x,54)*bell(y-91,23)-7*bell(u-63+(y-95)*.56,10)*bell(y-105,24)+
+      5*bell(u-64,26)*bell(y-175,7)+2*bell(u-9,6)*bell(y-111,11)+
+      11*bell(x,47)*bell(y-36,21)-4*bell(x,32)*bell(y-63,9)
+  }
+  function depth(x,y){
+    const [w,front,back]=profile(y);
+    const cs=Math.sqrt(Math.max(0,1-(x/w)**2));
+    return mix(back,front,(1+cs)/2)+cs*relief(x,y)
+  }
+  const cheeks='#df856a',complexion='#d89b79';
+  mesh('criticLikeness',92,72,(u,v)=>{
+    const angle=2*pi*(u-.5),a=angle-.48*Math.sin(angle),y=429*v;
+    const [w,front,back]=profile(y),x=w*Math.sin(a),c=Math.cos(a);
+    const z=mix(back,front,(1+c)/2)+Math.max(c,0)*relief(x,y);
+    const d=Math.abs(x);
+    const shade=.90-.24*bell(y-17,32)-.36*bell(d-58,38)*bell(y-195,30)
+      -.32*bell(d-21,21)*bell(y-128,8)-.39*bell(d-60+(y-97)*.52,9)*bell(y-104,24)
+      -.22*bell(d-63,31)*bell(y-169,5)-.125*bell(d-16,6)*bell(y-237,19)
+      -.13*bell(x,33)*bell(y-68,6)+.22*bell(d-76,33)*bell(y-149,20)
+      -.30*bell(d-34,5)*bell(y-137,12)+.32*bell(x,17)*bell(y-149,20)
+      -.12*bell(d-88,19)*bell(y-186,6)-.17*bell(d-9,6)*bell(y-225,18);
+    const tone=tint(complexion,shade).lerp(color(cheeks),.64*bell(d-89,46)*bell(y-143,40));
+    return [x,y,z,tone]
+  },sculpt,.32);
+  // Each strip follows the underlying facial planes. Build from left to
+  // right for both eyes so the front winding is independent of the side.
+  function strip(name,from,to,low,high,hue,lift=1.2,cols=20){
+    mesh(name,cols,4,(u,v)=>{
+      const x=mix(from,to,u),y=mix(low(x),high(x),v);
+      const z=depth(x,y)+(typeof lift==='function'?lift(x,y,u,v):lift);
+      return [x,y,z,typeof hue==='function'?hue(x,y,u,v):color(hue)]
+    },sculpt,.18)
+  }
+  const dark=pm('#19181c',.73),light=pm('#fff5dc',.23),iris=pm('#38221b',.49);
+  const hair=pm('#17151a',.82),lip='#a35545';
+  for(const side of [-1,1]){
+    const e=group(face,side*.149,-.063,-.002);
+    e.rotation.set(-.11,side*.56,-side*.16);
+    psp(e,.036,skin,0,0,0,{s:[.69,1.35,.5]});
+    psp(e,.029,warm,0,.002,.008,{s:[.62,1.19,.46]});
+    psp(e,.019,skin,-side*.01,-.007,.014,{s:[.64,1.1,.42]});
+    const cx=side*61,cy=194+side*2.55,left=cx-26,right=cx+26;
+    const q=x=>(x-cx)/26;
+    const arch=x=>Math.max(0,1-q(x)**2);
+    const base=x=>cy-1.2*side*q(x);
+    const upper=x=>base(x)+(8.6-side*.75)*arch(x);
+    const lower=x=>base(x)-3.9*arch(x);
+    const pupil=cx-side*2;
+    strip('eye',left,right,lower,upper,(x,y)=>{
+      const d=Math.hypot(x-pupil,y-cy-2);
+      return color(d<6?'#160f11':d<10?'#422820':'#fff2e7')
+    },(x,y)=>2.9+1.7*arch(x),36);
+    // A few separate vertices keep the catchlights round and clear.
+    psp(face,.0046,iris,pupil/1000,(cy-219)/1000,(depth(pupil,cy)+3)/1000,{s:[1.8,1.25,.77]});
+    psp(face,.0045,dark,pupil/1000,(cy-219)/1000,(depth(pupil,cy)+5)/1000,{s:[1.26,1,.55]});
+    psp(face,.0021,light,(pupil-2.7)/1000,(cy-217)/1000,(depth(pupil,cy)+8)/1000);
+    strip('upperLid',left,right,upper,x=>upper(x)+2.2+2.7*arch(x),'#4c281b',5);
+    strip('lowerLid',left,right,x=>lower(x)-2.2,lower,'#86412c',4.2);
+    const scowl=x=>upper(x)+7+1.4*arch(x);
+    strip('crease',left,right,scowl,x=>scowl(x)+2.2*arch(x),'#9e5739',2.2);
+    const under=x=>lower(x)-7-3*arch(x);
+    strip('smile',left,right,under,x=>under(x)+2.1*arch(x),'#ad654b',2);
+    const b0=side<0?-101:14,b1=side<0?-14:101;
+    const f=x=>(Math.abs(x)-14)/87;
+    const brow=x=>236+side*3+8*Math.sin(pi*f(x))-(19+side*1)*f(x);
+    strip('brow',b0,b1,x=>brow(x)-7*Math.sin(pi*f(x))**.49,
+      x=>brow(x)+10*Math.sin(pi*f(x))**.52,(x,y,u,v)=>tint('#322223',.71+.49*v),3.1);
+    const groove=x=>223+12*(1-Math.abs(Math.abs(x)-16)/6);
+    const archStart=side*16-4;
+    strip('furrow',archStart,archStart+8,groove,x=>groove(x)+3,'#bb7656',1.8);
+    for(const sign of [0,1]){
+      const limit=side*94-10, crease=x=>190+(sign?-.42:.18)*(Math.abs(x)-83)+sign*3;
+      strip('eyeFold',limit,limit+20,crease,x=>crease(x)+1.65*Math.sin(pi*(x-limit)/20),'#b77653',2.2)
+    }
+    const nostril=x=>127-1.3*(Math.abs(x)-20)/8;
+    strip('nostril',side*20-8,side*20+8,x=>nostril(x)-1.5*(1-((x-side*20)/8)**2),
+      x=>nostril(x)+3.7*(1-((x-side*20)/8)**2),'#63372a',3.7);
+    const fold=x=>83+Math.sqrt((66-Math.abs(x))*65);
+    const a=side*51-14;
+    strip('dimple',a,a+28,fold,x=>fold(x)+3.6*Math.sin(pi*(x-a)/28),'#a66344',2.6);
+  }
+  const lips=x=>88+3.2*(x/55)**2+1.6*Math.sin((x+9)/22)+1.3*bell(x,36);
+  const taper=x=>1-(x/55)**2;
+  strip('mouth',-55,55,x=>lips(x)-8*taper(x),x=>lips(x)+5.8*taper(x),
+    (x,y,u,v)=>tint(v>.48?lip:'#c67865',1-.07*Math.sin(v*pi)),(x,y,u,v)=>1.6+2.2*Math.sin(pi*v));
+  strip('lipLine',-55,55,x=>lips(x)-1.6,x=>lips(x)+1.25,'#5b2c24',4.9);
+  const chin=x=>34+Math.pow(x/28,2)*8;
+  strip('chin',-26,26,chin,x=>chin(x)+1.8*(1-(x/26)**2),'#be805d',1.7);
+  const forehead=x=>264-4*bell(x-18,33);
+  strip('forehead',-53,51,forehead,x=>forehead(x)+1.7*(1-(x/54)**2),'#ca8968',1.7);
+  // Hair cap and ridged, tapered locks share the same crown. Lower the
+  // hairline at the temples and around the nape, away from the ears.
+  function hairline(a){
+    const c=Math.cos(a);
+    return 118+72*saturate((c+.72)*2.1)+82*saturate((c-.1)*1.9)
+      +52*saturate((c-.62)*2.9)+8*Math.sin(4*a+.23)
+  }
+  mesh('crown',50,18,(u,v)=>{
+    const a=(u-.5)*2*pi;
+    const h=Math.acos((hairline(a)-261)/200)*(1-v);
+    const wave=1+.043*Math.cos(5*a+6*v)+.018*Math.cos(10*a-2*v);
+    const w=Math.sin(h)*wave;
+    const lift=20*bell(a+.2,.95)*Math.sin(pi*v);
+    return [186*w*Math.sin(a),261+200*Math.cos(h)+lift,-16+205*w*Math.cos(a),tint('#1e1a1d',.9+.13*Math.sin(8*a+v*4))]
+  },hairMat,.55);
+  // Cross-sections taper into curls, with a broad highlight along each crest.
+  function lock(path,r,shade){
+    const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)));
+    mesh('wave',10,14,(u,v)=>{
+      const p=curve.getPoint(v),dir=curve.getTangent(v);
+      const across=new T.Vector3(-dir.y,dir.x,0).normalize();
+      const up=new T.Vector3().crossVectors(dir,across);
+      const a=2*pi*u;
+      const width=r*Math.pow(Math.sin(pi*v),.62);
+      p.addScaledVector(across,width*Math.cos(a)).addScaledVector(up,.62*width*Math.sin(a));
+      return [p.x,p.y,p.z,tint(shade,.76+.17*Math.cos(a*3)+.24*Math.sin(a))]
+    },hairMat,.72)
+  }
+  for(const side of [-1,1]){
+    psp(face,.038,hair,side*.148,.036,.021,{s:[.54,1.86,1.69],rz:-.17*side});
+    for(let i=0;i<5;i++){
+      const y=i*16;
+      const shade=['#261f22','#211c1e','#282125','#1e1c21','#262022'][i];
+      if(side>0)lock([[-27,358+y,100],[-1,363+y,151-y*.99],[56,356+y,161-y*.99],
+        [119+i,339+y*.79+9*Math.sin(i*2),121-y*.78],[160-i,275+y*.7,24-y*.75],[150,218+y,-48]],39,shade);
+      else lock([[-15,347+y,96],[-61,360+y,133-y*.92],[-108,326+y,122-y*.92],
+        [-152,291+y*.67,77-y*.84],[-141,221+y,10-y*.96]],32,shade)
+    }
+  }
+  lock([[-72,374,73],[-21,409,119],[37,391,135],[58,353,126],[80,311,120]],36,'#251e23');
+  lock([[-119,307,70],[-147,359,55],[-96,415,94],[-53,442,70],[19,432,21]],27,'#221d21');
+  lock([[-88,376,91],[-60,426,76],[3,444,47],[79,431,79],[106,358,94]],31,'#1d1c22');
+  lock([[-118,337,77],[-156,353,42],[-171,322,34],[-173,289,18],[-142,228,1]],24,'#1e1b20');
+  lock([[61,380,65],[94,398,90],[148,376,64],[169,323,5],[158,225,22]],26,'#1d191c');
+  lock([[68,382,97],[8,398,143],[-31,360,176],[-39,311,181],[-14,268,174]],22,'#241d20');
+  lock([[23,399,92],[-6,378,154],[-23,329,176],[-8,302,181],[-6,263,171]],12,'#342626');
+  lock([[-16,372,156],[-79,366,163],[-105,315,155],[-146,279,106]],21,'#261e23');
+  lock([[9,391,115],[56,358,156],[82,337,153],[112,330,136],[143,277,101]],26,'#282025');
+  lock([[-16,382,142],[-73,376,160],[-79,342,170],[-111,286,140]],11,'#312529');
+  // Regular pmerge handles solid colours. Preserve per-vertex colours
+  // and group all sculpted details into just two additional draw calls.
+  for(const [material,parts] of batches){
+    const geometry=new T.BufferGeometry();
+    for(const key of ['position','normal','color']){
+      const arrays=parts.map(p=>p.flat.attributes[key].array);
+      const out=new Float32Array(arrays.reduce((n,a)=>n+a.length,0));
+      let offset=0;
+      for(const arr of arrays){out.set(arr,offset);offset+=arr.length}
+      geometry.setAttribute(key,new T.BufferAttribute(out,3))
+    }
+    const surface=pmk(face,geometry,material);
+    surface.name=parts[0].label;
+    surface.userData.keep=true;
+    for(const p of parts)p.flat.dispose()
+  }
+  batches.clear();
+  // Stand collar, offset front placket, rolled sleeves and an embroidered
+  // circular badge. No photograph or billboard is used for the uniform.
+  psp(coat,.18,ink,0,.422,0,{s:[1.08,1.02,.86]});
+  psp(coat,.147,ink,0,.504,-.012,{s:[1.31,.62,.89]});
+  psp(coat,.089,skin,0,.589,.003,{s:[1,1.26,1]});
+  pmk(coat,new T.CylinderGeometry(.113,.129,.062,30),ink,0,.575,.002);
+  pipe(coat,[[-.108,.597,.05],[-.045,.563,.113],[.08,.514,.123],[.084,.433,.138],[.08,.339,.108]],.006,trim);
+  for(let i=0;i<3;i++)psp(coat,.0085,trim,.061,.474-.052*i,.143-i*i*.002);
+  const badge=group(coat,.098,.512,.116);
+  badge.rotation.set(-.33,.56,0);
+  pmk(badge,new T.CylinderGeometry(.031,.031,.007,22),trousers,0,0,0,{rx:pi/2});
+  pmk(badge,new T.TorusGeometry(.024,.003,5,20),gold,0,0,.005);
+  psp(badge,.015,gold,0,-.005,.007,{s:[1,.53,.23]});
+  for(const k of [-1,0,1])pipe(badge,[[.008*k,.002,.008],[.008*k+.002,.009,.008],[.008*k,.013,.008]],.0015,gold);
+
+  for(const side of [-1,1]){
+    const arm=group(guest,side*.165,.515,-.003);
+    psp(arm,.067,ink,side*.009,-.036,.036,{s:[.93,1,1.37],rx:.55});
+    psp(arm,.058,trim,side*.012,-.062,.089,{s:[.98,1,.57],rx:.3});
+    psp(arm,.053,skin,side*.007,-.061,.144,{s:[.846,.82,1.58],ry:-side*.21});
+    psp(arm,.043,skin,-side*.017,-.057,.22,{s:[1,1,.96]});
+    psp(arm,.023,skin,-side*.033,-.027,.216,{s:[.86,.84,1.26]});
+    arm.name='tastingArm';
+    pmerge(arm);hands.push(arm);
+    const leg=group(guest,side*.079,.172,.001);
+    psp(leg,.065,trousers,0,.043,0,{s:[.91,1.66,1]});
+    psp(leg,.057,dark,0,-.025,.021,{s:[.94,.729,1.65]});
+    pmerge(leg);feet.push(leg)
+  }
+  const folded=group(guest);
+  for(const side of [-1,1]){
+    const y=side<0?.39:.449;
+    psp(folded,.07,ink,.164*side,.455,0,{s:[1,1.51,1.09],rz:side*.11});
+    psp(folded,.067,ink,.177*side,.411,.068,{s:[.95,1.1,1.23],rx:.65});
+    psp(folded,.052,trim,.167*side,y,.116,{s:[.77,1.06,1.18],rz:side*.17});
+    psp(folded,.05,skin,side*.13,y-.005,.144,{s:[1.27,.93,1.04]});
+    psp(folded,.048,skin,side*.026,y,.18,{s:[2.65,.84,.85],rz:-side*.19,ry:-side*.13});
+    psp(folded,.044,skin,side*.10,y-.012,.167,{s:[1.43,.95,.9],ry:side*.36});
+    psp(folded,.048,skin,-side*.108,y+.026,.156,{s:[1.16,.74,.75],ry:-side*.51,rz:-side*.3});
+    for(let i=0;i<4;i++)
+      psp(folded,.009,skin,-side*(.146-i*.002),y+.016+i*.013,.137-i*.003,
+        {s:[3.7,1,1.42],ry:-side*.55,rz:-side*.42})
+  }
+  folded.name='foldedArms';
+  pmerge(folded);
+  const spoon=group(hands[0],-.024,-.035,.213);
+  pipe(spoon,[[-.044,0,-.014],[.044,.014,.013],[.133,.021,.016]],.006,silver);
+  psp(spoon,.038,silver,.157,.018,.017,{s:[1,.24,.72]});
+  pmerge(spoon);
+  return (t,phase,settle,swing,bite)=>{
+    const dining=phase==='eat',rest=settle*(1-bite);
+    head.position.y=.773+.006*Math.sin(t)-.037*bite;
+    head.position.z=.004+.037*bite;
+    head.rotation.x=-.175*rest+.036*Math.sin(t*.75)+.247*bite;
+    head.rotation.y*=1.46;
+    spoon.visible=dining;
+    folded.visible=!dining&&settle>.96;
+    for(let k=0;k<2;k++){
+      const arm=hands[k],side=2*k-1;
+      arm.visible=!folded.visible;
+      arm.rotation.x=(1-settle)*(.92+.6*side*swing)+settle*(dining?(k===0?-.57*bite:-.093):-.14);
+      arm.rotation.y=-side*settle*(dining?(k===0?.083:.22):.55);
+      arm.rotation.z=side*settle*(k===0?.04:.18)
+    }
+  }
+}
+
+// Render the very same mesh once for the score card. The camera is
+// independent of the room, even when a guest faces the kitchen.
+function chefPortrait(model,renderPortrait,yaw=-.28,size=224){
+  if(!model)return null;
+  const T=THREE,actor=model.clone(),display=new T.Scene(),camera=new T.PerspectiveCamera(24,1,.05,20);
+  const cv=document.createElement('canvas');cv.width=cv.height=size;
+  display.add(actor);
+  actor.position.set(0,0,0);actor.rotation.set(0,yaw,0);actor.scale.setScalar(1);
+  actor.visible=true;
+  const head=actor.getObjectByName('criticHead');
+  head.position.set(0,.778,0);head.rotation.set(-.012,0,.016);
+  actor.traverse(obj=>{
+    if(obj.name==='foldedArms')obj.visible=true;
+    if(obj.name==='tastingArm')obj.visible=false
+  });
+  camera.position.set(0,.714,1.93);camera.lookAt(0,.665,0);
+  display.background=new T.Color(0x344954).convertSRGBToLinear();
+  display.add(new T.HemisphereLight(0xfffaff,0xffdcc4,1.26));
+  for(const [x,y,z,c,p] of [[-2,2,2,0xfff4e8,2.25],[.75,1,-1.72,0xb1e7ff,2.6],[1,.2,1,0xffeede,.44]]){
+    const light=new T.DirectionalLight(c,p);light.position.set(x,y,z);display.add(light)
+  }
+  renderPortrait(display,camera,cv);
+  return cv
+}
+
+</script>
+<script>
 // Keep the hall and kitchen on the same axis, with the cook on a raised platform.
 function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,prb,ptex,pao,pmerge,phot,fontThen,pm,ptube}){
   const pi=Math.PI,T=THREE;
@@ -39279,69 +39604,54 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
       const alternate=(side>0)!==secondPair;
       const cat=!companion&&alternate,panda=companion&&alternate;
       let seat;
-      const fur=critic?'#bb6739':companion?(panda?'#fffaeb':'#bc7642'):cat?'#e89953':'#fff2d8';
+      const fur=companion?(panda?'#fffaeb':'#bc7642'):cat?'#e89953':'#fff2d8';
       const snout='#fff6df',ink='#402a26',rose='#f59b8a';
-      const shirt=critic?'#213a56':secondPair?(companion?'#b45b80':'#5184ad'):companion?(panda?'#5884bb':'#f6b043'):cat?'#ee6848':'#48a897';
+      const shirt=secondPair?(companion?'#b45b80':'#5184ad'):companion?(panda?'#5884bb':'#f6b043'):cat?'#ee6848':'#48a897';
       const anchor=group(s);
       const guest=group(anchor,0,0,-.68);
       const head=group(guest,0,.673,.046);
       const coat=group(guest),eyes=group(head),face=group(head);
-      const hands=[];
-      psp(coat,.197,shirt,0,.449,-.009,{s:[critic?1.08:.93,1,.805]});
-      psp(coat,.168,critic?shirt:snout,0,.471,.014,{s:[.976,.528,.958]});
-      psp(face,.228,fur,0,0,0,{s:[1.062,.929,.965]});
-      if(critic){
-        // A chestnut bear in a double-breasted jacket and a little toque.
-        pcy(face,.139,.131,.078,cream,0,.211,-.026);
-        pcy(face,.138,.137,.022,'#a22822',0,.196,-.026);
-        for(let i=-1;i<=1;i++)psp(face,.093,snout,.089*i,.28-.023*Math.abs(i),-.026,{s:[1.03,1,1.36]});
-        pipe(face,[[-.035,.01,.233],[0,.02,.238],[.035,.01,.233]],.007,brass);
-        pipe(face,[[-.026,-.046,.234],[0,-.057,.233],[.026,-.046,.234]],.004,ink);
-        detail(coat,.029,'#c63523',0,.521,.167)
-      }
-      for(const e of [-1,1]){
-        if(critic){
-          psp(face,.093,'#763a27',.185*e,.136,-.044,{s:[1,1,.67]});
-          psp(face,.061,'#edac77',.187*e,.136,-.002,{s:[1,1,.46]});
-          psp(face,.041,ink,.094*e,.084,.185,{s:[1,.34,.38],rz:e*.24,ry:e*.38});
-          pmk(face,new T.TorusGeometry(.058,.007,6,24),brass,.089*e,.005,.229,{ry:e*.32});
-          pipe(face,[[.144*e,.008,.211],[.205*e,.015,.122],[.238*e,.011,.016]],.005,brass);
-          psp(coat,.054,'#c63523',.048*e,.52,.157,{s:[1.13,.65,.49],rz:e*.24});
-          for(let j=0;j<2;j++)detail(coat,.012,brass,.043*e,.456-j*.048,.172)
-        }else if(companion){
-          const dark=panda?'#303036':'#975029';
-          psp(face,.091,dark,.165*e,.15,-.038,{s:[1,1,.69]});
-          psp(face,.056,panda?'#67534e':'#eaa174',.17*e,.153,.003,{s:[1,1,.44]});
-          if(panda)psp(face,.062,dark,.092*e,.003,.194,{s:[.82,1.18,.24],ry:e*.38,rz:e*.33})
-        }else if(cat){
-          pcy(face,.012,.097,.181,fur,.156*e,.09,-.008,{rz:-e*.33},4);
-          pcy(face,.008,.065,.122,rose,.167*e,.122,.048,{rz:-e*.33},4);
-          psp(face,.061,'#b65f31',.069*e,.166,.081,{s:[.292,1,.432],rx:-.45,rz:.3*e});
-          for(let i=0;i<2;i++)pipe(face,[[.149*e,-.058-.027*i,.157],[.262*e,-.039-.061*i,.154]],.004,ink)
-        }else{
-          const opts={s:[.43,1,.38],rz:-e*.191};
-          psp(face,.172,fur,.104*e,.206,-.029,opts);
-          psp(face,.125,'#ffae9e',.109*e,.224,.018,opts)
+      const hands=[],feet=[];
+      const chef=critic&&buildTastingChef({group,pmk,pm,psp,pipe,pmerge,coat,guest,head,face,hands,feet});
+      if(!critic){
+        psp(coat,.197,shirt,0,.449,-.009,{s:[.93,1,.805]});
+        psp(coat,.168,snout,0,.471,.014,{s:[.976,.528,.958]});
+        psp(face,.228,fur,0,0,0,{s:[1.062,.929,.965]});
+        for(const e of [-1,1]){
+          if(companion){
+            const dark=panda?'#303036':'#975029';
+            psp(face,.091,dark,.165*e,.15,-.038,{s:[1,1,.69]});
+            psp(face,.056,panda?'#67534e':'#eaa174',.17*e,.153,.003,{s:[1,1,.44]});
+            if(panda)psp(face,.062,dark,.092*e,.003,.194,{s:[.82,1.18,.24],ry:e*.38,rz:e*.33})
+          }else if(cat){
+            pcy(face,.012,.097,.181,fur,.156*e,.09,-.008,{rz:-e*.33},4);
+            pcy(face,.008,.065,.122,rose,.167*e,.122,.048,{rz:-e*.33},4);
+            psp(face,.061,'#b65f31',.069*e,.166,.081,{s:[.292,1,.432],rx:-.45,rz:.3*e});
+            for(let i=0;i<2;i++)pipe(face,[[.149*e,-.058-.027*i,.157],[.262*e,-.039-.061*i,.154]],.004,ink)
+          }else{
+            const opts={s:[.43,1,.38],rz:-e*.191};
+            psp(face,.172,fur,.104*e,.206,-.029,opts);
+            psp(face,.125,'#ffae9e',.109*e,.224,.018,opts)
+          }
+          detail(eyes,.026,panda?'#140e0c':ink,.089*e,.004,.204,{s:[.932,1.215,.718]});
+          detail(eyes,.008,cream,.089*e-.005,.013,.22);
+          detail(face,.042,rose,.139*e,-.039,.178,{s:[1,.464,.173],ry:.658*e});
+          detail(face,.045,snout,.032*e,-.042,.213,{s:[1,.73,.424]});
+          const hand=group(guest,.155*e,.474,.012);
+          psp(hand,.074,shirt,0,.016,.037,{s:[.901,.923,1.235]});
+          psp(hand,.064,panda?'#303036':fur,0,.01,.12,{s:[.952,.91,1.04]});
+          hands.push(hand)
         }
-        detail(eyes,.026,panda?'#140e0c':ink,.089*e,.004,.204,{s:[.932,1.215,.718]});
-        detail(eyes,.008,cream,.089*e-.005,.013,.22);
-        detail(face,.042,rose,.139*e,-.039,.178,{s:[1,.464,.173],ry:.658*e});
-        detail(face,.045,snout,.032*e,-.042,.213,{s:[1,.73,.424]});
-        const hand=group(guest,.155*e,.474,.012);
-        psp(hand,.074,shirt,0,.016,.037,{s:[.901,.923,1.235]});
-        psp(hand,.064,panda?'#303036':fur,0,.01,.12,{s:[.952,.91,1.04]});
-        hands.push(hand)
+        detail(face,.023,cat||companion?ink:'#a95049',0,-.024,.231,{s:[1,.71,.604]});
+        for(const e of [-1,1]){
+          const foot=group(guest,e*.083,.185,0);
+          pcy(foot,.062,.054,.131,fur,0,0,0);
+          psp(foot,.063,fur,0,0,.025,{s:[1,.849,1.361]});
+          feet.push(foot)
+        }
       }
-      detail(face,critic?.031:.023,critic||cat||companion?ink:'#a95049',0,-.024,.231,{s:[1,.71,.604]});
       const dish=group(anchor,0,.422,-.264);
       for(const batch of [coat,eyes,face])pmerge(batch);
-      const feet=[];
-      for(const e of [-1,1]){
-        const foot=group(guest,e*.083,.185,0);
-        pcy(foot,.062,.054,.131,fur,0,0,0);
-        psp(foot,.063,fur,0,0,.025,{s:[1,.849,1.361]});
-        feet.push(foot)
-      }
       const point=new T.Vector3(),tangent=new T.Vector3();
       const shadow=pao(s,0,0,.631,.521);
       const smooth=(a,b,u)=>{
@@ -39433,7 +39743,7 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
           head.position.y=.698+.009*Math.sin(t)-bite*.059;
           head.position.z=.046+bite*.057;
           head.rotation.y=settle*(1-bite)*(-.32*Math.sin(seat.heading)+.072*Math.sin(t*.67));
-          head.rotation.x=.063+.042*Math.sin(t*.75)+bite*.39-(critic?.19*settle*(1-bite):0);
+          head.rotation.x=.063+.042*Math.sin(t*.75)+bite*.39;
           head.rotation.z=.054*Math.cos(t*.812)*(1-bite);
           eyes.scale.y=(time+(side?1.68:0)+index*.88)%4.52<.12||bite>.87?.128:1;
           for(let j=0;j<2;j++){
@@ -39443,6 +39753,7 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
             feet[j].position.y=.185+Math.max(0,beat)*.034-step+.028*hop;
             feet[j].rotation.x=.356*beat
           }
+          if(chef)chef(t,phase,settle,swing,bite);
           return door
         }
       }
@@ -45125,6 +45436,10 @@ const KitchenMenu=(()=>{
     if(diner?.verdict)review.dataset.seat=diner.tableId;
     if(!review.hidden)review.innerHTML=diner.verdict?tastingResult(diner):diner.reviews.map((r,i)=>r?
       '<div>'+rating(r,diner.dishes[i].n)+'</div>':'').join('');
+    if(!review.hidden&&diner.verdict&&game.portrait){
+      const photo=game.portrait();
+      if(photo){photo.setAttribute('aria-hidden','true');review.prepend(photo)}
+    }
     if((collecting&&!hanging)||serving)return;
     if(ticket){
       el('chefSlip').innerHTML=orderSlip(ticket);
@@ -45447,6 +45762,160 @@ const KitchenMenu=(()=>{
 
 </script>
 <script>
+// The one-time household migration calls this for the selected turtle and
+// each sibling separately. Never copy the selected turtle's stage to a sibling.
+const PersonalReset=(()=>{
+  const life=typeof module==='undefined'?EarlyLife:require('./early.js');
+  const family=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
+
+  function guide(p){
+    const old=p.tut;
+    if(!family.firstTurtle(p)||old?.st==='done')return {st:'done',ack:1};
+    // Do not put a completed guide back in front of returning players.
+    if(old?.ack&&old.st===['incub','grow','wait','wait'][p.stage])
+      return {st:old.st,ack:1};
+    if(!p.stage)return {st:p.egg?'warm':'egg',ack:0};
+    if(!p.name)return {st:'name',ack:0};
+    if(p.stage===1)return {st:'nfeed',ack:0};
+    // Let tutTick choose the next lesson if the baby already knows its name.
+    if(p.stage===2){
+      if(old?.st==='feed'&&old.served)return {st:'feed',ack:0,served:1};
+      const t={st:'call',ack:0};
+      // An already paid bath must not charge shampoo twice.
+      if(old?.washing)t.washing=1;
+      return t
+    }
+    return {st:'wait',ack:0,lesson:'outfits'}
+  }
+
+  function daily(p,now){
+    // A younger turtle can have earned today's play credit before growing.
+    // Replay only earlier activities on a scratch profile to retain the
+    // correct personality-dependent daily budget without changing affection.
+    const past=p.playBond;
+    if(!past)return;
+    if(past.day!==family.gameDay(now)){p.playBond={};return}
+    const copy={stage:p.stage,personality:p.personality,bond:0,playBond:{}};
+    const keep=p.stage===3?['palm','toy']:p.stage===2?['palm']:[];
+    for(const key of keep){
+      for(let i=0;i<(past[key]|0);i++)if(!family.playBond(copy,key,now))break
+    }
+    if(copy.playBond.day)copy.playBond.used=Math.min(copy.playBond.used,+past.used||0);
+    p.playBond=copy.playBond
+  }
+
+  function adult(p){
+    // Actual baby swims added one point each. Invitations improved technique,
+    // not stamina. Subsequent gains came from adult practice.
+    p.endurance=Math.min(100,10+p.early.practice.swim);
+    p.practiceData={};
+    family.rememberBond(p);
+    p.voice={...p.voice,tr:{},sk:{}};
+    p.clinic={};p.tipsyUntil=0;
+    // Legacy podiums, straight races and retired lanes can all restore
+    // eligibility on load even when the visible medals have been cleared.
+    p.meetPhotos={};delete p.rivalry;
+    p.wins=p.races=p.cup=0;p.display=-1;
+    p.events={};p.cupArchive={};p.lapVersion=1;
+    p.best=[0,0,0];p.medals=[0,0,0];p.straightBest=[0,0,0];
+    delete p.laneBest;delete p.circuitBest
+  }
+
+  function apply(p,now=Date.now()){
+    p.tut=guide(p);
+    life.normalize(p);
+    daily(p,now);
+    if(p.stage===0){
+      p.early=life.fresh()
+    }else if(p.stage===1){
+      const {talks,attention}=p.early;
+      p.early={...life.fresh(),talks,attention};
+      p.endurance=10;
+      p.voice={...p.voice,name:{...p.voice?.name,n:0,w:[]}};
+      p.enjoyment={}
+    }else if(p.stage===2){
+      // Walk and toy totals begin here. They are lifetime totals without
+      // stage tags, so an adult's figures may contain earlier achievements.
+      p.walks=p.walkM=p.plays=0;
+      delete p.early.duck;
+      for(const key of Object.keys(p.enjoyment||{}))
+        if(key==='walk'||key==='pet'||key.startsWith('toy:'))delete p.enjoyment[key]
+    }else if(p.stage===3){
+      adult(p);
+      for(const key of Object.keys(p.enjoyment||{}))
+        if(/^(trick|learn|race|practice|harvest|market|fishing|omok|slide|sand|swing|stone|scratchTree|breeze|visit:|friend:)/.test(key))
+          delete p.enjoyment[key]
+    }
+  }
+  return {apply}
+})();
+if(typeof module!=='undefined')module.exports=PersonalReset;
+
+</script>
+<script>
+// Household migration. Only versionless local saves enter this path. Loading an
+// older backup is an explicit request to keep its records, including unlocks.
+const StageReset=(()=>{
+  const version=1,reason='단계 초기화 전';
+  const personal=typeof module==='undefined'?PersonalReset:require('./personal-reset.js');
+
+  function resetTown(s,time){
+    const {place}=s;
+    // An explicit progress object prevents legacy inference from purchases,
+    // album dates and stored ingredients on this load and subsequent loads.
+    place.progress={adultAt:time,caught:{}};
+    delete place.errands;
+    delete place.gym;
+    delete place.play;
+    delete place.pond;
+    delete place.tree;
+    s.rewards.pending=[];
+    const kitchen=place.restaurant;
+    if(kitchen&&typeof kitchen==='object'){
+      // Keep the stock, equipment and any legacy food due for a refund.
+      // Cooking rebuilds discoveries from ingredients still in the pantry.
+      for(const key of ['seen','recipes','shifts','shiftServed','criticGrade','tastingStart','nightUnlocked'])delete kitchen[key]
+    }
+    // Snow depth belongs to the weather, the snowman to the player.
+    const weather=place.weather;
+    if(weather&&typeof weather==='object'){
+      weather.step=0;
+      delete weather.roll;delete weather.ball;delete weather.redo
+    }
+  }
+
+  function apply(s,time,{imported,switching,playtest,backup}){
+    if(s.stageReset>=version)return 'current';
+    if(switching||playtest)return 'exempt';
+    if(imported||!s.egg){
+      s.stageReset=version;
+      return 'exempt'
+    }
+    if(!backup(reason))return 'blocked';
+    const pets=[s,...Object.values(s.family)];
+    for(const p of pets){
+      personal.apply(p,time);
+      p.grow=0;p.hatchAt=0
+    }
+    // Only clear common activities of the oldest stage represented. In
+    // particular, a younger selected sibling must not hide an adult's town.
+    const stage=Math.max(...pets.map(p=>p.stage));
+    if(stage===3)resetTown(s,time);
+    if(stage===1)s.vendor={};
+    if(pets.some(p=>p.stage<2)){
+      // A shared tank keeps its supplies and climate.
+      s.nur.wipe=s.nur.ash=s.nur.due=0
+    }
+    s.last=time; // never put time away before the update on the new clock
+    s.stageReset=version;
+    return 'reset'
+  }
+  return {version,reason,apply}
+})();
+if(typeof module!=='undefined')module.exports=StageReset;
+
+</script>
+<script>
 {
 const $=id=>document.getElementById(id);
 // The HUD refreshes frequently. Avoid replacing text nodes and invalidating
@@ -45530,7 +45999,7 @@ const jo=(w,a,b)=>w+(bat(w)?a:b);
 const NM=()=>S&&S.name||'거북이';
 const tipsyNow=(pet=S)=>pet?.tipsyUntil>0&&VillageMarkets.tipsy(pet,marketDate().getTime());
 const INITIAL_HUMIDITY=60;
-const fresh=()=>({growthVersion:Growth.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},meetPhotos:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',renamedAt:0,tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:INITIAL_HUMIDITY,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{log:false},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},closet:{},wear:{},shampoo:2,born:now(),last:now()});
+const fresh=()=>({growthVersion:Growth.version,stageReset:StageReset.version,albumId:'',tipsyUntil:0,practiceData:{},vendor:{},routine:{},friends:{},missing:{},clinic:{},meetPhotos:{},tastes:{},enjoyment:{},neglect:{},playBond:{},wings:{},early:EarlyLife.fresh(),homePose:{},petId:'',personality:'',order:1,serial:1,joined:0,release:{},family:{},snail:{},rewards:{pending:[]},name:'',renamedAt:0,tut:{st:'egg',ack:0},stage:0,egg:'',grow:0,hatchAt:0,nur:{t:21,h:INITIAL_HUMIDITY,fuel:0,wood:0,wipe:0,ash:0,due:0,pot:0,potK:0,water:0},hunger:58,mood:72,clean:46,bond:22,coins:30,bowls:[0,0,0],food:{pellet:5,lettuce:4,shrimp:3,berry:1},deco:{log:false},place:{},voice:{name:{n:0,w:[]},tr:{},sk:{}},tip:{},snd:true,wins:0,races:0,plays:0,walks:0,walkM:0,cup:0,best:CUPS.map(()=>0),events:{},cupArchive:{},medals:CUPS.map(()=>0),display:-1,straightBest:[0,0,0],lapVersion:1,endurance:10,toys:{},closet:{},wear:{},shampoo:2,born:now(),last:now()});
 function rugH(x,z){
   const dx=(x-RUG.x)/RUG.rx,dz=(z-RUG.z)/RUG.rz,r2=dx*dx+dz*dz;
   if(r2>=1)return 0;
@@ -46839,6 +47308,17 @@ function setDeveloper(enabled){
   }catch{}
 }
 const backups=DeviceCare.history(()=>localStorage,KEY,decodeSnapshot);
+let hasStageBackup;
+function lessonRecovery(){
+  if(playtest)return false;
+  return hasStageBackup??=backups.list().some(item=>item.reason===StageReset.reason)
+}
+function migrationNotice(message){
+  const title=$('intro'),caption=title?.querySelector('.insub');
+  if(!caption)return;
+  caption.textContent=message;caption.classList.add('migration');
+  title.setAttribute('aria-label','거북이 키우기. '+message)
+}
 function checkpoint(reason){
   if(!playtest&&S?.egg)backups.capture(now(),snapshotText,reason)
 }
@@ -46891,7 +47371,10 @@ function boot(hot,switching=false){
     delete copy.rivalry
   }
   const imported=src&&src===hot,previous=S.petId;
-  if(src)S.growthVersion=Number(src.growthVersion)||0;
+  if(src){
+    S.growthVersion=Number(src.growthVersion)||0;
+    S.stageReset=Number(src.stageReset)||0
+  }
   S.bowls=WingFood.dishes(src);
   if(PetFamily.normalize(S,fresh,now())){
     // One recovery copy per local save slot, outside the playable household.
@@ -46903,6 +47386,15 @@ function boot(hot,switching=false){
     if(previous!==S.petId)src=S
   }
   Growth.migrate(S);
+  const time=now();
+  const reset=StageReset.apply(S,time,{imported,switching,playtest,
+    backup:reason=>backups.capture(time,()=>encodeSnapshot(S),reason)
+  });
+  if(reset==='reset'){
+    src=S;hasStageBackup=true;
+    migrationNotice('현재 성장 단계의 기록을 초기화했어요.\n이전 기록은 설정 → 저장 코드 → 자동 백업에 있어요.')
+  }
+  if(reset==='blocked')migrationNotice('자동 백업을 만들 수 없어 기록을 유지했어요.\n저장 공간을 확보한 뒤 다시 열어 주세요.');
   delete S.place.bridge;delete S.place.flower;
   Errands.open(S.place);
   const progress=TownProgress.prepare(S,now());
@@ -53282,7 +53774,8 @@ $('rst').onclick=()=>{
 
 /* ---------- save code: the same turtle in another browser ---------- */
 const hash5=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36).padStart(5,'0').slice(-5)};
-function snapshotText(){rememberPositions();S.last=now();const by=new TextEncoder().encode(JSON.stringify(S));let bin='';for(const c of by)bin+=String.fromCharCode(c);
+function snapshotText(){rememberPositions();S.last=now();return encodeSnapshot(S)}
+function encodeSnapshot(state){const by=new TextEncoder().encode(JSON.stringify(state));let bin='';for(const c of by)bin+=String.fromCharCode(c);
   const b=btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return 'TURTLE1.'+b+'.'+hash5(b)}
 function decodeSnapshot(t){const m=/^TURTLE1\.([A-Za-z0-9_-]+)\.([0-9a-z]{5})$/.exec(String(t||'').replace(/\s+/g,''));if(!m||hash5(m[1])!==m[2])return null;
   try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(new TextDecoder().decode(b64buf(b)));
@@ -53320,6 +53813,7 @@ $('historyOpen').onclick=()=>{
     card.append(label,button);rows.append(card)
   }
 };
+$('tutorialBackups').onclick=$('historyOpen').onclick;
 let codeArm='';
 function codeReset(){codeArm='';$('codel').textContent='불러오기'}
 let codeSession=0;
@@ -55993,7 +56487,7 @@ function syncLessonControls(){
   TU.allowed=allowed;
   if(allowed)setRosterOpen(false);
   for(const b of document.querySelectorAll('#fan button,#journal button,#tray button,#ttray button,#hudb button,#settingsb,[data-memory-open],#roster button,#mgquit,#mgagain,#mgback,#ov-shop .sh button')){
-    const locked=allowed&&!b.matches(allowed)&&!(developer&&b.id==='settingsb');
+    const locked=allowed&&!b.matches(allowed)&&!(b.id==='settingsb'&&(developer||lessonRecovery()));
     if(locked){b.dataset.locked='';b.setAttribute('aria-disabled','true');b.tabIndex=-1}
     else if(b.hasAttribute('data-locked')){delete b.dataset.locked;b.removeAttribute('aria-disabled');b.removeAttribute('tabindex')}
   }
@@ -56001,7 +56495,9 @@ function syncLessonControls(){
 function guardLesson(e){
   const allowed=lessonControls();
   if(!allowed||e.target.closest?.('#exitPrompt,.gameTrack,#memoryBook'))return;
-  if(developer&&e.target.closest?.('#settingsb,#ov-settings,#ov-developer,#ov-playtest,#ov-weather,#ov-voiceLesson'))return;
+  if(e.target.closest?.('#tutorialBackups,#settingsb,#ov-settings,#ov-code,#ov-history,#ov-restart,#ov-weather,#ov-voiceLesson')&&
+    (developer||lessonRecovery()))return;
+  if(developer&&e.target.closest?.('#ov-developer,#ov-playtest'))return;
   if(e.type==='keydown'&&($('ov-howto').classList.contains('on')||activity&&e.key!=='Escape'))return;
   if(e.type==='keydown'&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();return}
   if(e.target.closest?.(allowed))return;
@@ -56073,6 +56569,7 @@ function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hid
   // The pop-up waits for a quiet moment: not over a trick in progress, and not while the microphone is listening
   const pop=!!sp?.b&&sp.id!==TU.seen&&(TU.open||(!T.trick&&VC.st==='idle')),tg=sp&&!pop&&sp.tg?document.querySelector(sp.tg):null;
   if(TU.tgt&&TU.tgt!==tg)TU.tgt.classList.remove('tutp');if(tg&&!tg.hidden)tg.classList.add('tutp');TU.tgt=tg;TU.sp=sp;
+  uiHidden($('tutorialBackups'),!pop||!lessonRecovery());
   if(!pop){if(!el.hidden)el.hidden=true;TU.open=false;TU.key=''}
   else{const key=[sp.t,sp.x,(sp.b||[]).map(b=>b[0]).join()].join('|');
     if(key!==TU.key){TU.key=key;$('tutt').textContent=sp.t;$('tutx').textContent=sp.x;const bx=$('tutb');bx.textContent='';
@@ -57182,6 +57679,10 @@ function openRestaurant(P){
   const shift=PX.service=Cooking.service(S,first,developer,null,{tableCount:P.tableTargets.length});
   P.setEquipment(Cooking.installed(S));
   KitchenMenu.enter(S,shift,{
+    portrait(){
+      if(!P.chefPhoto)P.chefPhoto=chefPortrait(P.scene.getObjectByName('tastingChef'),renderPortrait);
+      return P.chefPhoto
+    },
     renderer:ren,worktop:P.worktop,get targets(){return P.stationTargets},
     purchase(key){
       if(!present()||!shift.purchase(key))return false;
