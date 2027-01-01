@@ -14199,11 +14199,14 @@ const Activities=(()=>{
   // unlock a competition on reload even before the first adult practice.
   const babySkill=(s,key)=>s.stage>=2?(typeof module==='undefined'?EarlyLife:require('./early.js')).skill(s,key):0;
   const trained=(value,limit)=>Number.isFinite(value)?Math.max(0,Math.min(limit,value)):0;
-  const agilitySkill=s=>Math.max(2*babySkill(s,'steps'),trained(s.practiceData?.agilitySkill,100));
+  // An explicit zero is a fresh gym record after the agility reset.
+  // The original first-steps bonus still applies to everyday walking.
+  const agilitySkill=s=>Number.isFinite(s.practiceData?.agilitySkill)?
+    trained(s.practiceData.agilitySkill,100):2*babySkill(s,'steps');
   const swimSkill=s=>Math.max(babySkill(s,'swim'),trained(s.practiceData?.swimSkill,7));
   // The gym and nursery share one ceiling. A pet can catch up in either
   // discipline without replaying its childhood or changing race timing.
-  const trainingFactor=(s,wet=false)=>s.stage>=2?1+(wet?swimSkill(s):Math.min(7,agilitySkill(s)/2))*.01:1;
+  const trainingFactor=(s,wet=false)=>s.stage>=2?1+(wet?swimSkill(s):Math.max(babySkill(s,'steps'),Math.min(7,agilitySkill(s)/2)))*.01:1;
   const homeSpeedFactor=(s,wet=false)=>(s.hunger<15?.75:1)*trainingFactor(s,wet);
   const walkSpeed=1.425;
   const roadSpeed=s=>(s.stage===3?walkSpeed*1.2:walkSpeed)*trainingFactor(s);
@@ -16618,6 +16621,17 @@ const Agility=(()=>{
     return {before:g.startSkill,level:g.skill}
   }
   const speed=(fitness,pace,skill)=>2.24*(1+fitness*.0012)*pace*(1+skill*.0012);
+  // Percentages at skill 0, 25, 50, 75 and 100. The recovery curve
+  // only applies to steering mistakes, never to a second roll on a slip.
+  const chances={
+    hurdle:[60,48,32,12,0],cross:[80,66,46,20,0],
+    board:[50,38,24,8,0],recovery:[0,5,15,45,80]
+  };
+  function risk(kind,skill){
+    const values=chances[kind],level=clamp(skill,0,100)/25;
+    const i=Math.min(3,Math.floor(level));
+    return (values[i]+(values[i+1]-values[i])*(level-i))/100
+  }
   function begin(tier,fitness,pace=1,level=0,random=Math.random){
     const course=tier===null?gym:courses[tier];
     const nav=course.nav??=paths.create(course);
@@ -16625,20 +16639,20 @@ const Agility=(()=>{
     return {field:true,tier:tier??0,practice:tier===null,course,nav,fitness,pace,initial,
       startSkill:skill,skill,distance:0,...course.start,a:course.stations[0].a,cyc:0,t:0,v:0,
       speed:speed(fitness,pace,skill),next:0,height:0,pitch:0,tilt,wet:false,
-      random,added:0,lastFault:null,judged:null,hitRail:0,
+      random,added:0,lastFault:null,judged:null,hitRail:0,boardChecked:null,boardFailed:null,slip:null,
       crossing:null,route:[],target:null,selected:null,jump:null,done:false,travel:0,
       moving:false,impact:0,immersion:0,follow:null,weaveFrom:0,weaveCount:0,weaveSide:0,weaveTap:null}
   }
   // Keep penalties off the movement clock, board animation and swim beat.
   const time=g=>g.t+g.added;
-  function fault(g,st){
+  function fault(g,st,reason=key(st)){
     // Courses can only progress forward. Even a save uses this attempt,
     // including when the player re-enters a tunnel or retries a pole.
     if(g.judged===st)return;
     g.judged=st;
-    const recovered=st.kind!=='hurdle'&&g.random()<g.skill/200;
+    const recovered=st.kind!=='hurdle'&&reason!=='slip'&&g.random()<risk('recovery',g.skill);
     const seconds=g.practice||recovered?0:st.cross?3:2;
-    g.lastFault={st,at:g.t,reason:key(st),seconds,recovered};
+    g.lastFault={st,at:g.t,reason,seconds,recovered};
     g.added+=seconds
   }
   function face(g,a,dt){
@@ -16660,6 +16674,34 @@ const Agility=(()=>{
     if(g.crossing?.kind==='board'&&g.tilt!==tilt){
       g.rebound={st:g.crossing,at:g.t,angle:g.tilt};
       g.tilt=tilt
+    }
+  }
+  // Step off the side facing the camera. Clear the plank before dropping
+  // below it, and land on walkable ground with the same station still due.
+  function slipOff(g,st){
+    const side=Math.cos(st.a)*3.14-Math.sin(st.a)*1.68>=0?1:-1;
+    const from={x:g.x,z:g.z};
+    const to=offset(offset(st,st.a,.26),st.a-pi/2,side*.86);
+    g.slip={at:g.t,from,to,height:g.height,pitch:g.pitch,side,progress:0};
+    g.target=g.pin=null;
+    g.goal=g.travel;
+    fault(g,st,'slip');
+    dismount(g)
+  }
+  function stepSlip(g,dt){
+    const {at,from,to,height,pitch,side}=g.slip;
+    const u=clamp((g.t-at)/.48,0,1),f=ease(u);
+    g.slip.progress=u;
+    const p=mix(from,to,f);
+    g.v=dist(g,p)/dt;
+    g.x=p.x;g.z=p.z;
+    g.a=g.crossing.a-side*1.24*ease(Math.min(1,u*1.6));
+    g.height=(1-u)*(height+.64*u);
+    g.pitch=pitch*(1-f)-.17*Math.sin(pi*u);
+    if(u===1){
+      g.crossing=g.slip=null;
+      g.travel=g.goal=g.height=g.pitch=g.v=0;
+      g.impact=1
     }
   }
   const forward=(p,st)=>(p.x-st.x)*Math.cos(st.a)-(p.z-st.z)*Math.sin(st.a);
@@ -16742,7 +16784,7 @@ const Agility=(()=>{
     return true
   }
   function point(g,p,index=-1){
-    if(!g.field||g.done||g.wet)return false;
+    if(!g.field||g.done||g.wet||g.slip)return false;
     const st=g.course.stations[index];
     const ground=p&&Number.isFinite(p.x)&&Number.isFinite(p.z)?{x:p.x,z:p.z}:null;
     if(!st&&!ground)return false;
@@ -16770,7 +16812,7 @@ const Agility=(()=>{
   }
   function enter(g){
     const st=g.crossing=g.selected;
-    if(g.practice)g.judged=null;
+    if(g.practice)g.judged=g.boardFailed===st?st:null;
     g.selected=null;g.travel=-st.pad;
     g.jump=st.kind==='hurdle'?st:null;
     g.goal=g.jump?st.length:g.travel;
@@ -16778,12 +16820,12 @@ const Agility=(()=>{
     else{
       // Roll once at takeoff. A short jump clips the final rail with
       // the hind feet, not the first rail of a spread.
-      const risk=(st.cross?.16:.10)*(1-g.skill/100);
-      g.hitRail=g.random()<risk?st.length/2+st.spread+.25:0
+      g.hitRail=g.random()<risk(key(st),g.skill)?st.length/2+st.spread+.25:0
     }
   }
   function leave(g){
     dismount(g);
+    if(g.practice&&g.crossing===g.boardChecked)g.boardChecked=g.boardFailed=null;
     g.crossing=g.jump=g.target=null;
     g.travel=g.hitRail=0;
     if(!g.practice)g.done=++g.next===g.course.stations.length;
@@ -16866,6 +16908,14 @@ const Agility=(()=>{
       face(g,st.a,dt);
       g.height=k*(.03+len*.5*Math.sin(tilt)+along*Math.sin(g.tilt));
       g.pitch=g.tilt*k;
+      if(g.boardChecked!==st&&d>=len/2){
+        g.boardChecked=st;
+        if(g.random()<risk('board',g.skill)){
+          g.boardFailed=st;
+          slipOff(g,st);
+          return
+        }
+      }
     }else if(jump){
       const f=d/g.goal;
       g.height=2.12*f*(1-f);
@@ -16890,7 +16940,8 @@ const Agility=(()=>{
     const x=g.x,z=g.z;
     g.t+=dt;
     g.impact=Math.max(0,g.impact-dt/.2);
-    if(g.crossing)cross(g,dt);
+    if(g.slip)stepSlip(g,dt);
+    else if(g.crossing)cross(g,dt);
     else if(g.route.length){
       const p=g.route[0],d=dist(g,p);
       if(g.selected&&g.route.length===1&&d<.32)face(g,g.selected.a,dt);
@@ -16932,7 +16983,7 @@ const Agility=(()=>{
     return g.goal-g.travel
   }
   return {courses,drills,names,key,tilt,boardTilt,boardPick,train,begin,point,approach,step,hit,
-    remaining,time,gym,ready,nearby,hint,proficiency}
+    remaining,time,risk,gym,ready,nearby,hint,proficiency}
 })();
 if(typeof module!=='undefined')module.exports=Agility;
 
@@ -16950,6 +17001,45 @@ const Tournament=(()=>{
   const medals=['','금','은','동'];
   const sec=(id,n)=>id==='talent'?n.toFixed(1)+'점':n.toFixed(2)+'초';
   const book=(s,id)=>id==='swim'?s:s.events?.[id];
+  // Migrate a whole household before normalize() can infer eligibility
+  // from an old trace, archived cup, medal or cooldown. The place object
+  // stays with the family when the active turtle changes.
+  function resetAgility(s,{backup,restoring=false}={}){
+    const place=s.place??={};
+    if(place.agilityReset>=1)return 'current';
+    const gym=place.gym,receipts=s.rewards?.achievements;
+    const claims=Object.keys(receipts||{}).filter(k=>/^pet:[^:]+:[^:]+:(?:agility|cup-agility-\d+)$/.test(k));
+    const drills=['agility','skills','hurdle','cross','board','weave','tunnel'];
+    const photo=k=>/^agility\d+$/.test(k);
+    const pets=[s,...Object.values(s.family||{})].filter(p=>{
+      const data=p.practiceData,b=p.events?.agility;
+      return data?.unlocked?.agility||data?.agilitySkill!=null||drills.some(k=>data?.[k])||
+        p.stage===3&&(p.early?.practice?.steps||p.early?.encouraged?.steps||p.early?.affection)||
+        b?.cup||[b?.medals,b?.best,b?.laneBest,b?.circuitBest,b?.previousBest].some(row=>Array.isArray(row)&&row.some(Boolean))||
+        p.cupArchive?.agility||Object.keys(p.meetPhotos||{}).some(photo)
+    });
+    const trophies=gym?.trophyCounts?.agility;
+    if(restoring||!(pets.length||claims.length||gym?.nextEntry?.agility||Array.isArray(trophies)&&trophies.some(n=>n>0))){
+      place.agilityReset=1;
+      return 'exempt'
+    }
+    if(!backup?.('어질리티 초기화 전'))return 'blocked';
+    for(const p of pets){
+      delete p.events?.agility;
+      delete p.cupArchive?.agility;
+      for(const k of Object.keys(p.meetPhotos||{}))if(photo(k))delete p.meetPhotos[k];
+      const data=p.practiceData??={};
+      for(const k of drills)delete data[k];
+      delete data.unlocked?.agility;
+      if(p.stage===3)data.agilitySkill=0;
+      else delete data.agilitySkill
+    }
+    delete gym?.nextEntry?.agility;
+    delete gym?.trophyCounts?.agility;
+    for(const k of claims)delete receipts[k];
+    place.agilityReset=1;
+    return 'reset'
+  }
   function trophies(s){
     return Object.keys(sports).flatMap(id=>book(s,id).medals.flatMap((rank,ci)=>rank===1?[{id,ci}]:[]))
   }
@@ -17240,7 +17330,7 @@ const Tournament=(()=>{
       Math.round((targets[tier]-7*(2-i)+random()*4-2)*10)/10:
       courses[tier].limit+(2-i)*(1.7-.18*tier)+(random()-.5)*.6)
   }
-  return {sports,medals,sec,book,trophies,collection,normalize,basicCount,unlockSport,qualified,entryRequirement,cooldown,remaining,enter,waitText,award,agility,courses,ahead,
+  return {sports,medals,sec,book,trophies,collection,resetAgility,normalize,basicCount,unlockSport,qualified,entryRequirement,cooldown,remaining,enter,waitText,award,agility,courses,ahead,
     stepCourse,talent,canPerform,perform,stepShow,showRules,failRate,basic,advanced,targets,score,opponentScores}
 })();
 if(typeof module!=='undefined')module.exports=Tournament;
@@ -33892,12 +33982,12 @@ const DeviceCare=(()=>{
   }
   const interval=15*60*1000;
   function history(storage,key,decode){
-    const slot=key+'-history-v1';
+    const slot=key+'-history-v1',replacements=3,periodic=4;
     let next=0,failed=false;
     function list(){
       try{
         const items=JSON.parse(storage().getItem(slot)||'[]');
-        return items.slice(0,6).filter(p=>Number.isFinite(p?.time)&&typeof p.text==='string'&&decode(p.text))
+        return items.slice(0,replacements+periodic).filter(p=>Number.isFinite(p?.time)&&typeof p.text==='string'&&decode(p.text))
       }catch{return []}
     }
     function capture(time,encode,reason=''){
@@ -33910,10 +34000,10 @@ const DeviceCare=(()=>{
         }
         const text=encode();
         if(!decode(text))return;
-        // Preserve the last two pre-replacement copies even after hours of play.
+        // Keep both migrations recoverable even with a file restore between them.
         const rows=[{time,text,reason},...items.filter(p=>p.text!==text)];
         let manual=0,regular=0;
-        const kept=rows.filter(p=>p.reason?++manual<=2:++regular<=4);
+        const kept=rows.filter(p=>p.reason?++manual<=replacements:++regular<=periodic);
         storage().setItem(slot,JSON.stringify(kept));
         next=reason?time+60000:time+interval;
         failed=false;
@@ -47986,7 +48076,7 @@ function save(){
   }
   if(!writeFailed&&window.YumiAlerts)syncReminders()
 }
-function boot(hot,switching=false){
+function boot(hot,switching=false,restoring=false){
   let src=hot&&(hot.name||hot.stage!=null)?hot:null;
   if(!src)try{src=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   S=fresh();
@@ -48024,6 +48114,13 @@ function boot(hot,switching=false){
     migrationNotice('현재 성장 단계의 기록을 초기화했어요.\n이전 기록은 설정 → 저장 코드 → 자동 백업에 있어요.')
   }
   if(reset==='blocked')migrationNotice('자동 백업을 만들 수 없어 기록을 유지했어요.\n저장 공간을 확보한 뒤 다시 열어 주세요.');
+  if(!switching&&!playtest&&reset!=='blocked'){
+    const change=Tournament.resetAgility(S,{restoring,
+      backup:reason=>reset==='reset'||backups.capture(time,()=>encodeSnapshot(S),reason)
+    });
+    if(change==='reset'&&reset!=='reset')migrationNotice('어질리티 숙련도와 대회 기록을 초기화했어요.\n이전 기록은 설정 → 저장 코드 → 자동 백업에 있어요.');
+    if(change==='blocked')migrationNotice('자동 백업을 만들 수 없어 어질리티 기록을 유지했어요.\n저장 공간을 확보한 뒤 다시 열어 주세요.')
+  }
   delete S.place.bridge;delete S.place.flower;
   Errands.open(S.place);
   const progress=TownProgress.prepare(S,time);
@@ -53450,14 +53547,15 @@ function stepEvent(dt){
   if(RC.phase==='run'){
     RC.tr+=dt;
     if(RC.id==='agility'){
-      const wet=g.wet,jump=g.jump,skill=g.skill;
+      const wet=g.wet,jump=g.jump,slip=g.slip,skill=g.skill;
       Tournament.stepCourse(g,dt);
       fieldJudgement(g);
       if(g.field&&(wet||g.wet))fieldSwimming(g,wet,dt);
       if(RC.practice&&g.skill!==skill){Agility.train(S.practiceData,g);save()}
-      if(!jump&&g.jump)SND.whoosh();
+      if(!slip&&g.slip)releaseField();
+      if(!jump&&g.jump||!slip&&g.slip)SND.whoosh();
       if(!wet&&g.wet)SND.splash(.1);
-      else if(jump&&!g.jump&&!g.wet)SND.agilityLand();
+      else if(jump&&!g.jump&&!g.wet||slip&&!g.slip)SND.agilityLand();
     }else{
       const stage=g.round;
       Tournament.stepShow(g,dt);
@@ -53498,7 +53596,7 @@ function fieldPose(r,g,dt,t){
   const edge=st?sm01((g.travel+st.pad)/.42)*sm01((st.length+st.pad-g.travel)/.42):0;
   const low=st?.kind==='tunnel'?edge:0,careful=st?.kind==='board'?edge:0;
   const takeoff=g.selected?.kind==='hurdle'?sm01(1-Math.hypot(g.x-g.selected.entry.x,g.z-g.selected.entry.z)/.38):0;
-  const u=g.jump?g.travel/g.goal:0;
+  const u=g.slip?g.slip.progress:g.jump?g.travel/g.goal:0;
   const air=sm01(u/.19)*sm01((1-u)/.18);
   const tuck=Math.sin(Math.PI*u),reach=sm01((u-.48)/.41);
   const load=takeoff+(g.jump?1-sm01(u/.16):0)+Math.sin(Math.PI*(g.impact||0));
@@ -53559,7 +53657,7 @@ function fieldJudgement(g){
   if(f!==RC.shownFault){
     RC.shownFault=f;
     const label={hurdle:'허들 막대에 걸림',cross:'두 번째 막대에 걸림',board:'시소에서 일찍 내림',
-      tunnel:'터널 입구로 되돌아옴',weave:'지그재그 순서 실수'}[f.reason];
+      slip:'시소 이탈 · 다시 타기',tunnel:'터널 입구로 되돌아옴',weave:'지그재그 순서 실수'}[f.reason];
     badge.classList.toggle('recovered',f.recovered);
     badge.firstElementChild.textContent=label;
     badge.lastElementChild.textContent=f.recovered?'만회!':f.seconds?'+'+f.seconds+'초':'연습';
@@ -53660,7 +53758,7 @@ function releaseField(){
 cv.addEventListener('pointerdown',e=>{
   if(!onField()||e.button!==0||e.isPrimary===false)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(RC.game.wet||fieldPress)return;
+  if(RC.game.wet||RC.game.slip||fieldPress)return;
   const at=fieldRay(e);
   if(!at)return;
   // Resolve the world point on contact, so motion during the press
@@ -54442,7 +54540,7 @@ $('newGame').onclick=()=>{closeAll();show('restart')};
 $('rst').onclick=()=>{
   checkpoint('새로 시작 전');endFace(false);setDeveloper(false);
   commands.reset();
-  S=fresh();Errands.open(S.place);TownProgress.prepare(S,now());errandButtons();HomeWings.normalize(S);Tournament.normalize(S,CUPS);toyTray();
+  S=fresh();Tournament.resetAgility(S);Errands.open(S.place);TownProgress.prepare(S,now());errandButtons();HomeWings.normalize(S);Tournament.normalize(S,CUPS);toyTray();
   goalBook.reset();resetScene()
 };
 
@@ -54456,7 +54554,7 @@ function decodeSnapshot(t){const m=/^TURTLE1\.([A-Za-z0-9_-]+)\.([0-9a-z]{5})$/.
     return o&&typeof o==='object'&&typeof o.name==='string'&&(o.name||o.stage!=null)&&isFinite(+o.hunger)&&isFinite(+o.born)?o:null}catch(e){return null}}
 function loadFamily(o){
   checkpoint('불러오기 전');
-  closeAll();o.last=now();endFace(false);boot(o);resetScene();toyTray()
+  closeAll();o.last=now();endFace(false);boot(o,false,true);resetScene();toyTray()
 }
 $('historyOpen').onclick=()=>{
   const rows=$('historyRows'),hint=$('historyHint');
