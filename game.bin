@@ -31841,7 +31841,7 @@ if(typeof module!=='undefined')module.exports=Errands;
 const TownProgress=(()=>{
   const quests=typeof module!=='undefined'&&module.exports?require('./errands'):Errands;
   const unlocks=typeof module==='undefined'?Unlocks:require('./unlocks');
-  const delay=10*86400000;
+  const delay=5*86400000;
   const destinations=['bakery','hospital','gym','tree','friend','play','pond','garden','restaurant'];
   const catches=quests.residents.ox.tasks.pond.items.map(item=>item.key);
   function prepare(s,time){
@@ -46350,8 +46350,9 @@ const Achievements=(()=>{
       '길에서 곽곽이 만나기와 술래잡기',progress.freeze);
     if(village||earned('play'))add('town','play','tree','정자나무에서 이장 할아버지와 오목을 두고 이기기','놀이터',earned('play'));
     const days=progress.adultAt?(nowMs-progress.adultAt)/day:0;
-    if(village||earned('pond'))add('town','pond','home','첫 거북이가 어른이 된 날부터 열흘 보내기',
-      '연못',earned('pond'),[days,town.delay/day]);
+    const pondDays=town.delay/day;
+    if(village||earned('pond'))add('town','pond','home','첫 거북이가 어른이 된 날부터 '+pondDays+'일 보내기',
+      '연못',earned('pond'),[days,pondDays]);
     if(open('pond')||progress.rescued)add('town','ox','pond','연못에서 거북이 한 마리 구출하기','축돌이 만나기',progress.rescued);
     // A task granting two unlocks has one button, one receipt and one payout.
     const farm=errands.farmOpen(book),trade=errands.tradeOpen(book);
