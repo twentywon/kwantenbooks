@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001977083,0019282726-->
+<head><!--turtle-media:0001977033,0019282676-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1669,7 +1669,6 @@ html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13p
 .goalMeta{display:block;font:20px/1.23 Jua,sans-serif;color:#184c40}
 .goalCopy p{font-size:16px;color:#425b50;margin:3px 0 0}
 .goalCopy .goalReceipt{color:#17684c;margin-top:4px}
-.goalCopy .goalHint{color:#8e501c;font-size:15px}
 .goalState{color:#6e7769;flex:none;font-size:15px;justify-content:center;position:relative;white-space:nowrap;min-width:66px;gap:4px}
 .goalState i{height:5px;background:#dedcca;border-radius:6px;position:absolute;top:110%;width:100%;overflow:hidden}
 .goalState i::before{content:"";display:block;height:100%;width:var(--progress);border-radius:6px;background:#39996f}
@@ -1695,8 +1694,7 @@ html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13p
  #goalList .goalArt{width:38px;height:38px}
  .goalMeta{font-size:18px}
  .goalCopy p{font-size:15px}
- .goalCopy .goalHint,.goalState{font-size:14px}
- .goalState{min-width:56px}
+ .goalState{min-width:56px;font-size:14px}
 }
 @media(max-width:650px){
  #goalList .goalArt{display:none}
@@ -3611,7 +3609,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <span></span>
 </div>
 <dialog id="goalNotice" aria-labelledby="goalCelebration" aria-describedby="goalUnlock goalBonus">
-  <div id="goalPrizeArt" aria-hidden="true"></div>
+  <div id="goalPrizeArt" aria-hidden="true"><svg><use href="#i-award"/></svg></div>
   <h2 id="goalCelebration">도전과제 달성!</h2>
   <p id="goalUnlock"></p>
   <div class="goalPayout"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="goalBonus"></span></div>
@@ -37099,12 +37097,12 @@ const Cooking=(()=>{
     const seen=S.place?.restaurant?.seen;
     return seen?.[id]===true||count(S,id)>0
   }
-  // Ingredient history survives spending stock before accepting the reward.
+  // Recipes open automatically. Spending an ingredient keeps its discovery.
   function eligible(S,dish){
     return (dish.station!=='oven'||enabled(S,'oven'))&&discoveryIngredients(dish).every(k=>foundIngredient(S,k))
   }
   function discovered(S,dish){
-    return unlocks.has(S,'restaurant')&&unlocks.has(S,'recipe-'+dish.id)&&eligible(S,dish)
+    return unlocks.has(S,'restaurant')&&eligible(S,dish)
   }
 
   // Only ingredients survive a visit. Return old dishes to their original
@@ -46306,7 +46304,6 @@ const Achievements=(()=>{
   const family=node?require('./pets').PetFamily:PetFamily;
   const life=node?require('./early'):EarlyLife;
   const kitchen=node?require('./cooking'):Cooking;
-  const {crops}=node?require('./cultivation'):Cultivation;
   const unlocks=node?require('./unlocks'):Unlocks;
   const rewards={
     vendor:5,'shop-walk':10,'village-walk':20,'baby-steps':10,'baby-swim':10,
@@ -46316,36 +46313,13 @@ const Achievements=(()=>{
   };
   function prize(id){
     if(id.startsWith('cup-'))return id.endsWith('-1')?20:30;
-    if(id.startsWith('recipe-')){
-      const dish=kitchen.dishes.find(d=>'recipe-'+d.id===id);
-      const ingredients=kitchen.discoveryIngredients(dish);
-      if(dish.station==='oven'||ingredients.some(k=>kitchen.tradeIds.includes(k)))return 20;
-      return ingredients.length>=3?10:5
-    }
     return rewards[id]
-  }
-
-  function farmHint(place){
-    const book=place.errands;
-    const id=errands.oxChain.find(k=>!book.oxDone.includes(k));
-    if(!id)return '';
-    const missing=errands.objectives('ox',id,book.active?.ox,place).filter(t=>t.count<t.goal);
-    if(!missing.length)return '축돌이에게 가서 부탁을 완료하세요.';
-    if(id==='tractor')return errands.details('ox',id).task;
-    return '더 필요한 작물 · '+missing.map(t=>t.task+' '+(t.goal-t.count)+'개').join(', ')
-  }
-
-  function ingredientHint(key){
-    const name=kitchen.names[key];
-    if(kitchen.tradeIds.includes(key))return '축돌이와 '+name+' 교환하기';
-    const area={bed:'텃밭',field:'경작지',orchard:'과수원'}[crops[key]?.area];
-    return area?area+'에서 '+name+' 수확하기':'연못에서 '+name+' 낚기'
   }
 
   function list(s,nowMs=Date.now(),trainedTrick=()=>false){
     const rows=[];
     // The list always names the task. The unlock text belongs to its receipt.
-    function add(group,id,icon,title,unlock,done,progress,detail){
+    function add(group,id,icon,title,unlock,done,progress){
       const paid=unlocks.paid(s,id);
       const row={id,group,icon,title,done:!!done,scope:unlocks.perPet(id)?'personal':'family',claimed:!!paid};
       if(done||paid)row.unlock=unlock;
@@ -46355,7 +46329,6 @@ const Achievements=(()=>{
         row.current=done?target:Math.max(0,Math.min(target,Math.floor(current)));
         row.target=target
       }
-      if(detail&&!done)row.detail=detail;
       rows.push(row)
     }
 
@@ -46372,8 +46345,7 @@ const Achievements=(()=>{
       const label=key==='steps'?'첫걸음 연습':s.egg==='giant'?'얕은 물 적응':'첫 수영 연습';
       if(stage!==1&&p.count<target)continue;
       add('home','baby-'+key,key==='steps'?'walk':'swim',label+' '+target+'회 완주하기',
-        label+'의 모든 코스',p.count>=target,[p.count,target],
-        p.count<target&&p.nextTitle&&'다음 코스까지 '+(p.next-p.count)+'회')
+        label+'의 모든 코스',p.count>=target,[p.count,target])
     }
     if(stage>=1)add('home','shop-walk','home','어린이 거북이로 자라기','거북상점 산책',stage>=2);
     if(stage>=2)add('home','village-walk','home','어른 거북이로 자라기','마을 산책과 꾸미기',adult);
@@ -46382,7 +46354,7 @@ const Achievements=(()=>{
     const village=(adult||!!progress.adultAt)&&
       [s,...Object.values(s.family||{})].some(p=>unlocks.has({...p,rewards:s.rewards},'village-walk'));
     if(village||progress.freeze)add('town','freeze','duck','곽곽이 집에서 ‘무궁화 꽃이 피었습니다’ 이기기',
-      '길에서 곽곽이 만나기와 술래잡기',progress.freeze);
+      '술래잡기 해금',progress.freeze);
     if(village||earned('play'))add('town','play','tree','정자나무에서 이장 할아버지와 오목을 두고 이기기','놀이터',earned('play'));
     if(village||earned('pond'))add('town','pond','home','거북이 '+town.pondDay+'일 키우기',
       '연못',earned('pond'),[town.pondDays(s,nowMs),town.pondDay]);
@@ -46390,18 +46362,16 @@ const Achievements=(()=>{
     // A task granting two unlocks has one button, one receipt and one payout.
     const farm=errands.farmOpen(book),trade=errands.tradeOpen(book);
     if(progress.rescued&&has('ox')||earned('garden')){
-      const caught=errands.objectives('ox','pond',null,place);
-      const left=caught.filter(item=>!item.count);
-      add('town','garden','pond','연못에서 다섯 종류를 낚고 축돌이에게 보고하기',
-        farm?'농지와 십이지 주민':'농지',earned('garden'),[caught.length-left.length,caught.length],
-        left.length?'남은 종류 · '+left.map(t=>t.task).join(', '):'이제 축돌이에게 보고하세요.')
+      const legacyFarm=earned('garden')&&!farm;
+      add('town','garden','errand',legacyFarm?'연못에서 다섯 종류를 낚고 축돌이에게 보고하기':'축돌이의 첫 부탁 들어주기',
+        legacyFarm?'농지':'농지, 주민 해금',earned('garden'))
     }
     const destinations=town.destinations,visited=destinations.filter(open).length;
     if(earned('pets')||open('restaurant')&&visited===destinations.length-1)
-      add('town','pets','walk','마을의 상시 장소 모두 열기','애완동물샵',earned('pets'),[visited,destinations.length]);
+      add('town','pets','walk','마을의 모든 장소 밝히기','애완동물샵',earned('pets'),[visited,destinations.length]);
 
     const training=family.trainingReady(s);
-    if(adult)add('sport','training','home','친밀도 '+family.trainingBond+' 달성하기','훈련과 훈련 수첩',
+    if(adult)add('sport','training','home','친밀도 '+family.trainingBond+' 달성하기','훈련 해금',
       family.trainingEarned(s),[s.bond||0,family.trainingBond]);
     const basic=meet.basicCount(trainedTrick),total=meet.basic.length+meet.advanced.length;
     const mastered=basic===meet.basic.length;
@@ -46437,31 +46407,13 @@ const Achievements=(()=>{
       const jobs=errands.oxChain.slice(1);
       const farmCount=jobs.filter(id=>book?.oxDone?.includes(id)).length;
       add(restaurant?'food':'town','restaurant','farm','축돌이의 농사 부탁 다섯 가지 완료하기',
-        trade?'거북식당과 축돌이의 물물교환':'거북식당',restaurantDone,[farmCount,jobs.length],restaurantDone?'':farmHint(place))
+        trade?'거북식당, 축돌이와 물물교환 해금':'거북식당',restaurantDone,[farmCount,jobs.length])
     }
     if(!restaurant)return rows;
-    const ledger=place.restaurant;
-    const shifts=Number.isSafeInteger(ledger?.shifts)&&ledger.shifts>0?ledger.shifts:0;
-    const reviewed=ledger?.shiftServed>0&&['완벽','좋음','나쁨'].includes(ledger.criticGrade);
-    const nextVisit=Math.ceil((shifts+1+Number(reviewed))/kitchen.visitEvery)*kitchen.visitEvery;
-    add('food','market','restaurant','미식가에게 낸 요리 '+kitchen.tastingSize+'개 모두 ‘완벽’ 받기',
-      '야시장',earned('market'),null,'미식가는 '+kitchen.visitEvery+'회마다 방문해요. 다음 방문은 '+nextVisit+'번째 영업이에요.');
+    add('food','market','restaurant','미식가의 테스트 합격하기','야시장',earned('market'));
     for(const id of ['oven','soda']){
-      const {name,price}=kitchen.equipment[id];
-      add('food',id,'restaurant','거북식당에서 '+name+' 구입하기',id==='oven'?'오븐 요리':'음료 주문',
-        kitchen.owns(s,id),null,'기기 가격 · '+price+'쉘')
-    }
-    // Show collection tasks only once the station and ingredient sources
-    // are accessible. The finished dish remains a surprise until claimed.
-    for(const dish of kitchen.dishes){
-      const keys=kitchen.discoveryIngredients(dish);
-      const done=kitchen.eligible(s,dish);
-      if(!done&&dish.station==='oven'&&!kitchen.enabled(s,'oven'))continue;
-      const missing=keys.filter(k=>!kitchen.foundIngredient(s,k));
-      if(missing.some(k=>kitchen.tradeIds.includes(k)?!trade:!open(crops[k]?'garden':'pond')))continue;
-      const ingredients=keys.map(k=>kitchen.names[k]).join(' · ');
-      add('food','recipe-'+dish.id,'recipe',ingredients+(keys.length>1?' 한 번씩 얻기':' 얻기'),dish.n+' 레시피',
-        done,[keys.length-missing.length,keys.length],missing.map(ingredientHint).join(' · '))
+      const {name}=kitchen.equipment[id];
+      add('food',id,'restaurant','거북식당에서 '+name+' 구입하기',id==='oven'?'오븐 요리':'음료 주문',kitchen.owns(s,id))
     }
     return rows
   }
@@ -48001,6 +47953,7 @@ function boot(hot,switching=false){
   Cooking.rememberRecipes(S);
   for(const pet of PetFamily.members(S)){
     if(pet.tut?.lesson==='requests'){delete pet.tut.lesson;delete pet.tut.seen}
+    if(pet.tut?.lesson==='notebook'){pet.tut.lesson='trophies';delete pet.tut.seen}
     Mood.normalize(pet,now());Practice.normalize(pet.practiceData)
   }
   Friendships.normalize(PetFamily.members(S),now());
@@ -48828,7 +48781,6 @@ function vEnsure(pet){
   pet.voice={name:{n:count(name.n,VN),w:[]},tr,sk};
   if(!pet.practiceData||typeof pet.practiceData!=='object'||Array.isArray(pet.practiceData))pet.practiceData={};
   PetFamily.rememberBond(pet);
-  if(pet.tut?.lesson==='notebook')delete pet.tut.seen;
   if(/^tr[1-4]$/.test(pet.tut?.st)&&!PetFamily.trainingReady(pet))pet.tut={st:'wait',ack:1};
   if(name.pending===true&&pet.name)pet.voice.name.pending=true
 }
@@ -56984,7 +56936,7 @@ const guides={
   incub:['light','heart','wipe','ash'],
   grow:['steps','swim','palm'],
   feed:['youngPet'],
-  adult:['outfits','notebook','trophies','town','gym']
+  adult:['outfits','trophies','town','gym']
 };
 $('stageGuide').onclick=()=>{
   if(!developer)return;
@@ -57024,14 +56976,13 @@ function lessonCard(key){
     palm:['손바닥 위에서 쓰다듬기','오른쪽의 ‘손바닥’을 누르면 아기가 스스로 손 위에 올라와요. 그때 머리나 등을 살살 쓰다듬으면 더 친해질 수 있어요.',null,'손바닥 안내'],
     youngPet:['방에서 쓰다듬기','‘부르기’를 누르거나 ‘말하기’로 이름을 불러 보세요. 거북이가 다가오면 머리나 등을 살살 문질러 주세요. 먹이, 목욕, 장난감을 쓰는 중이라면 켜진 버튼을 한 번 더 눌러 끄세요.','#whistleb','거북이를 불러 쓰다듬기'],
     outfits:['나만의 옷장',villageReady()?'오른쪽 ‘꾸미기’를 열어요. 거북상점에서 산 옷과 안경을 여기서 입혀요.':'옷장에서는 거북이에게 옷과 안경을 입혀요. 서로 다른 부위의 장식은 함께 착용할 수 있어요.','#dressb','꾸미기 열기'],
-    notebook:['도전과제','왼쪽 아래 ‘도전과제’에서 지금 할 수 있는 일을 확인해요. ‘달성’을 누르면 새 기능이 열리고 쉘을 받아요.',null,'도전과제 안내'],
     trophies:['모아 둔 트로피','거실의 트로피함에서는 가족이 함께 모은 트로피와 기념사진을 볼 수 있어요.',null,'거실의 트로피함'],
     town:['마을 산책',toyLesson()?'거북상점에서 첫 장난감을 골라요.':'빛나는 원에서 장소에 들어갈 수 있어요. 돌아올 때는 집 앞에서 ‘귀가하기’를 눌러요.','#walkb','산책과 상점'],
     gym:['체육관','체육관 안에서 수영과 어질리티를 연습할 수 있어요. 대회는 입구 맞은편 접수대에서 신청해요.','#walkb','마을 둘러보기']
   };
   const [title,x,target,c]=cards[key],list=course(),number=list.indexOf(key)+1;
   const pet=key==='youngPet'&&FM.on;
-  const info=EarlyLife.isIntro(key)||key==='outfits'&&!villageReady()||key==='gym'||key==='town'||key==='trophies'||key==='notebook';
+  const info=EarlyLife.isIntro(key)||key==='outfits'&&!villageReady()||key==='gym'||key==='town'||key==='trophies';
   return {id:'lesson-'+key,t:GST[S.stage].n+' · '+number+'/'+list.length+'　'+title,x,
     c:pet?(FM.arr?'거북이의 등을 문질러요':'가까이 올 때까지 기다려요'):c,tg:pet?null:target,
     b:[[info?(key==='gym'?'알겠어요':'다음'):'해 볼게요',info?'nextLesson':'go',1]]}
@@ -57048,7 +56999,7 @@ function lessonDone(key){
 function lessonTargets(key){
   if($('ov-early').classList.contains('on'))return `#ov-early [data-early="${key}"],#ov-early [data-close],#ov-early .sheet`;
   if(ovOn())return '.ov.on,.ov.on *';
-  if(TU.open||EarlyLife.isIntro(key)||key==='notebook')return '#tut [data-tu]';
+  if(TU.open||EarlyLife.isIntro(key))return '#tut [data-tu]';
   if(NUR.anim||NUR.hatch>=0)return ':not(*)';
   const voice='#callb,#vbar input,#vbar button';
   if(key==='youngPet')return '#tchip,#whistleb,'+voice+',#stage > canvas';
@@ -57364,7 +57315,7 @@ const goalBook=(()=>{
   const dialog=$('ov-achievements'),button=$('achieveb'),list=$('goalList'),notice=$('goalNotice');
   const filters=[...$('goalGroups').querySelectorAll('button')],pending=$('goalPending');
   const icons={tree:'s-tree',home:'s-home',walk:'i-walk',shop:'s-storefront',swim:'s-pond',duck:'s-friend',
-    pond:'s-pond',farm:'s-leaf',restaurant:'s-restaurant',training:'i-book',trophy:'s-gym',recipe:'s-restaurant'};
+    pond:'s-pond',errand:'i-quest-active',farm:'s-leaf',restaurant:'s-restaurant',training:'i-book',trophy:'s-gym'};
   let page='home',rows=[],checkAt=0,signature='',latest='';
   let onReturn;
   const read=()=>Achievements.list(S,now(),lessonComplete);
@@ -57410,10 +57361,6 @@ const goalBook=(()=>{
       info.className='goalReceipt';
       info.textContent=r.unlock;
       item.querySelector('.goalCopy').append(info)
-    }
-    if(r.detail){
-      const hint=document.createElement('p');hint.className='goalHint';hint.textContent=r.detail;
-      item.querySelector('.goalCopy').append(hint)
     }
     const state=document.createElement(available(r)?'button':'span');
     state.className='goalState';
@@ -57512,10 +57459,8 @@ const goalBook=(()=>{
     page=rows.find(r=>r.id===result.id)?.group||page;
     render(true);
     list.querySelector('[data-goal-id="'+result.id+'"]')?.scrollIntoView({block:'nearest'});
-    const art=$('goalPrizeArt');
-    const dish=Cooking.dishes.find(d=>'recipe-'+d.id===result.id);
-    art.innerHTML=dish?KitchenMenu.art(dish):'<svg><use href="#i-award"/></svg>';
-    uiText($('goalUnlock'),jo(result.unlock,'이','가')+' 해금되었습니다.');
+    const content=result.unlock.replace(/ 해금$/,'');
+    uiText($('goalUnlock'),jo(content,'이','가')+' 해금되었습니다.');
     uiText($('goalBonus'),'+'+result.bonus+'쉘');
     notice.showModal();SND.coin()
   });
