@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001977510,0019283153-->
+<head><!--turtle-media:0001977083,0019282726-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1637,7 +1637,7 @@ body.cutting .bub{pointer-events:none}
 html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13px);left:-2px;height:26px;border-left:1px solid var(--edge)}
 #ov-achievements .sheet{display:flex;flex-direction:column;position:relative;padding:0;overflow:hidden;width:min(824px,100%);height:min(522px,90dvh);font:17px/1.26 Jua,sans-serif;word-break:keep-all;background:#fffbef}
 #ov-achievements .sh{flex:none;gap:12px;color:#fff9e6;background:linear-gradient(#206b59,#145345);border-bottom:3px solid #e2b86e;padding:10px 14px}
-#goalTitle,#goalPending,#goalGroups button,.goalState,.goalMeta{display:flex;align-items:center;gap:7px}
+#goalTitle,#goalPending,#goalGroups button,.goalState{display:flex;align-items:center;gap:7px}
 #goalTitle{white-space:nowrap}
 #goalTitle svg{width:33px;height:37px}
 #goalCount{color:#ffedab;margin-right:auto;white-space:nowrap}
@@ -1666,14 +1666,9 @@ html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13p
 #goalList .done:not(.claimed){background:linear-gradient(90deg,transparent,#ffe5a353 15%,#ffe5a353 85%,transparent)}
 #goalList .done .goalArt{color:#8a4e17;background:linear-gradient(#ffdd74,#ffca61);box-shadow:inset 0 0 0 2px #d99435,inset 0 0 0 4px #fff1ba,0 2px 0 #b97122}
 .goalCopy{flex:1;overflow-wrap:anywhere}
-.goalMeta{flex-wrap:wrap;row-gap:3px}
-.goalMeta b{font:20px/1.23 Jua,sans-serif;color:#184c40}
-.goalMeta small{white-space:nowrap;color:#597964;font-size:13px;max-width:9em;text-overflow:ellipsis;overflow:hidden}
-.goalMeta small:before{content:"· ";color:#a7ac92}
+.goalMeta{display:block;font:20px/1.23 Jua,sans-serif;color:#184c40}
 .goalCopy p{font-size:16px;color:#425b50;margin:3px 0 0}
-.goalCopy .goalReceipt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 9px;color:#17684c;margin-top:4px}
-.goalReceipt strong{display:inline-flex;align-items:center;gap:3px;font-weight:400;color:#824722;white-space:nowrap}
-.goalReceipt svg{width:18px;height:18px}
+.goalCopy .goalReceipt{color:#17684c;margin-top:4px}
 .goalCopy .goalHint{color:#8e501c;font-size:15px}
 .goalState{color:#6e7769;flex:none;font-size:15px;justify-content:center;position:relative;white-space:nowrap;min-width:66px;gap:4px}
 .goalState i{height:5px;background:#dedcca;border-radius:6px;position:absolute;top:110%;width:100%;overflow:hidden}
@@ -1698,7 +1693,7 @@ html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13p
  #goalList{padding:0 11px}
  #goalList li{gap:9px;padding:10px 1px;min-height:66px}
  #goalList .goalArt{width:38px;height:38px}
- .goalMeta b{font-size:18px}
+ .goalMeta{font-size:18px}
  .goalCopy p{font-size:15px}
  .goalCopy .goalHint,.goalState{font-size:14px}
  .goalState{min-width:56px}
@@ -1707,7 +1702,7 @@ html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13p
  #goalList .goalArt{display:none}
  #goalList li{gap:6px}
  #goalGroups button{gap:4px;padding-inline:7px}
- .goalMeta b{font-size:17px}
+ .goalMeta{font-size:17px}
  .goalCopy p{font-size:14px}
 }
 @media(max-width:530px){
@@ -46437,11 +46432,12 @@ const Achievements=(()=>{
       '세 종목의 왕관',crown,[wins,sports.length]);
 
     const restaurant=open('restaurant');
-    if(farm&&open('garden')||earned('restaurant')){
+    const restaurantDone=earned('restaurant');
+    if(farm&&open('garden')||restaurantDone){
       const jobs=errands.oxChain.slice(1);
       const farmCount=jobs.filter(id=>book?.oxDone?.includes(id)).length;
       add(restaurant?'food':'town','restaurant','farm','축돌이의 농사 부탁 다섯 가지 완료하기',
-        trade?'거북식당과 축돌이의 물물교환':'거북식당',earned('restaurant'),[farmCount,jobs.length],restaurant?'':farmHint(place))
+        trade?'거북식당과 축돌이의 물물교환':'거북식당',restaurantDone,[farmCount,jobs.length],restaurantDone?'':farmHint(place))
     }
     if(!restaurant)return rows;
     const ledger=place.restaurant;
@@ -57407,14 +57403,12 @@ const goalBook=(()=>{
     item.classList.toggle('done',r.done);
     item.classList.toggle('claimed',r.claimed);
     item.innerHTML='<span class="goalArt"><svg aria-hidden="true"><use href="#'+icons[r.icon]+'"/></svg></span>'+
-      '<div class="goalCopy"><div class="goalMeta"><b></b><small></small></div></div>';
+      '<div class="goalCopy"><b class="goalMeta"></b></div>';
     item.querySelector('b').textContent=r.title;
-    item.querySelector('small').textContent=r.scope==='personal'?NM():'가족';
     if(r.claimed){
       const info=document.createElement('p');
       info.className='goalReceipt';
-      info.innerHTML='<span></span><strong><svg aria-hidden="true"><use href="#i-coin"/></svg>+'+r.bonus+'쉘</strong>';
-      info.firstChild.textContent=r.unlock;
+      info.textContent=r.unlock;
       item.querySelector('.goalCopy').append(info)
     }
     if(r.detail){
