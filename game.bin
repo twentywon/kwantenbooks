@@ -31841,7 +31841,25 @@ if(typeof module!=='undefined')module.exports=Errands;
 const TownProgress=(()=>{
   const quests=typeof module!=='undefined'&&module.exports?require('./errands'):Errands;
   const unlocks=typeof module==='undefined'?Unlocks:require('./unlocks');
-  const delay=5*86400000;
+  const day=86400000,pondDay=5;
+  // The hatch date is day one on the turtle's info card.
+  function raisingDay(p,time){
+    const born=+p.born;
+    return Number.isFinite(born)&&born>0?Math.max(1,1+Math.floor((time-born)/day)):0
+  }
+  function pondDays(s,time,progress=s?.place?.progress){
+    if(s){
+      let days=0,hatched=false;
+      for(const pet of [s,...Object.values(s.family||{})]){
+        if(!(pet?.stage>0))continue;
+        hatched=true;
+        days=Math.max(days,raisingDay(pet,time))
+      }
+      if(days||!hatched)return days
+    }
+    // Use the adult milestone only when no hatch date was recorded.
+    return progress?.adultAt?raisingDay({born:progress.adultAt},time):0
+  }
   const destinations=['bakery','hospital','gym','tree','friend','play','pond','garden','restaurant'];
   const catches=quests.residents.ox.tasks.pond.items.map(item=>item.key);
   function prepare(s,time){
@@ -31876,7 +31894,7 @@ const TownProgress=(()=>{
   }
   function advance(place,time,s){
     const p=place.progress;
-    if(!p.pond&&p.adultAt&&time-p.adultAt>=delay)p.pond=true;
+    if(!p.pond&&((s&&unlocks.paid(s,'pond'))||pondDays(s,time,p)>=pondDay))p.pond=true;
     if(p.pond)delete p.checkAlbum;
     if(!p.pets&&destinations.every(id=>open(place,id,s)))p.pets=true
   }
@@ -31917,7 +31935,7 @@ const TownProgress=(()=>{
     if(catches.includes(id))p.caught[id]=true;
     return false
   }
-  return {prepare,restoreDate,advance,earned,open,catchOne,delay,destinations,catches}
+  return {prepare,restoreDate,advance,earned,open,catchOne,raisingDay,pondDays,pondDay,destinations,catches}
 })();
 if(typeof module!=='undefined')module.exports=TownProgress;
 
@@ -46272,7 +46290,6 @@ const Achievements=(()=>{
   const kitchen=node?require('./cooking'):Cooking;
   const {crops}=node?require('./cultivation'):Cultivation;
   const unlocks=node?require('./unlocks'):Unlocks;
-  const day=86400000;
   const rewards={
     vendor:5,'shop-walk':10,'village-walk':20,'baby-steps':10,'baby-swim':10,
     expansion:20,freeze:10,play:20,pond:20,ox:20,garden:30,restaurant:50,pets:50,
@@ -46349,11 +46366,9 @@ const Achievements=(()=>{
     if(village||progress.freeze)add('town','freeze','duck','곽곽이 집에서 ‘무궁화 꽃이 피었습니다’ 이기기',
       '길에서 곽곽이 만나기와 술래잡기',progress.freeze);
     if(village||earned('play'))add('town','play','tree','정자나무에서 이장 할아버지와 오목을 두고 이기기','놀이터',earned('play'));
-    const days=progress.adultAt?(nowMs-progress.adultAt)/day:0;
-    const pondDays=town.delay/day;
-    if(village||earned('pond'))add('town','pond','home','첫 거북이가 어른이 된 날부터 '+pondDays+'일 보내기',
-      '연못',earned('pond'),[days,pondDays]);
-    if(open('pond')||progress.rescued)add('town','ox','pond','연못에서 거북이 한 마리 구출하기','축돌이 만나기',progress.rescued);
+    if(village||earned('pond'))add('town','pond','home','거북이 '+town.pondDay+'일 키우기',
+      '연못',earned('pond'),[town.pondDays(s,nowMs),town.pondDay]);
+    if(village&&open('pond')||progress.rescued)add('town','ox','pond','연못에서 거북이 한 마리 구출하기','축돌이 만나기',progress.rescued);
     // A task granting two unlocks has one button, one receipt and one payout.
     const farm=errands.farmOpen(book),trade=errands.tradeOpen(book);
     if(progress.rescued&&has('ox')||earned('garden')){
@@ -46456,7 +46471,16 @@ const Achievements=(()=>{
     }
     return {id,unlock:row.unlock,bonus}
   }
-  return {list,claim}
+  // The family pond is the only automatic award. Use the same one-time
+  // receipt, coin credit and save rollback as the other achievements.
+  function collectPond(s,time,save){
+    if(unlocks.paid(s,'pond'))return null;
+    const place=s.place;
+    if(!place.progress.pond&&town.pondDays(s,time)<town.pondDay)return null;
+    town.advance(place,time,s);
+    return claim(s,'pond',time,undefined,save)
+  }
+  return {list,claim,collectPond}
 })();
 if(typeof module!=='undefined')module.exports=Achievements;
 
@@ -51673,7 +51697,7 @@ function drawStatus(){
     const v=k==='mood'?Mood.display(p):measured||low?Math.floor(p[k]):Math.round(p[k]);
     uiText($('v-'+k),v);$('b-'+k).style.width=v+'%'
   }
-  uiText($('day'),(Math.floor((now()-p.born)/864e5)+1)+'일째');
+  uiText($('day'),TownProgress.raisingDay(p,now())+'일째');
   uiText($('len'),(bodySize(p)*30).toFixed(1)+'cm');
   uiText($('stg'),`${s}단계 · ${GST[s].n}`+(s<3?` (${(Math.floor(Math.min(1,k)*1000)/10).toFixed(1)}%)`:''));
 }
@@ -54464,7 +54488,7 @@ $('codel').addEventListener('click',async()=>{
   if(!o){codeReset();$('codem').textContent='저장 코드를 찾을 수 없어요. 숫자 6자리나 이전 코드를 확인해 주세요.';return}
   const nm=String(o.name).slice(0,8)||(+o.stage===0?'알':'아기 거북이');
   if(codeArm!==raw){codeArm=raw;$('codel').textContent='한 번 더 누르면 불러오기';
-    $('codem').textContent=`${jo(nm,'을','를')} 불러와요. 키운 날 ${Math.floor((now()-(+o.born))/864e5)+1}일째, 쉘 ${Math.max(0,Math.floor(+o.coins||0))}개예요. 지금 거북이는 이 거북이로 바뀌어요.`;return}
+    $('codem').textContent=`${jo(nm,'을','를')} 불러와요. 키운 날 ${TownProgress.raisingDay(o,now())}일째, 쉘 ${Math.max(0,Math.floor(+o.coins||0))}개예요. 지금 거북이는 이 거북이로 바뀌어요.`;return}
   loadFamily(o);
   note(`${jo(NM(),'이','가')} 이 기기로 이사 왔어요!`)});
 
@@ -54798,6 +54822,7 @@ function fullMap(){
     svg.innerHTML=mapBase().replace(/id="/g,'id="big-').replace(/url\(#/g,'url(#big-')+
       '<g id="bigEvents"></g><g id="bigStops"></g><g id="bigArrow">'+arrowShape+'</g>'
   }
+  goalBook.syncPond();
   TownProgress.advance(S.place,now(),S);
   const travel=canMapTravel();
   $('wt').textContent=travel?'눌러서 이동':'우리 마을';
@@ -55462,6 +55487,7 @@ function beginWalk(){
   resetSteer();
   // Face from the doorway out to the road, including on the first shop walk.
   WK.shopOnly=!villageReady();
+  goalBook.syncPond();
   TownProgress.advance(S.place,now(),S);
   WK.roads=WK.shopOnly?shopRoads:roads;
   const {x,z}=WK.roads.home,[roadX,roadZ]=VNODE[VSTOP.home.node];
@@ -57301,6 +57327,19 @@ const goalBook=(()=>{
   let onReturn;
   const read=()=>Achievements.list(S,now(),lessonComplete);
   const available=r=>r.done&&!r.claimed;
+  function persist(){
+    save();return !!playtest||!writeFailed
+  }
+  function syncPond(){
+    const result=Achievements.collectPond(S,now(),persist);
+    if(!result)return;
+    uiText($('coin'),coinBalance());
+    if(WK.on){
+      recordWalkGain('coins',result.bonus);
+      refreshTown();
+      if(!PX.on){streetActions();hudWalk()}
+    }
+  }
   function update(next){
     const first=next.find(r=>available(r)&&!rows.some(old=>old.id===r.id&&old.done));
     if(first)latest=first.id;
@@ -57312,6 +57351,8 @@ const goalBook=(()=>{
   }
   function reset(){
     if(notice.open)notice.close();
+    // Boot saves the whole normalized household after offline care is applied.
+    Achievements.collectPond(S,now());
     page='home';checkAt=0;latest='';rows=read();update(rows)
   }
   function rowView(r){
@@ -57387,6 +57428,7 @@ const goalBook=(()=>{
   function open(group,resume){
     if(ovOn()||!S.egg||lessonControls())return;
     onReturn=resume;
+    syncPond();
     update(read());
     const focus=rows.find(r=>r.id===latest&&available(r))||rows.find(available);
     page=group||focus?.group||page;
@@ -57416,9 +57458,7 @@ const goalBook=(()=>{
   list.addEventListener('click',e=>{
     const target=e.target.closest('[data-claim]');
     if(!target||!dialog.classList.contains('on')||notice.open)return;
-    const result=Achievements.claim(S,target.dataset.claim,now(),lessonComplete,()=>{
-      save();return !!playtest||!writeFailed
-    });
+    const result=Achievements.claim(S,target.dataset.claim,now(),lessonComplete,persist);
     if(!result){
       if(writeFailed)note('보상을 저장하지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요.');
       return
@@ -57447,10 +57487,11 @@ const goalBook=(()=>{
   function refresh(){
     if(!ready||!S.egg||TU.intro||now()<checkAt)return;
     checkAt=now()+1000;
+    syncPond();
     update(read());
     if(dialog.classList.contains('on')&&signature!==JSON.stringify(rows))render(true)
   }
-  return {reset,refresh,open,closed,walkBadge,pending:group=>read().some(r=>r.group===group&&available(r))}
+  return {reset,refresh,open,closed,walkBadge,syncPond,pending:group=>read().some(r=>r.group===group&&available(r))}
 })();
 $('workShed').onclick=()=>{
   $('ov-work').classList.remove('on');
@@ -63623,8 +63664,6 @@ function start(data){
     if(TY.st==='held')handAt(0,0,false);spawnToy(k);SND.boop();hush(`${jo(t.n,'을','를')} 꺼냈어요. ${t.d}${bat(t.d)?'이에요':'예요'}.`)});
   setMode('pet',true);setFood('lettuce');clock();clockTimer=setInterval(()=>{
     clock();
-    const p=S.place.progress;
-    if(!p.pond&&p.adultAt&&now()-p.adultAt>=TownProgress.delay){refreshTown();save()}
     if($('ov-weather').classList.contains('on'))weatherView.render();
     if(!document.hidden&&ready)waterFromRain()
   },10000);
