@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001977033,0019282676-->
+<head><!--turtle-media:0001977676,0019283319-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2742,6 +2742,12 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
 #rhud[data-sport=agility] #roundTime{background:#fff9e6;color:#183e32}
 #rhud[data-sport=agility] #rquit{background:#173b30da}
 #rhud[data-sport=agility] #gameTape::after{background:#ffc35f;height:3px}
+#fieldFault{position:absolute;left:50%;bottom:max(7dvh,env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;align-items:center;gap:.7em;padding:.3em .32em .3em .86em;white-space:nowrap;pointer-events:none;
+  border-radius:2em;background:#38271ff2;color:#fff9e6;box-shadow:0 2px 6px #1c261d44;font-size:clamp(16px,4.4dvh,23px)}
+#fieldFault strong{border-radius:2em;padding:.22em .65em;font-weight:400;background:#ffca76;color:#5c2713}
+#fieldFault.recovered{background:#133d30f2}
+#fieldFault.recovered strong{background:#b8efb2;color:#153e31}
 #rhud[data-sport=agility] .rcount{font-size:clamp(40px,11vmin,86px)}
 @media(max-height:440px){
  #rhud[data-sport=agility] #gameTape>*{padding:8px 11px;font-size:15px}
@@ -4143,6 +4149,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
         <span class="ring" id="rring"></span>
       </button>
     </div>
+    <div id="fieldFault" role="status" hidden><span></span><strong></strong></div>
     <div id="matchHud" hidden>
       <div id="gameTape"><b id="roundLabel"></b><span id="roundStat"></span><strong id="roundTime"></strong></div>
       <div id="fieldHud" hidden>
@@ -16611,15 +16618,28 @@ const Agility=(()=>{
     return {before:g.startSkill,level:g.skill}
   }
   const speed=(fitness,pace,skill)=>2.24*(1+fitness*.0012)*pace*(1+skill*.0012);
-  function begin(tier,fitness,pace=1,level=0){
+  function begin(tier,fitness,pace=1,level=0,random=Math.random){
     const course=tier===null?gym:courses[tier];
     const nav=course.nav??=paths.create(course);
     const initial=proficiency(level),skill=Math.floor(initial);
     return {field:true,tier:tier??0,practice:tier===null,course,nav,fitness,pace,initial,
       startSkill:skill,skill,distance:0,...course.start,a:course.stations[0].a,cyc:0,t:0,v:0,
       speed:speed(fitness,pace,skill),next:0,height:0,pitch:0,tilt,wet:false,
+      random,added:0,lastFault:null,judged:null,hitRail:0,
       crossing:null,route:[],target:null,selected:null,jump:null,done:false,travel:0,
       moving:false,impact:0,immersion:0,follow:null,weaveFrom:0,weaveCount:0,weaveSide:0,weaveTap:null}
+  }
+  // Keep penalties off the movement clock, board animation and swim beat.
+  const time=g=>g.t+g.added;
+  function fault(g,st){
+    // Courses can only progress forward. Even a save uses this attempt,
+    // including when the player re-enters a tunnel or retries a pole.
+    if(g.judged===st)return;
+    g.judged=st;
+    const recovered=st.kind!=='hurdle'&&g.random()<g.skill/200;
+    const seconds=g.practice||recovered?0:st.cross?3:2;
+    g.lastFault={st,at:g.t,reason:key(st),seconds,recovered};
+    g.added+=seconds
   }
   function face(g,a,dt){
     const delta=Math.atan2(Math.sin(a-g.a),Math.cos(a-g.a));
@@ -16705,7 +16725,11 @@ const Agility=(()=>{
       if(from>=st.length)return false;
       to=0
     }else{
-      if(!board){
+      if(board){
+        // A tap on the plank itself projects at most to its end. Only a
+        // request to step onto the far floor while tipping is premature.
+        if(p&&from>st.length/2+1e-6&&g.tilt>-tilt&&to>st.length+1e-6)fault(g,st)
+      }else{
         // Include the tunnel landing at the far lip. A roof tap just
         // above the turtle can be very close to its current position.
         if(to>=st.length-.17)to=end;
@@ -16746,15 +16770,22 @@ const Agility=(()=>{
   }
   function enter(g){
     const st=g.crossing=g.selected;
+    if(g.practice)g.judged=null;
     g.selected=null;g.travel=-st.pad;
     g.jump=st.kind==='hurdle'?st:null;
     g.goal=g.jump?st.length:g.travel;
-    if(!g.jump)g.v=0
+    if(!g.jump)g.v=0;
+    else{
+      // Roll once at takeoff. A short jump clips the final rail with
+      // the hind feet, not the first rail of a spread.
+      const risk=(st.cross?.16:.10)*(1-g.skill/100);
+      g.hitRail=g.random()<risk?st.length/2+st.spread+.25:0
+    }
   }
   function leave(g){
     dismount(g);
     g.crossing=g.jump=g.target=null;
-    g.travel=0;
+    g.travel=g.hitRail=0;
     if(!g.practice)g.done=++g.next===g.course.stations.length;
     const next=g.follow;
     g.follow=null;
@@ -16774,16 +16805,22 @@ const Agility=(()=>{
       g.weaveFrom=-g.weaveFrom;
       g.weaveCount=g.weaveSide=0;g.weaveTap=null
     }
-    if(!g.weaveFrom&&Math.abs(x)>=end-.14)g.weaveFrom=x<0?-1:1;
+    if(!g.weaveFrom&&Math.abs(x)>=end-.14){
+      g.weaveFrom=x<0?-1:1;
+      if(g.practice&&g.judged===st)g.judged=null
+    }
     if(!g.weaveFrom)return;
     const pole=st.poles.at(g.weaveFrom>0?-g.weaveCount-1:g.weaveCount);
     const at=forward(pole,st);
-    if(g.weaveFrom*(previous-at)<-.001||g.weaveFrom*(x-at)>.001)return;
-    if(g.weaveTap===g.target||side*g.weaveSide>0)return;
+    if(g.weaveFrom*(previous-x)<=0||g.weaveFrom*(previous-at)<-.001||g.weaveFrom*(x-at)>.001)return;
+    if(g.weaveTap===g.target||side*g.weaveSide>0){
+      fault(g,st);
+      return
+    }
     g.weaveTap=g.target;g.weaveSide=Math.sign(side);
     if(++g.weaveCount===st.poles.length){
       g.weaveFrom=g.weaveCount=g.weaveSide=0;g.weaveTap=null;
-      g.done=++g.next===g.course.stations.length
+      if(!g.practice)g.done=++g.next===g.course.stations.length
     }
   }
   function cross(g,dt){
@@ -16806,6 +16843,7 @@ const Agility=(()=>{
       }
     }
     const d=g.travel;
+    if(st.kind==='tunnel'&&d0>0&&d<=0)fault(g,st);
     const reached=d>=len+st.pad-1e-7;
     g.v=reached||pool&&(g.wet||d>=len)?stride:Math.abs(d-d0)/dt;
     if(d===g.goal&&(!reached||board)&&!g.wet){g.v=0;g.target=null}
@@ -16832,6 +16870,12 @@ const Agility=(()=>{
       const f=d/g.goal;
       g.height=2.12*f*(1-f);
       g.pitch=.23*Math.sin(2*pi*f);
+      if(g.hitRail){
+        const dip=ease(Math.max(0,1-Math.abs(d-g.hitRail)/.48));
+        g.height-=(st.cross?.16:.13)*dip;
+        g.pitch+=.12*dip;
+        if(d0<g.hitRail&&d>=g.hitRail)fault(g,st)
+      }
       if(reached){g.pitch=g.height=0;g.impact=1}
     }else if(st.kind==='pool'){
       const rim=clamp(Math.min(d,len-d)/.35,0,1);
@@ -16855,8 +16899,13 @@ const Agility=(()=>{
       const distance=g.v*dt;
       if(d>distance){g.x+=(p.x-g.x)*distance/d;g.z+=(p.z-g.z)*distance/d}
       else{g.x=p.x;g.z=p.z;g.route.shift()}
-      const st=g.course.stations[g.next];
-      if(!g.practice&&st.poles)followLine(g,st,forward({x,z},st));
+      // Gym pole taps are unlabelled floor taps. Keep the practice row
+      // independent of the last piece of equipment the player selected.
+      const st=g.practice?drills.weave.stations[0]:g.course.stations[g.next];
+      if(st.poles&&!g.selected)followLine(g,st,forward({x,z},st));
+      else if(g.weaveFrom){
+        g.weaveFrom=g.weaveCount=g.weaveSide=0;g.weaveTap=null
+      }
       if(!g.route.length){
         g.target=null;
         if(g.selected)enter(g);
@@ -16883,7 +16932,7 @@ const Agility=(()=>{
     return g.goal-g.travel
   }
   return {courses,drills,names,key,tilt,boardTilt,boardPick,train,begin,point,approach,step,hit,
-    remaining,gym,ready,nearby,hint,proficiency}
+    remaining,time,gym,ready,nearby,hint,proficiency}
 })();
 if(typeof module!=='undefined')module.exports=Agility;
 
@@ -19194,7 +19243,7 @@ const Arenas=(()=>{
     return lawn
   }
   // Batch the repeated venue parts, preserving the independent rig and lights.
-  function batchParts(scene,fixed){
+  function batchParts(scene,fixed,onInstance){
     const sets=new Map();
     fixed.updateMatrixWorld(true);
     fixed.traverse(o=>{
@@ -19205,7 +19254,12 @@ const Arenas=(()=>{
     });
     for(const batch of sets.values())if(batch.length>1){
       const m=new T.InstancedMesh(batch[0].geometry,batch[0].material,batch.length);
-      batch.forEach((o,i)=>{m.setMatrixAt(i,o.matrixWorld);o.removeFromParent()});scene.add(m)
+      batch.forEach((o,i)=>{
+        m.setMatrixAt(i,o.matrixWorld);
+        onInstance?.(o,m,i);
+        o.removeFromParent()
+      });
+      scene.add(m)
     }
   }
   // A mint pointer marks the player's tap, distinct from the orange
@@ -19234,7 +19288,7 @@ const Arenas=(()=>{
   function equipment(scene,stations){
     const fixed=group(scene);
     const red='#d34221',chalk='#fff9ec',slate='#34444b',blue='#1672be',planks=[],tubes=[];
-    const rod=new T.CylinderGeometry(1,1,1,14);
+    const rod=new T.CylinderGeometry(1,1,1,14),bars=new Map(),stripes=new Map();
     const pole=(p,c,x,y,z,r,h)=>mesh(p,rod,c,x,y,z,r,h,r);
 
     function hurdle(st){
@@ -19251,8 +19305,16 @@ const Arenas=(()=>{
         }
         if(rails.length===1)box(frame,red,-.172,.23,z,.513,.059,.072).rotation.z=.79
       }
+      // Only the last rail can be clipped. Keep its five stripes in
+      // the same batches as the other poles, including in the gym.
+      const bar=[];
+      bars.set(st,bar);
       for(const x of rails){
-        for(let i=-2;i<=2;i++)pole(frame,i%2?red:chalk,x,height,i*.218,.046,.219).rotation.x=pi/2
+        for(let i=-2;i<=2;i++){
+          const part=pole(frame,i%2?red:chalk,x,height,i*.218,.046,.219);
+          part.rotation.x=pi/2;
+          if(x===rails.at(-1))stripes.set(part,bar)
+        }
       }
     }
     function balance(st){
@@ -19303,9 +19365,28 @@ const Arenas=(()=>{
         for(let i=0;i<5;i++)pole(fixed,i%2?chalk:red,x,.1+i*.169,z,.062,.17)
       }
     }
-    batchParts(scene,fixed);
+    batchParts(scene,fixed,(o,m,i)=>stripes.get(o)?.push({m,i,rest:o.matrixWorld}));
+    stripes.clear();
+    const shift=new T.Matrix4(),pose=new T.Matrix4();
+    let vibrating=null,finishTime=0;
+    function flex(st,offset){
+      shift.makeTranslation(offset*Math.cos(st.a),-.65*Math.abs(offset),-offset*Math.sin(st.a));
+      for(const {m,i,rest} of bars.get(st)){
+        m.setMatrixAt(i,pose.multiplyMatrices(shift,rest));
+        m.instanceMatrix.needsUpdate=true
+      }
+    }
     const {pin,ring,arrow}=fieldPin(scene);
     return (g,cam,dt=0,reset=!g)=>{
+      // The race clock stops on the final jump. Let the spring finish
+      // ringing there too, and restore the cached rig on an early exit.
+      finishTime=g?.done&&!reset?finishTime+dt:0;
+      const fault=!reset&&g?.lastFault;
+      const elapsed=fault?g.t-fault.at+finishTime:Infinity;
+      const rail=elapsed>=0&&elapsed<.72&&!fault.recovered&&bars.has(fault.st)?fault.st:null;
+      if(vibrating&&rail!==vibrating)flex(vibrating,0);
+      if(rail)flex(rail,.123*Math.sin(33*elapsed)*Math.exp(-6.5*elapsed));
+      vibrating=rail;
       const point=g?.target||(g?.pin?.until>g?.t&&g.pin);
       pin.visible=!!point&&!reset&&!g.done&&!g.wet;
       if(pin.visible){
@@ -46923,6 +47004,13 @@ const SND=(()=>{let ac=null,out=null,nb=null,raw=null,dec=false;const BUF={},las
       hiss(.17,1560,670,.12,.023,.65)
     },
     agilityLand(){smp('agilityLand',.43,1,{gap:.1,offset:0})},
+    railHit(){
+      if(!ok())return;
+      hiss(.065,1750,720,.19,0,1.2);
+      tone(380,310,.11,'triangle',.12);
+      tone(715,630,.08,'sine',.06,.014);
+      tone(310,265,.09,'triangle',.05,.1)
+    },
     flagPass(){smp('flagPass',.41,1,{gap:.13,offset:0})},
     applause(){smp('applause',.32,1,{gap:2.95,offset:0})},
     cheer(){smp('cheer',.34,1,{gap:3.05,offset:0})},
@@ -52992,7 +53080,7 @@ function startRace(ci){
   }
   Object.assign(RC,{on:true,id:sport,phase:'intro',t:0,tr:0,ci,last:-9,stam:100,combo:0,
     bi:-1,ck:-1,endT:0,game:null,order:null,lineAt:0,report:-1,mic:false,
-    finishClock:0,speed:1,finishView:0});
+    finishClock:0,speed:1,finishView:0,shownFault:null});
   $('meetPhoto').hidden=true;
   $('ov-res').classList.toggle('competition',!practice);
   $('rhud').classList.remove('atFinish');
@@ -53026,7 +53114,7 @@ function startRace(ci){
     $('rbeat').className='ready';
     strokeRing(-1)
   }
-  for(const id of ['rbtn','lapmap','matchHud','liveLine','awardHud','scoreReveal','applause'])$(id).hidden=true;
+  for(const id of ['rbtn','lapmap','matchHud','fieldFault','liveLine','awardHud','scoreReveal','applause'])$(id).hidden=true;
   $('rhud').classList.remove('fieldSwim');
   $('fieldHud').hidden=!course;
   $('courseMap').hidden=!course;
@@ -53364,6 +53452,7 @@ function stepEvent(dt){
     if(RC.id==='agility'){
       const wet=g.wet,jump=g.jump,skill=g.skill;
       Tournament.stepCourse(g,dt);
+      fieldJudgement(g);
       if(g.field&&(wet||g.wet))fieldSwimming(g,wet,dt);
       if(RC.practice&&g.skill!==skill){Agility.train(S.practiceData,g);save()}
       if(!jump&&g.jump)SND.whoosh();
@@ -53376,7 +53465,7 @@ function stepEvent(dt){
     }
     if(g.done){
       RC.phase='fin';RC.endT=RC.tr;
-      RC.rs[0].fin=RC.id==='agility'?g.t:Tournament.score(g).total;
+      RC.rs[0].fin=RC.id==='agility'?Agility.time(g):Tournament.score(g).total;
       stopMeetInput();$('liveLine').hidden=$('matchHud').hidden=true;
       if(RC.id==='talent')results();
       else count('골인!')
@@ -53461,11 +53550,28 @@ function fieldMap(g){
   ctx.moveTo(.72,0);ctx.lineTo(-.46,.4);ctx.lineTo(-.28,0);ctx.lineTo(-.46,-.4);
   ctx.closePath();ctx.fillStyle='#fff';ctx.strokeStyle='#153b2c';ctx.lineWidth=.21;ctx.stroke();ctx.fill()
 }
+// Separate from the course map so a penalty on the last rail stays
+// legible through the finish shot. Practice shows the cause only.
+function fieldJudgement(g){
+  const f=g.lastFault;
+  if(!f)return;
+  const badge=$('fieldFault');
+  if(f!==RC.shownFault){
+    RC.shownFault=f;
+    const label={hurdle:'허들 막대에 걸림',cross:'두 번째 막대에 걸림',board:'시소에서 일찍 내림',
+      tunnel:'터널 입구로 되돌아옴',weave:'지그재그 순서 실수'}[f.reason];
+    badge.classList.toggle('recovered',f.recovered);
+    badge.firstElementChild.textContent=label;
+    badge.lastElementChild.textContent=f.recovered?'만회!':f.seconds?'+'+f.seconds+'초':'연습';
+    badge.hidden=false;
+    if(f.st.kind==='hurdle')SND.railHit()
+  }else if(!badge.hidden&&g.t-f.at>=1.7)badge.hidden=true
+}
 function fieldHud(g){
   const arrow=$('fieldArrow'),st=Agility.nearby(g);
   uiText($('roundLabel'),RC.practice?'자유 연습':RC.cup.n);
   uiText($('roundStat'),'숙련도 '+g.skill);
-  uiText($('roundTime'),g.t.toFixed(1)+'초');
+  uiText($('roundTime'),Agility.time(g).toFixed(1)+'초');
   $('gameTape').style.setProperty('--progress',g.skill+'%');
   fieldMap(g);
   uiHidden(arrow,!st||RC.phase!=='run'||g.practice||!!g.selected||!!g.crossing);
@@ -53627,7 +53733,7 @@ function results(){
     $('judges').innerHTML=judges.map((n,i)=>'<div>'+TalentJudges.names[i]+' · '+TalentJudges.criteria[i]+'<b>'+n+'</b></div>').join('');
   }
   $('detail').textContent=talent?'지정 동작 '+g.hits+'/'+g.required+' · 자유 연기 '+g.unique.size+'종 · 평균 '+me.fin.toFixed(1)+'점':
-    swim?'23 m 수영 · 한 바퀴':'어질리티 · '+g.t.toFixed(2)+'초';
+    swim?'23 m 수영 · 한 바퀴':'주행 '+g.t.toFixed(2)+'초 · 벌점 '+g.added+'초 · 최종 '+me.fin.toFixed(2)+'초';
   if(talent){
     const missing=new Set(g.rounds.flatMap(r=>r.seq||[]).filter(k=>!g.moves.includes(k)));
     if(missing.size)$('detail').append(document.createElement('br'),'아직 못 배운 재주 · '+[...missing].map(k=>TRK[k].n).join(', '))
@@ -53651,6 +53757,7 @@ function results(){
   }else startPodium()
 }
 function startPodium(){
+  $('fieldFault').hidden=true;
   $('scoreReveal').hidden=true;
   RC.phase='award';RC.t=0;
   $('rhud').classList.add('podium');$('liveLine').hidden=$('matchHud').hidden=true;$('awardHud').hidden=false;
