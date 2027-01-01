@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001976472,0019282115-->
+<head><!--turtle-media:0001977510,0019283153-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -936,9 +936,9 @@ html.nur #careRail{top:165px;bottom:85px}
 body:is(.racing,.walking,.placing) #trainb{display:none}
 @media(max-height:570px){#trainb{min-height:34px;font-size:14px}}
 .hudb .dock:has(#callb[hidden]):has(#roomBack[hidden]){display:none}
-:is(#callb,#roomBack){width:68px;height:68px;border-radius:50%;background:#207957;border:2px solid #d4f0b2;color:#fffced;gap:2px;font-size:14px}
-:is(#callb,#roomBack):hover,#callb[aria-pressed=true]{background:#e66243}
-:is(#callb,#roomBack) svg{width:26px;height:26px}
+:is(#whistleb,#callb,#roomBack){width:68px;height:68px;border-radius:50%;background:#207957;border:2px solid #d4f0b2;color:#fffced;gap:2px;font-size:14px}
+:is(#whistleb,#callb,#roomBack):hover,#callb[aria-pressed=true]{background:#e66243}
+:is(#whistleb,#callb,#roomBack) svg{width:26px;height:26px}
 #journal{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:3;padding:5px;gap:3px;background:var(--glass2)}
 #journal .fb{position:relative;flex-direction:row;gap:7px;min-height:46px;padding:4px 11px 4px 5px;font-size:16px}
 #journal .ico{width:34px;height:34px;color:#ffe597}
@@ -956,10 +956,10 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
   #journal{left:var(--safeX,9px);bottom:var(--safeB,8px);padding:3px;border-radius:18px}
   #journal .fb{min-height:41px;padding:4px 8px 4px 4px;font-size:14px;gap:5px}
   #journal .ico{width:30px;height:30px}
-  :is(#callb,#roomBack){width:55px;height:55px;font-size:12px}
+  :is(#whistleb,#callb,#roomBack){width:55px;height:55px;font-size:12px}
 }
 @media(max-width:580px){#careRail{bottom:10px}}
-@media(max-width:1000px){
+@media(max-width:1130px){
   #journal{left:max(6px,env(safe-area-inset-left));padding:3px;gap:1px}
   #journal .fb{flex-direction:column;gap:2px;font-size:12px;min-width:44px;padding:3px}
   #journal .ico{width:28px;height:28px}
@@ -1072,7 +1072,7 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 .intro .intitle span:nth-child(n+4){color:#ffe78a}
 .intro .insub{color:#fffdf0;margin-top:.5em;text-shadow:0 2px 5px #302614,0 0 12px #281a08}
 .intro .instart{padding:.58em 1.3em;box-shadow:0 4px 0 #236657}
-:is(#fan,#journal) button:disabled,#callb:disabled{opacity:.52;cursor:default}
+:is(#fan,#journal) button:disabled,:is(#whistleb,#callb):disabled{opacity:.52;cursor:default}
 @media(max-height:570px){:is(#fan,#journal) button:disabled::after{display:none}}
 #ov-stat .sh{gap:2px}
 #ov-stat .sh .x{margin-left:auto;flex:none}
@@ -1723,7 +1723,7 @@ html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13p
 #learnedCount{color:#ffdf84;font-weight:400}
 #nameHint,#renameWait{margin:5px 0 9px;color:#365a4b;font:16px/1.3 Jua,sans-serif;word-break:keep-all}
 #ov-name :is(input,button):disabled{opacity:.6;cursor:default}
-#callb{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+:is(#whistleb,#callb){-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #vlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow-y:auto;overscroll-behavior:contain;min-height:0;font-family:Jua,sans-serif;scrollbar-width:thin;scrollbar-color:#99b7a3 transparent}
 #vlist section{--paper:#f2f7eb;--rule:#d4e5d5;--cover:#206857;--muted:#688578;--accent:#c8ee9a}
 #vlist section+section{--paper:#f6f2fa;--rule:#e7dbef;--cover:#69498e;--muted:#867399;--accent:#ffdb80}
@@ -2451,18 +2451,27 @@ html.nur #careRail{bottom:100px}
  html.nur #careRail{top:141px}
  html.nur #careRail .fb{min-height:clamp(28px,calc((100dvh - 158px - var(--safeB)) / 4),38px)}
 }
-/* Leave the microphone centered beside the home button. */
-.dock #roomBack{
- position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);padding:0;
+/* Keep the microphone and its training controls centered. */
+.dock #whistleb{right:calc(100% + 6px)}
+.dock #roomBack{left:calc(100% + 6px)}
+.dock :is(#whistleb,#roomBack){
+ position:absolute;top:50%;transform:translateY(-50%);padding:0;
  touch-action:manipulation;pointer-events:auto;white-space:nowrap;
  box-shadow:0 0 0 4px var(--glass),0 8px 20px #06161355
 }
-.dock #roomBack:active{transform:translateY(calc(-50% + 2px))}
+.dock :is(#whistleb,#roomBack):active{transform:translateY(calc(-50% + 2px))}
 .dock #callb[hidden]+#roomBack{position:static;transform:none;box-shadow:none}
 .dock #callb[hidden]+#roomBack:active{transform:translateY(2px)}
 .dock #roomBack:disabled{opacity:.6;cursor:default}
 @media(orientation:landscape) and (max-height:570px){
  .dock #roomBack{font-size:11px}
+}
+@media(max-width:640px) and (orientation:landscape){
+ #journal:has(#errandBook:not([hidden])) .fb{min-width:36px;padding-inline:1px;font-size:11px}
+}
+@media(max-width:560px) and (orientation:landscape){
+ #journal:has(#errandBook:not([hidden])){display:grid;grid-template-columns:repeat(2,1fr)}
+ #journal:has(#errandBook:not([hidden]))::before,#journal:has(#errandBook:not([hidden]))::after{display:none}
 }
 #careRail #fan.stove .fb:not(.supply){display:none}
 :is(#careRail,#snailRail) .supply{white-space:nowrap}
@@ -3752,6 +3761,13 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     </div>
     <button class="wa wl" id="trainb" hidden></button>
     <div class="dock">
+      <button type="button" class="callb" id="whistleb" aria-label="부르기" title="거북이 부르기" hidden>
+        <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 12h12v6l-10 2a8 8 0 1 1-8-9h2v4h4z"/>
+          <circle cx="11" cy="19" r="3.2"/><path d="M12 6 10 3m7 3 1-4m4 6 3-2"/>
+        </svg>
+        <span>부르기</span>
+      </button>
       <button class="callb" id="callb" aria-label="말하기" aria-pressed="false" title="거북이에게 말해요. 이름을 부르면 다가와요"><svg aria-hidden="true"><use href="#i-mic"/></svg><span id="callt">말하기</span></button>
       <button class="callb" id="roomBack" aria-label="집 전체 보기" title="집 전체 보기"><svg aria-hidden="true"><use href="#s-home"/></svg><span id="roomBackText">집 전체</span></button>
     </div>
@@ -28118,7 +28134,7 @@ const Cultivation=(()=>{
     rice:      {area:'field',n:'벼',seed:12,oldMin:240,k:1,col:'#e8c565'},
     wheat:     {area:'field',n:'밀',seed:10,oldMin:180,k:1,col:'#d8a94d'}
   };
-  const tankCapacity=100,wetMs=8*36e5;
+  const tankCapacity=100,wetMs=8*36e5,fertilizerHours=8;
   const weedInterval=24*36e5,compostMs=30*6e4;
   const side=16,grainsPerPacket=16;
   const areaOf=i=>i<6?'bed':i<12?'orchard':'field';
@@ -28383,11 +28399,13 @@ const Cultivation=(()=>{
     if(q.length>1&&q[q.length-2]>q[q.length-1])q.sort((a,b)=>a-b)
   }
   function fertilize(g,p,now,free=false){
-    if(!p?.c||!g.plots.includes(p)||p.f||!free&&!g.fert)return false;
+    if(!p?.c||!g.plots.includes(p)||p.f||now<p.t||!free&&!g.fert)return false;
     advance(p,now,Math.random);
     if(p.dead||p.g>=1)return false;
     if(!free)g.fert--;
     p.f=1;
+    // Only growth advances. Moisture and watering credit stay on the real clock.
+    p.g=progress(p,now+fertilizerHours*36e5);
     return true
   }
   // dt is time in seconds spent spraying this target. Settle only that
@@ -28431,7 +28449,7 @@ const Cultivation=(()=>{
     return n
   }
   return {crops,groups,areaOf,isSapling,progress,remainingMs,hasHarvest,workSummary,timeLeft,careHint,prepare,sow,remaining,till,clearDead,yieldOf,harvest,fillTank,fertilize,spray,
-    cutWeed,compostStatus,collect,compostMs,moisture,tick,rain,wetMs,tankCapacity,grainsPerPacket,side}
+    cutWeed,compostStatus,collect,compostMs,moisture,tick,rain,wetMs,tankCapacity,fertilizerHours,grainsPerPacket,side}
 })();
 if(typeof module!=='undefined')module.exports=Cultivation;
 
@@ -46561,7 +46579,7 @@ const FOODS={
 const SHAMPOO_PRICE=5;
 const DECO=RoomDecor.catalog;
 const ST=[['hunger','배부름','#f29a3a'],['mood','기분','#ff5d7d'],['clean','청결','#2aa3c6'],['bond','친밀도','#3f9a45']];
-const HINT0={pet:'말하기로 이름을 불러 가까이 오면 등을 쓰다듬어 주세요.',feed:'사료는 거실의 빈 밥그릇에, 다른 먹이는 빈 바닥에 놓아 주세요.',brush:'목욕은 풀장에서 해요. 물에 들어가면 등껍질을 문질러 주세요.',play:'장난감을 톡 누르거나 던질 방향으로 가볍게 튕겨요. 멀면 바닥을 눌러 가져오게 해요.'};const HINT=HINT0;
+const HINT0={pet:'‘부르기’를 누르고 거북이가 다가오면 등을 쓰다듬어 주세요.',feed:'사료는 거실의 빈 밥그릇에, 다른 먹이는 빈 바닥에 놓아 주세요.',brush:'목욕은 풀장에서 해요. 물에 들어가면 등껍질을 문질러 주세요.',play:'장난감을 톡 누르거나 던질 방향으로 가볍게 튕겨요. 멀면 바닥을 눌러 가져오게 해요.'};const HINT=HINT0;
 const CUPS=Swim.cups;
 const now=()=>Date.now(),cl=v=>Math.max(0,Math.min(100,+v||0)),V=()=>new THREE.Vector3();
 const bat=w=>{const c=w.charCodeAt(w.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0};
@@ -48813,7 +48831,8 @@ function vEnsure(pet){
   if(name.pending===true&&pet.name)pet.voice.name.pending=true
 }
 const vName=()=>S.voice.name.n>=VN;
-const needsNameLesson=()=>!vName();
+// After a whistle, an adult can follow learned commands even without a name recording.
+const needsNameLesson=()=>!vName()&&!(S.stage>=3&&FM.on&&Object.keys(S.voice.tr).some(trainedTrick));
 const wq=w=>`‘${w}’`,rago=w=>wq(w)+(bat(w)?'이라고':'라고');
 function speechContext(stage=null){
   const tricks={};
@@ -48824,10 +48843,10 @@ function speechContext(stage=null){
     training:!stage&&TR.on?TR.k:null,stage,
     nameLesson:!stage&&(S.stage===1||needsNameLesson())}
 }
-function canHear(){
+function canHear(control=$('vin')){
   if(!ready||!S.stage||document.hidden||activity||NUR.hatch>=0||$('callb').disabled||RC.on||WK.on||pxOn()||ovOn())return false;
   const allowed=lessonControls();
-  return !allowed||$('vin').matches(allowed)
+  return !allowed||control.matches(allowed)
 }
 // A valid non-match has a reaction. A skipped noise never reaches it.
 const speechPuzzle={on:false,elapsed:0,actor:null};
@@ -48881,6 +48900,25 @@ function vHeard(text){
   hear(txt,m)
 }
 
+function callBaby(){
+  Mood.reward(S,'call',2,now());
+  NUR.called=16;NUR.near=false;NUR.cam='tank';resetPeek();ZM=1;
+  NUR.B.sleep=NUR.B.busy=0;setMode('pet',true);trst();SND.call();say('네!')
+}
+// A whistle is a direct invitation. It never supplies a voice sample or a name lesson.
+function whistle(){
+  if(!canHear($('whistleb'))||MG.on||NUR.anim||NUR.evo||TR.on||VC.st!=='idle'||
+     commands.active()||T.trick||T.chain||T.handFood)return;
+  if(VC.typed||VC.retry||VC.error)cancelSpeech();
+  clearPuzzle();
+  if(S.stage===1){SND.wake();return callBaby()}
+  if(mode!=='pet')setMode('pet',true);
+  FM.q=null;FM.idle=0;
+  if(FM.on){SND.wake();SND.call()}
+  inviteTurtle();
+  if(S.tut.st==='call'&&FM.on)tutSet('feed')
+}
+
 /* --- hearing --- */
 function hear(raw,match){
   const txt=String(raw||'').replace(/[\s\u200b]+/g,' ').replace(/^[\s.,!?~]+|[\s.,!?~]+$/g,'').slice(0,80);
@@ -48895,10 +48933,7 @@ function hear(raw,match){
       advanceName();
       save()
     }
-    Mood.reward(S,'call',2,now());
-    NUR.called=16;NUR.near=false;NUR.cam='tank';resetPeek();ZM=1;
-    NUR.B.sleep=NUR.B.busy=0;setMode('pet',true);trst();SND.call();say('네!');
-    return
+    return callBaby()
   }
   if(needsNameLesson()){
     if(!m.call)return;
@@ -48929,13 +48964,16 @@ function runNextCommand(){
     if(!FM.on)extensions.watch({key:S.petId})
   }
   if(call){
-    Mood.reward(S,'call',2,now());
-    if(!FM.on)callTurtle();
-    else if(!k){T.nod=.5;say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}
+    inviteTurtle(k)
     if(!k)return;
     if(!FM.arr){FM.q={k,call:false};return}
   }
   if(k)voiceTrick(k)
+}
+function inviteTurtle(trick){
+  Mood.reward(S,'call',2,now());
+  if(!FM.on)callTurtle();
+  else if(!trick){T.nod=.5;say(['네!','여기 있어요','왜요?'][Math.random()*3|0])}
 }
 function voiceTrick(k){
   const r=S.voice.tr[k],D=TRK[k],nd=vNeed(k);
@@ -49132,12 +49170,13 @@ function trst(){const row=$('vrow'),fm=FM.on&&!RC.on&&!WK.on&&!pxOn(),tb=$('trai
 function namePrompt(){
   const available=ready&&S.stage>0&&!TU.intro&&!TU.open&&!MG.on&&!NUR.anim&&!NUR.evo&&
     VC.st==='idle'&&!VC.typed&&!VC.retry&&!VC.error&&canHear();
-  const teaching=S.name&&needsNameLesson()&&(S.stage>=2||S.voice.name.pending);
+  const teaching=available&&S.name&&needsNameLesson()&&
+    (VC.d?commands.book().progress('call')>0:S.voice.name.n>0);
   const visible=available&&(!S.name||teaching);
   uiHidden($('namePrompt'),!visible);
   if(!visible)return;
   uiText($('nameHelp'),!S.name?'이름을 직접 적어 주세요':VC.d?
-    '‘말하기’를 누르고 이름을 불러 주세요 · '+commands.book().progress('call')+'/3':'이름을 적어 불러 주세요')
+    '이름 연습 · '+commands.book().progress('call')+'/3':'이름 연습 · '+S.voice.name.n+'/'+VN)
 }
 function vAsk(){
   if(TR.on)return wq(TRK[TR.k].n)+'만 말해요';
@@ -52236,7 +52275,7 @@ function cameraLevel(){
     camMode!=='wide'||FM.on||mode==='brush'||mode==='play'&&TY.g&&!TY.wand;
   return focused?'focus':'room'
 }
-const roomOnlyControls=document.querySelectorAll('#callb,#fan [data-mode="feed"],#fan [data-mode="play"]');
+const roomOnlyControls=document.querySelectorAll('#whistleb,#callb,#fan [data-mode="feed"],#fan [data-mode="play"]');
 function viewButton(){
   const level=cameraLevel(),b=$('roomBack');
   markCareMode(extensions.session.recall?'brush':mode);
@@ -56524,7 +56563,7 @@ function tapRoom(e){
   }
   if(hitFamily(e))return;
   const pet=cast(e,[...W.hitHead,...W.hitBody]);
-  if(pet)note('말하기로 이름을 부르면 가까이에서 쓰다듬을 수 있어요.');
+  if(pet)note('‘부르기’를 누르면 거북이가 가까이 와요.');
 }
 // Only a completed tap off the pet ends a visit. Feet and outfits count too.
 function dismissCall(e){
@@ -56914,6 +56953,7 @@ $('devStages').onclick=e=>{
 
 $('sndb').addEventListener('click',()=>{S.snd=!S.snd;if(!S.snd)commands.silence();SND.volume();framePace.reset();ui();save();hush(S.snd?'소리를 켰어요.':'소리를 껐어요.');if(S.snd)SND.boop()});
 
+$('whistleb').addEventListener('click',whistle);
 bindTalkButton($('callb'),()=>micOpen(false),()=>!VC.typed&&S.stage>0&&!!S.name);
 $('vx').addEventListener('click',()=>cancelSpeech());
 $('vRetry').addEventListener('click',()=>{
@@ -56958,7 +56998,7 @@ function course(){
   if(S.tut.st==='done'||S.tut.ack&&['incub','grow','wait'].includes(S.tut.st)){
     if(S.stage===0)return guides.incub;
     if(S.stage===1)return guides.grow;
-    if(S.stage===2)return vName()?guides.feed:[];
+    if(S.stage===2)return guides.feed;
     return guides.adult
   }
   if(S.stage===0&&S.tut.st==='incub')return guides.incub;
@@ -56980,7 +57020,7 @@ function lessonCard(key){
     steps:['첫걸음 연습','‘첫 연습’에서 깃발을 따라 걸어 보세요. 레버로 방향을 조절하며 마지막 깃발까지 가면 돼요.',null,'첫걸음 연습 안내'],
     swim:[giant?'얕은 물 적응':'첫 수영 연습',giant?'갈라파고스땅거북은 ‘첫 연습’에서 ‘얕은 물 적응’을 고르면 물속을 걸으며 연습할 수 있어요.':'‘첫 연습’에서 ‘첫 수영 연습’을 고르면 아기와 함께 깃발을 따라 헤엄칠 수 있어요. 연습을 마치면 심폐지구력이 올라요.',null,giant?'얕은 물 적응 안내':'첫 수영 연습 안내'],
     palm:['손바닥 위에서 쓰다듬기','오른쪽의 ‘손바닥’을 누르면 아기가 스스로 손 위에 올라와요. 그때 머리나 등을 살살 쓰다듬으면 더 친해질 수 있어요.',null,'손바닥 안내'],
-    youngPet:['방에서 쓰다듬기','‘말하기’로 이름을 불러 가까이 오면 머리나 등을 살살 문질러 주세요. 먹이, 목욕, 장난감을 쓰는 중이라면 켜진 버튼을 한 번 더 눌러 끄세요.','#callb','이름을 불러 쓰다듬기'],
+    youngPet:['방에서 쓰다듬기','‘부르기’를 누르거나 ‘말하기’로 이름을 불러 보세요. 거북이가 다가오면 머리나 등을 살살 문질러 주세요. 먹이, 목욕, 장난감을 쓰는 중이라면 켜진 버튼을 한 번 더 눌러 끄세요.','#whistleb','거북이를 불러 쓰다듬기'],
     outfits:['나만의 옷장',villageReady()?'오른쪽 ‘꾸미기’를 열어요. 거북상점에서 산 옷과 안경을 여기서 입혀요.':'옷장에서는 거북이에게 옷과 안경을 입혀요. 서로 다른 부위의 장식은 함께 착용할 수 있어요.','#dressb','꾸미기 열기'],
     notebook:['도전과제','왼쪽 아래 ‘도전과제’에서 지금 할 수 있는 일을 확인해요. ‘달성’을 누르면 새 기능이 열리고 쉘을 받아요.',null,'도전과제 안내'],
     trophies:['모아 둔 트로피','거실의 트로피함에서는 가족이 함께 모은 트로피와 기념사진을 볼 수 있어요.',null,'거실의 트로피함'],
@@ -57009,7 +57049,7 @@ function lessonTargets(key){
   if(TU.open||EarlyLife.isIntro(key)||key==='notebook')return '#tut [data-tu]';
   if(NUR.anim||NUR.hatch>=0)return ':not(*)';
   const voice='#callb,#vbar input,#vbar button';
-  if(key==='youngPet')return '#tchip,'+voice+',#stage > canvas';
+  if(key==='youngPet')return '#tchip,#whistleb,'+voice+',#stage > canvas';
   const target=lessonCard(key).tg;
   return '#tchip,'+target+(['wipe','ash'].includes(key)?',#careWarn':'')
 }
@@ -57046,8 +57086,8 @@ function lessonControls(){
     case 'warm':allowed='#nchop';break;
     case 'fuel':case 'boil':allowed=surface;break;
     case 'pump':allowed='#npump';break;
-    case 'name':
-    case 'call':allowed=voice+',#nameType';break;
+    case 'name':allowed=voice+',#nameType';break;
+    case 'call':allowed='#whistleb,'+voice+',#nameType';break;
     case 'nfeed':
       if(NUR.F.length)break;
       allowed='[data-mode="feed"]'+(TU.foodChosen?','+surface:!$('tray').hidden?',[data-food]':'');
@@ -57057,7 +57097,7 @@ function lessonControls(){
       break;
     case 'bath':allowed='[data-mode="brush"]'+(mode==='brush'?','+surface:'');break;
     case 'play':allowed=mode==='play'?'[data-mode="play"],[data-toy],'+surface:'[data-mode="play"]';break;
-    case 'tr1':allowed=voice;break;
+    case 'tr1':allowed='#whistleb,'+voice;break;
     case 'tr2':allowed=surface;break;
     case 'tr3':allowed=TR.on?voice:'#trainb';break
   }
@@ -57129,14 +57169,14 @@ function tutSpec(){const st=S.tut.st,nm=NM(),via=s=>s,go=['알겠어요','go',1]
     }
     case 'grow':return S.tut.ack?null:{id:'grow',t:'아기 거북이 돌보기',x:`온도 ${TLO}~${THI}°C, 습도 ${HLO}% 이상, 배부름 ${GROW_HUNGER} 이상을 유지해 주세요. 배가 부르고 유리와 재받이가 깨끗할수록 빨리 자라요.`,c:'아기 키우기',b:[['알겠어요','ack',1]]};
     case 'name':return{id:'name',tg:'#callb'};
-    case 'call':return{id:'call',c:'이름 부르기',tg:'#callb'};
+    case 'call':return{id:'call',c:'거북이 부르기',tg:'#whistleb'};
     case 'feed':if(hasPellets())return{id:'eating',c:'밥 주기 · 다 먹을 때까지 기다려요'};
       if(TU.foodChosen)return{id:'feed',t:'밥 주기',x:dishHint,c:'밥 주기 · 빈 밥그릇을 눌러요',b:[go]};
       return{id:'feed',t:'밥 주기',x:`${jo(nm,'이','가')} 배가 고파 보여요. 오른쪽 ‘먹이’에서 ‘사료’를 고르고 거실의 빈 밥그릇을 눌러 주세요. 사료를 부어 주면 엉금엉금 다가와서 먹어요.`,c:$('tray').hidden?'밥 주기 · 오른쪽에서 ‘먹이’':'밥 주기 · ‘사료’를 눌러요',tg:$('tray').hidden?via('[data-mode="feed"]'):'[data-food="pellet"]',b:[go]};
     case 'bath':return{id:'bath',t:'목욕시키기',x:`등껍질에 물때가 끼었어요. 오른쪽에서 ‘목욕’을 고르면 ${jo(nm,'이','가')} 풀장으로 들어가요. 물에 들어가면 청결이 90이 될 때까지 등껍질을 문질러 주세요.`,c:mode!=='brush'?'목욕 · 오른쪽에서 ‘목욕’':'등껍질을 문질러요 · 청결 '+Math.floor(S.clean)+'/90',tg:mode!=='brush'?via('[data-mode="brush"]'):null,b:[go]};
     case 'play':return{id:'play',t:'놀아 주기',x:`오른쪽에서 ‘장난감’을 고르세요. 낚싯대는 화면을 쓸어 깃털을 흔들고, 다른 장난감은 가볍게 튕겨서 던져 주세요.`,c:mode!=='play'?'놀아 주기 · 오른쪽에서 ‘장난감’':TY.wand?'놀아 주기 · 깃털을 흔들어요':'놀아 주기 · 장난감을 톡 튕겨요',tg:mode!=='play'?via('[data-mode="play"]'):null,b:[go]};
     case 'wait':return S.tut.ack?null:{id:'wait',t:'돌보기를 다 배웠어요!',x:`어린 거북이는 배가 부르고 몸이 깨끗할수록 빨리 자라요. 거북상점까지 산책하며 장난감을 골라 보세요.`,c:'돌보기 완료',b:[['알겠어요','ack',1]]};
-    case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`‘말하기’를 누르고 ${jo(nm,'을','를')} 불러 앞으로 오게 해 주세요.`,c:'훈련 · 이름을 불러요',tg:'#callb',b:[go]};
+    case 'tr1':return{id:'tr1',t:'훈련을 해 봐요',x:`‘부르기’를 누르면 ${jo(nm,'이','가')} 가까이 와요. ‘말하기’로 이름을 불러도 돼요.`,c:'훈련 · 거북이 부르기',tg:'#whistleb',b:[go]};
     case 'tr2':return{id:'tr2',t:'손으로 동작 시키기',x:`가까이 온 ${jo(nm,'을','를')} 아래로 한 번 밀어 보세요. 납작 엎드릴 거예요.`,c:'훈련 · 아래로 밀어요',b:[go]};
     case 'tr3':return{id:'tr3',t:'엎드려 훈련',x:'‘말하기’ 위의 ‘훈련’을 눌러요. ‘지금 말하기’가 뜨면 “엎드려”라고 한 번 말해 주세요. 글자로도 입력할 수 있어요.',c:TR.on?'훈련 · “엎드려”라고 말해요':'‘말하기’ 위의 ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
     case 'tr4':return{id:'tr4',t:'동작을 익히는 법',x:`손으로 엎드리게 한 뒤 “엎드려”라고 말하는 연습을 총 ${VNB}번 하면, 말만 해도 엎드려요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 수첩',tg:'#bookb',b:[['알겠어요','end',1]]}}
@@ -57555,7 +57595,7 @@ document.addEventListener('keydown',e=>{
 });
 // A preview with no roaming residents has no active floor simulation.
 document.addEventListener('click',e=>{
-  if($('callb').disabled&&e.target.closest('#callb,#vbar,#tray,#ttray,[data-mode="feed"],[data-mode="play"]')){
+  if($('callb').disabled&&e.target.closest('#whistleb,#callb,#vbar,#tray,#ttray,[data-mode="feed"],[data-mode="play"]')){
     e.preventDefault();e.stopImmediatePropagation();return
   }
   if(!ovOn()&&extensions.browsing&&e.target.closest('#fan button:not(#wingb),#tchip'))extensions.resetCamera()
@@ -60664,6 +60704,7 @@ function showFarmStatus(h){
   uiText($('cropGrowthValue'),growth+'%');
   uiText($('cropWaterValue'),wet+'%')
 }
+const fertilizerEffect='성장 +'+Cultivation.fertilizerHours+'시간 · 수확 +1개';
 function bedActs(G,i){const p=G.plots[i],A=[];
   if(!p.c){
     const area=Cultivation.areaOf(i),have=Cultivation.groups[area].filter(k=>developer||G.seed[k]>0);
@@ -60680,9 +60721,9 @@ function bedActs(G,i){const p=G.plots[i],A=[];
   if(p.dead)return [{t:'죽은 작물 치우기',go:()=>{Cultivation.clearDead(G,p);dismissPanel();SND.plop();hush('다시 심을 수 있어요.')}}];
   if(p.g>=1)A.push({t:'수확하기',hi:1,crop:p.c,go:()=>harvest(G,p)});
   else{
-    if(!p.f)A.push({t:'비료 주기',sub:(developer?'∞':`${G.fert}봉지`)+' · 수확 +1개',dis:!developer&&G.fert<=0?'비료가 없어요. 가게에서 사거나 퇴비통에서 가져와요.':'',icon:'fert',go:()=>{
+    if(!p.f)A.push({t:'비료 주기',sub:(developer?'∞':`${G.fert}봉지`)+' · '+fertilizerEffect,dis:!developer&&G.fert<=0?'비료가 없어요. 가게에서 사거나 퇴비통에서 가져와요.':'',icon:'fert',go:()=>{
       if(!Cultivation.fertilize(G,p,nowM(),developer))return;
-      dismissPanel();SND.fertilizer();pfxAt('#5e4027',.3,6,{g:1.4});hush('비료를 줘서 수확량이 1개 늘었어요.')
+      dismissPanel();SND.fertilizer();pfxAt('#5e4027',.3,6,{g:1.4});hush(p.g>=1?'바로 수확할 수 있어요! 수확 +1개':fertilizerEffect)
     }});
     if(developer){
       const test=(t,go)=>A.push({t,sub:'테스트',go:()=>{
@@ -60741,7 +60782,7 @@ function stallActs(G){const A=[];
       if(!atSeedShop()||G.tractor||!payCoins(price))return;
       G.tractor=true;errandButtons();PX.P.vehicle.park();purchaseNotice('트랙터')
     }});
-  A.push({section:'equipment',t:'비료',icon:'fert',sub:'4쉘 · 수확 +1개',dis:!canAfford(4)?'쉘이 모자라요.':'',go:()=>{
+  A.push({section:'equipment',t:'비료',icon:'fert',sub:'4쉘 · '+fertilizerEffect,dis:!canAfford(4)?'쉘이 모자라요.':'',go:()=>{
     if(!payCoins(4))return;
     G.fert++;purchaseNotice('비료')
   }});
@@ -62233,8 +62274,9 @@ function nurStep(dt){const N=S.nur;
 }
 
 /* --- the baby in the tank --- */
+const babyWallMargin=()=>.056*NUR.babyScale;
 function babyNav(){
-  const r=.056*NUR.babyScale;
+  const r=babyWallMargin();
   if(!NUR.nav||NUR.navR!==r||NUR.navObs!==NUR.obs){
     NUR.nav=GroundPath.build(NUR.obs,BABY_CLEARANCE*NUR.babyScale,p=>Math.abs(p.x)<=NL.ix-r&&Math.abs(p.z)<=NL.iz-r);
     NUR.navR=r;NUR.navObs=NUR.obs
@@ -62440,7 +62482,8 @@ function babyStep(dt){const B=NUR.B,N=S.nur,z=babySize(),cold=N.t<TLO-1,dry=N.h<
     }
     if(NUR.called>0){
       NUR.called=Math.max(0,NUR.called-dt);if(!NUR.called)trst();
-      NUR.near=bSteer(0,NL.iz-.16*z,.017,.095,dt);
+      // Leave the same clearance as babyNav, even just after hatching.
+      NUR.near=bSteer(0,NL.iz-Math.max(.16*z,babyWallMargin()),.017,.095,dt);
       if(NUR.near){B.a+=angD(-Math.PI/2,B.a)*Math.min(1,dt*6);B.v=0}
     }else if(NUR.duck)peekAtDuck(B,dt);
     else if(tgt)approachBabyFood(B,tgt,dt,sp);
@@ -63054,6 +63097,7 @@ function stageUI(){if(!S)return;
   uiHidden($('nurPalm'),!early||s!==1);
   const text=s?'첫 연습':'알 관찰';
   uiText($('nurPlayTitle'),text);
+  uiHidden($('whistleb'),s===0);
   uiHidden($('callb'),s===0);
   updateViewButton();
   epickUI();nurUI();if(nurOn()||camMode==='display'||MG.on)freeBand()}
