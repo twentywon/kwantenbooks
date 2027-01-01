@@ -14947,9 +14947,10 @@ if(typeof module!=='undefined')module.exports=Footing;
 // Item slots are shared by individual pieces and complete sets.
 const Wardrobe=(()=>{
   const unlocks=typeof module==='undefined'?Unlocks:require('./unlocks');
+  const pieceNames={santa:['산타모자','흰 수염','빨간 양말'],gent:['중절모','금색 단안경','빨간 나비 넥타이']};
   const catalog={
     shades:['선글라스',50,'eyes','#26334c','시원한 검정 렌즈'],
-    santa:['산타 세트',100,'hat chin feet','#de3547','산타모자 · 흰 수염 · 빨간 양말'],
+    santa:['산타 세트',100,'hat chin feet','#de3547',pieceNames.santa.join(' · ')],
     ribbon:['리본',35,'hat','#fb7499','딸기빛 머리 리본'],
     sweater:['등껍질 스웨터',85,'shell','#287c89','눈꽃 무늬 니트'],
     scarf:['목도리',55,'neck','#f39835','포근한 줄무늬 목도리'],
@@ -14959,7 +14960,7 @@ const Wardrobe=(()=>{
     beret:['군인 베레모',70,'hat','#486144','올리브색 베레모'],
     black:['검은 뿔테 안경',60,'eyes','#272632','둥근 사각 테'],
     red:['빨간 안경',50,'eyes','#df223e','빨간 동그라미 테'],
-    gent:['신사 세트',100,'hat eyes neck','#40314c','중절모 · 금색 단안경 · 빨간 나비 넥타이'],
+    gent:['신사 세트',100,'hat eyes neck','#40314c',pieceNames.gent.join(' · ')],
     party:['고깔 모자',45,'hat','#9458d1','별사탕색 줄무늬'],
     muffs:['털 귀마개',65,'ears','#df88ba','복슬복슬한 분홍 털']
   };
@@ -14971,10 +14972,10 @@ const Wardrobe=(()=>{
   for(const id of ids){
     product[id]=id;
     if(!sets[id])continue;
-    const [,price,slots,color,label]=catalog[id];
+    const [,price,slots,color]=catalog[id];
     sets[id].forEach((piece,i)=>{
       product[piece]=id;
-      catalog[piece]=[label.split(' · ')[i],price,slots.split(' ')[i],color,catalog[id][0]+' 구성품']
+      catalog[piece]=[pieceNames[id][i],price,slots.split(' ')[i],color,catalog[id][0]+' 구성품']
     })
   }
   const pieces=id=>sets[id]||[id];
@@ -36828,7 +36829,7 @@ function voiceLessonPanel({$,commands,pet,items,allowed,mic,settings,learned}){
   function choose(row){
     if(!open()||live||owner!==pet()||!allowed())return;
     commands.silence();
-    selection={...row,draft:commands.book().beginRelearn(row.id,row.name)};
+    selection={...row,draft:commands.book().beginRelearn(row.id,row.word??row.name)};
     pick.hidden=true;detail.hidden=false;detail.scrollTop=0;
     back.setAttribute('aria-label','학습 목록으로');
     $('voiceKind').textContent=row.id==='call'?'이름 부르기':row.kind;
@@ -37280,6 +37281,10 @@ const Cooking=(()=>{
     if(poor.length*2>=results.length)return {grade:'나쁨',message:'재료 손질이 조금 아쉬워요.'};
     return {grade:'좋음',message:'맛있게 잘 먹었어요!'}
   }
+  // Keep the original grade on tickets, save data and CSS selectors.
+  function gradeLabel(grade){
+    return {완벽:'완벽',좋음:'좋음',나쁨:'나쁨'}[grade]??grade
+  }
   function orders(S,unlimited=false){
     return dishes.filter(r=>plan(S,r,unlimited))
   }
@@ -37531,7 +37536,7 @@ const Cooking=(()=>{
       progress:t=>Math.max(0,Math.min(1,t.time/duration[t.phase])),
       get open(){return open},get active(){return active}}
   }
-  return {names,fish,garlic,meats,tradeIds,trades,trade,equipment,owns,enabled,installed,drinks,drinkPrice,pourZone,ticketReview,tastingSize,visitEvery,
+  return {names,fish,garlic,meats,tradeIds,trades,trade,equipment,owns,enabled,installed,drinks,drinkPrice,pourZone,ticketReview,tastingSize,visitEvery,gradeLabel,
     recipes,dishes,discoveryIngredients,foundIngredient,eligible,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,orders,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
@@ -44642,7 +44647,7 @@ const Stove=(()=>{
           const desc=sticking>=1?'눌음':sticking>=.86?'위험':sticking>=.54?'주의':'양호';
           risk.dataset.zone=sticking>=1?'stuck':sticking>=.54?'risk':'safe';
           risk.setAttribute('aria-valuenow',level);
-          risk.setAttribute('aria-valuetext',desc==='눌음'?'눌음':desc+' '+level+'%');
+          risk.setAttribute('aria-valuetext',sticking>=1?desc:desc+' '+level+'%');
         }
       }else{
         needles[1].setAttribute('transform',align(value));
@@ -44816,8 +44821,8 @@ const Stove=(()=>{
       }
       gradeLabel.style.top=clock.classList.contains('wide')?value+'%':'';
       if(clock.dataset.grade!==grade){
-        clock.dataset.grade=grade;gradeLabel.textContent=grade;
-        clock.setAttribute('aria-valuetext',grade)
+        clock.dataset.grade=grade;gradeLabel.textContent=Cooking.gradeLabel(grade);
+        clock.setAttribute('aria-valuetext',gradeLabel.textContent)
       }
     }
     function heat(value,back,activeSide,canFinish,sticking){
@@ -45117,7 +45122,7 @@ const CookFinale=(()=>{
   }
   function stamp(host){
     const mark=host.querySelector('.gradeStamp');
-    if(mark){mark.textContent=mark.dataset.grade;mark.hidden=false}
+    if(mark){mark.textContent=Cooking.gradeLabel(mark.dataset.grade);mark.hidden=false}
   }
   function clear(host){
     host.hidden=true;host.replaceChildren();plate=null
@@ -45189,7 +45194,7 @@ const KitchenMenu=(()=>{
       '<path d="M7 38Q13 63 40 62T73 38" fill="#258577" stroke="#1e5c54" stroke-width="2"/>'+rim+meal+
       (special?'':'<path d="M41 31Q27 29 29 20Q41 19 41 31M41 31Q43 19 54 22Q53 32 41 31" fill="#56a044" stroke="#397a37"/>')+'</svg>'
   }
-  const stamp=grade=>'<span class="gradeStamp" data-grade="'+grade+'">'+grade+'</span>';
+  const stamp=grade=>'<span class="gradeStamp" data-grade="'+grade+'">'+Cooking.gradeLabel(grade)+'</span>';
   function rating({grade,message},who){
     return '<div class="gradeHead"><span>'+who+'</span>'+stamp(grade)+'</div><div class="remark">'+message+'</div>'
   }
@@ -45762,8 +45767,8 @@ const KitchenMenu=(()=>{
   function tastingResult(diner){
     const {perfect}=diner.verdict;
     const message=perfect===Cooking.tastingSize?'네 접시 모두 훌륭했어요!':'다음에 또 올게요.';
-    return '<strong>미식가 · 완벽 '+perfect+'/'+Cooking.tastingSize+'</strong>'+
-      '<div class="tastingMarks">'+diner.reviews.map((r,i)=>'<span aria-label="'+diner.dishes[i].n+' '+r.grade+'">'+
+    return '<strong>미식가 · '+Cooking.gradeLabel('완벽')+' '+perfect+'/'+Cooking.tastingSize+'</strong>'+
+      '<div class="tastingMarks">'+diner.reviews.map((r,i)=>'<span aria-label="'+diner.dishes[i].n+' '+Cooking.gradeLabel(r.grade)+'">'+
         art(diner.dishes[i])+stamp(r.grade)+'</span>').join('')+'</div>'+message
   }
   function view(){
@@ -48783,7 +48788,8 @@ function endFace(auto){FM.q=null;if(!FM.on)return;
 
 /* ---- Typed names, touch training and learned sound commands ---- */
 // Keep existing skill and tutorial counts for saves and keyboard play.
-// Keep game progression separate from acoustic learning.
+// Keep speech and save vocabulary stable even when the display labels change.
+const trickWords={down:'엎드려',paw:'손',flip:'뒤집어',hide:'쏘옥',spin:'돌아',stand:'일어서',shake:'도리도리',hstand:'물구나무',wmill:'윈드밀',roll:'굴러',dance:'춤춰'};
 const VN=5,VNB=3,VNA=8;
 // lv 0: basic (learned in VNB lessons); lv 1: advanced (starts from a held pose, often fails at first, VNA lessons)
 // hold: the turtle stays in that pose for a while; pre: the pose the trick starts from
@@ -48819,7 +48825,7 @@ function vEnsure(pet){
   // trick's progress and skill, using only its official label in backups.
   for(const [k,d] of Object.entries(TRK)){
     const n=count(old.tr?.[k]?.n,vNeed(k));
-    if(n)tr[k]={n,w:[d.n]};
+    if(n)tr[k]={n,w:[trickWords[k]]};
     const skill=count(old.sk?.[k],99);
     if(d.lv&&skill)sk[k]=skill
   }
@@ -48836,8 +48842,8 @@ const needsNameLesson=()=>!vName()&&!(S.stage>=3&&FM.on&&Object.keys(S.voice.tr)
 const wq=w=>`‘${w}’`,rago=w=>wq(w)+(bat(w)?'이라고':'라고');
 function speechContext(stage=null){
   const tricks={};
-  for(const [key,d] of Object.entries(TRK)){
-    tricks[key]={name:d.n,learned:trainedTrick(key)}
+  for(const [key,name] of Object.entries(trickWords)){
+    tricks[key]={name,learned:trainedTrick(key)}
   }
   return {petId:speechOwner(S),name:S.name,names:TypedCommands.nameForms(S.name),tricks,
     training:!stage&&TR.on?TR.k:null,stage,
@@ -49136,7 +49142,7 @@ function trainEnd(){if(!TR.on)return;TR.on=false;if(TR.offer)TR.offT=Math.max(TR
 function trainRep(){
   if(!TR.on||!trickUnlocked(TR.k))return trainEnd();
   const k=TR.k,D=TRK[k],nd=vNeed(k),w=D.n;
-  const r=S.voice.tr[k]??={n:0,w:[w]};
+  const r=S.voice.tr[k]??={n:0,w:[trickWords[k]]};
   if(r.n>=nd)return trainEnd();
   r.n++;
   Mood.reward(S,'learn',1.5,now());PetFamily.gainBond(S,.25,'trick');
@@ -49231,7 +49237,7 @@ function cancelSpeech(keepLesson=false){
 const commands=VoiceCommands.create({
   prefix:storagePrefix,ids:['call',...Object.keys(TRK)],
   owner:()=> (playtest?'preview/':'')+speechOwner(S),preview:()=>!!playtest,
-  title:id=>id==='call'?S.name:TRK[id].n,
+  title:id=>id==='call'?S.name:trickWords[id],
   allowed:(id,c)=>c.stage?RC.game.moves.includes(id):id==='call'||S.stage>=3&&
     Object.hasOwn(TRK,id)&&trainedTrick(id),
   vocabulary:c=>speechContext(c.stage?RC.game.moves:null),
@@ -49256,7 +49262,7 @@ const voiceLessons=voiceLessonPanel({
   items:()=>[
     {id:'call',name:NM()},
     ...Object.keys(TRK).filter(k=>S.stage>=3&&trainedTrick(k))
-      .map(id=>({id,name:TRK[id].n,kind:TRK[id].lv?'고급 동작':'기본 동작'}))
+      .map(id=>({id,name:TRK[id].n,word:trickWords[id],kind:TRK[id].lv?'고급 동작':'기본 동작'}))
   ],
   settings(){closeAll();settingsUI();show('settings');$('voiceSettings').focus()}
 });
@@ -56884,7 +56890,7 @@ function beginTest(id){
   }
   const weather=$('testSky').value,time=now();
   const tricks={};
-  for(const [k,d] of Object.entries(TRK))tricks[k]={n:vNeed(k),w:[d.n]};
+  for(const [k,word] of Object.entries(trickWords))tricks[k]={n:vNeed(k),w:[word]};
   const sample=TestScenes.setup(id,$('testEgg').value,$('testTrait').value,time,{
     fresh,toys:toyKeys,clothes:[...Wardrobe.ids,'crown'],furniture:DECO,tricks,cups:CUPS
   });
@@ -58676,7 +58682,7 @@ function interactHere(){
   const h=nearestAura(PX);if(!h)return;
   resetSteer();PX.v=PX.want=0;
   if(h.exit){exitPlace();return}
-  PX.a=PX.id==='garden'||h.n==='정자나무'?pface(h.x,h.z):h.fa??pface(h.x,h.z);
+  PX.a=PX.id==='garden'||h.faceTarget?pface(h.x,h.z):h.fa??pface(h.x,h.z);
   $('pinteract').hidden=true;openPanel(h)
 }
 $('pinteract').addEventListener('click',interactHere);
@@ -58870,10 +58876,10 @@ function moveControls(id){
   moveTools(hud.querySelector('.walkTools'));
   resetSteer();hud.append(stick,$('pinteract'));stick.hidden=false;$('pinteract').hidden=true;
 }
-function interactionButton(name,label){
+function interactionButton(name,label,exit=false){
   const b=$('pinteract');uiHidden(b,!name);
   if(!name)return;
-  const t=label==='나가기'?'':name;
+  const t=exit?'':name;
   uiText(b.firstElementChild,t);
   uiText(b.lastElementChild,label)
 }
@@ -58893,7 +58899,7 @@ function placeMarks(P){
   }
   const working=P.work?.controls(hidden);
   const here=hidden||training||working?null:nearestAura(PX);
-  interactionButton(here?.n,here?.exit?'나가기':here?.tractor?'타기':here?.omok?'오목 두기':'상호작용');
+  interactionButton(here?.n,here?.exit?'나가기':here?.tractor?'타기':here?.omok?'오목 두기':'상호작용',here?.exit);
   uiHidden($('phint'),!guide||hidden||!!here||!!PX.steer);
   const cos=Math.cos(PX.view.a),sin=Math.sin(PX.view.a);
   for(const {h} of P.tags){
@@ -60217,7 +60223,8 @@ function freezeStep(m,dt){
 }
 // The voice has one beat per syllable. Include the spaces only when the
 // first syllable of the next word is actually heard.
-const chantPrefixes=Array.from(Outing.chant.matchAll(/\S/g),part=>Outing.chant.slice(0,part.index+1));
+const chantLetters=Array.from(Outing.chant.matchAll(/\S/gu),part=>Outing.chant.slice(0,part.index+part[0].length));
+const chantPrefixes=Array.from({length:10},(_,i)=>chantLetters[Math.ceil((i+1)*chantLetters.length/10)-1]||'');
 function freezeHUD(m){
   const ready=m.state==='ready',over=m.state==='over',go=$('outGo');
   const phase=over?(m.won?'win':'lost'):ready?'ready':m.phase;
@@ -61321,7 +61328,7 @@ PLD.tree={n:'정자나무',bounds:[-2.95,2.95,-2.2,2.08],start:[0,1.8,Math.PI/2]
     const cr_=new THREE.Group();cr_.position.y=1.2;T_.add(cr_);(s.userData.sway||(s.userData.sway=[])).push({o:cr_,ph:1,k:.45});
     if(PLANTS.P){T_.traverse(m=>{if(m.isMesh&&m.position.y>.3){m.visible=false;m.userData.cutOnly=1}});(s.userData.plants||(s.userData.plants=[])).push({k:'big',x:tree.x,z:tree.z,s:.44*scale,ry:.6,tint:[.96,1,.94]})}
     else [[0,.6,0,.88,0,.82],[.6,.4,.22,.62,1,.95],[-.55,.45,-.1,.66,2,.9],[.1,1.0,-.2,.6,1,1.1],[-.2,.32,.52,.56,0,1.0],[.32,.42,-.56,.56,2,.88],[-.3,.9,.25,.42,0,1.18],[.45,.85,.25,.4,1,1.15]].forEach(([x,y,z,r,i,k])=>pblob(cr_,r,pshade('#4d8f3f',k),x,y,z,.85,i));
-    phot(P,{n:'정자나무',x:tree.x,z:tree.z,st:[tree.x,tree.z+.92],fa:Math.PI/2,ty:1.58,desc:()=>'수백 살 된 큰 나무예요.',acts:()=>[
+    phot(P,{n:'정자나무',faceTarget:true,x:tree.x,z:tree.z,st:[tree.x,tree.z+.92],fa:Math.PI/2,ty:1.58,desc:()=>'수백 살 된 큰 나무예요.',acts:()=>[
       {t:'나무에 등 긁기',an:'scratch',d:2.6,say:'아~ 시원해',go:()=>{pgain({mood:4},'scratchTree');hush('등이 시원해졌어요!')}},
       {t:'바람 쐬기',an:'lookup',d:3,go:()=>{pgain({mood:4},'breeze');hush('살랑살랑 바람이 불어요.')}}]},[T_]);
     // the pavilion
