@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001964997,0019270640-->
+<head><!--turtle-media:0001965041,0019270684-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1709,6 +1709,7 @@ body.cutting .bub{pointer-events:none}
 #rhud.atFinish #lapmap{opacity:0}
 #meetPhoto{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px;background:#185f58}
 #meetPhoto svg{width:21px;height:21px;color:#185f58}
+body.cutting #restaurant{visibility:hidden}
 #postcard{margin:auto;max-width:min(94vw,880px);padding:10px;border:0;border-radius:18px;background:#fff8e6}
 #postcard::backdrop{background:#062036c9}
 #postcard img{display:block;width:auto;max-width:100%;height:auto;max-height:calc(94vh - 88px);margin:auto;border-radius:11px;-webkit-touch-callout:default;user-select:auto}
@@ -34323,10 +34324,19 @@ const TestScenes=(()=>{
       PetFamily.adopt(s,'snail',fresh,now,true);s.snail.fedAt=now-10*hour
     }
     if(id==='warn'||id==='picnic'||id==='farewell')s.release.due=now+({warn:240,picnic:12,farewell:0})[id]*hour;
+    // Satisfy only the prerequisites of the requested disposable scene.
+    // The real family and ordinary developer play use their own discoveries.
+    if(id==='play')s.place.progress={omok:true};
+    if(id==='pond'||id==='reunion')s.place.progress={pond:true};
+    if(id==='pets')s.place.progress={pets:true};
+    if(id==='night')s.place.restaurant={nightUnlocked:true};
+    if(id==='garden'||id==='restaurant'){
+      s.place.errands={oxDone:Errands.oxChain.slice(0,id==='garden'?1:undefined)}
+    }
     if(id==='restaurant'){
       const amounts=keys=>Object.fromEntries(keys.map(k=>[k,5]));
       s.place.garden={crop:amounts(Object.keys(Cultivation.crops))};
-      s.place.restaurant={stock:amounts([...Cooking.fish,'egg'])}
+      s.place.restaurant={stock:amounts([...Cooking.fish,...Cooking.tradeIds])}
     }
     if(id==='reunion')s.place.released=[{name:'봄이',egg:friends[0],petId:friends[0],joined:now-32*24*hour,order:2,left:now-hour}];
     return s
@@ -36745,8 +36755,11 @@ const Cooking=(()=>{
   // Before assigning a second portion, subtract what the first guest will
   // eat. The household inventory itself is untouched until the table pays.
   function plan(S,dish,unlimited=false,reserved={}){
-    if(!menu.has(dish?.id)||!equipped(S,dish))return null;
-    const needs=unlimited?{}:{...dish.needs};
+    const recipe=menu.get(dish?.id);
+    if(!recipe||!discovered(S,recipe))return null;
+    // Unlimited supplies waive the quantity check only. The restaurant
+    // still has to discover each ingredient and install any required oven.
+    const needs=unlimited?{}:{...recipe.needs};
     if(Object.entries(needs).some(([id,n])=>count(S,id)-(reserved[id]||0)<n))return null;
     return {press:!!dish.press,needs}
   }
@@ -36952,12 +36965,14 @@ const Cooking=(()=>{
     return review(ticket.critic?ticket.results.filter(r=>r?.kind!=='pour'):ticket.results)
   }
   const tastingSize=4,visitEvery=3;
-  function service(S,first=0,unlimited=false,partySize=null,{tableCount=6,random=Math.random}={}){
+  function service(S,first=0,unlimited=false,partySize=null,{tableCount=6,random=Math.random,progression=true}={}){
     rememberRecipes(S);
     // Count completed shifts, not taps on the door. A partial shift saves
     // paid tables and the tasting verdict, never jobs or prepared food.
-    const demo={shifts:S.place?.restaurant?.shifts,nightUnlocked:S.place?.restaurant?.nightUnlocked};
-    const ledger=()=>unlimited?demo:S.place?.restaurant;
+    // Only a standalone test scene keeps a temporary ledger. Developer
+    // mode in a real household follows the same opening and tasting cycle.
+    const demo=progression?null:{shifts:S.place?.restaurant?.shifts,nightUnlocked:S.place?.restaurant?.nightUnlocked};
+    const ledger=()=>demo||S.place?.restaurant;
     const positive=n=>Number.isSafeInteger(n)&&n>0?n:0;
     const number=()=>positive(ledger()?.shifts)+1;
     const paid=()=>Math.min(minimum,positive(ledger()?.shiftServed));
@@ -37095,7 +37110,7 @@ const Cooking=(()=>{
       return true
     }
     function canOpen(){
-      return !open&&!closing()&&(unlimited||!!choose(dishes,portions()))
+      return !open&&!closing()&&!!choose(dishes,portions())
     }
     function start(){
       if(!canOpen())return false;
@@ -37164,8 +37179,8 @@ const Cooking=(()=>{
       if(table.critic){
         const perfect=table.reviews.filter(r=>r?.grade==='완벽').length;
         book.criticGrade=table.review.grade;
-        table.verdict={perfect,unlocked:perfect===tastingSize&&!unlimited&&book.nightUnlocked!==true,
-          practice:unlimited,next:number()+visitEvery};
+        table.verdict={perfect,unlocked:perfect===tastingSize&&progression&&book.nightUnlocked!==true,
+          practice:!progression,next:number()+visitEvery};
         if(table.verdict.unlocked)book.nightUnlocked=true
       }
       return {dish,dishes:tickets.map(p=>p.dish),side,tableId:table.tableId,payment}
@@ -37176,7 +37191,7 @@ const Cooking=(()=>{
       nextUnlimited=on;
       if(!open)unlimited=on
     }
-    return {start,endService,tick,take,press,finish,tables,setUnlimited,minimum,
+    return {start,endService,tick,take,press,finish,tables,setUnlimited,minimum,progression,
       get number(){return number()},
       get continuing(){return paid()>0},
       get criticDue(){return criticDue()},
@@ -39105,7 +39120,23 @@ function buildTastingChef({group,pmk,pm,psp,pipe,pmerge,coat,guest,head,face,han
   const taper=x=>1-(x/55)**2;
   strip('mouth',-55,55,x=>lips(x)-8*taper(x),x=>lips(x)+5.8*taper(x),
     (x,y,u,v)=>tint(v>.48?lip:'#c67865',1-.07*Math.sin(v*pi)),(x,y,u,v)=>1.6+2.2*Math.sin(pi*v));
-  strip('lipLine',-55,55,x=>lips(x)-1.6,x=>lips(x)+1.25,'#5b2c24',4.9);
+  // Open the mouth on the speaker's syllables, following the curve of
+  // the face. Both corners stay fixed as the lower lip moves down.
+  const lipGeo=new T.PlaneGeometry(1,1,20,2);
+  function lipShape(open){
+    const points=[];
+    for(let row=0;row<=2;row++)for(let i=0;i<=20;i++){
+      const x=(i-10)*5.5,a=open*taper(x);
+      const y=lips(x)+mix(1.25+3*a,-1.6-11*a,row/2);
+      points.push(x/1000,(y-221)/1000,(depth(x,y)+4.9)/1000)
+    }
+    return new T.Float32BufferAttribute(points,3)
+  }
+  lipGeo.setAttribute('position',lipShape(0));
+  lipGeo.morphAttributes.position=[lipShape(1)];
+  lipGeo.computeVertexNormals();
+  const mouth=pmk(face,lipGeo,pm('#52221e',.94));
+  mouth.name='criticMouth';mouth.userData.keep=true;
   const chin=x=>34+Math.pow(x/28,2)*8;
   strip('chin',-26,26,chin,x=>chin(x)+1.8*(1-(x/26)**2),'#be805d',1.7);
   const forehead=x=>264-4*bell(x-18,33);
@@ -39225,7 +39256,8 @@ function buildTastingChef({group,pmk,pm,psp,pipe,pmerge,coat,guest,head,face,han
   pipe(spoon,[[-.044,0,-.014],[.044,.014,.013],[.133,.021,.016]],.006,silver);
   psp(spoon,.038,silver,.157,.018,.017,{s:[1,.24,.72]});
   pmerge(spoon);
-  return (t,phase,settle,swing,bite)=>{
+  return (t,phase,settle,swing,bite,speech=0)=>{
+    mouth.morphTargetInfluences[0]=speech;
     const dining=phase==='eat',rest=settle*(1-bite);
     head.position.y=.773+.006*Math.sin(t)-.037*bite;
     head.position.z=.004+.037*bite;
@@ -39753,7 +39785,15 @@ function buildRestaurant({buildWhiteDuck,animWhiteDuck,shopArt,pbx,pcy,psp,pmk,p
             feet[j].position.y=.185+Math.max(0,beat)*.034-step+.028*hop;
             feet[j].rotation.x=.356*beat
           }
-          if(chef)chef(t,phase,settle,swing,bite);
+          if(chef){
+            const talk=P.tasting;
+            chef(t,talk?'talk':phase,settle,swing,talk?0:bite,talk?.speech);
+            if(talk){
+              head.rotation.y=.14*Math.cos(pi*talk.elapsed/talk.seconds);
+              head.rotation.x=-.05+.072*talk.speech;
+              head.rotation.z*=.6
+            }
+          }
           return door
         }
       }
@@ -45114,7 +45154,7 @@ const KitchenMenu=(()=>{
     const line=(done,place,text)=>'<li'+(done?' class="found"':'')+'><small>'+place+'</small>'+text+'</li>';
     const oven=dish.station==='oven'?line(Cooking.owns(state,'oven'),'주방 기기','오븐 설치'):'';
     const sources=items.map(id=>{
-      const found=shift.unlimited||Cooking.foundIngredient(state,id);
+      const found=Cooking.foundIngredient(state,id);
       if(Cooking.tradeIds.includes(id))return line(found,'축돌이',Cooking.names[id]+' 교환하기');
       const crop=Cultivation.crops[id];
       const [place,action]=crop?[areas[crop.area],'수확하기']:['연못','낚기'];
@@ -45128,11 +45168,12 @@ const KitchenMenu=(()=>{
   function pantry(){
     if(!game.available()||shift.active)return;
     game.menu();
-    const group=(label,keys)=>'<h3>'+label+'</h3><div class="cookStock">'+keys.map(id=>
-      '<span class="'+(shift.unlimited||count(id)?'':'missing')+'">'+Cooking.names[id]+
-        ' <b>'+(shift.unlimited?'∞':count(id))+'</b></span>').join('')+'</div>';
+    const group=(label,keys)=>'<h3>'+label+'</h3><div class="cookStock">'+keys.map(id=>{
+      const amount=shift.unlimited&&Cooking.foundIngredient(state,id)?'∞':count(id);
+      return '<span class="'+(amount?'':'missing')+'">'+Cooking.names[id]+' <b>'+amount+'</b></span>'
+    }).join('')+'</div>';
     el('cookTitle').textContent='식재료와 메뉴';
-    const known=new Set(shift.unlimited?Cooking.orders(state,true):Cooking.dishes.filter(d=>Cooking.discovered(state,d)));
+    const known=new Set(Cooking.dishes.filter(d=>Cooking.discovered(state,d)));
     const front=el('cookBody');
     front.innerHTML='<section id="cookStock"><h3>레시피 '+known.size+' / '+Cooking.dishes.length+' <small>'+(shift.unlimited?'개발자 모드 · 식재료 무제한':'주문을 받으면 한 그릇씩 새로 만들어요.')+'</small></h3>'+
       '<div class="dishList">'+Cooking.dishes.map((r,i)=>{
@@ -45146,7 +45187,8 @@ const KitchenMenu=(()=>{
         return '<details><summary>'+art(r)+'<span>'+r.n+'<small>'+Object.keys(r.needs).map(id=>Cooking.names[id]).join(' · ')+
           '</small></span><small>'+(p?'가능':'재료 부족')+'</small></summary><ol>'+methods+'</ol></details>'
       }).join('')+'</div>'+
-      (known.size?'<p class="stockNote">메뉴 아래에 적힌 재료만 창고에서 꺼내요. 버터와 설탕 등 나머지 재료는 주방에 있어요.</p>':'')+
+      (shift.unlimited?'<p class="stockNote">한 번 얻은 식재료는 수량에 상관없이 사용할 수 있어요.</p>':
+        known.size?'<p class="stockNote">메뉴 아래에 적힌 재료만 창고에서 꺼내요. 버터와 설탕 등 나머지 재료는 주방에 있어요.</p>':'')+
       group('농지에서 수확한 작물',Object.keys(Cultivation.crops))+
       group('연못에서 잡은 어획물',Cooking.fish)+
       group('축돌이와 교환한 식재료',Cooking.tradeIds)+'</section>';
@@ -45211,15 +45253,18 @@ const KitchenMenu=(()=>{
     game.menu();
     el('cookTitle').textContent='조리 연습';
     const body=el('cookBody');
+    const options=Cooking.orders(state,true);
     body.innerHTML='<section id="cookStock">'+
       (review?'<div role="status" class="cookGrade">'+rating(review,label)+'</div>':'')+
-      '<div class="stockNote">재료를 쓰지 않고 한 그릇을 완성해 봐요.</div>'+
-      '<div class="practiceGrid">'+Cooking.orders(state,true).map(dish=>'<button data-dish="'+dish.id+'">'+
+      '<div class="stockNote">'+(options.length?'재료를 쓰지 않고 한 그릇을 완성해 봐요.':
+        '식재료와 메뉴에서 해금 조건을 확인해 주세요.')+'</div>'+
+      '<div class="practiceGrid">'+options.map(dish=>'<button data-dish="'+dish.id+'">'+
         art(dish)+'<span>'+dish.n+'</span></button>').join('')+'</div></section>';
     for(const b of body.querySelectorAll('[data-dish]')){
       b.onclick=()=>{
         if(!shift.unlimited||shift.open||current()||!el('cookScene').hidden)return;
         const dish=Cooking.dishes.find(d=>d.id===b.dataset.dish);
+        if(!dish||!Cooking.discovered(state,dish))return;
         game.close();
         selected=0;folded=false;
         rehearsal={dish,steps:Cooking.sequence(dish),step:0,results:[]};
@@ -45384,6 +45429,8 @@ const KitchenMenu=(()=>{
   }
   function shiftNotice(){
     if(shift.open||shift.closing)return '';
+    if(el('chefOpen').disabled&&!Cooking.orders(state,true).length)
+      return '식재료와 메뉴에서 레시피 해금 조건을 확인해 주세요.';
     const lines=[shift.number+'번째 영업'];
     if(shift.criticDue){
       lines.push('미식가 방문');
@@ -45393,8 +45440,17 @@ const KitchenMenu=(()=>{
       lines.push('미식가는 '+(shift.number+shift.criticIn)+'번째 영업에 찾아와요')
     }else lines.push('미식가 시식 완료');
     if(!shift.criticDue&&el('chefOpen').disabled)lines.push('재료 '+shift.portions+'인분 필요');
-    return (shift.unlimited?'연습 영업 · ':'')+lines.join(' · ')
+    return (shift.progression?'':'연습 영업 · ')+lines.join(' · ')
   }
+  const criticLines={
+    success:`사장님, 인정. 여기는 주방은 들어가 보진 않겠습니다
+사장님 통과하셨으니까 제가 병원 골목 앞에 한신포차랑 빽다방 같은 거 창업시켜 버릴게유
+나 백종원이여, 이래서 백종원인 거여`,
+    failure:`내가 여기 왜 자꾸 오는지 알아유?
+돌아갈까봐 그래 돌아갈까봐. 원래대로 돌아간다니까?
+30쉘 이거 싼 거 아니에유
+다음에 또 올개유`
+  };
   function tastingResult(diner){
     const {perfect,unlocked,practice,next}=diner.verdict;
     const message=unlocked?'야시장이 열렸어요!':perfect<Cooking.tastingSize?'다음에는 '+next+'번째 영업에 올게요.':
@@ -45588,9 +45644,17 @@ const KitchenMenu=(()=>{
       if(game.deliver(dt)){
         const order=shift.active;
         if(game.sell(order)){
-          reset();game.hall(true)
-        }else serving=false;
-        view()
+          reset();game.hall(true);
+          view();
+          // Only this transition commits a sale. Repainting the hall must
+          // never reopen a verdict that the player already dismissed.
+          if(order.critic){
+            const passed=shift.tables[order.side].verdict.perfect===Cooking.tastingSize;
+            game.tasting(order.tableId,(passed?criticLines.success:criticLines.failure).split('\n'))
+          }
+        }else{
+          serving=false;view()
+        }
       }
       return
     }
@@ -48213,10 +48277,10 @@ const TRK={
 const vNeed=k=>TRK[k].lv?VNA:VNB,skOdds=k=>Math.min(.95,.25+.1*(S.voice.sk[k]||0));
 const trainedTrick=k=>S.voice.tr[k]?.n>=vNeed(k);
 const TBOND=PetFamily.trainingBond;
-const trainingReady=()=>S.stage===3&&(developer||S.practiceData.trainingBond===true||S.bond>=TBOND);
+const trainingReady=()=>S.stage===3&&(S.practiceData.trainingBond===true||S.bond>=TBOND);
 const advancedHint=`기본 동작 ${Tournament.basic.length}개를 모두 익히면 고급 동작을 배울 수 있어요.`;
 // Count completed words on the current turtle. A lesson in an older save can always continue.
-const trickUnlocked=k=>trainingReady()&&(developer||!TRK[k].lv||S.voice.tr[k]?.n>0||Tournament.basic.every(trainedTrick));
+const trickUnlocked=k=>trainingReady()&&(!TRK[k].lv||S.voice.tr[k]?.n>0||Tournament.basic.every(trainedTrick));
 const VC={d:null,st:'idle',idle:0,typed:false,error:'',retry:false,done:true,ready:false};
 const speechOwner=pet=>JSON.stringify([pet.petId,pet.joined,pet.order]);
 const TR={on:false,k:null,idle:0,offer:null,offT:0};
@@ -48242,12 +48306,12 @@ function vEnsure(pet){
   if(name.pending===true&&pet.name)pet.voice.name.pending=true
 }
 const vName=()=>S.voice.name.n>=VN;
-const needsNameLesson=()=>!vName()&&(!developer||S.tut.st==='call');
+const needsNameLesson=()=>!vName();
 const wq=w=>`‘${w}’`,rago=w=>wq(w)+(bat(w)?'이라고':'라고');
 function speechContext(stage=null){
   const tricks={};
   for(const [key,d] of Object.entries(TRK)){
-    tricks[key]={name:d.n,learned:developer||trainedTrick(key)}
+    tricks[key]={name:d.n,learned:trainedTrick(key)}
   }
   return {petId:speechOwner(S),name:S.name,names:TypedCommands.nameForms(S.name),tricks,
     training:!stage&&TR.on?TR.k:null,stage,
@@ -48341,7 +48405,7 @@ function hear(raw,match){
   }
   // An unheard word, an untrained move and a physical stumble are distinct.
   // A turtle with no lessons can still turn towards its own name.
-  const k=m.key&&(developer||S.voice.tr[m.key]?.n)&&trickUnlocked(m.key)?m.key:null;
+  const k=m.key&&S.voice.tr[m.key]?.n&&trickUnlocked(m.key)?m.key:null;
   if(!k&&!m.call){T.face=Math.max(T.face,.65);return}
   FM.q={k,call:m.call};
   runNextCommand()
@@ -48368,8 +48432,8 @@ function runNextCommand(){
 }
 function voiceTrick(k){
   const r=S.voice.tr[k],D=TRK[k],nd=vNeed(k);
+  if(!r?.n||!trickUnlocked(k))return;
   if(!developer){
-    if(!r?.n)return;
     const risk=r.n<nd?1-r.n/nd*.9:Tournament.failRate(k,S.mood,S.bond);
     if(Math.random()<risk)return tryFail(k,true)
   }
@@ -48626,7 +48690,7 @@ const commands=VoiceCommands.create({
   owner:()=> (playtest?'preview/':'')+speechOwner(S),preview:()=>!!playtest,
   title:id=>id==='call'?S.name:TRK[id].n,
   allowed:(id,c)=>c.stage?RC.game.moves.includes(id):id==='call'||S.stage>=3&&
-    Object.hasOwn(TRK,id)&&(developer||trainedTrick(id)),
+    Object.hasOwn(TRK,id)&&trainedTrick(id),
   vocabulary:c=>speechContext(c.stage?RC.game.moves:null),
   sound:()=>S.snd,audio:()=>SND.micContext(),voiceOnly:SND.voiceOnly,
   microphone(on){
@@ -48662,7 +48726,7 @@ function runSpoken(id){
      (T.hideT>0&&T.pose!=='hide'))return;
   if(id==='call')hear('',{call:true});
   else if(id==='bye'){if(FM.on)hear('',{bye:true})}
-  else if(mode==='pet'&&S.stage>=3&&(!FM.on||FM.arr)&&(developer||trainedTrick(id)))hear('',{key:id})
+  else if(mode==='pet'&&S.stage>=3&&(!FM.on||FM.arr)&&trainedTrick(id))hear('',{key:id})
 }
 function stageAvailable(){
   return RC.on&&RC.id==='talent'&&RC.phase==='run'&&RC.game&&!ovOn()&&
@@ -52223,10 +52287,10 @@ function cupEmblem(i){
     '<rect x="9" y="37" width="22" height="5" rx="2" fill="#244853"/></svg>'
 }
 // Share the same entry rules between buttons, retries and direct calls.
-// Developer trials don't need to change progression to unlock a cup.
-const raceRequirement=id=>developer?'':Tournament.entryRequirement(S,id,trainedTrick);
-const cupLocked=(book,i,requirement)=>!developer&&(!!requirement||i>book.cup);
-const showTricks=()=>Object.keys(TRK).filter(k=>developer||trainedTrick(k));
+// Developer mode waives the cooldown and entry cost for earned cups.
+const raceRequirement=id=>Tournament.entryRequirement(S,id,trainedTrick);
+const cupLocked=(book,i,requirement)=>!!requirement||i>book.cup;
+const showTricks=()=>Object.keys(TRK).filter(trainedTrick);
 function refreshRaceEntry(){
   if(RC.practice||developer||!$('ov-race').classList.contains('on'))return;
   const left=Tournament.remaining(S,sport,now()),waiting=left>0;
@@ -54116,11 +54180,10 @@ const canMapTravel=()=>developer&&WK.on&&WK.phase==='go'&&!PX.on&&!RC.on;
 // Shop hours follow the device clock, including when the map is open.
 const marketDate=worldDate;
 function placeOpen(id){
-  return developer||TownProgress.open(S.place,id)
+  return TownProgress.open(S.place,id)
 }
 function neighborOpen(kind){
   if(WK.shopOnly)return false;
-  if(developer)return true;
   const {progress:p,errands:book}=S.place;
   if(kind==='feathers')return p.freeze===true;
   if(kind==='ox')return p.rescued===true;
@@ -56325,6 +56388,7 @@ $('devStages').onclick=e=>{
   endFace(false);
   S.egg=S.egg||NUR.sel||'green';S.petId ||= S.egg;S.joined ||= now();PetFamily.assignPersonalities(S);
   S.stage=stage;S.grow=0;
+  TownProgress.prepare(S,now());
   S.tut={st:!PetFamily.firstTurtle(S)?'done':stage===0?'incub':S.name?'done':'name',ack:1};
   resetScene();
   note(GST[stage].n+' 단계로 이동했어요.')
@@ -57676,7 +57740,7 @@ function openRestaurant(P){
   PX.hall=true;PX.station=null;P.zoom=0;
   const present=()=>PX.on&&PX.P===P&&!PX.leaving;
   const first=playtest?.id==='restaurant'?0:Math.floor(Math.random()*Cooking.dishes.length);
-  const shift=PX.service=Cooking.service(S,first,developer,null,{tableCount:P.tableTargets.length});
+  const shift=PX.service=Cooking.service(S,first,developer,null,{tableCount:P.tableTargets.length,progression:!playtest});
   P.setEquipment(Cooking.installed(S));
   KitchenMenu.enter(S,shift,{
     portrait(){
@@ -57691,6 +57755,15 @@ function openRestaurant(P){
     collect(side,size,tableId){SND.boop();P.beginTakingOrder(side,size,tableId)},
     collected:(dt,skip)=>P.orderStep(dt,skip),
     announce:line=>line?SND.talk(line,1.6):SND.stopTalk(),
+    tasting(tableId,lines){
+      const seat=P.diningSeats[tableId][0];
+      const cs={key:'tasting',seat};
+      let seconds=0;
+      const ends=lines.map(line=>seconds+=Math.max(2.25,.85+line.length*.1));
+      PX.busy={cs,lines,ends,seconds,elapsed:0,t:0,d:seconds,an:''};
+      cutStart(cs,PX.busy);
+      sceneSpeech(P,PX.busy)
+    },
     plate:(i,dish,n)=>P.plate(i,dish,n),
     clearPlates:()=>P.clearPlates(),
     ring(side,tableId){SND.shopBell();P.beginServing(side,tableId)},
@@ -57700,7 +57773,7 @@ function openRestaurant(P){
       return served
     },
     sound:SND.cook,
-    available:()=>present()&&!ovOn(),
+    available:()=>present()&&!ovOn()&&!P.tasting,
     open(){P.businessOpen=true;SND.shopBell();save()},
     endService(){P.businessOpen=false;SND.shopBell();save()},
     hall(on){
@@ -58183,7 +58256,7 @@ function stepPlace(dt){if(ovOn())return;
   PX.glT-=dt;if(PX.glT<=0){PX.glT=1.5+Math.random()*3;PX.gl=Math.random()<.5?(Math.random()-.5)*1:0}
   if(P.tick)P.tick(dt);
   if(PX.service&&!PX.leaving){
-    KitchenMenu.step(dt);
+    if(!P.tasting)KitchenMenu.step(dt);
     if(!P.inspecting&&!PX.station&&P.zoom>0)P.zoom=Math.max(0,P.zoom-dt/.36)
   }
   if(P.frH&&!PX.mini&&!PX.busy&&$('pact').hidden)auraPosition(P.frH);
@@ -58299,7 +58372,8 @@ function drawPlace(dt,snap){
   });
   t.eyes.forEach(e=>{e.scale.y=T.blink<0||(b&&b.an==='nap')?.12:1});
   Feelings.pose(t,S,tm,PX.v<.04&&!PX.turn&&PX.swim<.05,b||PX.mini||tipsyNow());
-  if(CUT.on&&!(b&&b.cs))cutEnd();if(b&&b.cs)cutPose(P,dt||0);
+  if(CUT.on&&!b?.cs)cutEnd();
+  if(b?.cs&&b.cs.key!=='tasting')cutPose(P,dt||0);
   if(P.fr){
     if(b?.lines&&!b.feathers){
       t.head.rotation.z+=.09+.055*b.speech;
@@ -58314,7 +58388,7 @@ function drawPlace(dt,snap){
   if(D.camera)D.camera(PX,cam);
   else placeCamera(P,gy,yaw,dt,snap);
   // a cutscene's own shot is blended over the usual one
-  CUT.k=snap?0:CUT.k+((CUT.on?1:0)-CUT.k)*Math.min(1,(dt||.016)*4.5);if(CUT.k<.002)CUT.k=0;
+  CUT.k=snap?(CUT.on?1:0):CUT.k+((CUT.on?1:0)-CUT.k)*Math.min(1,(dt||.016)*4.5);if(CUT.k<.002)CUT.k=0;
   if(CUT.k>0&&CUT.c){if(CUT.on&&b){CUT.c.ly=b.y?b.y(b):0;cutCam(z,b.t/b.d)}const e=CUT.k*CUT.k*(3-2*CUT.k);cam.position.copy(PX.cp).lerp(CUT.cc,e);cam.lookAt(CUT.v3.copy(PX.look).lerp(CUT.cl,e))}
   else{cam.position.copy(PX.cp);cam.lookAt(PX.look)}
   sceneCamera(P,b,dt,snap);
@@ -58420,7 +58494,14 @@ function cutSlot(c,bx,bz,fw,rt,rad){const a=PX.a,fx=Math.cos(a),fz=-Math.sin(a),
     if(ok){score=cost;best=[x,z,rad];if(!cost)break}}return best}
 const CUTRAY=[null,[.16,.1],[-.08,.1],[.17,.04],[.16,.17],[0,.15]];
 function cutStart(def,a){const P=PX.P,z=size();CUT.on=true;CUT.c={def,t:0,d:def.d||a.d,arg:a.csArg||null,once:{},acc:{},hid:[],undo:[],slot:{},off:0,w0:0};document.body.classList.add('cutting');
-  noteOff();cutSolve(P);
+  noteOff();
+  // This shot follows the guest's seat, independent of the chef's worktop.
+  if(def.key==='tasting'){
+    P.tasting=PX.busy;
+    CUT.c.undo.push(()=>{P.tasting=null});
+    return
+  }
+  cutSolve(P);
   // the side to film from: the one the camera is already on, unless something stands in the way
   const fx=Math.cos(PX.a),fz=-Math.sin(PX.a),cx=cam.position.x-PX.x,cz=cam.position.z-PX.z;let side=(fx*cz-fz*cx)<0?1:-1;if(def.cam&&def.cam.side)side=def.cam.side;
   // a view counts as clear when nothing stands between the camera and the turtle's middle, its head, or the spot it is looking at
@@ -58446,6 +58527,18 @@ function cutSkip(){
   b.elapsed=Math.max(b.elapsed,b.seconds-.28)
 }
 function sceneSpeech(P,b){
+  if(b.cs?.key==='tasting'){
+    if(b.skipped)return;
+    let i=0;
+    while(i<b.ends.length-1&&b.elapsed>=b.ends[i])i++;
+    const start=b.ends[i-1]||0,q=(b.elapsed-start)/(b.ends[i]-start);
+    b.speech=sm01(q*6)*sm01((1-q)*5)*(.52+.48*Math.sin(b.elapsed*16));
+    if(b.line!==i){
+      b.line=i;
+      sceneCaption('미식가',b.lines[i],true,b.ends[i]-b.elapsed)
+    }
+    return
+  }
   const f=P.fr,u=b.elapsed/b.seconds*b.lines.length;
   const i=Math.min(b.lines.length-1,Math.floor(u)),q=u-i;
   const first=b.line!==i;
@@ -58454,12 +58547,16 @@ function sceneSpeech(P,b){
   f.t.speech=b.feathers?b.speech:0;
   f.t.gesture=b.feathers?sm01(q*4)*sm01((1-q)*4):0;
   if(!first)return;
-  T.sayT=0;b.line=i;
-  const el=$('chatSub');el.hidden=false;el.classList.toggle('friend',b.feathers);
-  $('chatWho').textContent=b.feathers?'곽곽이':NM();
-  $('chatLine').textContent=b.lines[i];
-  if(!b.skipped)SND.talk(b.lines[i],(i+1)*b.seconds/b.lines.length-b.elapsed);
+  b.line=i;
+  if(!b.skipped)sceneCaption(b.feathers?'곽곽이':NM(),b.lines[i],b.feathers,(i+1)*b.seconds/b.lines.length-b.elapsed);
   f.an='nod';f.at=0;f.anT=.98
+}
+function sceneCaption(who,line,guest,seconds){
+  T.sayT=0;
+  const el=$('chatSub');el.hidden=false;el.classList.toggle('friend',guest);
+  $('chatWho').textContent=who;
+  $('chatLine').textContent=line;
+  SND.talk(line,seconds)
 }
 // Compose the menu and dialogue around both faces, then gently favor the speaker.
 function sceneCamera(P,b,dt,snap){
@@ -58518,6 +58615,18 @@ function sceneCamera(P,b,dt,snap){
   cam.quaternion.slerp(q,1-w)
 }
 function cutCam(z,u){const c=CUT.c,m=c.def.cam||{},asp=stage.clientWidth/Math.max(1,stage.clientHeight),tall=asp<1;
+  if(c.def.key==='tasting'){
+    // The guest sits 68 cm from the table centre, facing its centre.
+    // Keep the camera over the near edge so no other chair blocks the face.
+    const {position,heading}=c.def.seat;
+    const x=position.x-.68*Math.sin(heading),y=position.z-.68*Math.cos(heading);
+    const angle=heading+.19*Math.cos(Math.PI*u);
+    const span=1.03-.055*u;
+    const back=span/(2*Math.tan(cam.fov*Math.PI/360));
+    CUT.cl.set(x,.65,y);
+    CUT.cc.set(x+back*Math.sin(angle),.88+.024*Math.cos(Math.PI*u),y+back*Math.cos(angle));
+    return
+  }
   const h=PX.hot,td=h?Math.hypot(h.x-PX.x,h.z-PX.z):0,two=m.two&&h?1:m.mid&&h?.6:0,fx=Math.cos(PX.a),fz=-Math.sin(PX.a);
   const lf=two?td*.5*(m.two?1:.8):(m.lf==null?.14:m.lf)*z,gy=pgroundY(PX.x,PX.z),bx=PX.x-fx*c.off,bz=PX.z-fz*c.off;
   const accent=Math.sin(Math.PI*u)**2;
@@ -59082,7 +59191,7 @@ const tagSpawns=Object.values(VNODE).map(([x,z])=>({x,z}));
 const tagWater=VillageTag.waterBarriers(VG,BRG,BRR);
 const tagEscapeBonusAt=20;
 function startTag(it='feathers'){
-  if(!developer&&!S.place.progress.freeze)return;
+  if(!S.place.progress.freeze)return;
   const street=!PX.on;
   if(street){streetCall.clear();WK.phase='tag';WK.drag=null;$('bub').classList.remove('on')}
   const pending=PX.mini={kind:'tag',hot:PX.hot,state:'loading'};
@@ -60648,7 +60757,7 @@ function friendActs(P,F){
     pearn(4,'곽곽이가 답례로 4쉘을 줬어요.');pfx('h',P.fr.x,.25,P.fr.z,6)
   }});
   acts.push({t:Outing.chant,talk:'freeze',game:'freeze',cs:'hello',d:3.7});
-  if(developer||S.place.progress.freeze)acts.push({t:'술래잡기',talk:'tag',game:'tag',cs:'hello',d:4.8});
+  if(S.place.progress.freeze)acts.push({t:'술래잡기',talk:'tag',game:'tag',cs:'hello',d:4.8});
   return acts
 }
 
@@ -62225,7 +62334,7 @@ function growTick(dt,visible=true){
 /* --- what the screen offers at each stage --- */
 function stageUI(){if(!S)return;
   if(W.yolk&&NUR.hatch<0)W.yolk.visible=S.stage===1;const s=S.stage,nr=s<2,R=document.documentElement,key=s+'|'+(S.tut&&S.tut.st==='name')+'|'+mode;
-  uiHidden($('wingb'),nr||(!developer&&!S.place.progress?.expansion));
+  uiHidden($('wingb'),nr||!S.place.progress?.expansion);
   if(key!==stageUI.k){stageUI.k=key;
   R.classList.toggle('nur',nr);R.classList.toggle('egg',s===0);
   for(const q of ['[data-mode="brush"]','[data-mode="play"]','#walkb'])document.querySelector(q).hidden=nr;
@@ -62720,7 +62829,7 @@ function houseDraw(session,dt){
   if(visit||session.id&&!session.background)homeBubble(size())
 }
 const extensions=HomeWings.create({
-  canExpand:()=>developer||S.place.progress?.expansion===true,
+  canExpand:()=>S.place.progress?.expansion===true,
   food:wingFood,toys:wingToys,
   hour:()=>RL.weather?.hour??new Date().getHours(),
   active:()=>mode!=='pet'||FM.on||TR.on||VC.typed||VC.st!=='idle'||camMode==='display'||
