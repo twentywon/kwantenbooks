@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001965041,0019270684-->
+<head><!--turtle-media:0001973392,0019279035-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -924,7 +924,7 @@ html.pick #hudb,html.pick .tchip,html.egg .hgs{display:none!important}
 #bathCount{position:absolute;right:0;top:0;font-size:10px;background:#246e66;color:#fff4ca;border-radius:8px;padding:2px 4px}
 #careRail .fd{flex:none;min-width:76px}
 #careRail .tray{background:var(--glass2)}
-html:is(.pick,.mg) :is(#careRail,#journal),body:is(.racing,.walking,.placing) :is(#careRail,#journal),html.nur #journal{display:none!important}
+html:is(.pick,.mg) :is(#careRail,#journal),body:is(.racing,.walking,.placing) :is(#careRail,#journal),html.nur #journal:has(#achieveb[data-locked]),html.nur #journal>:not(#achieveb),html.nur #journal::before,html.nur #journal::after{display:none!important}
 html.nur #careRail{top:165px;bottom:85px}
 @media(orientation:portrait) and (min-height:571px){
   html.nur.egg #careRail{top:calc(201px + env(safe-area-inset-top,0px));bottom:auto}
@@ -961,7 +961,7 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
   :is(#callb,#roomBack){width:55px;height:55px;font-size:12px}
 }
 @media(max-width:580px){#careRail{bottom:10px}}
-@media(max-width:920px){
+@media(max-width:1000px){
   #journal{left:max(6px,env(safe-area-inset-left));padding:3px;gap:1px}
   #journal .fb{flex-direction:column;gap:2px;font-size:12px;min-width:44px;padding:3px}
   #journal .ico{width:28px;height:28px}
@@ -1612,6 +1612,86 @@ body.cutting .bub{pointer-events:none}
 #ov-depart :where(.sheet) svg{width:44px;height:44px;padding:7px;background:#e0eed3;color:var(--line);border-radius:50%}
 #departTitle{margin:9px 0 18px;font:clamp(19px,4vw,23px)/1.25 Jua,sans-serif;word-break:keep-all}
 #ov-depart .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Match the journal dock and keep the achievement filters in reach as the list scrolls. */
+#journal #achieveb{order:5}
+#journal #achieveb .ico{position:relative}
+#journal #achieveb svg{width:81%;height:90%}
+#journal #achieveb.fresh .ico::after,#goalGroups button.newGoal::after{content:"";width:9px;height:9px;position:absolute;top:0;right:0;background:#ff7240;border:2px solid #ffefba;border-radius:50%}
+html:not(.nur) #achieveb::before{content:"";position:absolute;top:calc(50% - 13px);left:-2px;height:26px;border-left:1px solid var(--edge)}
+#ov-achievements .sheet{display:flex;flex-direction:column;position:relative;padding:0;overflow:hidden;width:min(824px,100%);height:min(522px,90dvh);font:17px/1.26 Jua,sans-serif;word-break:keep-all;background:#fffbef}
+#ov-achievements .sh{flex:none;gap:12px;color:#fff9e6;background:linear-gradient(#206b59,#145345);border-bottom:3px solid #e2b86e;padding:10px 14px}
+#goalTitle,#goalPending,#goalGroups button,.goalState,.goalMeta{display:flex;align-items:center;gap:7px}
+#goalTitle{white-space:nowrap}
+#goalTitle svg{width:33px;height:37px}
+#goalCount{color:#ffedab;margin-right:auto;white-space:nowrap}
+#ov-achievements button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+#ov-achievements button:focus-visible,#goalList:focus-visible{outline:3px solid #eea936;outline-offset:-3px}
+#ov-achievements button:active{transform:translateY(1px)}
+#ov-achievements .x{display:grid;place-items:center;border-radius:50%;background:#fff9e8;border:0;min-height:40px;width:40px;padding:0;color:#164c3e}
+#ov-achievements .x svg{width:20px;height:20px}
+#goalPending{min-height:40px;font-size:16px;color:#fff9e9;border:0;background:none;padding:4px 7px}
+#goalPending span{display:grid;place-items:center;width:19px;height:19px;border:2px solid #ffefc5;border-radius:5px}
+#goalPending[aria-pressed=true] span{background:#ffd875}
+#goalPending[aria-pressed=true] span::before{content:"";transform:rotate(43deg) translate(-1px,-1px);width:5px;height:10px;border:solid #15483c;border-width:0 3px 3px 0}
+.goalPages{display:grid;grid-template-columns:clamp(164px,22vw,185px) 1fr;position:relative;flex:1;min-height:0;grid-template-rows:100%}
+#goalGroups{display:flex;flex-direction:column;gap:8px;padding:14px 9px 10px;background:#eee6cd;border-right:1px solid #dbceae}
+#goalGroups button{flex:0 1 56px;position:relative;min-height:0;width:100%;border:0;padding:3px 12px;font-size:18px;border-radius:14px;background:none;color:#406051;white-space:nowrap}
+#goalGroups svg{width:22px;height:22px;flex:none}
+#goalGroups small{margin-left:auto;font-size:15px;color:#476c60}
+#goalGroups [aria-pressed=true]{color:white;background:#21735e;box-shadow:0 3px #125344}
+#goalGroups [aria-pressed=true] :is(svg,small){color:#ffe29a}
+#goalGroups button:not([aria-pressed=true]):hover{background:#fff7dc}
+#goalList{overflow-y:auto;min-height:0;list-style:none;padding:0 16px;margin:0;touch-action:pan-y;overscroll-behavior:contain}
+#goalList li{display:flex;align-items:center;gap:12px;padding:14px 1px;position:relative;min-height:82px}
+#goalList li+li{border-top:1px dashed #cfc7ab}
+#goalList .goalArt{border-radius:50%;width:45px;height:45px;display:grid;place-items:center;flex:none;color:#557465;background:#e6eddd;box-shadow:inset 0 0 0 2px #d0dec8}
+#goalList .goalArt svg{width:60%;height:60%}
+#goalList .goalArt .dishArt{width:95%;height:90%}
+#goalList .recentGoal{background:linear-gradient(90deg,transparent,#ffe5a37a 14%,#ffe5a37a 84%,transparent)}
+#goalList .done .goalArt{color:#8a4e17;background:linear-gradient(#ffdd74,#ffca61);box-shadow:inset 0 0 0 2px #d99435,inset 0 0 0 4px #fff1ba,0 2px 0 #b97122}
+.goalCopy{flex:1;overflow-wrap:anywhere}
+.goalMeta b{font:20px/1.23 Jua,sans-serif;color:#184c40}
+.goalMeta small{white-space:nowrap;color:#597964;font-size:13px;max-width:9em;text-overflow:ellipsis;overflow:hidden}
+.goalMeta small:before{content:"· ";color:#a7ac92}
+.goalCopy p{font-size:16px;color:#425b50;margin:3px 0 0}
+.goalCopy .goalHint{color:#8e501c;font-size:15px}
+.goalState{color:#6e7769;flex:none;font-size:15px;justify-content:center;position:relative;white-space:nowrap;min-width:66px;gap:4px}
+.goalState svg{height:17px;width:17px}
+.goalState i{height:5px;background:#dedcca;border-radius:6px;position:absolute;top:110%;width:100%;overflow:hidden}
+.goalState i::before{content:"";display:block;height:100%;width:var(--progress);border-radius:6px;background:#39996f}
+#goalList .done .goalState{padding:5px;color:#17684c;box-shadow:inset 0 0 0 2px #4a976a;transform:rotate(-5deg);border-radius:9px;background:#edf6dd}
+#goalList .goalAll{height:100%;justify-content:center;flex-direction:column;text-align:center;color:#205b4b;font-size:19px}
+#goalList .goalAll svg{width:65px;height:70px}
+@media(max-height:540px),(max-width:740px){
+ #ov-achievements .sheet{height:calc(100dvh - 34px);border-radius:20px}
+ #ov-achievements .sh{padding:5px 10px;gap:8px}
+ #goalTitle{font-size:22px}
+ #goalTitle svg{width:28px;height:33px}
+ #goalCount,#goalPending{font-size:15px}
+ #goalGroups{padding:9px 7px;gap:5px}
+ #goalGroups button{gap:5px;padding-inline:7px;font-size:16px;border-radius:11px}
+ #goalGroups svg{width:19px;height:19px}
+ #goalGroups small{font-size:13px}
+ #goalList{padding:0 11px}
+ #goalList li{gap:9px;padding:10px 1px;min-height:66px}
+ #goalList .goalArt{width:38px;height:38px}
+ .goalMeta b{font-size:18px}
+ .goalCopy p{font-size:15px}
+ .goalCopy .goalHint,.goalState{font-size:14px}
+ .goalState{min-width:56px}
+}
+@media(max-width:650px){
+ #goalList .goalArt{display:none}
+ #goalList li{gap:6px}
+ #goalGroups button{gap:4px;padding-inline:7px}
+ .goalMeta b{font-size:17px}
+ .goalCopy p{font-size:14px}
+}
+@media(max-width:530px){
+ .goalPages{grid-template-columns:126px 1fr}
+ #goalGroups button{font-size:15px;padding:3px 4px}
+ #goalGroups svg{display:none}
+}
 #ov-book .sheet{width:min(740px,100%);display:flex;flex-direction:column;gap:12px;overflow:hidden;padding:15px 17px 17px}
 #ov-book .sh{flex:none;gap:10px}
 #bkt{display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -3351,6 +3431,19 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <path d="M13.5 12.3l2.5 2.6 5.2-6" fill="none" stroke="#fff6c1" stroke-width="2.8"/>
   <path d="M17 24h5v6l-2.5-1.5L17 30z" fill="#ffba39" stroke="#835127" stroke-width="1"/>
  </g></symbol>
+<symbol id="i-award" viewBox="0 0 36 40">
+  <g stroke-linejoin="round" stroke-width="1.5">
+    <path d="m9 22-4 16 8-4 4 5 3-15m-2 1 5 14 3-6 7 3-6-16" fill="#ef7143" stroke="#943e24"/>
+    <circle cx="18" cy="16" r="14.7" fill="#ffdf7d" stroke="#a75b1a"/>
+    <circle cx="18" cy="16" r="11.2" fill="#ffa832" stroke="#fff2ac"/>
+    <path d="m18 7.5 2.7 5.4 6.2 1-4.5 4.3 1.1 6-5.5-2.9-5.5 2.9 1.1-6-4.5-4.3 6.2-1Z" fill="#fffada" stroke="#d27511"/>
+  </g>
+</symbol>
+<symbol id="i-goalLock" viewBox="0 0 24 24">
+  <path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/>
+  <rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/>
+  <path d="M12 15v2" stroke="#fffaf0" stroke-linecap="round" stroke-width="3"/>
+</symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6.5C10 4.8 7 4.3 3.5 4.8v13.4c3.5-.5 6.5 0 8.5 1.700 2-1.700 5-2.200 8.5-1.700V4.800C17 4.300 14 4.800 12 6.5zM12 6.5v13.400"/></g></symbol>
 <symbol id="i-req" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h4"/></g></symbol>
 <symbol id="i-stove" viewBox="0 0 28 28">
@@ -3601,10 +3694,11 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
         <button class="fb" id="appb" hidden><span class="ico"><svg aria-hidden="true"><use href="#i-app"/></svg></span><span id="appt">앱 설치</span></button>
       </div>
   </div>
-  <div class="hcard" id="journal" role="group" aria-label="부탁, 훈련과 현재 작업">
+  <div class="hcard" id="journal" role="group" aria-label="부탁, 훈련, 현재 작업과 도전과제">
     <button class="fb" id="errandBook" title="주민 부탁 보기" aria-haspopup="dialog" aria-controls="ov-errands" hidden><span class="ico"><svg aria-hidden="true"><use href="#i-req"/></svg><b id="errandCount" data-errand-count></b></span>부탁</button>
     <button class="fb" id="bookb" title="배운 훈련 보기"><span class="ico"><svg aria-hidden="true"><use href="#i-book"/></svg></span><span>훈련</span></button>
     <button class="fb" id="workb" title="현재 작업 보기" aria-haspopup="dialog" aria-controls="ov-work"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></svg></span><span>현재 작업</span></button>
+    <button class="fb" id="achieveb" aria-haspopup="dialog" aria-controls="ov-achievements" title="도전과제 보기"><span class="ico"><svg aria-hidden="true"><use href="#i-award"/></svg></span>도전과제</button>
   </div>
   <div class="hudb" id="hudb">
 
@@ -4476,6 +4570,26 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   </div>
 </div></div>
 
+<div class="ov stillScene" id="ov-achievements" role="dialog" aria-modal="true" aria-labelledby="goalTitle">
+  <div class="sheet">
+    <div class="sh">
+      <h2 id="goalTitle"><svg aria-hidden="true"><use href="#i-award"/></svg>도전과제</h2>
+      <div id="goalCount" role="status"></div>
+      <button type="button" id="goalPending" aria-pressed="false"><span aria-hidden="true"></span>미달성만</button>
+      <button type="button" class="x" data-close aria-label="도전과제 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="goalPages">
+      <div id="goalGroups" role="group" aria-label="도전과제 분류">
+        <button data-goal-group="home"><svg aria-hidden="true"><use href="#s-home"/></svg>성장<small></small></button>
+        <button data-goal-group="town"><svg aria-hidden="true"><use href="#i-walk"/></svg>마을<small></small></button>
+        <button data-goal-group="sport"><svg aria-hidden="true"><use href="#s-gym"/></svg>훈련·대회<small></small></button>
+        <button data-goal-group="food"><svg aria-hidden="true"><use href="#s-restaurant"/></svg>식당<small></small></button>
+      </div>
+      <ul id="goalList" tabindex="0" aria-label="해금 조건과 달성 현황"></ul>
+    </div>
+  </div>
+</div>
+
 <div class="ov stillScene" id="ov-work" role="dialog" aria-modal="true" aria-labelledby="workTitle"><div class="sheet">
   <div class="sh"><h2 id="workTitle">현재 작업</h2><button class="x" id="workShed" aria-haspopup="dialog" aria-controls="ov-shed">보유 작물</button><button class="x" data-close>닫기</button></div>
   <div id="workList"></div>
@@ -4556,7 +4670,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
       if(!e.ctrlKey){e.preventDefault();view.scrollTop+=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?view.clientHeight:1)}
     }
   }
-  document.querySelectorAll('.sheet,.tut,#dlist,#decorList,#bagItems,#pact,#fan,#tray,#ttray').forEach(addTrack)
+  document.querySelectorAll('.sheet,.tut,#dlist,#decorList,#bagItems,#pact,#fan,#tray,#ttray,#goalList').forEach(addTrack)
 })();
 </script>
 <script>
@@ -37207,7 +37321,7 @@ const Cooking=(()=>{
       progress:t=>Math.max(0,Math.min(1,t.time/duration[t.phase])),
       get open(){return open},get active(){return active}}
   }
-  return {names,fish,garlic,meats,tradeIds,trades,trade,equipment,owns,installed,drinks,drinkPrice,pourZone,ticketReview,tastingSize,
+  return {names,fish,garlic,meats,tradeIds,trades,trade,equipment,owns,installed,drinks,drinkPrice,pourZone,ticketReview,tastingSize,visitEvery,
     recipes,dishes,discoveryIngredients,foundIngredient,discovered,rememberRecipes,sequence,unlocked,prepLimit,prepTime,prepBands,assess,review,heatZone,doneness,count,land,orders,plan,service}
 })();
 if(typeof module!=='undefined')module.exports=Cooking;
@@ -45821,7 +45935,7 @@ const KitchenMenu=(()=>{
     el('chefSlip').replaceChildren();
     plating=0;game=shift=state=action=rehearsal=null;close()
   }
-  return {enter,leave,close,step,atStation,pointTables,pointStations,setDeveloper,get cooking(){return !!(rehearsal||shift?.active)}}
+  return {art,enter,leave,close,step,atStation,pointTables,pointStations,setDeveloper,get cooking(){return !!(rehearsal||shift?.active)}}
 })();
 
 </script>
@@ -45977,6 +46091,154 @@ const StageReset=(()=>{
   return {version,reason,apply}
 })();
 if(typeof module!=='undefined')module.exports=StageReset;
+
+</script>
+<script>
+// Read the existing unlocks from a normalized save. A second ledger would
+// drift when a family switches turtles, restores a backup or enters a test.
+const Achievements=(()=>{
+  const node=typeof module!=='undefined'&&module.exports;
+  const town=node?require('./town-progress'):TownProgress;
+  const errands=node?require('./errands'):Errands;
+  const meet=node?require('./tournament'):Tournament;
+  const {cups}=node?require('./swim'):Swim;
+  const {trainingBond}=node?require('./pets').PetFamily:PetFamily;
+  const life=node?require('./early'):EarlyLife;
+  const kitchen=node?require('./cooking'):Cooking;
+  const {crops}=node?require('./cultivation'):Cultivation;
+  const areas={bed:'텃밭',field:'경작지',orchard:'과수원'};
+  const day=86400000;
+
+  function farmHint(place){
+    const book=place.errands;
+    if(!errands.farmOpen(book))return '먼저 축돌이의 낚시 부탁을 마치세요.';
+    const id=errands.oxChain.find(k=>!book.oxDone.includes(k));
+    if(!id)return '';
+    const q=book.active?.ox;
+    const missing=errands.objectives('ox',id,q,place).filter(t=>t.count<t.goal);
+    if(!missing.length)return '축돌이에게 가서 부탁을 완료하세요.';
+    if(id==='tractor')return errands.details('ox',id).task;
+    return '더 필요한 작물 · '+missing.map(t=>t.task+' '+(t.goal-t.count)+'개').join(', ')
+  }
+
+  function ingredientHint(key){
+    const name=kitchen.names[key];
+    if(kitchen.tradeIds.includes(key))return '축돌이와 '+name+' 교환하기';
+    const crop=crops[key];
+    return crop?areas[crop.area]+'에서 '+name+' 수확하기':'연못에서 '+name+' 낚기'
+  }
+
+  function list(s,nowMs=Date.now(),trainedTrick=()=>false){
+    const rows=[];
+    function add(group,id,icon,title,condition,done,progress,detail){
+      const personal=(group==='home'&&id!=='expansion')||(group==='sport'&&id!=='crown');
+      const row={id,group,icon,title,condition,done:!!done,scope:personal?'personal':'family'};
+      if(progress){
+        const [current,target]=progress;
+        // Preserve credit for legacy unlocks after an inventory or bond drop.
+        row.current=done?target:Math.max(0,Math.min(target,Math.floor(current)));
+        row.target=target
+      }
+      if(detail&&!done)row.detail=detail;
+      rows.push(row)
+    }
+
+    // Look ahead to a day boundary even if the map has not refreshed yet.
+    const progress={...s.place?.progress},place={...s.place,progress};
+    town.advance(place,nowMs);
+    const open=id=>town.open(place,id);
+    const book=place.errands;
+    add('home','vendor','shop','방문판매원','알에서 부화하기',s.stage>=1);
+    // Keep earned course stamps after growth. Unfinished courses are only
+    // shown while the turtle can still take part.
+    if(s.stage>=1)for(const key of ['steps','swim']){
+      const p=life.profile(s,key),last=life.names(s,key).length-1;
+      const target=life.thresholds[last],label=key==='steps'?'첫걸음':'수영';
+      if(s.stage!==1&&p.course!==last)continue;
+      add('home','baby-'+key,key==='steps'?'walk':'swim',label+' 코스',
+        label+' 연습을 '+target+'회 완주해 모든 코스 열기',p.course===last,[p.count,target],
+        p.nextTitle&&'다음 코스 ‘'+p.nextTitle+'’까지 '+(p.next-p.count)+'회')
+    }
+    add('home','shop-walk','walk','거북상점 산책','어린이 거북이로 자라기',s.stage>=2);
+    add('home','village-walk','walk','마을 산책','어른 거북이로 자라기',s.stage===3);
+    add('home','expansion','home','집 확장','애완동물샵에서 새 거북이 알 분양받기',progress.expansion);
+
+    add('town','freeze','duck','곽곽이와 술래잡기','곽곽이 집에서 ‘무궁화 꽃이 피었습니다’ 이기기',
+      progress.freeze,null,'이기면 산책길에서도 곽곽이를 만나요.');
+    add('town','play','play','놀이터','정자나무에서 이장 할아버지와 오목을 두고 이기기',open('play'));
+    const days=progress.adultAt?(nowMs-progress.adultAt)/day:0;
+    add('town','pond','pond','연못','첫 거북이가 어른이 된 날부터 열흘 보내기',
+      open('pond'),[days,town.delay/day],!progress.adultAt?'먼저 거북이를 어른까지 키워 주세요.':'');
+    add('town','ox','ox','축돌이 만나기','연못에서 거북이 한 마리 구출하기',progress.rescued);
+    const caught=errands.objectives('ox','pond',null,place);
+    const left=caught.filter(item=>!item.count);
+    const catchHint=!progress.rescued?'먼저 거북이를 구출해 축돌이를 만나세요.':
+      left.length?'남은 종류 · '+left.map(t=>t.task).join(', '):'이제 축돌이에게 보고하세요.';
+    add('town','garden','farm','농지','연못에서 다섯 종류를 낚고 축돌이에게 보고하기',
+      open('garden'),[caught.length-left.length,caught.length],catchHint);
+    add('town','residents','ox','십이지 주민 만나기','축돌이의 낚시 부탁 완료하기',errands.farmOpen(book));
+    const destinations=town.destinations;
+    add('town','pets','shop','애완동물샵','야시장을 제외한 다른 마을 장소 모두 열기',
+      open('pets'),[destinations.filter(open).length,destinations.length]);
+
+    const bond=s.practiceData?.trainingBond===true||s.bond>=trainingBond;
+    add('sport','training','training','훈련 수첩','어른으로 자라고 친밀도 '+trainingBond+' 달성하기',
+      s.stage===3&&bond,[bond?trainingBond:s.bond||0,trainingBond]);
+    const basic=meet.basicCount(trainedTrick),total=meet.basic.length+meet.advanced.length;
+    add('sport','advanced','training','고급 동작','기본 동작 '+meet.basic.length+'개 모두 익히기',
+      s.stage===3&&bond&&basic===meet.basic.length,[basic,meet.basic.length]);
+    const sports=Object.keys(meet.sports);
+    for(const id of sports){
+      const label=meet.sports[id].name,talent=id==='talent';
+      const qualified=!meet.entryRequirement(s,id,trainedTrick);
+      const unlocked=(id==='swim'?s:s.events?.[id])?.cup||0;
+      add('sport',id,id==='swim'?'swim':'trophy',label+' · '+cups[0].n,
+        talent?'훈련 동작 '+total+'개 모두 익히기':'체육관에서 '+label+' 연습 시작하기',
+        qualified,talent?[basic+meet.advanced.filter(trainedTrick).length,total]:null);
+      for(let i=1;i<cups.length;i++){
+        add('sport','cup-'+id+'-'+i,'trophy',label+' · '+cups[i].n,
+          label+' '+cups[i-1].n+'에서 우승하기',qualified&&unlocked>=i)
+      }
+    }
+    // The crown requires one champion. Do not sum different pets' medals.
+    const gold=pet=>sports.filter(k=>(k==='swim'?pet:pet.events?.[k])?.medals?.[cups.length-1]===1).length;
+    const wins=Math.max(...[s,...Object.values(s.family||{})].map(gold));
+    add('sport','crown','trophy','세 종목의 왕관','같은 거북이로 세 종목 챔피언스컵 모두 우승하기',
+      s.closet?.crown||wins===sports.length,[wins,sports.length]);
+
+    const jobs=errands.oxChain.slice(1);
+    const farmCount=jobs.filter(id=>book?.oxDone?.includes(id)).length;
+    const farmProgress=[farmCount,jobs.length],hint=farmHint(place);
+    add('food','restaurant','restaurant','거북식당','축돌이의 농사 부탁 다섯 가지 완료하기',
+      open('restaurant'),farmProgress,hint);
+    add('food','trade','ox','축돌이와 물물교환','축돌이의 농사 부탁 다섯 가지 완료하기',
+      errands.tradeOpen(book),farmProgress,hint);
+    const ledger=place.restaurant;
+    const shifts=Number.isSafeInteger(ledger?.shifts)&&ledger.shifts>0?ledger.shifts:0;
+    const reviewed=ledger?.shiftServed>0&&['완벽','좋음','나쁨'].includes(ledger.criticGrade);
+    const nextVisit=Math.ceil((shifts+1+Number(reviewed))/kitchen.visitEvery)*kitchen.visitEvery;
+    add('food','market','market','야시장','미식가에게 낸 요리 '+kitchen.tastingSize+'개 모두 ‘완벽’ 받기',
+      open('market'),null,'미식가는 '+kitchen.visitEvery+'회마다 방문해요. 다음 방문은 '+nextVisit+'번째 영업이에요.');
+    for(const id of ['oven','soda']){
+      const {name,price}=kitchen.equipment[id];
+      add('food',id,id==='oven'?'oven':'restaurant',id==='oven'?'오븐 요리':'음료 주문',
+        '거북식당에서 '+name+' 설치하기 · '+price+'쉘',kitchen.owns(s,id))
+    }
+    for(const dish of kitchen.dishes){
+      const keys=kitchen.discoveryIngredients(dish);
+      const missing=keys.filter(k=>!kitchen.foundIngredient(s,k)).map(ingredientHint);
+      const oven=dish.station==='oven',need=keys.length+Number(oven);
+      if(oven&&!kitchen.owns(s,'oven'))missing.push('오븐 설치하기');
+      const known=kitchen.discovered(s,dish);
+      add('food','recipe-'+dish.id,'recipe',known?dish.n:'???',
+        keys.map(k=>kitchen.names[k]).join(' · ')+' 한 번씩 얻기'+(oven?' + 오븐 설치':''),
+        known,[need-missing.length,need],missing.join(' · '))
+    }
+    return rows
+  }
+  return {list}
+})();
+if(typeof module!=='undefined')module.exports=Achievements;
 
 </script>
 <script>
@@ -47514,6 +47776,7 @@ function boot(hot,switching=false){
   else try{developer=localStorage.getItem(devKey)===String(S.born)}catch{}
   vEnsure(S);TU.seen=S.tut.seen||'';
   for(const pet of Object.values(S.family))if(pet.voice)vEnsure(pet);
+  goalBook.reset();
   if(switching)statFeedback.baseline(S);
   else return resumeCare()
 }
@@ -51203,6 +51466,7 @@ function ui(){syncTipsyScreen();tutTick();stageUI();updateRoster();roomShelf();s
   if($('ov-stat').classList.contains('on'))drawStatus();
   if($('ov-name').classList.contains('on'))updateNameEditor();
   updateWork($('ov-work').classList.contains('on'));
+  goalBook.refresh();
   uiText($('coin'),coinBalance());
   for(const k in FOODS)uiText($('c-'+k),S.food[k]);
   // Returning to a paused bath in the same pool doesn't spend another shampoo.
@@ -51613,6 +51877,7 @@ $('activityExit').onclick=leaveActivity;
 
 let pavilionGame;
 function closeAll(){
+  if($('ov-achievements').classList.contains('on'))$('achieveb').focus({preventScroll:true});
   if(voiceLessons.open())voiceLessons.close();
   if($('ov-errand').classList.contains('on')){SND.stopTalk();streetCall.clear()}
   if($('ov-kitchen').classList.contains('on'))KitchenMenu.close();
@@ -55394,7 +55659,7 @@ function errandButtons(){
   const book=S.place.errands,kinds=Object.keys(book.active),count=kinds.length;
   const ready=kinds.some(k=>Errands.status(book,k,S.place)==='ready');
   uiHidden($('errandBook'),!count);
-  uiAttr($('journal'),'aria-label',count?'주민 부탁, 훈련과 현재 작업':'훈련과 현재 작업');
+  uiAttr($('journal'),'aria-label',count?'주민 부탁, 훈련, 현재 작업과 도전과제':'훈련, 현재 작업과 도전과제');
   uiHidden($('walkErrands'),!count||WK.shopOnly||WK.phase!=='go'||!!WK.rolling);
   for(const button of [$('errandBook'),$('walkErrands')]){
     button.classList.toggle('ready',ready);
@@ -56513,7 +56778,7 @@ function lessonControls(){
   const lesson=lessonKey();
   if(lesson)return lessonTargets(lesson);
   if(!tutOn()||st==='egg'||(S.tut.ack&&['incub','grow','wait'].includes(st)))return null;
-  if(['stat','errands','dress','book','work'].some(id=>$('ov-'+id).classList.contains('on')))return '.ov.on,.ov.on *';
+  if(['stat','errands','dress','book','work','achievements'].some(id=>$('ov-'+id).classList.contains('on')))return '.ov.on,.ov.on *';
   if($('ov-evo').classList.contains('on'))return '#evb';
   if($('ov-name').classList.contains('on'))return '#nmi,#nms';
   if(MG.on){
@@ -56799,6 +57064,108 @@ if(localApp&&window.TurtleApp){
   describe();$('settingsb').addEventListener('click',describe);
 }
 $('bookb').addEventListener('click',()=>{if(trainingReady()){vList();show('book');$('vlist').scrollTop=0}});
+// Unlocks are already stored by the activities that grant them. Only the
+// unread indicator belongs to this view and lives for the current session.
+const goalBook=(()=>{
+  const dialog=$('ov-achievements'),button=$('achieveb'),list=$('goalList');
+  const filters=[...$('goalGroups').querySelectorAll('button')],pending=$('goalPending');
+  const icons={home:'s-home',walk:'i-walk',shop:'s-storefront',swim:'s-pond',duck:'s-friend',play:'s-slide',
+    pond:'s-pond',ox:'i-req',farm:'s-leaf',restaurant:'s-restaurant',market:'s-storefront',
+    training:'i-book',trophy:'s-gym',oven:'i-stove',recipe:'s-restaurant'};
+  const marks=new Map();
+  let page='home',rows=[],checkAt=0,signature='';
+  const read=()=>Achievements.list(S,now(),trainedTrick);
+  function indicator(){
+    button.classList.toggle('fresh',marks.size>0);
+    uiAttr(button,'aria-label',marks.size?'도전과제, 새로 달성한 항목 있음':'도전과제')
+  }
+  function reset(){
+    rows=read();marks.clear();indicator();page='home';checkAt=0
+  }
+  function update(next){
+    const done=new Set(rows.filter(r=>r.done).map(r=>r.id));
+    for(const r of next)if(r.done&&!done.has(r.id)&&!marks.has(r.group))marks.set(r.group,r.id);
+    rows=next;indicator()
+  }
+  function rowView(r){
+    const item=document.createElement('li');
+    item.dataset.goalId=r.id;
+    item.classList.toggle('done',r.done);
+    const state=r.done?'달성':r.target?r.current+' / '+r.target:'미달성';
+    item.innerHTML='<span class="goalArt"><svg aria-hidden="true"><use href="#'+icons[r.icon]+'"/></svg></span>'+
+      '<div class="goalCopy"><div class="goalMeta"><b></b><small></small></div><p></p></div>'+
+      '<span class="goalState">'+(r.done?'<svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 10 5 5 9-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>':
+      r.target?'':'<svg aria-hidden="true"><use href="#i-goalLock"/></svg>')+state+'</span>';
+    if(r.done&&r.icon==='recipe'){
+      const dish=Cooking.dishes.find(d=>'recipe-'+d.id===r.id);
+      if(dish)item.querySelector('.goalArt').innerHTML=KitchenMenu.art(dish)
+    }
+    item.querySelector('b').textContent=r.title;
+    item.querySelector('small').textContent=r.scope==='personal'?NM():'가족';
+    item.querySelector('p').textContent=r.condition;
+    if(!r.done&&r.target)item.querySelector('.goalState').setAttribute('aria-label','미달성, '+r.target+' 중 '+r.current);
+    if(r.detail){
+      const hint=document.createElement('p');hint.className='goalHint';hint.textContent=r.detail;
+      item.querySelector('.goalCopy').append(hint)
+    }
+    if(!r.done&&r.target){
+      const bar=document.createElement('i');
+      bar.style.setProperty('--progress',(100*r.current/r.target)+'%');
+      item.querySelector('.goalState').append(bar)
+    }
+    return item
+  }
+  function render(keepPosition=false){
+    const old=keepPosition?list.scrollTop:0;
+    const earned=marks.get(page);
+    marks.delete(page);indicator();
+    const only=pending.getAttribute('aria-pressed')==='true';
+    const count=items=>items.filter(r=>r.done).length+' / '+items.length;
+    uiText($('goalCount'),count(rows)+' 달성');
+    for(const tab of filters){
+      const group=tab.dataset.goalGroup;
+      uiAttr(tab,'aria-pressed',group===page);
+      tab.classList.toggle('newGoal',marks.has(group));
+      uiText(tab.querySelector('small'),count(rows.filter(r=>r.group===group)))
+    }
+    const visible=rows.filter(r=>r.group===page&&(!only||!r.done));
+    list.replaceChildren(...visible.map(rowView));
+    if(!visible.length){
+      const all=document.createElement('li');all.className='goalAll';
+      all.innerHTML='<svg aria-hidden="true"><use href="#i-award"/></svg>이 분야의 도전과제를 모두 달성했어요!';
+      list.append(all)
+    }
+    list.scrollTop=old;
+    if(earned&&!keepPosition){
+      const recent=[...list.children].find(li=>li.dataset.goalId===earned);
+      if(recent){
+        recent.classList.add('recentGoal');
+        recent.scrollIntoView({block:'nearest'})
+      }
+    }
+    signature=JSON.stringify(rows)
+  }
+  for(const tab of filters)tab.onclick=()=>{page=tab.dataset.goalGroup;render()};
+  pending.onclick=()=>{
+    uiAttr(pending,'aria-pressed',pending.getAttribute('aria-pressed')!=='true');render()
+  };
+  button.onclick=()=>{
+    if(ovOn()||!S.egg||lessonControls())return;
+    update(read());
+    if(marks.size)page=marks.keys().next().value;
+    uiAttr(pending,'aria-pressed',false);
+    show('achievements');render();dialog.querySelector('[data-close]').focus({preventScroll:true})
+  };
+  // Use the existing HUD timer. No extra frame loop, storage writes or
+  // network calls, and no changes to the list while a user scrolls it.
+  function refresh(){
+    if(!ready||!S.egg||TU.intro||now()<checkAt)return;
+    checkAt=now()+3000;
+    update(read());
+    if(dialog.classList.contains('on')&&signature!==JSON.stringify(rows))render(true)
+  }
+  return {reset,refresh}
+})();
 $('workShed').onclick=()=>{
   $('ov-work').classList.remove('on');
   openHarvestStore()
