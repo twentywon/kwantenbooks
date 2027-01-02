@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001989682,0019288590-->
+<head><!--turtle-media:0001992390,0019291298-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -762,10 +762,11 @@ button.hcard:hover{background:var(--glass2)}
 @media(min-aspect-ratio:19/10){.intitle{margin-top:7vh}.intro picture img{object-position:50% 80%}}
 @keyframes infade{to{opacity:1}}@keyframes inpulse{50%{transform:scale(1.07)}}
 /* the guide card */
+:root{--guide-font:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;--guide-bg:rgba(0,0,0,.81)}
 .tpop{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:rgba(6,30,27,.5);animation:tpf .2s ease-out}.tpop[hidden]{display:none}
-.tut{width:min(430px,100%);max-height:calc(100% - 8px);overflow:auto;padding:16px 18px 16px;border-radius:24px;background:var(--cream);color:var(--ink);border:3px solid var(--line);box-shadow:0 6px 0 rgba(0,0,0,.25);font:17px/1.5 Jua,sans-serif;word-break:keep-all;animation:tpi .26s cubic-bezier(.2,1.3,.4,1)}
+.tut{width:min(430px,100%);max-height:calc(100% - 8px);overflow:auto;padding:16px 18px 16px;border-radius:0 0 10px 10px;background:var(--guide-bg);color:white;box-shadow:0 4px 13px #0003;font:500 17px/1.5 var(--guide-font);word-break:keep-all;animation:tpi .26s cubic-bezier(.2,1.3,.4,1)}
 @keyframes tpf{from{opacity:0}}@keyframes tpi{from{transform:scale(.9);opacity:0}}
-.tuth{display:flex;align-items:center;gap:8px;margin-bottom:9px}.tuth svg{width:24px;height:24px;color:var(--coral);flex:none}.tuth b{font-weight:400;font-size:21px;color:var(--line)}
+.tuth{display:flex;align-items:center;gap:8px;margin-bottom:9px}.tuth svg{width:24px;height:24px;color:var(--coral);flex:none}.tuth b{font-weight:700;font-size:21px;color:#ffdf85}
 .tut p{margin:0;text-wrap:pretty;overflow-wrap:anywhere}
 /* Keep the primary action on its own row for one or three choices. */
 .tutb,:is(#ov-res,#ov-wres,#ov-evo,#ov-mgres,#ov-name) .row,.eggActions{
@@ -773,30 +774,30 @@ button.hcard:hover{background:var(--glass2)}
 }
 .tutb{margin-top:16px}
 .tutb:empty{display:none}
-#tutorialBackups{margin-top:12px;background:none;border:0;color:var(--line);font:15px Jua,sans-serif;text-decoration:underline;cursor:pointer}
+#tutorialBackups{margin-top:12px;background:none;border:0;color:white;font:500 15px var(--guide-font);text-decoration:underline;cursor:pointer}
 .intro .insub.migration{text-align:center;white-space:pre-line;padding:6px 14px;max-width:94%;border-radius:14px;background:#174439de;line-height:1.35;font-size:clamp(14px,3vmin,20px)}
 :is(.tutb,#ov-evo .row,#ov-res .row)>button:is(:only-child,:first-child:nth-last-child(3)){grid-column:1/-1}
 :is(#ov-res,#ov-wres,#ov-mgres,#ov-name) .row .tb{min-width:0;white-space:normal;word-break:keep-all;line-height:1.25;padding:6px}
-#ov-mgres .row:has(#mgagain[hidden]){grid-template-columns:1fr}
+#ov-mgres .row:has(button[hidden]){grid-template-columns:1fr}
 @media(max-width:420px){#ov-wres .row{grid-template-columns:1fr}}
 .tutb button{min-width:0;min-height:46px;padding:6px 8px;line-height:1.2;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font:17px Jua,sans-serif;cursor:pointer;touch-action:manipulation}
 .tutb button.pri{background:var(--coral);border-color:transparent;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 button[data-locked]{opacity:.35!important;filter:grayscale(.65);cursor:default}
-.tchip{position:absolute;left:50%;top:max(11px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;min-height:42px;width:max-content;max-width:calc(100% - 760px);cursor:pointer;touch-action:manipulation}
+.tchip{position:absolute;left:50%;top:env(safe-area-inset-top,0px);transform:translateX(-50%);z-index:3;min-height:42px;width:max-content;max-width:calc(100% - 220px);cursor:pointer;touch-action:manipulation}
 .tchip:focus-visible{outline:2px solid #ffe49b;outline-offset:4px}
-#tchip:not([hidden])~#wingHUD :is(#wingTitle,#wingTip){visibility:hidden}
-/* On phones the centered prompt gets its own row below the name and clock. */
-@media(max-width:1180px){
-  .tchip{top:calc(max(12px,env(safe-area-inset-top)) + 60px);max-width:calc(100% - 220px)}
-  html.nur .tchip{max-width:calc(100% - 470px)}
-  #tchip:not([hidden])~#vrow #trst{margin-top:48px}
-  #tchip:not([hidden])~.toast{top:calc(max(12px,env(safe-area-inset-top)) + 118px)}
+/* Keep the highlighted button at its normal position, including the
+   camera inside the clock. Hidden siblings still determine the layout. */
+#stage.guiding>:is(#roster,.clock,#date,#nhud,#vendorBell,#wingHUD,#vrow,#stoveTime),
+#stage.guiding #mghud .ptop{visibility:hidden}
+#stage.guiding :is(#roster,.clock) .eggSpot{visibility:visible}
+#tut{align-items:start;padding-top:env(safe-area-inset-top,0px)}
+#tut .tut{transform-origin:top center}
+#stage.guiding #mghud #mghint{
+  top:env(safe-area-inset-top,0px);bottom:auto;max-width:calc(100% - 2 * var(--safeX,12px))
 }
+:is(#tchip,#eggHint):not([hidden])~.toast{top:calc(env(safe-area-inset-top,0px) + 96px)}
 @media(orientation:landscape) and (max-height:570px){
-  .tchip{top:calc(max(6px,env(safe-area-inset-top)) + 48px);min-height:38px}
-  html.nur .tchip{max-width:calc(100% - 2 * (clamp(160px,22vw,182px) + 24px))}
-  #tchip:not([hidden])~#nhud #careWarn{right:calc(100% + 8px);top:48px}
-  #tchip:not([hidden])~.toast{top:calc(max(6px,env(safe-area-inset-top)) + 94px)}
+  .tchip{min-height:38px}
 }
 @media(orientation:portrait) and (max-width:700px){
   html.nur .tchip{top:200px;max-width:calc(100% - 130px)}
@@ -1526,7 +1527,8 @@ body.cutting .bub{pointer-events:none}
 #outGame.freeze,#rhud{--fx:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));--fy:max(12px,env(safe-area-inset-top));--actionSize:clamp(80px,23vh,126px);--actionBottom:max(18px,env(safe-area-inset-bottom))}
 #outGame.freeze{font-size:clamp(16px,2.4vmin,22px);padding:var(--fy) var(--fx) var(--actionBottom)}
 #outFeedback:empty{display:none}
-#outGame.freeze #outClose{position:fixed;top:var(--fy);right:var(--fx);font-size:1em;box-shadow:0 3px 0 #15493f;min-height:40px}
+#outGame.freeze #outClose{position:fixed;top:var(--fy);right:var(--fx);font-size:1em}
+#outGame.freeze #outClose:not(.closeIcon){box-shadow:0 3px 0 #15493f;min-height:40px}
 #outGame.freeze .outPlay{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 #outFeedback{margin:0;max-width:93%}
 #outGame.freeze #outGo{border-radius:25px;min-width:138px;min-height:56px;padding:6px 20px;font-size:1.12em}
@@ -2102,8 +2104,6 @@ body.exited .insub{opacity:1}
 #ov-settings button:not(.tb):disabled{opacity:.58;cursor:default}
 #ov-settings button:not(:disabled):active{filter:brightness(.91)}
 #ov-settings :where(.sheet) svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#ov-settings .prefClose{width:42px;height:42px;background:#e6efe4;border-radius:50%}
-#ov-settings .prefClose svg{stroke-width:2.7;width:19px}
 .prefs{border-radius:18px;border:1px solid #d7e6d9;overflow:hidden;background:#fffef9}
 #ov-settings .prefs button{width:100%;height:57px;padding:0 14px;background:transparent;font-size:18px}
 #ov-settings .prefs button+button{border-top:1px solid #e6ecdf}
@@ -2410,7 +2410,7 @@ html:is(.pick,.mg) #vendorBell,#stage:has(#housemates:not([hidden]),#vbar:not([h
 #farewellActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #farewellActions button{flex:1 1 max-content;margin:0}
 #farewellPicnic{color:#225242;background:#e4efda}
-#ov-activity.sendoff>#activityExit{display:none}
+#ov-activity.sendoff>#activityExit,#ov-activity:has(.chores.guided)>#activityExit{display:none}
 .sendoff #activityHost{background:linear-gradient(#1d170c38,transparent 15%,transparent 70%,#180e0455);display:flex;flex-direction:column;align-items:center;gap:6px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));text-align:center;color:#fffbe6}
 .sendoff header{display:flex;align-items:center;gap:10px;font-size:clamp(17px,3vh,23px);text-shadow:0 1px 6px #221c0e,0 2px 2px #221c0e}
 .sendoff header::before,.sendoff header::after{content:'';width:26px;height:1px;background:#fff2b0;box-shadow:0 1px 4px #54341c}
@@ -2493,7 +2493,8 @@ html.nur #careRail{bottom:100px}
 @media(orientation:landscape){
  :root{--safeX:max(9px,env(safe-area-inset-right,0px),env(safe-area-inset-left,0px));--safeB:max(8px,env(safe-area-inset-bottom,0px))}
  html[data-mobile-play] body{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
- html[data-mobile-play] :is(.ov:not(#ov-activity,#ov-snail),.tpop){padding:10px var(--safeX) max(14px,var(--safeB))}
+ html[data-mobile-play] .ov:not(#ov-activity,#ov-snail,.eggYard){padding:10px var(--safeX) max(14px,var(--safeB))}
+ html[data-mobile-play] .tpop{padding-inline:var(--safeX);padding-bottom:max(14px,var(--safeB))}
  html[data-mobile-play] :is(.sheet,.tut){max-height:calc(100dvh - var(--safeB) - 20px);overflow:auto;overscroll-behavior:contain}
  #ov-early .sheet{max-height:calc(100dvh - var(--safeB) - 28px);overflow-y:auto}
  html[data-mobile-play] #hudb{bottom:var(--safeB)}
@@ -2983,35 +2984,36 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 </style>
 <style>
 /* Keep the scene and real controls in frame throughout the egg lessons. */
-#eggAction,#eggMore,#eggPages{display:none}
-#tchip.eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{
-  background:linear-gradient(112deg,#0c302aef,#0b2422e8);color:#fffdf2;
-  border:1px solid #fffbe440;border-left:4px solid #ffda72;border-radius:5px 14px 14px 5px;
-  box-shadow:0 4px 13px #071c1950;font:clamp(15px,2.05vw,20px)/1.38 Jua,sans-serif;
+#eggPages{display:none}
+#eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{
+  background:var(--guide-bg);color:white;border:0;border-radius:0 0 10px 10px;
+  box-shadow:0 4px 13px #0003;font:500 clamp(14px,1.95vw,19px)/1.46 var(--guide-font);
   text-align:left;text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere;
   text-shadow:0 1px 2px #0006;-webkit-text-stroke:0;letter-spacing:.005em;
   padding:.7em .9em;animation:none
 }
-#tchip.eggHint{
-  top:calc(max(10px,env(safe-area-inset-top)) + 65px);left:max(12px,env(safe-area-inset-left));
+#stage.guiding #tchip,#stage.guiding #mghud #mghint,#ov-activity .chores.guided .ch-guide{
+  background:var(--guide-bg);color:#fff;border:0;border-radius:0 0 10px 10px;
+  padding:.5em .9em;font:600 clamp(14px,min(2.1vw,4.4vh),19px)/1.4 var(--guide-font);
+  -webkit-text-stroke:0;text-shadow:none
+}
+#eggHint{
+  left:max(12px,env(safe-area-inset-left));
   width:min(19em,36vw);max-width:none;transform:none;min-height:0;
-  display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 6px
+  display:grid;gap:4px;cursor:default
 }
-.eggHint #eggAction,.eggGuide .tuth b,#ov-howto.eggYard #howTitle{
-  display:block;color:#ffde86;font:1.13em/1.2 Jua,sans-serif
+#eggAction,.eggGuide .tuth b,#ov-howto.eggYard #howTitle{
+  display:block;color:#ffdf85;font:700 1.13em/1.3 var(--guide-font)
 }
-.eggHint #tchipt,.eggHint #eggMore{grid-column:1/-1}
-#tchip.eggHint::after{
-  content:"";grid-area:1/2;justify-self:end;margin-right:3px;width:.4em;height:.4em;
-  border:solid #ffde86;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)
-}
-#tchip.eggHint[aria-expanded=true]::after{transform:rotate(225deg)}
-.eggHint[aria-expanded=true] #eggMore{
-  display:block;border-top:1px solid #fff4;padding-top:.38em;margin-top:.15em;color:#dcf5ea;font-size:.94em
+#eggMore{
+  display:block;border-top:1px solid #fff4;padding-top:.38em;margin-top:.15em;color:#e6e6e6;font-size:.94em
 }
 #tut.eggGuide{
-  background:linear-gradient(90deg,#081c1b44,transparent 70%);place-items:center start;
-  padding-inline:max(18px,env(safe-area-inset-left));animation:none
+  background:linear-gradient(90deg,#081c1b44,transparent 70%);justify-items:start;
+  padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));animation:none
+}
+#tut.eggGuide:is([data-focus=findPet],[data-focus=petInfo]){
+  justify-items:end;background:linear-gradient(-90deg,#081c1b44,transparent 70%)
 }
 #tut.eggGuide .tut{width:min(34vw,345px);overflow:auto}
 .eggGuide .tuth{gap:.4em;margin-bottom:.36em}
@@ -3019,14 +3021,15 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 .eggGuide #eggPages{display:flex;gap:5px;margin-left:auto}
 #eggPages i{height:6px;width:6px;background:#f2f7eb59;border-radius:5px}
 #eggPages i.current{width:17px;background:#ffdc77}
-.eggGuide .tutb{display:flex;justify-content:end;margin-top:.55em}
-#tut.eggGuide .pri,#ov-howto.eggYard #howStart,#ov-howto.eggYard #howCancel{
-  color:#173d33;background:#ffdf85;border:0;border-radius:20px;box-shadow:0 2px 0 #513a1c87;
-  font:1em/1.25 Jua,sans-serif;padding:.4em 1em;min-width:5em;min-height:38px;cursor:pointer
+#tutb:has(>button:only-child){display:flex;justify-content:flex-end;margin-top:.45em}
+#tutb>button:only-child,#ov-howto.eggYard #howStart{
+  width:auto;flex:none;min-width:60px;min-height:36px;padding:6px 13px;white-space:nowrap;
+  color:#17211e;background:#ffdf85;border:0;border-radius:18px;box-shadow:none;
+  font:700 clamp(14px,1.7vw,16px)/1.25 var(--guide-font);cursor:pointer
 }
 #tut.eggGuide .pri::after{content:"";display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;
   width:.34em;height:.34em;transform:rotate(-45deg);margin:0 0 .08em .42em}
-#tut.eggGuide .pri:focus-visible,#ov-howto.eggYard button:focus-visible{outline:2px solid white;outline-offset:3px}
+#tut .pri:focus-visible,#ov-howto.eggYard button:focus-visible{outline:2px solid white;outline-offset:3px}
 #tut.eggGuide #tutorialBackups{color:var(--hi);margin:6px 0 0;font-size:.9em}
 #stage button.eggSpot,#ov-early button.eggSpot,#stage #fan button.tutp:is(#nchop,#npump,#nurChores){
   opacity:1!important;filter:none;background:#124d40;color:#fff9df;
@@ -3058,14 +3061,13 @@ html.egg #fan .tutp::before,#ov-early button.eggSpot::before{
 #ov-early:has(.eggGuide) .x{opacity:.4}
 html body #ov-howto.eggYard{
   background:linear-gradient(90deg,#0d271e66,transparent 55%);backdrop-filter:none;-webkit-backdrop-filter:none;
-  place-items:center start;padding-left:max(12px,env(safe-area-inset-left))
+  place-items:start;padding-top:env(safe-area-inset-top,0px);padding-left:max(12px,env(safe-area-inset-left))
 }
 #ov-howto.eggYard .howCard{width:min(32vw,325px)}
-#ov-howto.eggYard header,#ov-howto.eggYard footer{justify-content:start;flex-direction:row;gap:7px}
+#ov-howto.eggYard header{justify-content:start;flex-direction:row}
+#ov-howto.eggYard footer{justify-content:flex-end}
 #ov-howto.eggYard header span{display:none}
-#ov-howto.eggYard #howSteps{display:block;margin:.5em 0 .8em}
-#ov-howto.eggYard #howCancel{background:#ffffff12;color:#fff;border:1px solid #fff6}
-#ov-howto.eggYard :is(#howCancel,#howStart){width:auto;padding:.4em .6em;min-width:0;flex:1;white-space:nowrap}
+#ov-howto.eggYard #howSteps{display:block;margin:.4em 0 .45em}
 #ov-howto.eggYard #howStart svg{display:none}
 body:has(#ov-howto.eggYard.on) #mghud[inert] :is(#mgchop,#mgpump){visibility:visible}
 body:has(#ov-howto.eggYard.on) #mgchop{
@@ -3073,15 +3075,15 @@ body:has(#ov-howto.eggYard.on) #mgchop{
   bottom:min(53%,calc(max(16px,env(safe-area-inset-bottom)) + 190px))
 }
 @media(max-height:500px){
-  #tchip.eggHint{top:calc(max(6px,env(safe-area-inset-top)) + 56px);left:max(9px,env(safe-area-inset-left));width:32vw}
-  #tchip.eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{padding:.58em .75em}
+  #eggHint{left:max(9px,env(safe-area-inset-left));width:32vw}
+  #eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{padding:.58em .75em}
 }
 @media(prefers-reduced-motion:no-preference){
   #stage button.eggSpot::before,html.egg #fan .tutp::before,#ov-early button.eggSpot::before{
     animation:eggPoint 1s ease-in-out infinite alternate
   }
   @keyframes eggPoint{to{scale:1.18;filter:drop-shadow(0 0 4px #ffb638)}}
-  #tchip.eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{animation:eggIn .18s ease-out}
+  #eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{animation:eggIn .18s ease-out}
   @keyframes eggIn{from{opacity:.8;transform:translateX(-6px)}}
 }
 </style>
@@ -3580,6 +3582,17 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 #vbar.lis #vtxt{font-size:clamp(15px,3.6vw,18px);white-space:normal;text-align:center;word-break:keep-all;flex:1 1 auto}
 #showMic[aria-pressed=true] span{font-size:14px;line-height:1.18;white-space:normal;word-break:keep-all}
 #showMic[aria-pressed=true] svg{display:none}
+/* The same close control is used in sheets, full-screen games and dialogs. */
+:is(.ov,dialog,#skipGame,#outGame,#tagGame) button.closeIcon[aria-label]{
+  display:inline-grid;place-items:center;flex:none;width:42px;height:42px;min-height:42px;
+  color:var(--ink);background:#e6efe4;border:none;border-radius:50%;padding:0;box-shadow:none;
+  touch-action:manipulation;cursor:pointer
+}
+:is(.ov,dialog,#skipGame,#outGame,#tagGame) button.closeIcon[aria-label] svg{
+  width:19px;height:19px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round
+}
+button.closeIcon:active{filter:brightness(.91)}
+.errandActions:has(.closeIcon){justify-content:center}
 </style>
 </head>
 <body class="mode-pet">
@@ -3621,6 +3634,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 })();
 </script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 <symbol id="i-look" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 5 5M6.5 10a3.5 3.5 0 0 1 3.5-3.5"/></g></symbol>
 <symbol id="i-cleanTank" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.9" fill="none" stroke-linejoin="round"><path d="M2 5h11m8 5v10H3V5m0 7q2-3 5 0t5 0 5 0 3 0"/><path fill="currentColor" d="M18 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/></g></symbol>
 <symbol id="i-pet" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.5A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.5C19 15.6 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
@@ -3821,7 +3835,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     <h2 id="memoryHeading">추억 앨범</h2>
     <div id="memoryFilters"><select id="memoryFilter" aria-label="거북이별로 보기"></select><span id="memoryCount"></span></div>
     <button id="memoryTake" class="memoryAction"><svg aria-hidden="true"><use href="#i-cam"/></svg>사진 찍기</button>
-    <button id="memoryExit">닫기</button>
+    <button id="memoryExit" class="closeIcon" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </header>
   <div id="memoryMessage" role="status"></div>
   <section data-page="waiting" hidden>사진을 꺼내고 있어요…</section>
@@ -3905,7 +3919,8 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     </svg>
   </span><span class="ck"><span><span class="ampm" id="ampm"></span> <span id="time"></span></span><small id="date2"></small></span></div>
   <div class="date" id="date" hidden></div>
-  <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="eggAction"></span><span id="tchipt" aria-live="polite"></span><span id="eggMore"></span></button>
+  <div class="tchip" id="eggHint" role="status" aria-atomic="true" hidden><span id="eggAction"></span><span id="eggTask"></span><span id="eggMore"></span></div>
+  <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="tchipt" aria-live="polite"></span></button>
   <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" aria-describedby="tutx" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b><span id="eggPages" aria-hidden="true"></span></div><p id="tutx" aria-live="polite"></p><div class="tutb" id="tutb"></div><button id="tutorialBackups" hidden>초기화 전 자동 백업 보기</button></div></div>
   <div class="toast" id="msg" aria-live="polite"></div>
   <div class="learn" id="learn" role="status" aria-live="polite" hidden></div>
@@ -4383,14 +4398,14 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     <svg class="vendorFace" aria-hidden="true"><use href="#i-vendor"/></svg>
     <div><h2 id="vendorTitle">방문판매원</h2><small id="vendorTime"></small></div>
     <span class="vendorBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="vendorCash"></span></span>
-    <button class="x" data-close>닫기</button>
+    <button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div id="vendorGoods"></div>
   <div id="vendorMsg" role="status"></div>
 </div></div>
 <div class="ov stillScene" id="ov-settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="sheet">
   <div class="sh"><h2 id="settingsTitle">설정</h2>
-    <button class="prefClose" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <button class="prefClose closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div class="prefs">
     <button id="sndb" role="switch" aria-label="소리" aria-checked="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>소리<span id="soundValue"></span><span class="prefSwitch" aria-hidden="true"></span></button>
@@ -4457,7 +4472,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
  </div>
 </div>
 <div class="ov stillScene" id="ov-developer" role="dialog" aria-modal="true" aria-labelledby="devTitle"><div class="sheet">
-  <div class="sh"><h2 id="devTitle">개발자 모드</h2><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="devTitle">개발자 모드</h2><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p class="devSpeed"><span>성장 <b>720배</b></span><span>쉘 <b>무제한</b></span></p>
   <p id="devDescription" class="sub">관리 상태에 따른 성장 배율도 함께 적용돼요. 단계를 누르면 이름과 보유품은 유지되고 새 단계의 성장도는 0부터 시작해요.</p>
   <div id="devStages" role="group" aria-label="성장 단계"></div>
@@ -4477,11 +4492,11 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <div id="testList"></div>
 </div></div>
 <div class="ov stillScene" id="ov-early" role="dialog" aria-modal="true" aria-labelledby="earlyTitle"><div class="sheet">
-  <div class="sh"><h2 id="earlyTitle"></h2><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="earlyTitle"></h2><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div id="earlyOptions"></div>
 </div></div>
 <div class="ov stillScene" id="ov-trailHelp" role="dialog" aria-modal="true" aria-labelledby="trailHeading" aria-describedby="trailGuide trailReward"><div class="sheet">
-  <div class="sh"><h2 id="trailHeading"><span id="trailHeadingText"></span><span id="trailKind"></span></h2><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="trailHeading"><span id="trailHeadingText"></span><span id="trailKind"></span></h2><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p id="trailGuide"></p>
   <ol id="trailRoute" aria-label="연습할 코스 선택"></ol>
   <p id="trailReward"></p>
@@ -4497,7 +4512,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     <button id="nm2" type="button" hidden aria-label="이름 바꾸기" aria-haspopup="dialog" aria-controls="ov-name">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 14 11-11a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L10 19l-7 2zM14 5l5 5M14 21h7"/></svg>
     </button>
-    <button class="x" data-close>닫기</button>
+    <button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div id="trait" role="group" aria-label="성격과 기분" hidden>
     <b><svg aria-hidden="true"><use href="#i-spark"/></svg><span id="traitName"></span></b>
@@ -4517,7 +4532,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     </linearGradient>
   </defs></svg>
   <div class="sh"><h2 id="trophyTitle"><svg aria-hidden="true"><use href="#s-gym"/></svg>트로피함</h2>
-    <span id="trophyCount"></span><button class="x" data-close>닫기</button>
+    <span id="trophyCount"></span><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <table id="honors" aria-label="종목별 우승 트로피"></table>
   <section id="trophyPhotos" hidden>
@@ -4527,12 +4542,12 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 </div></div>
 
 <div class="ov stillScene" id="ov-history" role="dialog" aria-modal="true" aria-labelledby="backupTitle"><div class="sheet">
-  <div class="sh"><h2 id="backupTitle">자동 백업</h2><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="backupTitle">자동 백업</h2><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p class="sub" id="historyHint" aria-live="polite"></p>
   <div id="historyRows"></div>
 </div></div>
 <div class="ov stillScene" id="ov-code" role="dialog" aria-modal="true" aria-labelledby="ctt"><div class="sheet">
-  <div class="sh"><h2 id="ctt">저장 코드</h2><button class="tb alt" id="historyOpen">자동 백업</button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="ctt">저장 코드</h2><button class="tb alt" id="historyOpen">자동 백업</button><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p class="sub" id="codehint"></p>
   <label for="codeo">내 저장 코드</label>
   <input class="code" id="codeo" readonly placeholder="······">
@@ -4550,7 +4565,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 <div class="ov stillScene" id="ov-race" role="dialog" aria-modal="true" aria-labelledby="rt"><div class="sheet">
   <div class="sh"><h2 id="rt">대회 참가</h2>
     <button class="x" id="gymGoals" aria-label="훈련·대회 도전과제" aria-controls="ov-achievements" aria-haspopup="dialog" hidden><svg aria-hidden="true"><use href="#i-award"/></svg><span>도전과제</span></button>
-    <button class="x" data-close>닫기</button>
+    <button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div id="sports" role="group" aria-label="종목 선택">
     <button data-sport="swim"><svg viewBox="0 0 32 26"><path d="M1 17q4-4 8 0t8 0 8 0 6 0M1 23q4-4 8 0t8 0 8 0 6 0M6 13l9-6 6 7M15 7l-6-4-5 4"/><circle cx="24" cy="8" r="3"/></svg>수영 경주</button>
@@ -4569,7 +4584,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <img id="meetImage" alt="시상대에서 찍은 우승 기념사진">
   <form method="dialog">
     <a class="tb" id="saveMeetPhoto" download>사진 저장</a>
-    <button class="tb alt" autofocus>닫기</button>
+    <button class="tb alt closeIcon" autofocus aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </form>
 </dialog>
 <div class="ov" id="ov-res" role="dialog" aria-modal="true" aria-labelledby="rst2"><div class="sheet">
@@ -4595,7 +4610,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 </div></div>
 <div class="ov stillScene" id="ov-wings" role="dialog" aria-modal="true" aria-labelledby="wingHeading">
   <div class="sheet">
-    <div class="sh"><h2 id="wingHeading">집 확장</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="wingBalance"></span></span><button class="x" data-close>닫기</button></div>
+    <div class="sh"><h2 id="wingHeading">집 확장</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="wingBalance"></span></span><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div id="wingGrid"></div>
     <p id="wingFoot" aria-live="polite"></p>
   </div>
@@ -4658,7 +4673,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   </div>
 </div>
 <div class="ov" id="ov-walk" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="sheet msheet">
-  <div class="sh"><h2 id="wt">우리 마을</h2><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="wt">우리 마을</h2><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div class="map" id="map"><svg id="msvg" viewBox="-37 -36 76 63" role="img" aria-label="우리 마을의 길과 장소, 현재 위치"></svg></div>
 </div></div>
 <div class="ov" id="ov-wres" role="dialog" aria-modal="true" aria-labelledby="wrt"><div class="sheet">
@@ -4679,7 +4694,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <div class="row"><button class="tb alt" id="mgback">돌아가기</button><button class="tb" id="mgagain">한 번 더</button></div>
 </div></div>
 <div class="ov stillScene" id="ov-dress" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="sheet fittingRoom">
-  <div class="sh"><h2 id="dtitle">꾸미기</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="dcoins"></span></span><button id="dressBag" class="x stockLink" data-storage hidden>보관함</button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="dtitle">꾸미기</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="dcoins"></span></span><button id="dressBag" class="x stockLink" data-storage hidden>보관함</button><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div class="dcolumns">
     <div class="dleft">
       <div class="mirror">
@@ -4694,34 +4709,34 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   </div>
 </div></div>
 <div class="ov stillScene" id="ov-shed" role="dialog" aria-modal="true" aria-labelledby="shedTitle"><div class="sheet">
-  <div class="sh"><h2 id="shedTitle" tabindex="-1">보유 작물</h2><span id="shedTotal"></span><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="shedTitle" tabindex="-1">보유 작물</h2><span id="shedTotal"></span><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <ul id="shedItems"></ul>
 </div></div>
 <div class="ov stillScene" id="ov-grower" role="dialog" aria-modal="true" aria-labelledby="growerTitle" aria-describedby="growerInfo"><div class="sheet">
-  <div class="sh"><h2 id="growerTitle">상추 재배기</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="growerCost"></span></span><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="growerTitle">상추 재배기</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="growerCost"></span></span><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <canvas id="growerView" width="528" height="312" aria-label="상추 재배기 미리 보기"></canvas>
   <p class="sub" id="growerInfo"></p>
   <div class="row"><button class="tb" id="growerBuy"></button></div>
 </div></div>
 <div class="ov" id="ov-kitchen" role="dialog" aria-modal="true" aria-labelledby="cookTitle">
   <div class="sheet" id="cookSheet">
-    <div class="sh"><h2 id="cookTitle">거북식당</h2><button class="x" data-close>닫기</button></div>
+    <div class="sh"><h2 id="cookTitle">거북식당</h2><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div id="cookBody"></div>
   </div>
   <div id="cookScene" hidden></div>
 </div>
 <div class="ov stillScene" id="ov-market" role="dialog" aria-modal="true" aria-labelledby="marketName"><div class="sheet">
-  <div class="sh"><div><h2 id="marketName"></h2><span id="marketHours"></span></div><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="marketBalance"></span></span><button class="x" data-close>닫기</button></div>
+  <div class="sh"><div><h2 id="marketName"></h2><span id="marketHours"></span></div><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="marketBalance"></span></span><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div id="marketBand"></div>
   <div id="marketGoods"></div>
 </div></div>
 <div class="ov stillScene" id="ov-shop" role="dialog" aria-modal="true" aria-labelledby="stt"><div class="sheet">
-  <div class="sh"><h2 id="stt"></h2><button class="x stockLink" data-storage>보관함</button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="stt"></h2><button class="x stockLink" data-storage>보관함</button><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p id="toyTip" class="lesson" aria-live="polite" hidden></p><div id="toyShelf"></div>
   <div id="shopl"></div>
 </div></div>
 <div class="ov stillScene" id="ov-deco" role="dialog" aria-modal="true" aria-labelledby="decorTitle"><div class="sheet fittingRoom">
-  <div class="sh"><h2 id="decorTitle">가구</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="decorCoins"></span></span><button class="x stockLink" data-storage>보관함</button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="decorTitle">가구</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="decorCoins"></span></span><button class="x stockLink" data-storage>보관함</button><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div class="dcolumns">
     <div class="dleft">
       <div class="mirror">
@@ -4739,12 +4754,12 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   </div>
 </div></div>
 <div class="ov stillScene" id="ov-bag" role="dialog" aria-modal="true" aria-labelledby="bagTitle"><div class="sheet">
-  <div class="sh"><h2 id="bagTitle">집 보관함</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="bagCoins"></span></span><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="bagTitle">집 보관함</h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="bagCoins"></span></span><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div id="bagFilters" role="group" aria-label="물건 종류"></div>
   <div id="bagItems"></div>
 </div></div>
 <div class="ov stillScene" id="ov-family" role="dialog" aria-modal="true" aria-labelledby="familyTitle"><div class="sheet">
-  <div class="sh"><h2><svg aria-hidden="true"><use href="#s-petshop"/></svg><span id="familyTitle"></span></h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="petCoins"></span></span><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2><svg aria-hidden="true"><use href="#s-petshop"/></svg><span id="familyTitle"></span></h2><span class="shellBalance"><svg aria-hidden="true"><use href="#i-coin"/></svg><span id="petCoins"></span></span><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div id="familyHint" role="status"></div>
   <div id="familyList"></div>
 </div></div>
@@ -4757,7 +4772,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <button class="callb" id="snailBack" data-close aria-label="방 전체 보기"><svg aria-hidden="true"><use href="#s-home"/></svg>방 전체</button>
 </div>
 <div class="ov stillScene" id="ov-weather" role="dialog" aria-modal="true" aria-labelledby="weatherHeading"><div class="sheet">
-  <div class="sh"><h2 id="weatherHeading">날씨</h2><button class="x" id="weatherBack">닫기</button></div>
+  <div class="sh"><h2 id="weatherHeading">날씨</h2><button class="x closeIcon" id="weatherBack" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div class="weatherCard">
     <svg id="weatherArt" aria-hidden="true" viewBox="0 0 100 84">
       <defs><linearGradient id="skyDisk" x2="0" y2="1"><stop stop-color="#bde8f4"/><stop offset="1" stop-color="#e7fcf3"/></linearGradient></defs>
@@ -4808,7 +4823,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <div class="errandActions"><button class="x" data-close>다음에</button><button id="errandAccept" class="petAction">부탁 받기</button></div>
 </div></div>
 <div class="ov stillScene" id="ov-errands" role="dialog" aria-modal="true" aria-labelledby="errandTitle"><div class="sheet">
-  <div class="sh"><h2 id="errandTitle">주민 부탁</h2><button class="x" id="errandBack">닫기</button></div>
+  <div class="sh"><h2 id="errandTitle">주민 부탁</h2><button class="x closeIcon" id="errandBack" aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <ul id="errandList"></ul>
 </div></div>
 <div class="ov" id="ov-reward" role="dialog" aria-modal="true" aria-labelledby="rewardTitle"><div class="sheet">
@@ -4820,7 +4835,7 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
   <div class="sh">
     <h2 id="bkt"><svg aria-hidden="true"><use href="#i-book"/></svg><span id="bookTitle">훈련 수첩</span></h2>
     <div class="learned">배운 동작 <strong id="learnedCount"></strong> / <span id="trickTotal"></span></div>
-    <button class="x" data-close>닫기</button>
+    <button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div id="vlist">
     <section aria-labelledby="basicTricks"><h3 id="basicTricks"><svg aria-hidden="true"><use href="#s-leaf"/></svg>기본 동작 <span></span></h3><ul></ul></section>
@@ -4849,12 +4864,12 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
 </div>
 
 <div class="ov stillScene" id="ov-work" role="dialog" aria-modal="true" aria-labelledby="workTitle"><div class="sheet">
-  <div class="sh"><h2 id="workTitle">현재 작업</h2><button class="x" id="workShed" aria-haspopup="dialog" aria-controls="ov-shed">보유 작물</button><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="workTitle">현재 작업</h2><button class="x" id="workShed" aria-haspopup="dialog" aria-controls="ov-shed">보유 작물</button><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div id="workList"></div>
 </div></div>
 
 <div class="ov" id="ov-name" role="dialog" aria-modal="true" aria-labelledby="ntt"><div class="sheet">
-  <div class="sh"><h2 id="ntt">이름 바꾸기</h2><button class="x" data-close>닫기</button></div>
+  <div class="sh"><h2 id="ntt">이름 바꾸기</h2><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <label for="nmi">거북이 이름 (8자까지)</label>
   <p id="renameWait" role="status"></p>
   <p id="nameHint" hidden>저장한 뒤 홈에서 ‘말하기’를 누를 때마다 새 이름을 한 번씩 불러 주세요.</p>
@@ -10967,7 +10982,7 @@ const Skipping=(()=>{
     }
   }
 
-  function start({P,px,cam,size,store,sound,onClose,save,particle,gain,giant,finishPlay}){
+  function start({P,px,cam,size,store,sound,onClose,save,particle,gain,giant,finishPlay,uiClose}){
     const T=THREE,t=P.t,origin={x:px.x,z:px.z,a:px.a};
     const $=id=>document.getElementById(id);
     const panel=$('skipGame'),go=$('skipGo'),meters=$('skipMeters'),needle=$('skipArrow'),fill=$('skipFill');
@@ -11000,7 +11015,7 @@ const Skipping=(()=>{
         label('skipGo',({angle:'방향 정하기',power:'힘 정하기',throw:'',over:'한 번 더'})[m.phase]);
         label('skipHint',m.phase==='angle'?'수평에 가깝게 맞춰요':m.phase==='power'?'힘이 찼을 때 던져요':
           m.phase==='over'?(record?'새로운 최고 기록!':m.score?'잘 던졌어요!':'돌이 가라앉았어요'):'');
-        label('skipClose',m.phase==='over'?'닫기':'그만하기');
+        uiClose($('skipClose'),m.phase==='over'?'':'그만하기');
         go.hidden=m.phase==='throw'
       }
       label('skipCount',m.score+'번');
@@ -24002,16 +24017,10 @@ const CareAlerts=(()=>{
       app.update(JSON.stringify(events));
       lastPlan=signature
     }
-    async function toggle(){
-      if(refresh()){
-        env.localStorage.removeItem(key);
-        env.localStorage.removeItem(key+'-sent');
-        active=false;
-        sync();
-        return
-      }
+    async function enable(){
       if(!app&&(!env.isSecureContext||!env.Notification?.requestPermission))return 'unsupported';
       if(!permission()){
+        if(!app&&env.Notification.permission==='denied')return 'denied';
         const allowed=app?await new Promise(resolve=>{
           env.__yumiAlerts=resolve;
           app.request()
@@ -24021,8 +24030,22 @@ const CareAlerts=(()=>{
       env.localStorage.setItem(key,'yes');
       active=true
     }
+    async function firstStart(){
+      // Record the attempt before the system sheet opens. Dismissing it or
+      // reloading while it is open must not cause another automatic request.
+      if(env.localStorage.getItem(key)!=null)return;
+      env.localStorage.setItem(key,'off');
+      return enable()
+    }
+    async function toggle(){
+      if(!refresh())return enable();
+      env.localStorage.setItem(key,'off');
+      env.localStorage.removeItem(key+'-sent');
+      active=false;
+      sync()
+    }
     refresh();
-    return {refresh,toggle,sync,get active(){return active}}
+    return {refresh,firstStart,toggle,sync,get active(){return active}}
   }
   return {plan,controls,webDelivery}
 })();
@@ -24665,6 +24688,7 @@ const TankCare=(()=>{
     if(!level){api.exit();return}
     const box=document.createElement('div');
     box.className='chores';box.dataset.kind=kind;
+    if(api.guided)box.classList.add('guided');
     box.innerHTML=`<style>
 .chores{position:absolute;inset:0;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none;background:radial-gradient(ellipse at center,transparent 33%,#1729268a);font:18px/1.3 Jua,sans-serif;color:#fffef1}
 .chores:not([data-kind="wipe"]){background:linear-gradient(#202b27a6,#281d16bb);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
@@ -24678,6 +24702,9 @@ const TankCare=(()=>{
 .chores progress::-webkit-progress-value{background:#99e4c2}
 .chores .ch-guide{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;pointer-events:none}
 @media(max-height:420px){.chores .ch-head{top:5px;padding:5px 10px;font-size:15px}.chores .ch-guide{bottom:max(8px,env(safe-area-inset-bottom))}}
+.chores.guided .ch-guide{top:env(safe-area-inset-top,0px);bottom:auto;max-width:calc(100% - 2 * (var(--safeX,12px) + 50px))}
+.chores.guided .ch-head{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+.chores.guided[data-kind="ash"] .ch-head{display:none}
 </style><canvas aria-label="`+title+`"></canvas><div class="ch-head">`+title+`</div><div class="ch-guide" role="status"></div>`;
     api.host.appendChild(box);
     const guide=box.querySelector('.ch-guide'),canvas=box.querySelector('canvas');
@@ -24723,8 +24750,9 @@ const TankCare=(()=>{
         play.height=(p[3][1]*h-oy)/scale
       }else{
         play.wide=w/h>=1.23;
-        const top=box.querySelector('.ch-head').offsetTop+box.querySelector('.ch-head').offsetHeight;
-        const room=guide.offsetTop-top-10;
+        const caption=api.guided?guide:box.querySelector('.ch-head');
+        const top=caption.offsetTop+caption.offsetHeight;
+        const room=(api.guided?h-8:guide.offsetTop)-top-10;
         scale=Math.min((w-16)/play.w,Math.max(h*.52,room)/play.h,1.65);
         ox=w/2-play.w*scale/2;oy=top+(room-play.h*scale)/2+5
       }
@@ -33890,7 +33918,7 @@ const MemoryBook=(()=>{
     function page(id){
       clear();sheet=id;dlg.dataset.sheet=id;
       for(const panel of dlg.querySelectorAll('[data-page]'))panel.hidden=panel.dataset.page!==id;
-      $('memoryExit').textContent=after?'배웅하러 가기':id==='camera'?'앨범으로':'닫기';
+      api.uiClose($('memoryExit'),after?'배웅하러 가기':id==='camera'?'앨범으로':'');
       $('memoryBack').hidden=!!after||id!=='detail';
       $('memoryHeading').textContent=after?'함께한 날들':id==='camera'?'사진 찍기':'추억 앨범';
       $('memoryFilters').hidden=id!=='grid';
@@ -47721,6 +47749,18 @@ function uiText(el,value){
   const text=String(value??'');
   if(el.textContent!==text)el.textContent=text
 }
+// Some buttons also serve as named actions while an activity is in progress.
+function uiClose(el,action=''){
+  if(action){
+    el.classList.remove('closeIcon');
+    el.removeAttribute('aria-label');
+    uiText(el,action)
+  }else if(!el.classList.contains('closeIcon')){
+    el.classList.add('closeIcon');
+    el.setAttribute('aria-label','닫기');
+    el.replaceChildren(document.querySelector('.prefClose svg').cloneNode(true))
+  }
+}
 function uiHidden(el,value){
   if(el.hidden!==!!value)el.hidden=!!value
 }
@@ -48606,7 +48646,7 @@ const NG=(()=>{const sc=new THREE.Scene(),pv=new THREE.Vector3(),tint=new THREE.
   }
 }
 const memories=MemoryBook.create({
-  ren,cam,notify:note,shutter(){SND.shutter();errandHit('photo')},
+  uiClose,ren,cam,notify:note,shutter(){SND.shutter();errandHit('photo')},
   family:()=>PetFamily.members(S).concat(Array.isArray(S.place.released)?S.place.released:[]),
   roll(){
     if(!S.albumId){S.albumId=now().toString(36)+'-'+Math.random().toString(36).slice(2);save()}
@@ -53328,7 +53368,7 @@ function startActivity(key,confirmed){
   const api={
     S,host:$('activityHost'),env:scene.environment,ren,model:babyRig,progress:a.progress,
     room:[W.room_floor,W.room_walls,W.room_props],
-    level:a.level,route,
+    level:a.level,route,guided:lessonKey()===key,
     clean(remaining){
       if(activity!==a||mod!==TankCare||a.done)return;
       const next=Math.max(0,Math.min(a.left,remaining));
@@ -53694,26 +53734,29 @@ function alertError(message){
   clearTimeout(alertTimeout);
   alertTimeout=setTimeout(()=>{error.textContent=''},4000)
 }
-$('alertsSettings').onclick=async()=>{
+async function changeAlerts(initial=false){
   const button=$('alertsSettings');
   button.disabled=true;
   $('alertError').textContent='';
   try{
-    const result=await alerts.toggle();
+    const result=await (initial?alerts.firstStart():alerts.toggle());
     if(!alerts.active)webCare.reset();
+    if(initial&&!alerts.active)return;
     if(result==='unsupported')alertError('이 브라우저에서는 알림을 지원하지 않아요.');
     else if(result==='denied')alertError('기기 설정에서 알림을 허용해 주세요.');
     else if(alerts.active){
       if(window.YumiAlerts)syncReminders();
       else notifyCare()
     }
-  }catch{alertError('기기에서 알림을 설정할 수 없어요.')}
+  }catch{if(!initial)alertError('기기에서 알림을 설정할 수 없어요.')}
   finally{button.disabled=false;settingsUI()}
-};
+}
+$('alertsSettings').onclick=()=>changeAlerts();
 // Real weather only affects the environment. The stove and the tank keep
 // their own heat and humidity model, including during offline catch-up.
+const weatherKey=storagePrefix+'turtle-weather';
 const townWeather=LocalWeather.create({
-  key:storagePrefix+'turtle-weather',
+  key:weatherKey,
   change({current}){
     Climate.setLive(current);
     RL.weather=Climate.at();RL.nextWeather=0;
@@ -53721,6 +53764,14 @@ const townWeather=LocalWeather.create({
     weatherView.render();clock()
   }
 });
+async function startDeviceServices(){
+  // Notification permission needs the original Start gesture. Serialize OS
+  // dialogs without delaying gameplay. A weather setting marks an older install.
+  let first=false;
+  try{first=localStorage.getItem(weatherKey)===null}catch{}
+  if(first&&!playtest)await changeAlerts(true);
+  if(!webExit.finished)townWeather.start()
+}
 const weatherView=weatherPanel(document,townWeather,{
   open(){closeAll();show('weather')},
   back(){closeAll();settingsUI();show('settings');$('weatherSettings').focus()}
@@ -57522,7 +57573,7 @@ const streetCall=(()=>{
       uiText($('neighbourPay'),'+'+d.coins);
       uiAttr($('ov-errand').querySelector('.questIcon use'),'href','#i-quest-'+state)
     }
-    uiText($('ov-errand').querySelector('[data-close]'),trading?'닫기':state==='active'?'확인':'다음에');
+    uiClose($('ov-errand').querySelector('[data-close]'),trading?'':state==='active'?'확인':'다음에');
     uiHidden($('errandAccept'),trading||state==='active');
     uiText($('errandAccept'),state==='ready'?(isDelivery(d,q)?'건네주기':'완료하기'):'부탁 받기');
     for(const node of markers)node.hidden=true;
@@ -58443,7 +58494,14 @@ function lessonTargets(key){
   return '#tchip,'+target+(['wipe','ash'].includes(key)?',#careWarn':'')
 }
 
-const tutOn=()=>!!(S&&S.tut&&PetFamily.firstTurtle(S)&&(S.tut.st!=='done'||lessonKey()));
+const tutOn=(lesson=lessonKey())=>!!(S?.tut&&PetFamily.firstTurtle(S)&&(S.tut.st!=='done'||lesson));
+// Stay in the lesson through animations and care menus, even when its caption
+// is temporarily closed. Acknowledged growth waits are ordinary free play.
+function guidingAtHome(lesson=lessonKey()){
+  if(!tutOn(lesson))return false;
+  const {st,ack}=S.tut;
+  return !!lesson||st!=='egg'&&!(ack&&['incub','grow','wait'].includes(st))
+}
 // One whitelist for pointer, keyboard and assistive activation. Waiting for
 // growth or friendship is free play once its information card is confirmed.
 function lessonControls(){
@@ -58460,13 +58518,13 @@ function lessonControls(){
   if(activity)return '#ov-activity,#ov-activity *';
   const lesson=lessonKey();
   if(lesson)return lessonTargets(lesson);
-  if(!tutOn()||st==='egg'||(S.tut.ack&&['incub','grow','wait'].includes(st)))return null;
+  if(!guidingAtHome(lesson))return null;
   if(['stat','errands','dress','book','work','achievements'].some(id=>$('ov-'+id).classList.contains('on')))return '.ov.on,.ov.on *';
   if($('ov-evo').classList.contains('on'))return '#evb';
   if($('ov-name').classList.contains('on'))return '#nmi,#nms';
   if(MG.on){
-    if($('ov-mgres').classList.contains('on'))return MG.got?'#mgback':'#mgagain';
-    return (MG.got?'#mgquit,':'')+'#mggo,#stage > canvas'
+    if($('ov-mgres').classList.contains('on'))return '#mgagain';
+    return '#mggo,#stage > canvas'
   }
   if(TU.open)return '#tut [data-tu]';
   if(NUR.anim||NUR.hatch>=0)return ':not(*)'; // locked during the animation
@@ -58597,7 +58655,9 @@ function markEggButton(key){
 function tutShow(){
   const el=$('tut'),chip=$('tchip');if(!el||!S)return;
   const watching=TU.observation&&$('ov-early').classList.contains('on');
-  const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0||(S.stage===0&&!S.egg);
+  const guiding=ready&&!TU.intro&&!RC.on&&!WK.on&&!pxOn()&&(S.stage!==0||!!S.egg)&&guidingAtHome();
+  stage.classList.toggle('guiding',!!watching||guiding);
+  const hide=!guiding||ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0;
   const sp=watching?eggButton(TU.observation):hide?null:tutSpec();
   // The button tour stays on the tank. Only the care tasks move the lens.
   if(sp&&nurOn()&&!watching){
@@ -58610,18 +58670,13 @@ function tutShow(){
   if(TU.tgt&&TU.tgt!==tg)TU.tgt.classList.remove('tutp');
   if(tg&&!tg.hidden)tg.classList.add('tutp');
   TU.tgt=tg;
-  if(TU.sp?.id!==sp?.id){
-    chip.classList.toggle('eggHint',!!sp?.title);
-    chip.title=sp?.title?'돌보기 도움말':'안내 다시 보기';
-    if(sp?.title){
-      chip.removeAttribute('aria-haspopup');
-      chip.setAttribute('aria-expanded','false');
-      uiText($('eggAction'),sp.title);uiText($('eggMore'),sp.more);
-      noteOff()
-    }else{
-      chip.setAttribute('aria-haspopup','dialog');chip.removeAttribute('aria-expanded')
-    }
+  if(sp?.title&&TU.sp?.id!==sp.id){
+    uiText($('eggAction'),sp.title);
+    uiText($('eggTask'),sp.c);
+    uiText($('eggMore'),sp.more);
+    noteOff()
   }
+  uiHidden($('eggHint'),!sp?.title);
   TU.sp=sp;
   markEggButton(sp?.focus);
   uiHidden($('tutorialBackups'),!pop||!!watching||!lessonRecovery());
@@ -58632,7 +58687,7 @@ function tutShow(){
       for(const [l,a,k] of sp.b||[]){const b=document.createElement('button');b.textContent=l;b.dataset.tu=a;if(k===1)b.className='pri';bx.appendChild(b)}}
     if(el.hidden||changed){el.hidden=false;closeTrays();noteOff();el.querySelector('.pri')?.focus({preventScroll:true})}
     TU.open=true}
-  const ch=!!sp&&!pop&&!!sp.c;if(ch)uiText($('tchipt'),sp.c);uiHidden(chip,!ch);
+  const ch=!!sp&&!sp.title&&!pop&&!!sp.c;if(ch)uiText($('tchipt'),sp.c);uiHidden(chip,!ch);
   syncLessonControls();namePrompt()
 }
 // looked at a few times a second: steps that end by themselves, and steps that fall back when their moment has passed
@@ -58669,8 +58724,6 @@ function nameGive(n){
   T.joy=1;T.nod=.5;SND.happy();say('좋아요!');puff('h',headPos(),4);note(`이제 이름은 ${n}${bat(n)?'이에요':'예요'}!`);if(S.tut.st==='name')tutSet(S.stage<2?'nfeed':'call');ui();save()}
 $('tchip').addEventListener('click',()=>{
   SND.wake();
-  const chip=$('tchip');
-  if(TU.sp?.title){uiAttr(chip,'aria-expanded',chip.getAttribute('aria-expanded')!=='true');return}
   TU.seen='';tutShow()
 });
 $('tutb').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b)return;const a=b.dataset.tu;SND.wake();if(TU.sp)TU.seen=TU.sp.id;
@@ -58778,7 +58831,7 @@ const webExit=(()=>{
 {const el=$('intro');if(el){TU.intro=true;let ok=false;
   // WebKit can allow audio during touchend before it dispatches the click.
   el.addEventListener('touchend',e=>{if(ok&&e.isTrusted)SND.wake()},{passive:true});
-  const go=()=>{if(!ok)return;ok=false;SND.wake();SND.happy();webExit.enter();townWeather.start();el.classList.add('out');setTimeout(()=>{el.remove();TU.intro=false;ui()},520)};
+  const go=()=>{if(!ok)return;ok=false;SND.wake();SND.happy();webExit.enter();startDeviceServices();el.classList.add('out');setTimeout(()=>{el.remove();TU.intro=false;ui()},520)};
   el.addEventListener('click',go);document.addEventListener('keydown',e=>{if(TU.intro&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go()}});
   TU.arm=()=>requestAnimationFrame(()=>{
     warmHome();
@@ -60980,9 +61033,9 @@ function showHowTo(kind){
   if(PX.on){closePanel();resetSteer();PX.drag=null;PX.v=PX.want=0}
   noteOff();T.sayT=0;
   $('ov-howto').dataset.kind=kind;
-  const yard=MG.on&&S.stage===0&&tutOn()&&
-    (kind==='chop'&&S.tut.st==='warm'||kind==='pump'&&S.tut.st==='pump');
+  const yard=MG.on&&MG.guided&&MG.k===kind;
   $('ov-howto').classList.toggle('eggYard',yard);
+  $('howCancel').hidden=yard;
   if(yard){
     // The real gauge and tool are frozen behind the caption until Start.
     const chop=kind==='chop';
@@ -61015,7 +61068,7 @@ function showHowTo(kind){
 }
 function leaveHowTo(play,choice){
   const guide=$('ov-howto'),kind=guide.dataset.kind;
-  if(!guide.classList.contains('on'))return;
+  if(!guide.classList.contains('on')||!play&&guide.classList.contains('eggYard'))return;
   guide.classList.remove('on');syncLessonControls();
   if(kind==='talent'){
     if(sport!=='talent'||gymStation()!=='competition')return;
@@ -61389,7 +61442,7 @@ function startTag(it='feathers'){
   uiHidden(stick,true);uiHidden($('pinteract'),true);
   $('tagGame').hidden=false;$('tagResult').hidden=true;
   $('tagPointer').setAttribute('hidden','');
-  miniText('tagRole','준비 중');miniText('tagClose','그만하기');
+  miniText('tagRole','준비 중');uiClose($('tagClose'),'그만하기');
   ensureVillage(()=>{
     if(!pxOn()||PX.leaving||PX.mini!==pending)return;
     syncWalker(VW.t);
@@ -61458,7 +61511,7 @@ function tagHUD(m){
     uiHidden(stick,true);
     $('tagPointer').setAttribute('hidden','');
     $('tagResult').hidden=false;
-    miniText('tagClose','닫기');
+    uiClose($('tagClose'));
     miniText('tagOutcome',m.won?'곽곽이를 잡았어요!':'잡혔어요!');
     const record=m.time>=60?Math.floor(m.time/60)+'분 '+Math.floor(m.time%60)+'초':m.time.toFixed(1)+'초';
     miniText('tagScore',record+(m.won?' 만에 성공':' 동안 도망쳤어요')+(m.rewarded?' · 곽곽이 친밀도 +'+VillageTag.bonus:''))
@@ -61566,7 +61619,7 @@ function startMini(kind,choice){
     const m=PX.mini={kind,hot:PX.hot};
     const opts={P,px:PX,cam,size:size(),store:pst(P.id),sound:SND,onClose:stopMini,save,gain:pgain,finishPlay};
     if(kind==='swing')m.driver=Swing.start(opts);
-    else if(kind==='stone')m.driver=Skipping.start({...opts,particle:pfx,giant:S.egg==='giant'});
+    else if(kind==='stone')m.driver=Skipping.start({...opts,uiClose,particle:pfx,giant:S.egg==='giant'});
     else m.driver=Sandcastle.start({...opts,quiz:kind==='sandQuiz',root:stage});
     return
   }
@@ -61677,7 +61730,7 @@ function freezeHUD(m){
     box.dataset.phase=phase;
     box.classList.toggle('live',!ready&&!over);
     miniText('outFeedback',over?m.feedback:'');
-    miniText('outClose',over?'닫기':'그만하기');
+    uiClose($('outClose'),over?'':'그만하기');
     box.removeAttribute('data-motion')
   }
   miniText('outGuide',phase==='chant'?chantPrefixes[m.syllable]:over?(m.won?'성공!':'딱 걸렸어요!'):'');
@@ -64323,7 +64376,9 @@ function frameCam(cx,cy,cz,hw,hh,yaw,pt,k,pad,room,dt){const vf=cam.fov*Math.PI/
 }
 // where the HUD leaves the screen free, as parts of its height from the top and the bottom (looked at a few times a second)
 function freeBand(){const sr=stage.getBoundingClientRect(),H=sr.height||1,por=cam.aspect<1,vis=el=>el&&!el.hidden&&el.getClientRects().length>0;let top=sr.top,bot=sr.bottom;
-  const TL=MG.on?[document.querySelector('#mghud .ptop')]:[document.querySelector('.tag'),por?$('nhud'):null],BL=MG.on?[MG.k==='chop'?$('mgchop'):$('mghint'),MG.k==='pump'&&H<=500?null:document.querySelector('#mghud .rpad')]:[$('epick'),$('hudb')];
+  const guidedYard=MG.on&&stage.classList.contains('guiding');
+  const TL=MG.on?[guidedYard?$('mghint'):document.querySelector('#mghud .ptop')]:[document.querySelector('.tag'),por?$('nhud'):null];
+  const BL=MG.on?[MG.k==='chop'?$('mgchop'):guidedYard?null:$('mghint'),MG.k==='pump'&&H<=500?null:document.querySelector('#mghud .rpad')]:[$('epick'),$('hudb')];
   for(const el of TL)if(vis(el))top=Math.max(top,el.getBoundingClientRect().bottom);
   for(const el of BL)if(vis(el)){const r=el.getBoundingClientRect();if(r.height>0)bot=Math.min(bot,r.top)}
   NUR.mt=Math.min(.42,Math.max(0,(top-sr.top+4)/H));NUR.mb=Math.min(.5,Math.max(0,(sr.bottom-bot+4)/H))}
@@ -64662,6 +64717,9 @@ function mgOpen(k,grower=false,reservoir=null){
   if(k==='chop'&&N.wood>=WOODMAX){note('장작이 가득 쌓였어요. 난로에 넣고 나서 다시 패 주세요.');return}
   if(!reservoir&&!grower&&k==='pump'&&N.water>=WATERMAX){note('물동이가 모두 찼어요. 주전자에 붓고 나서 다시 길어 오세요.');return}
   MG.opening=true;
+  MG.guided=S.stage===0&&guidingAtHome()&&
+    (k==='chop'&&S.tut.st==='warm'||k==='pump'&&S.tut.st==='pump');
+  $('mgquit').hidden=MG.guided;
   closeTrays();noteOff();
   const fd=$('pfade'),hud=$('mghud');
   fd.classList.add('on','supplyTransition');
@@ -64797,7 +64855,7 @@ function chopStep(dt){const P=MG.P;
     MG.sw+=dt;
     if(MG.sw>=CHOP.hit&&!MG.hit)chopHit();
     if(MG.sw>=CHOP.ready){
-      if(MG.n>=MG.max||S.nur.wood>=WOODMAX){
+      if(MG.n>=MG.max||S.nur.wood>=WOODMAX||MG.guided&&MG.got){
         MG.ph='end';
         MG.resultTimer=setTimeout(()=>{if(MG.on&&!MG.closing)mgResult()},350)
       }else if(MG.log)chopReady();
@@ -64857,7 +64915,7 @@ function pumpStep(dt){const P=MG.P,N=S.nur;MG.pr=Math.max(0,MG.pr-28*dt);const p
   }
   if(MG.ph==='swap'){
     const count=MG.grower?MG.got:N.water;
-    const full=MG.grower||count>=WATERMAX;
+    const full=MG.grower||MG.guided||count>=WATERMAX;
     MG.swap+=dt;const k=Math.min(1,MG.swap/.8),b=P.bucket,tg=P.full[count-1];
     if(tg){const u=k*k*(3-2*k);b.position.set(P.out.x+(tg.position.x-P.out.x)*u,Math.sin(k*Math.PI)*.28,P.out.z+(tg.position.z-P.out.z)*u)}
     if(k>=1){if(tg)tg.visible=true;MG.fill=0;b.visible=!full;b.position.set(P.out.x,0,P.out.z);b.userData.water.visible=false;MG.ph=full?'done':'aim'}}
@@ -64895,7 +64953,11 @@ function mgDraw(dt,snap){const P=MG.P;let lx,ly,lz,hw,yaw,pt;
     if(MG.frames.length>12)MG.frames.shift()
   }
 }
-function mgResult(){const N=S.nur,ch=MG.k==='chop';$('mgrt').textContent=ch?'장작 패기 끝!':'물 긷기 끝!';
+function mgResult(){
+  // The first successful cut or full bucket is enough for the stove lesson.
+  if(MG.guided&&MG.got){mgClose();return}
+  $('mgback').hidden=MG.guided;
+  const N=S.nur,ch=MG.k==='chop';$('mgrt').textContent=ch?'장작 패기 끝!':'물 긷기 끝!';
   $('mgrx').textContent=ch?`장작 ${MG.got}개를 얻었어요. (완벽 ${MG.res.p}번 · 좋음 ${MG.res.g}번 · 빗나감 ${MG.res.m}번)\n지금 장작 ${N.wood}/${WOODMAX}개`+(N.wood>=WOODMAX?' · 가득 찼어요!':''):`물동이 ${MG.got}개를 채웠어요.\n지금 물동이 ${N.water}/${WATERMAX}개`+(N.water>=WATERMAX?' · 모두 찼어요!':'');
   if(MG.reservoir){
     $('mgrt').textContent='농지 물탱크가 가득 찼어요!';
