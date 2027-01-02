@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001983536,0019282444-->
+<head><!--turtle-media:0001989682,0019288590-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -920,7 +920,7 @@ html.pick #hudb,html.pick .tchip,html.egg .hgs{display:none!important}
 #bathCount{position:absolute;right:0;top:0;font-size:10px;background:#246e66;color:#fff4ca;border-radius:8px;padding:2px 4px}
 #careRail .fd{flex:none;min-width:76px}
 #careRail .tray{background:var(--glass2)}
-html:is(.pick,.mg) :is(#careRail,#journal),body:is(.racing,.walking,.placing) :is(#careRail,#journal),html.nur #journal:has(#achieveb[data-locked]),html.nur #journal>:not(#achieveb),html.nur #journal::before,html.nur #journal::after{display:none!important}
+html:is(.pick,.mg) :is(#careRail,#journal),body:is(.racing,.walking,.placing) :is(#careRail,#journal),html.nur #journal:has(#achieveb[data-locked]:not(.eggSpot)),html.nur #journal>:not(#achieveb),html.nur #journal::before,html.nur #journal::after{display:none!important}
 html.nur #careRail{top:165px;bottom:85px}
 @media(orientation:portrait) and (min-height:571px){
   html.nur.egg #careRail{top:calc(201px + env(safe-area-inset-top,0px));bottom:auto}
@@ -2982,6 +2982,110 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 .palmHint{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92%;pointer-events:none}
 </style>
 <style>
+/* Keep the scene and real controls in frame throughout the egg lessons. */
+#eggAction,#eggMore,#eggPages{display:none}
+#tchip.eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{
+  background:linear-gradient(112deg,#0c302aef,#0b2422e8);color:#fffdf2;
+  border:1px solid #fffbe440;border-left:4px solid #ffda72;border-radius:5px 14px 14px 5px;
+  box-shadow:0 4px 13px #071c1950;font:clamp(15px,2.05vw,20px)/1.38 Jua,sans-serif;
+  text-align:left;text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere;
+  text-shadow:0 1px 2px #0006;-webkit-text-stroke:0;letter-spacing:.005em;
+  padding:.7em .9em;animation:none
+}
+#tchip.eggHint{
+  top:calc(max(10px,env(safe-area-inset-top)) + 65px);left:max(12px,env(safe-area-inset-left));
+  width:min(19em,36vw);max-width:none;transform:none;min-height:0;
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 6px
+}
+.eggHint #eggAction,.eggGuide .tuth b,#ov-howto.eggYard #howTitle{
+  display:block;color:#ffde86;font:1.13em/1.2 Jua,sans-serif
+}
+.eggHint #tchipt,.eggHint #eggMore{grid-column:1/-1}
+#tchip.eggHint::after{
+  content:"";grid-area:1/2;justify-self:end;margin-right:3px;width:.4em;height:.4em;
+  border:solid #ffde86;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)
+}
+#tchip.eggHint[aria-expanded=true]::after{transform:rotate(225deg)}
+.eggHint[aria-expanded=true] #eggMore{
+  display:block;border-top:1px solid #fff4;padding-top:.38em;margin-top:.15em;color:#dcf5ea;font-size:.94em
+}
+#tut.eggGuide{
+  background:linear-gradient(90deg,#081c1b44,transparent 70%);place-items:center start;
+  padding-inline:max(18px,env(safe-area-inset-left));animation:none
+}
+#tut.eggGuide .tut{width:min(34vw,345px);overflow:auto}
+.eggGuide .tuth{gap:.4em;margin-bottom:.36em}
+.eggGuide .tuth svg{display:none}
+.eggGuide #eggPages{display:flex;gap:5px;margin-left:auto}
+#eggPages i{height:6px;width:6px;background:#f2f7eb59;border-radius:5px}
+#eggPages i.current{width:17px;background:#ffdc77}
+.eggGuide .tutb{display:flex;justify-content:end;margin-top:.55em}
+#tut.eggGuide .pri,#ov-howto.eggYard #howStart,#ov-howto.eggYard #howCancel{
+  color:#173d33;background:#ffdf85;border:0;border-radius:20px;box-shadow:0 2px 0 #513a1c87;
+  font:1em/1.25 Jua,sans-serif;padding:.4em 1em;min-width:5em;min-height:38px;cursor:pointer
+}
+#tut.eggGuide .pri::after{content:"";display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;
+  width:.34em;height:.34em;transform:rotate(-45deg);margin:0 0 .08em .42em}
+#tut.eggGuide .pri:focus-visible,#ov-howto.eggYard button:focus-visible{outline:2px solid white;outline-offset:3px}
+#tut.eggGuide #tutorialBackups{color:var(--hi);margin:6px 0 0;font-size:.9em}
+#stage button.eggSpot,#ov-early button.eggSpot,#stage #fan button.tutp:is(#nchop,#npump,#nurChores){
+  opacity:1!important;filter:none;background:#124d40;color:#fff9df;
+  box-shadow:0 0 0 3px #ffda69,0 0 0 5px #624217b0,0 0 18px 5px #ffc04c66;
+  animation:none;overflow:visible
+}
+#stage #fan button.tutp:is(#nchop,#npump,#nurChores){border-radius:13px}
+#ov-early button.eggSpot{background:#fff7da;color:#173e32;border-color:#fff9df}
+#stage button.eggSpot::before{
+  content:"";position:absolute;left:50%;top:calc(100% + 12px);margin-left:-10px;
+  border-inline:10px solid transparent;border-bottom:13px solid #ffda69;
+  filter:drop-shadow(0 2px 2px #312208b8)
+}
+#stage :is(#roomBack,#achieveb).eggSpot::before{
+  top:auto;bottom:calc(100% + 12px);border-bottom:0;border-top:13px solid #ffda69
+}
+#stage #roomBack.eggSpot{position:relative;inset:auto;transform:none}
+#stage #fan:has(.tutp){overflow:visible}
+html.egg #fan .tutp::before,#ov-early button.eggSpot::before{
+  content:"";position:absolute;right:calc(100% + 12px);top:50%;margin-top:-10px;
+  border-block:10px solid transparent;border-left:13px solid #ffda69;filter:drop-shadow(0 2px 2px #312208b8)
+}
+#ov-early:has(.eggGuide){justify-items:end;background:#061e1b59;padding-right:max(3vw,env(safe-area-inset-right))}
+#ov-early:has(.eggGuide) .sheet{width:min(48vw,404px);overflow:visible}
+#ov-early:has(.eggGuide) .earlyChoice{position:relative}
+#ov-early:has(.eggGuide) .earlyChoice small{display:none}
+#ov-early .eggGuide .tut{width:min(39vw,365px)}
+#ov-early:has(.eggGuide) .earlyChoice:not(.eggSpot){opacity:.53}
+#ov-early:has(.eggGuide) .x{opacity:.4}
+html body #ov-howto.eggYard{
+  background:linear-gradient(90deg,#0d271e66,transparent 55%);backdrop-filter:none;-webkit-backdrop-filter:none;
+  place-items:center start;padding-left:max(12px,env(safe-area-inset-left))
+}
+#ov-howto.eggYard .howCard{width:min(32vw,325px)}
+#ov-howto.eggYard header,#ov-howto.eggYard footer{justify-content:start;flex-direction:row;gap:7px}
+#ov-howto.eggYard header span{display:none}
+#ov-howto.eggYard #howSteps{display:block;margin:.5em 0 .8em}
+#ov-howto.eggYard #howCancel{background:#ffffff12;color:#fff;border:1px solid #fff6}
+#ov-howto.eggYard :is(#howCancel,#howStart){width:auto;padding:.4em .6em;min-width:0;flex:1;white-space:nowrap}
+#ov-howto.eggYard #howStart svg{display:none}
+body:has(#ov-howto.eggYard.on) #mghud[inert] :is(#mgchop,#mgpump){visibility:visible}
+body:has(#ov-howto.eggYard.on) #mgchop{
+  width:min(34vw,335px);left:calc(54% + env(safe-area-inset-left,0px));
+  bottom:min(53%,calc(max(16px,env(safe-area-inset-bottom)) + 190px))
+}
+@media(max-height:500px){
+  #tchip.eggHint{top:calc(max(6px,env(safe-area-inset-top)) + 56px);left:max(9px,env(safe-area-inset-left));width:32vw}
+  #tchip.eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{padding:.58em .75em}
+}
+@media(prefers-reduced-motion:no-preference){
+  #stage button.eggSpot::before,html.egg #fan .tutp::before,#ov-early button.eggSpot::before{
+    animation:eggPoint 1s ease-in-out infinite alternate
+  }
+  @keyframes eggPoint{to{scale:1.18;filter:drop-shadow(0 0 4px #ffb638)}}
+  #tchip.eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{animation:eggIn .18s ease-out}
+  @keyframes eggIn{from{opacity:.8;transform:translateX(-6px)}}
+}
+</style>
+<style>
 /* Orders belonging to one table share the kitchen. */
 #phud:has(#restaurant:not([hidden])) #walkPet{display:none}
 #restaurant{--top:max(10px,env(safe-area-inset-top));--base:max(13px,env(safe-area-inset-bottom));font:19px/1.1 Jua,sans-serif}
@@ -3801,8 +3905,8 @@ body.playingOut .neighbourCall,body.cutting .neighbourCall{display:none}
     </svg>
   </span><span class="ck"><span><span class="ampm" id="ampm"></span> <span id="time"></span></span><small id="date2"></small></span></div>
   <div class="date" id="date" hidden></div>
-  <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="tchipt"></span></button>
-  <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b></div><p id="tutx"></p><div class="tutb" id="tutb"></div><button id="tutorialBackups" hidden>초기화 전 자동 백업 보기</button></div></div>
+  <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="eggAction"></span><span id="tchipt" aria-live="polite"></span><span id="eggMore"></span></button>
+  <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" aria-describedby="tutx" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b><span id="eggPages" aria-hidden="true"></span></div><p id="tutx" aria-live="polite"></p><div class="tutb" id="tutb"></div><button id="tutorialBackups" hidden>초기화 전 자동 백업 보기</button></div></div>
   <div class="toast" id="msg" aria-live="polite"></div>
   <div class="learn" id="learn" role="status" aria-live="polite" hidden></div>
   <div class="zoomi" id="zoomi" aria-hidden="true"></div>
@@ -23934,7 +24038,7 @@ const EarlyLife=(()=>{
   const {gainBond,playBond}=typeof module==='undefined'?PetFamily:require('./pets.js').PetFamily;
   const integer=(n,limit)=>Math.min(limit,Math.max(0,Math.trunc(+n||0)));
   const activities=['steps','swim','palm','visit'];
-  const isIntro=key=>['light','heart','steps','swim','palm'].includes(key);
+  const isIntro=key=>['steps','swim','palm'].includes(key);
   const thresholds=[0,1,3,5,7];
   const courses={
     steps:['곧은 길','방향 바꾸기','굽은 길','작은 언덕'],
@@ -23982,8 +24086,9 @@ const EarlyLife=(()=>{
     const t=s.tut;
     if(!t)return;
     if(['records','visit'].includes(t.lesson))delete t.lesson;
-    // Old interactive lessons could be saved after dismissing their prompt.
-    if(t.lesson==='helloEgg'){
+    // Observation is now optional. Resume older introductions at the
+    // first unfinished cleaning task, without opening the observation menu.
+    if(['helloEgg','light','heart'].includes(t.lesson)){
       t.lesson='wipe';
       delete t.seen
     }
@@ -53173,7 +53278,7 @@ function trailHelp(key,invited,instructions=true){
 function earlyMenu(care){
   if(!earlyReady()||((care||!S.stage)&&NUR.cam!=='tank'))return;
   noteOff();
-  const keys=care?['wipe','ash']:S.stage?['steps','swim']:['light','heart'];
+  const keys=care?['wipe','ash']:S.stage?['steps','swim']:observationButtons;
 
   $('earlyTitle').textContent=care?'수조 관리':S.stage?'첫 연습':'알 관찰';
   $('earlyOptions').innerHTML=keys.map(key=>{
@@ -53183,6 +53288,8 @@ function earlyMenu(care){
     return `<button class="earlyChoice" data-early="${key}" ${blocked?'disabled':''}><svg aria-hidden="true"><use href="#i-${icon}"/></svg><span>${title}${hint?'<small>'+hint+'</small>':''}${care?careGauge(key):''}</span></button>`
   }).join('');
   show('early');
+  if(!care&&S.stage===0&&PetFamily.firstTurtle(S)&&!S.tut.observed)TU.observation='light';
+  if(TU.observation||TU.sp?.title)tutShow();
   if(lessonKey()){
     const next=$('earlyOptions').querySelector('button:enabled');
     next?.classList.add('tutp');next?.scrollIntoView({block:'nearest'})
@@ -53304,6 +53411,7 @@ $('activityExit').onclick=leaveActivity;
 
 let pavilionGame;
 function closeAll(){
+  if(TU.observation){TU.observation='';tutShow()}
   if($('goalNotice').open)$('goalNotice').close();
   const goalsOpen=$('ov-achievements').classList.contains('on');
   if(voiceLessons.open())voiceLessons.close();
@@ -58225,10 +58333,12 @@ vInit();
 document.addEventListener('yumi-exit',()=>{if(S&&ready)save()});   // the Android app, just before it closes
 
 /* ============ first days: the title screen, then a guide card that walks the keeper through naming the turtle by voice, feeding, washing and play, and, once they are close, training ============ */
-const TU={key:'',tgt:null,intro:false,arm:null,seen:'',open:false,sp:null,foodChosen:false};
+const TU={key:'',tgt:null,intro:false,arm:null,seen:'',open:false,sp:null,foodChosen:false,observation:''};
 // Only the original turtle progresses through the introductory lessons.
+const eggButtons=['roomBack','findPet','achieveb','petInfo','camera'];
+const observationButtons=['light','heart'];
 const guides={
-  incub:['light','heart','wipe','ash'],
+  incub:['wipe','ash',...eggButtons],
   grow:['steps','swim','palm'],
   feed:['youngPet'],
   adult:['outfits','trophies','town','gym']
@@ -58239,6 +58349,10 @@ $('stageGuide').onclick=()=>{
   if(!first||lessonKey())return;
   if(WK.on||PX.on)clearWalkScene();
   closeAll();closeTrays();noteOff();endFace(false);setMode('pet',true);
+  if(S.stage===0){
+    resetView();
+    S.tut.st='incub';S.tut.ack=0;delete S.tut.observed
+  }
   S.tut.lesson=first;delete S.tut.seen;TU.seen=TU.key='';TU.allowed=undefined;
   save();tutShow()
 };
@@ -58257,15 +58371,42 @@ function course(){
   return []
 }
 function lessonKey(){
-  return S?.tut?.lesson&&course().includes(S.tut.lesson)?S.tut.lesson:''
+  const t=S?.tut;
+  if(!t)return '';
+  // Before the button tour, a save after the last cleaning had no lesson.
+  if(S.stage===0&&t.st==='incub'&&!t.ack&&!t.lesson&&PetFamily.firstTurtle(S))return eggButtons[0];
+  return t.lesson&&course().includes(t.lesson)?t.lesson:''
+}
+// Care objectives stay on the scene until the action succeeds. A button
+// tour only points to the live control; advancing it must never click one.
+function eggPrompt(key){
+  const [title,c,more,tg]={
+    warm:['장작 패기','마당에서 장작을 패 오세요.',`알은 수조 온도가 ${TLO}~${THI}°C일 때 자라요.`,'#nchop'],
+    fuel:['불 피우기','난로 왼쪽의 장작을 눌러 넣으세요.','장작 한 개는 한 시간 동안 타요.'],
+    pump:['물 긷기','펌프로 물을 길어 오세요.',`수조 습도가 ${HLO}% 이상이면 알이 잘 자라요.`,'#npump'],
+    boil:['물 끓이기','오른쪽 양동이를 눌러 물을 부으세요.','물이 끓으면 한 시간 동안 수조가 촉촉해져요.'],
+    wipe:['유리 닦기','수조 관리에서 유리 닦기를 고르세요.','모서리까지 물기를 닦으면 알이 더 빨리 자라요.','#nurChores'],
+    ash:['난로 재 치우기','수조 관리에서 재를 치우세요.','불이 켜져 있어도 삽으로 재를 떠낼 수 있어요.','#nurChores']
+  }[key];
+  return {id:key,title,c,more,tg}
+}
+function eggButton(key){
+  const [t,x]={
+    roomBack:['시점 조정','한 번 누르면 방 전체, 두 번 누르면 집 전체가 보여요.'],
+    findPet:['수조 시점','알이 있는 수조로 돌아와요.'],
+    achieveb:['도전과제','달성한 과제의 보상을 받을 수 있어요.'],
+    petInfo:['상태','알이 얼마나 자랐는지 볼 수 있어요.'],
+    camera:['카메라','사진을 찍거나 추억 앨범을 열 수 있어요.'],
+    light:['검란','빛을 천천히 움직여 알 속을 살펴보세요.'],
+    heart:['심장 소리 듣기','심장 소리가 또렷한 곳에 청진기를 잠시 멈춰 보세요.']
+  }[key];
+  const last=key==='heart'||key==='camera';
+  return {id:'egg-'+key,focus:key,t,x,b:[[last?'완료':'다음',TU.observation?'observe':'nextLesson',1]]}
 }
 function lessonCard(key){
+  if(!S.stage)return key==='wipe'||key==='ash'?eggPrompt(key):eggButton(key);
   const giant=S.egg==='giant';
   const cards={
-    light:['빛으로 알 들여다보기','수조의 ‘알 관찰’에서 ‘검란’을 고르면 빛을 비춰 알 속에서 아기가 자라는 모습을 볼 수 있어요.',null,'검란 안내'],
-    heart:['작은 심장이 뛰어요','‘알 관찰’에서 ‘심장 소리 듣기’를 고르면 청진기로 아기의 심장 박동을 들을 수 있어요.',null,'심장 소리 듣기 안내'],
-    wipe:['수조 유리 닦기','‘수조 관리’에서 ‘유리 닦기’를 열고 물방울을 문질러 닦아요. 모서리까지 꼼꼼히 닦아 주세요.','#nurChores','수조 관리 → 유리 닦기'],
-    ash:['재받이를 비워요','‘수조 관리’에서 ‘난로 재 치우기’를 골라요. 삽을 잡고 재 위로 끌어간 다음 양동이에 놓으세요. 불이 켜져 있어도 돼요.','#nurChores','수조 관리 → 난로 재 치우기'],
     steps:['첫걸음 연습','‘첫 연습’에서 깃발을 따라 걸어 보세요. 레버로 방향을 조절하며 마지막 깃발까지 가면 돼요.',null,'첫걸음 연습 안내'],
     swim:[giant?'얕은 물 적응':'첫 수영 연습',giant?'갈라파고스땅거북은 ‘첫 연습’에서 ‘얕은 물 적응’을 고르면 물속을 걸으며 연습할 수 있어요.':'‘첫 연습’에서 ‘첫 수영 연습’을 고르면 아기와 함께 깃발을 따라 헤엄칠 수 있어요. 연습을 마치면 심폐지구력이 올라요.',null,giant?'얕은 물 적응 안내':'첫 수영 연습 안내'],
     palm:['손바닥 위에서 쓰다듬기','오른쪽의 ‘손바닥’을 누르면 아기가 스스로 손 위에 올라와요. 그때 머리나 등을 살살 쓰다듬으면 더 친해질 수 있어요.',null,'손바닥 안내'],
@@ -58287,14 +58428,14 @@ function lessonDone(key){
   const list=course();
   S.tut.lesson=list[list.indexOf(key)+1]||'';
   if(key==='youngPet'&&FM.on)endFace(false);
-  if(!S.tut.lesson&&S.stage===3)S.tut.ack=1;
+  if(!S.tut.lesson&&(S.stage===0||S.stage===3))S.tut.ack=1;
   delete S.tut.seen;TU.seen=TU.key='';TU.allowed=undefined;
   save();tutShow()
 }
 function lessonTargets(key){
   if($('ov-early').classList.contains('on'))return `#ov-early [data-early="${key}"],#ov-early [data-close],#ov-early .sheet`;
   if(ovOn())return '.ov.on,.ov.on *';
-  if(TU.open||EarlyLife.isIntro(key))return '#tut [data-tu]';
+  if(TU.open||EarlyLife.isIntro(key)||eggButtons.includes(key))return '#tut [data-tu]';
   if(NUR.anim||NUR.hatch>=0)return ':not(*)';
   const voice='#callb,#vbar input,#vbar button';
   if(key==='youngPet')return '#tchip,#whistleb,'+voice+',#stage > canvas';
@@ -58315,6 +58456,7 @@ function lessonControls(){
   if($('ov-howto').classList.contains('on'))return '#ov-howto,#ov-howto *';
   if($('ov-farewell').classList.contains('on'))return '#ov-farewell button';
   if($('ov-observe').classList.contains('on'))return '#ov-observe button';
+  if(TU.observation)return '#tut [data-tu]';
   if(activity)return '#ov-activity,#ov-activity *';
   const lesson=lessonKey();
   if(lesson)return lessonTargets(lesson);
@@ -58403,11 +58545,8 @@ function tutSpec(){const st=S.tut.st,nm=NM(),via=s=>s,go=['알겠어요','go',1]
   if(key)return lessonCard(key);
   switch(st){
     case 'egg':return null;
-    case 'warm':return{id:'warm',t:'알을 따뜻하게',x:`알이 깨어나려면 수조 온도가 ${TLO}~${THI}°C로 유지돼야 해요. 지금은 ${S.nur.t.toFixed(0)}°C예요. 먼저 ‘장작 패기’를 눌러 마당에서 장작을 패 와요.`,c:'따뜻하게 · ‘장작 패기’',tg:'#nchop',b:[go]};
-    case 'fuel':return{id:'fuel',t:'난로에 장작 넣기',x:`난로 앞 왼쪽에 쌓아 둔 장작을 눌러 넣어 주세요. 수조 온도가 서서히 ${THI}°C까지 올라가요. 장작 한 개는 1시간 동안 타요.`,c:'난로 왼쪽의 장작을 눌러요',b:[go]};
-    case 'pump':return{id:'pump',t:'촉촉하게',x:`알은 습도 ${HLO}% 이상에서 잘 자라요. 난로 위 주전자에 물을 끓이면 김이 나서 촉촉해져요. 오른쪽 메뉴에서 ‘물 긷기’를 눌러 펌프로 물을 길어 와요.`,c:'오른쪽 ‘물 긷기’를 눌러요',tg:'#npump',b:[go]};
-    case 'boil':return{id:'boil',t:'주전자에 물 붓기',x:'난로 앞 오른쪽의 물이 담긴 양동이를 눌러 주전자에 부어 주세요. 물이 끓기 시작하면 습도가 서서히 100%까지 올라가요. 물 한 동이로 1시간 동안 김이 나요.',c:'물이 담긴 양동이를 눌러요',b:[go]};
-    case 'incub':return S.tut.ack?null:{id:'incub',t:'이제 지켜봐요',x:`온도 ${TLO}~${THI}°C와 습도 ${HLO}% 이상을 유지해 주세요. 유리와 재받이가 깨끗하면 최대 3배 빨리 자라요. 장작 한 개와 물 한 동이는 각각 1시간씩 가요. 오른쪽 위에서 부화 속도를 확인해 보세요.`,c:'부화 기다리기',b:[['알겠어요','ack',1]]};
+    case 'warm':case 'fuel':case 'pump':case 'boil':return eggPrompt(st);
+    case 'incub':return null;
     case 'nfeed':{
       if(NUR.F.length)return{id:'eating',c:'밥 주기 · 먹을 때까지 기다려요'};
       const choose=!TU.foodChosen&&$('tray').hidden;
@@ -58429,24 +58568,73 @@ function tutSpec(){const st=S.tut.st,nm=NM(),via=s=>s,go=['알겠어요','go',1]
     case 'tr3':return{id:'tr3',t:'엎드려 훈련',x:'‘말하기’ 위의 ‘훈련’을 눌러요. ‘지금 말하기’가 뜨면 “엎드려”라고 한 번 말해 주세요. 글자로도 입력할 수 있어요.',c:TR.on?'훈련 · “엎드려”라고 말해요':'‘말하기’ 위의 ‘훈련’ 버튼을 눌러요',tg:TR.on?null:'#trainb',b:[go]};
     case 'tr4':return{id:'tr4',t:'동작을 익히는 법',x:`손으로 엎드리게 한 뒤 “엎드려”라고 말하는 연습을 총 ${VNB}번 하면, 말만 해도 엎드려요. 다 배운 동작은 ‘훈련’ 수첩에 방법이 적혀요. 아직 못 배운 동작은 손으로 이것저것 해 보며 찾아보세요.`,c:'훈련 수첩',tg:'#bookb',b:[['알겠어요','end',1]]}}
   return null}
-function tutShow(){const el=$('tut'),chip=$('tchip');if(!el||!S)return;const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||!!ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0||(S.stage===0&&!S.egg),sp=hide?null:tutSpec();
-  // A required control must be in view before input is restricted to it.
-  if(sp&&nurOn()){
-    if(['warm','fuel','pump','boil'].includes(sp.id))NUR.cam='stove';
-    else if(sp.id==='nfeed'||sp.id.startsWith('lesson-'))NUR.cam='tank';
-    nurseryMenu()
+// Point to the actual HUD element. The marker follows layout changes without
+// sampling the canvas or simulating a touch on the highlighted control.
+function markEggButton(key){
+  const el=$('tut'),inside=!!TU.observation;
+  const target=!key?null:inside?$('earlyOptions').querySelector('[data-early="'+key+'"]'):
+    key==='camera'?albumButton:$(key);
+  if(TU.spot===target)return;
+  TU.spot?.classList.remove('eggSpot');
+  TU.spot=target;
+  el.classList.toggle('eggGuide',!!target);
+  if(!target){
+    delete el.dataset.focus;
+    if(el.parentNode===$('ov-early'))$('tchip').after(el);
+    return
   }
-  // The pop-up waits for a quiet moment: not over a trick in progress, and not while the microphone is listening
-  const pop=!!sp?.b&&sp.id!==TU.seen&&(TU.open||(!T.trick&&VC.st==='idle')),tg=sp&&!pop&&sp.tg?document.querySelector(sp.tg):null;
-  if(TU.tgt&&TU.tgt!==tg)TU.tgt.classList.remove('tutp');if(tg&&!tg.hidden)tg.classList.add('tutp');TU.tgt=tg;TU.sp=sp;
-  uiHidden($('tutorialBackups'),!pop||!lessonRecovery());
+  if(inside&&el.parentNode!==$('ov-early'))$('ov-early').append(el);
+  el.dataset.focus=key;
+  target.classList.add('eggSpot');
+  const keys=inside?observationButtons:eggButtons;
+  const dots=$('eggPages');
+  dots.replaceChildren(...keys.map(id=>{
+    const dot=document.createElement('i');
+    if(id===key)dot.className='current';
+    return dot
+  }))
+}
+function tutShow(){
+  const el=$('tut'),chip=$('tchip');if(!el||!S)return;
+  const watching=TU.observation&&$('ov-early').classList.contains('on');
+  const hide=!ready||!tutOn()||TU.intro||RC.on||WK.on||pxOn()||ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0||(S.stage===0&&!S.egg);
+  const sp=watching?eggButton(TU.observation):hide?null:tutSpec();
+  // The button tour stays on the tank. Only the care tasks move the lens.
+  if(sp&&nurOn()&&!watching){
+    if(['warm','fuel','pump','boil'].includes(sp.id))NUR.cam='stove';
+    else if(!S.stage||sp.id==='nfeed'||sp.id.startsWith('lesson-'))NUR.cam='tank';
+    if(S.stage===0)updateViewButton();else nurseryMenu()
+  }
+  const pop=!!sp?.focus||!!sp?.b&&sp.id!==TU.seen&&(TU.open||(!T.trick&&VC.st==='idle'));
+  const tg=sp&&!pop&&sp.tg?document.querySelector(sp.tg):null;
+  if(TU.tgt&&TU.tgt!==tg)TU.tgt.classList.remove('tutp');
+  if(tg&&!tg.hidden)tg.classList.add('tutp');
+  TU.tgt=tg;
+  if(TU.sp?.id!==sp?.id){
+    chip.classList.toggle('eggHint',!!sp?.title);
+    chip.title=sp?.title?'돌보기 도움말':'안내 다시 보기';
+    if(sp?.title){
+      chip.removeAttribute('aria-haspopup');
+      chip.setAttribute('aria-expanded','false');
+      uiText($('eggAction'),sp.title);uiText($('eggMore'),sp.more);
+      noteOff()
+    }else{
+      chip.setAttribute('aria-haspopup','dialog');chip.removeAttribute('aria-expanded')
+    }
+  }
+  TU.sp=sp;
+  markEggButton(sp?.focus);
+  uiHidden($('tutorialBackups'),!pop||!!watching||!lessonRecovery());
   if(!pop){if(!el.hidden)el.hidden=true;TU.open=false;TU.key=''}
   else{const key=[sp.t,sp.x,(sp.b||[]).map(b=>b[0]).join()].join('|');
-    if(key!==TU.key){TU.key=key;$('tutt').textContent=sp.t;$('tutx').textContent=sp.x;const bx=$('tutb');bx.textContent='';
+    const changed=key!==TU.key;
+    if(changed){TU.key=key;$('tutt').textContent=sp.t;$('tutx').textContent=sp.x;const bx=$('tutb');bx.textContent='';
       for(const [l,a,k] of sp.b||[]){const b=document.createElement('button');b.textContent=l;b.dataset.tu=a;if(k===1)b.className='pri';bx.appendChild(b)}}
-    if(el.hidden){el.hidden=false;closeTrays();noteOff();const f=el.querySelector('.pri');if(f)try{f.focus({preventScroll:true})}catch(e){}}TU.open=true}
-  const ch=!!sp&&!pop&&!!sp.c;if(ch&&$('tchipt').textContent!==sp.c)$('tchipt').textContent=sp.c;if(chip.hidden===ch)chip.hidden=!ch;
-  syncLessonControls();namePrompt()}
+    if(el.hidden||changed){el.hidden=false;closeTrays();noteOff();el.querySelector('.pri')?.focus({preventScroll:true})}
+    TU.open=true}
+  const ch=!!sp&&!pop&&!!sp.c;if(ch)uiText($('tchipt'),sp.c);uiHidden(chip,!ch);
+  syncLessonControls();namePrompt()
+}
 // looked at a few times a second: steps that end by themselves, and steps that fall back when their moment has passed
 function tutTick(){if(!S||!S.tut||!ready)return;const st=S.tut.st;
   if(!PetFamily.firstTurtle(S))return tutShow();
@@ -58479,8 +58667,20 @@ function tutTick(){if(!S||!S.tut||!ready)return;const st=S.tut.st;
 function nameGive(n){
   S.name=n;S.voice.name={n:0,w:[]};
   T.joy=1;T.nod=.5;SND.happy();say('좋아요!');puff('h',headPos(),4);note(`이제 이름은 ${n}${bat(n)?'이에요':'예요'}!`);if(S.tut.st==='name')tutSet(S.stage<2?'nfeed':'call');ui();save()}
-$('tchip').addEventListener('click',()=>{SND.wake();TU.seen='';tutShow()});   // tap the prompt to reopen the lesson
+$('tchip').addEventListener('click',()=>{
+  SND.wake();
+  const chip=$('tchip');
+  if(TU.sp?.title){uiAttr(chip,'aria-expanded',chip.getAttribute('aria-expanded')!=='true');return}
+  TU.seen='';tutShow()
+});
 $('tutb').addEventListener('click',e=>{const b=e.target.closest('[data-tu]');if(!b)return;const a=b.dataset.tu;SND.wake();if(TU.sp)TU.seen=TU.sp.id;
+  if(a==='observe'){
+    if(TU.observation==='light')TU.observation='heart';
+    else if(TU.observation==='heart'){TU.observation='';S.tut.observed=1;save()}
+    tutShow();
+    if(!TU.observation)$('earlyOptions').querySelector('button:enabled')?.focus({preventScroll:true});
+    return
+  }
   if(a==='go'&&TU.sp?.c){S.tut.seen=TU.seen;save()}
   if(a==='nextLesson')lessonDone(lessonKey());
   else if(a==='go')tutShow();
@@ -60780,7 +60980,18 @@ function showHowTo(kind){
   if(PX.on){closePanel();resetSteer();PX.drag=null;PX.v=PX.want=0}
   noteOff();T.sayT=0;
   $('ov-howto').dataset.kind=kind;
-  PlayGuide.render(kind,kind==='pump'&&!!MG.reservoir);
+  const yard=MG.on&&S.stage===0&&tutOn()&&
+    (kind==='chop'&&S.tut.st==='warm'||kind==='pump'&&S.tut.st==='pump');
+  $('ov-howto').classList.toggle('eggYard',yard);
+  if(yard){
+    // The real gauge and tool are frozen behind the caption until Start.
+    const chop=kind==='chop';
+    uiText($('howTitle'),chop?'장작 패기':'물 긷기');
+    const instruction=document.createElement('li');
+    instruction.textContent=chop?'색칠된 칸에서 패기를 누르세요. 초록 칸은 장작 두 개예요.':
+      '펌프질을 반복해 수압을 파란 칸에 맞추세요.';
+    $('howSteps').replaceChildren(instruction)
+  }else PlayGuide.render(kind,kind==='pump'&&!!MG.reservoir);
   if(kind==='fishing'&&!developer){
     $('howTitle').textContent+=' · 배부름 −'+Fishing.cost;
     const daily=fishingDay();
@@ -63885,7 +64096,7 @@ function nurAnimStep(dt){const A=NUR.anim,t=(A.t+=dt),e=x=>x<=0?0:x>=1?1:x*x*(3-
     const bs=1-e(c(1,1.5));NUR.basket.scale.setScalar(Math.max(.001,bs));if(t>1.17&&!A.land){A.land=1;SND.plop(0);puff('s',to,3)}}
   if(t>=A.d){if(A.k==='fuel'){removeLog(A.m);NUR.cam='stove'}
     if(A.k==='pour'){NUR.cam='stove';const b=A.b;A.rig.remove(b);NUR.g.add(b);b.position.copy(A.home);b.rotation.set(0,A.hr,0);NUR.g.remove(A.rig);if(A.st){NUR.g.remove(A.st);A.st.geometry.dispose();A.st.material.map.dispose();A.st.material.dispose()}NUR.lidK=0}
-    if(A.k==='place'){NUR.egg=A.E.m;NUR.crackN=-1;NUR.basket.visible=false;NUR.basket.scale.setScalar(1);for(const o of NUR.eggs)if(o!==A.E)disposeEgg(o.m);NUR.eggs=[];NUR.pk.eggs=[];tutSet('warm');note(`${EGG[S.egg].n} 알을 수조에 눕혔어요. 따뜻하고 촉촉하게 지켜 주세요!`)}
+    if(A.k==='place'){NUR.egg=A.E.m;NUR.crackN=-1;NUR.basket.visible=false;NUR.basket.scale.setScalar(1);for(const o of NUR.eggs)if(o!==A.E)disposeEgg(o.m);NUR.eggs=[];NUR.pk.eggs=[];tutSet('warm')}
     NUR.anim=null;nurLook();tutTick();save()}}
 
 /* --- drawing --- */
@@ -64075,6 +64286,12 @@ function nurCam(dt,snap){
   // at the stove: wide while the log or bucket is fetched, close on the door or the kettle while it goes in
   else if(NUR.cam==='fuel'){const at=NUR.anim&&NUR.anim.k==='fuel'?NUR.anim.t:0;if(at>.55&&at<1.75){cx=NL.kx;cy=.304*stoveScale;cz=NL.kz+.17*stoveScale;hw=.218*stoveScale;hh=.147*stoveScale;yaw=.19;pt=.14}else{cx=(NL.kx+NL.wx)/2;cy=.25*stoveScale;cz=(NL.kz+NL.wz)/2;hw=.44*stoveScale;hh=.38*stoveScale;yaw=.28;pt=.38}}
   else if(NUR.cam==='pour'){const at=NUR.anim&&NUR.anim.k==='pour'?NUR.anim.t:0;if(at>1&&at<3.53){cx=NL.kx+.07*stoveScale;cy=.612*stoveScale+.12;cz=NL.kz+.18;hw=.35;hh=.35;yaw-=.92;pt=.33}else{cx=(NL.kx+NL.ux)/2;cy=.61;cz=(NL.kz+NL.uz)/2;hw=.83;hh=.73;pt=.28}}
+  else if(NUR.cam==='stove'&&(TU.sp?.id==='fuel'||TU.sp?.id==='boil')){
+    // Keep the firebox in frame when picking a log or a bucket.
+    const wood=TU.sp.id==='fuel';
+    cx=wood?NL.wx+.06:NL.ux-.07;cy=.25;cz=NL.wz-.12;
+    hw=.58;hh=.40;yaw=wood?.18:-.13;pt=.45
+  }
   else if(NUR.cam==='stove'){cx=NL.kx+.12;cy=.32*stoveScale;cz=(NL.kz+NL.wz)/2;hw=.87;hh=.61;yaw=.10;pt=.42}
   else if(NUR.cam==='pick'||NUR.anim?.k==='place'){cx=NL.sx+.03;cy=NL.sh+.13;cz=NL.sz;hw=NL.sw*.53;hh=.25;pt=.42}
   else if(NUR.called){cx=NL.tx+NUR.B.x;cy=NL.fy+.03;cz=NL.sz+NUR.B.z;hw=.127;hh=.102;pt=.19}
@@ -64194,7 +64411,7 @@ function stoveFocused(){
 }
 function stoveBubble(){
   const bubble=$('stoveTime');
-  if(!stoveFocused()||TU.open||ovOn())return uiHidden(bubble,true);
+  if(!stoveFocused()||TU.open||TU.sp?.title||ovOn())return uiHidden(bubble,true);
   // Point to the left edge of the firebox, away from the care menu.
   const q=stoveAnchor.set(-.24,.365,.17).applyMatrix4(NUR.stove.matrixWorld).project(cam);
   if(Math.abs(q.z)>1||Math.abs(q.x)>1||Math.abs(q.y)>1)return uiHidden(bubble,true);
