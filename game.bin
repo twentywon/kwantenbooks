@@ -16784,7 +16784,7 @@ const Agility=(()=>{
     g.a+=clamp(delta*(1-Math.exp(-26*dt)),-dt*10,dt*10)
   }
   const ease=t=>t*t*(3-2*t);
-  const tipAt=.8,tipSeconds=.4;
+  const tipAt=.8,tipSeconds=.8,reverseSeconds=.4;
   // The board stays down until the rider dismounts. Its counterweight
   // brings it back to rest independently of the next station selected.
   function boardTilt(g,st){
@@ -17072,6 +17072,8 @@ const Agility=(()=>{
       const left=g.goal-d0;
       if(board)stride=Math.min(stride,Math.sqrt(12*Math.abs(left)));
       g.travel=Math.abs(left)<=stride*dt?g.goal:d0+Math.sign(left)*stride*dt;
+      // Keep the requested landing queued until the moving tip touches down.
+      if(board&&g.tip<1&&g.travel>len)g.travel=len;
       if(pool&&g.travel===0){
         g.swimmer={x:0,v:stride*.6,driveLeft:0,target:0};
         g.swimTime=0;g.wet=true;g.target=null
@@ -17093,8 +17095,8 @@ const Agility=(()=>{
       const edge=clamp(d,0,len),along=edge-len/2;
       // Release the far end only in the last fifth. The deck can settle
       // under a stationary rider without advancing the rider's next step.
-      const direction=d>=len*tipAt?1:-1;
-      g.tip=clamp(g.tip+direction*dt/tipSeconds,0,1);
+      const rate=d>=len*tipAt?1/tipSeconds:-1/reverseSeconds;
+      g.tip=clamp(g.tip+rate*dt,0,1);
       g.tilt=tilt*(1-2*ease(g.tip));
       const k=ease(1-Math.abs(d-edge)/st.pad);
       const reach=along*Math.cos(g.tilt)+(d-edge)*(1+len*.5*(1-Math.cos(g.tilt))/st.pad);
