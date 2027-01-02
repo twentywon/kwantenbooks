@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001994942,0019293850-->
+<head><!--turtle-media:0001991077,0019289985-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -762,11 +762,15 @@ button.hcard:hover{background:var(--glass2)}
 @media(min-aspect-ratio:19/10){.intitle{margin-top:7vh}.intro picture img{object-position:50% 80%}}
 @keyframes infade{to{opacity:1}}@keyframes inpulse{50%{transform:scale(1.07)}}
 /* the guide card */
-:root{--guide-font:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;--guide-bg:rgba(0,0,0,.81)}
-.tpop{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:16px;background:rgba(6,30,27,.5);animation:tpf .2s ease-out}.tpop[hidden]{display:none}
-.tut{width:min(430px,100%);max-height:calc(100% - 8px);overflow:auto;padding:16px 18px 16px;border-radius:0 0 10px 10px;background:var(--guide-bg);color:white;box-shadow:0 4px 13px #0003;font:500 17px/1.5 var(--guide-font);word-break:keep-all;animation:tpi .26s cubic-bezier(.2,1.3,.4,1)}
-@keyframes tpf{from{opacity:0}}@keyframes tpi{from{transform:scale(.9);opacity:0}}
-.tuth{display:flex;align-items:center;gap:8px;margin-bottom:9px}.tuth svg{width:24px;height:24px;color:var(--coral);flex:none}.tuth b{font-weight:700;font-size:21px;color:#ffdf85}
+:root{
+  --guide-x:calc(env(safe-area-inset-left,0px) + clamp(16px,3.8vw,60px));
+  --guide-y:calc(env(safe-area-inset-top,0px) + clamp(14px,6vh,46px));
+  --guide-width:clamp(212px,35vw,352px);
+  --guide-font:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;--guide-bg:rgba(0,0,0,.81)}
+.tpop{position:absolute;inset:0;z-index:6;display:grid}
+.tut{max-height:100%;overflow:auto;overscroll-behavior:contain}
+.tuth{display:flex;align-items:center;gap:.4em;margin-bottom:.36em}
+.tuth b{color:#ffdf85}
 .tut p{margin:0;text-wrap:pretty;overflow-wrap:anywhere}
 /* Keep the primary action on its own row for one or three choices. */
 .tutb,:is(#ov-res,#ov-wres,#ov-evo,#ov-mgres,#ov-name) .row,.eggActions{
@@ -782,27 +786,18 @@ button.hcard:hover{background:var(--glass2)}
 .tutb button{min-width:0;min-height:46px;padding:6px 8px;line-height:1.2;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font:17px Jua,sans-serif;cursor:pointer;touch-action:manipulation}
 .tutb button.pri{background:var(--coral);border-color:transparent;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 button[data-locked]{opacity:.35!important;filter:grayscale(.65);cursor:default}
-.tchip{position:absolute;left:50%;top:env(safe-area-inset-top,0px);transform:translateX(-50%);z-index:3;min-height:42px;width:max-content;max-width:calc(100% - 220px);cursor:pointer;touch-action:manipulation}
+.tchip{position:absolute;z-index:3;cursor:pointer;touch-action:manipulation}
 .tchip:focus-visible{outline:2px solid #ffe49b;outline-offset:4px}
 /* Keep the highlighted button at its normal position, including the
    camera inside the clock. Hidden siblings still determine the layout. */
 #stage.guiding>:is(#roster,.clock,#date,#nhud,#vendorBell,#wingHUD,#vrow,#stoveTime),
 #stage.guiding #mghud .ptop{visibility:hidden}
 #stage.guiding :is(#roster,.clock) .eggSpot{visibility:visible}
-#tut{align-items:start;padding-top:env(safe-area-inset-top,0px)}
-#tut .tut{transform-origin:top center}
 #stage.guiding #mghud #mghint{
-  top:env(safe-area-inset-top,0px);bottom:auto;max-width:calc(100% - 2 * var(--safeX,12px))
+  top:max(11px,env(safe-area-inset-top));bottom:auto;max-width:calc(100% - 2 * var(--safeX,12px))
 }
 :is(#tchip,#eggHint):not([hidden])~.toast{top:calc(env(safe-area-inset-top,0px) + 96px)}
-@media(orientation:landscape) and (max-height:570px){
-  .tchip{min-height:38px}
-}
-@media(orientation:portrait) and (max-width:700px){
-  html.nur .tchip{top:200px;max-width:calc(100% - 130px)}
-  .tchip{max-width:calc(100% - 142px)}
-}
-@media(orientation:landscape) and (max-height:500px){.tut{padding:12px 16px 12px;font-size:16px}.tuth b{font-size:19px}.tutb{margin-top:10px}.tutb button{min-height:40px}}
+@media(orientation:landscape) and (max-height:500px){.tutb{margin-top:10px}.tutb button{min-height:40px}}
 #hudb,.tchip{transition:opacity .2s}
 body.walking .tpop,body.racing .tpop,body.walking .tchip,body.racing .tchip{display:none!important}
 .tutp{animation:tutp 1.1s ease-out infinite}
@@ -1195,7 +1190,6 @@ body:is(.racing,.walking,.placing) #trainb{display:none}
 @media(max-width:372px){.tag .hav{display:none}.clock{font-size:14px}.tag{left:6px}.clock{right:6px}}
 .emptyCloset{grid-column:1/-1;text-align:center;line-height:1.8;color:var(--soft);margin:auto;padding:25px 8px}
 :is(#dlist,#decorList):has(.emptyCloset){align-content:center}
-.lesson{background:#fff0bc;color:#634311;font:16px/1.45 Jua,sans-serif;padding:10px 13px;border-radius:12px;margin:8px 0;word-break:keep-all}
 #toyShelf .ic{width:42px;height:38px;object-fit:contain}
 #toyShelf{margin:4px 0 12px}
 /* Meet broadcast */
@@ -2488,9 +2482,8 @@ html.nur #careRail{bottom:100px}
 @media(orientation:landscape){
  :root{--safeX:max(9px,env(safe-area-inset-right,0px),env(safe-area-inset-left,0px));--safeB:max(8px,env(safe-area-inset-bottom,0px))}
  html[data-mobile-play] body{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
- html[data-mobile-play] .ov:not(#ov-activity,#ov-snail,.eggYard){padding:10px var(--safeX) max(14px,var(--safeB))}
- html[data-mobile-play] .tpop{padding-inline:var(--safeX);padding-bottom:max(14px,var(--safeB))}
- html[data-mobile-play] :is(.sheet,.tut){max-height:calc(100dvh - var(--safeB) - 20px);overflow:auto;overscroll-behavior:contain}
+ html[data-mobile-play] .ov:not(#ov-activity,#ov-snail,#ov-howto){padding:10px var(--safeX) max(14px,var(--safeB))}
+ html[data-mobile-play] .sheet{max-height:calc(100dvh - var(--safeB) - 20px);overflow:auto;overscroll-behavior:contain}
  #ov-early .sheet{max-height:calc(100dvh - var(--safeB) - 28px);overflow-y:auto}
  html[data-mobile-play] #hudb{bottom:var(--safeB)}
  #careWarn{position:absolute;right:calc(100% + 8px);top:0;width:113px;min-height:41px;white-space:pre-line;word-break:keep-all;text-wrap:balance;box-shadow:var(--lift)}
@@ -2855,54 +2848,41 @@ body.takingPhoto #stage>:not(canvas){visibility:hidden!important}
 }
 </style>
 <style>
-/* Three illustrated actions fit together on a landscape phone. */
-html body #ov-howto{z-index:13;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#052b28a8;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+/* Pre-play instructions share the tutorial position. The three illustrated
+   steps flow down the left, so the rest of the scene stays in view. */
+html body #ov-howto{z-index:13;background:linear-gradient(90deg,#081c1b55,transparent 75%)}
 body:has(#ov-howto.on) #phud{visibility:hidden}
-.howCard{width:min(792px,100%);max-height:100%;overflow:auto;padding:22px 24px 24px;border-radius:28px;background:var(--cream);border:3px solid var(--line);box-shadow:0 6px 0 #123f35,0 16px 42px #09261f52;color:var(--ink);font:20px/1.3 Jua,sans-serif;text-align:center}
-.howCard header,.howCard header span,.howCard footer,.howCard button{display:flex;align-items:center;justify-content:center}
-.howCard header{gap:4px;flex-direction:column}
-.howCard header span{gap:7px;color:#297461;font-size:17px}
-.howCard header span::before,.howCard header span::after{content:"";height:2px;width:38px;background:#cedfd0;margin:0 5px}
-#howTitle{margin:0;font:normal clamp(24px,4vw,34px)/1.18 Jua,sans-serif}
-#talentRules span{display:block;color:#924026;margin-top:2px}
-#fishAllowance,#talentRules{margin:6px 0 0;color:#326751;font-size:clamp(13px,2vw,17px);word-break:keep-all}
+.howCard{width:min(clamp(310px,43vw,432px),100%);max-height:100%;overflow:auto;overscroll-behavior:contain}
+#howTitle{margin:0}
+#talentRules span{display:block;color:#ffd491}
+#fishAllowance,#talentRules{margin:.35em 0 0;color:#d2ede4;font-size:.91em;line-height:1.35}
 #ov-howto:not([data-kind=fishing]) #fishAllowance,#ov-howto:not([data-kind=talent]) #talentRules{display:none}
-@media(max-width:480px){#ov-howto[data-kind=talent] header{flex-direction:column;gap:3px}#ov-howto[data-kind=talent] header span{border:0;padding:0}}
-#howSteps{list-style:none;margin:19px 0 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.65vw,18px);padding:0}
-#howSteps li{position:relative;word-break:keep-all}
-#howSteps svg{display:block;border-radius:17px;width:100%;margin-bottom:13px;box-shadow:0 1px 0 1px #193b3217}
-#howSteps b{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;background:#fffbed;color:#175642;border:2px solid #fff;box-shadow:0 2px 3px #304e4430;font-weight:normal}
-#howSteps strong{font-weight:normal;color:#087d59}
-.howCard footer{gap:12px}
-.howCard button{font:inherit;cursor:pointer;min-height:50px;padding:0 22px;border-radius:16px;gap:9px;touch-action:manipulation;border:2px solid #a2c6b3;color:#235545;background:#fffdf6;box-shadow:0 3px 0 #b9d0be}
-#howStart{width:35%;min-width:146px;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e;color:white}
-#ov-howto:not([data-kind=tag]) [data-tag-it],#ov-howto[data-kind=tag] #howStart{display:none}
-#ov-howto[data-kind=tag] footer{gap:clamp(6px,1.4vw,12px)}
-#ov-howto[data-kind=tag] footer button{white-space:nowrap;padding:0 clamp(8px,2vw,20px)}
-.howCard [data-tag-it]{width:32%;gap:6px;color:#fff;background:#11775b;border-color:#11775b;box-shadow:0 4px 0 #09533e}
-.howCard [data-tag-it=feathers]{background:#30657d;border-color:#30657d;box-shadow:0 4px 0 #1b4153}
-.howCard [data-tag-it] svg{width:1.55em;height:1.55em;flex-shrink:0}
-#ov-howto[data-kind=freeze] footer{display:grid;grid-template-columns:1fr minmax(146px,35%) 1fr}
-#ov-howto[data-kind=freeze] #howCancel{justify-self:end}
-#ov-howto[data-kind=freeze] #howStart{width:100%}
-.howCard button:focus-visible{outline:3px solid #f1b630;outline-offset:3px}
-.howCard button:active{transform:translateY(2px);box-shadow:none}
-@media(max-height:480px),(max-width:740px){
- .howCard{font-size:clamp(14px,2.3vw,18px);border-radius:21px;padding:14px 16px 17px;width:min(736px,100%,190vh)}
- .howCard header{flex-direction:row;gap:14px}
- .howCard header span{font-size:16px;padding-right:14px;border-right:2px solid #c7dccc}
- .howCard header span::before,.howCard header span::after{display:none}
- #howTitle{font-size:clamp(20px,6.7vh,27px)}
- #howSteps{margin:12px 0 14px}
- #howSteps svg{margin-bottom:8px;border-radius:12px}
- .howCard button{min-height:42px;border-radius:13px;font-size:17px}
+#howSteps{list-style:none;margin:.5em 0 .7em;display:grid;gap:.45em;padding:0}
+#howSteps li{position:relative;display:flex;align-items:center;gap:.85em}
+#howSteps li+li{border-top:1px solid #ffffff29;padding-top:.45em}
+#howSteps svg{display:block;border-radius:4px;width:clamp(68px,22vh,112px);flex:none}
+#howSteps b{position:absolute;top:auto;left:-.28em;align-self:start;display:grid;place-items:center;
+  width:1.45em;height:1.45em;border-radius:50%;background:#ffdf85;color:#17211e;font:700 .83em/1 var(--guide-font);
+  box-shadow:0 1px 3px #0005;text-shadow:none;transform:translateY(-.15em)}
+#howSteps strong{color:#ffdf85;font-weight:700}
+.howCard footer,.howCard button{display:flex;align-items:center;justify-content:flex-end;gap:.5em}
+.howCard button{
+  font:600 clamp(14px,1.7vw,16px)/1.25 var(--guide-font);white-space:nowrap;cursor:pointer;
+  min-height:38px;padding:5px 13px;border-radius:20px;touch-action:manipulation;justify-content:center;
+  border:1px solid #fff6;color:white;background:#fff1
 }
-@media(max-height:355px){
- .howCard{padding:9px 12px 12px;font-size:clamp(13px,4.45vh,16px);width:min(100%,180vh)}
- #howSteps{margin:8px 0 9px}
- #howSteps b{top:4px;left:4px}
- #howSteps svg{margin-bottom:6px}
- .howCard button{min-height:38px}
+.howCard button:not(#howCancel){color:#17211e;background:#ffdf85;border:0;font-weight:700}
+#ov-howto:not([data-kind=tag]) [data-tag-it],#ov-howto[data-kind=tag] #howStart{display:none}
+#ov-howto[data-kind=tag] footer{gap:.35em;flex-wrap:wrap}
+#ov-howto[data-kind=tag] footer button{padding-inline:.52em;gap:.25em}
+#ov-howto [data-tag-it=feathers]{background:#afdde8}
+.howCard [data-tag-it] svg{width:1.33em;height:1.33em;flex:none}
+.howCard button:active{transform:translateY(2px)}
+@media(max-height:390px){
+  #howSteps{gap:.25em;margin:.35em 0 .45em}
+  #howSteps li+li{padding-top:.25em}
+  #howSteps svg{width:clamp(56px,20vh,75px)}
+  .howCard button{min-height:35px}
 }
 /* Keep the largest possible square on a landscape phone. The camera frames
    the host in the space between the turn indicator and the conversation. */
@@ -2963,7 +2943,7 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
   #drillHeading{max-width:calc(100% - 2 * (var(--edge-x) + 74px))}
 }
 :is(#swingNote,#sandTitle,#outGuide,#tagRole,#tagResult,#drillHeading,#fishCue,#fishNews,#skipCount,
-    #outFeedback,#farewellCaption,#msg,#learn,#trst,#tchip,#wingTitle,#wingTip,#winLine,#skipHint,.phint,.ch-guide,.palmHint){
+    #outFeedback,#farewellCaption,#msg,#learn,#trst,#wingTitle,#wingTip,#winLine,#skipHint,.phint,.ch-guide,.palmHint,.bt-tip){
   background:none;border:0;border-radius:0;box-shadow:none;padding:0;
   font:clamp(18px,min(4.6vw,6.4vh),36px)/1.3 Jua,sans-serif;
   color:#fffef3;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
@@ -2978,63 +2958,57 @@ html body #ov-omok{padding:0;z-index:12;background:linear-gradient(90deg,#062922
 .palmHint{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:92%;pointer-events:none}
 </style>
 <style>
-/* Keep the scene and real controls in frame during the nursery lessons. */
+/* A single inset rectangle for tutorials. Live gameplay cues use the outlined type above. */
 #eggPages{display:none}
-#eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard,:is(#babyIntro,#walkIntro) .tut{
-  background:var(--guide-bg);color:white;border:0;border-radius:0 0 10px 10px;
+#stage #tchip,#eggHint,#tut .tut,#ov-howto .howCard,:is(#babyIntro,#walkIntro) .tut,#stage #msg.toolGuide,#toyTip{
+  background:var(--guide-bg);color:white;border:0;border-radius:0;
   box-shadow:0 4px 13px #0003;font:500 clamp(14px,1.95vw,19px)/1.46 var(--guide-font);
   text-align:left;text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere;
   text-shadow:0 1px 2px #0006;-webkit-text-stroke:0;letter-spacing:.005em;
-  padding:.7em .9em;animation:none
+  padding:var(--guide-pad,.7em .9em);animation:none
 }
-#stage.guiding #tchip,#stage.guiding #mghud #mghint,#ov-activity .chores.topHint .ch-guide,#ov-activity .bt-tip,
-html.egg #stage #eggHint,html.egg #stage #msg{
-  background:var(--guide-bg);color:#fff;border:0;border-radius:0 0 10px 10px;
-  padding:.5em .9em;font:600 clamp(14px,min(2.1vw,4.4vh),19px)/1.4 var(--guide-font);
-  -webkit-text-stroke:0;text-shadow:none;text-align:center;word-break:keep-all;text-wrap:balance;box-shadow:none
+#stage :is(#eggHint,#tchip,#msg.toolGuide){
+  left:var(--guide-x);top:var(--guide-y);transform:none;
+  width:var(--guide-width);max-width:none;min-height:0
 }
-#eggHint{
-  left:max(12px,env(safe-area-inset-left));
-  width:min(19em,36vw);max-width:none;transform:none;min-height:0;
-  display:grid;gap:4px;cursor:default
-}
-#eggAction,.eggGuide .tuth b,#ov-howto.eggYard #howTitle{
+#eggHint{display:grid;gap:4px;cursor:default}
+#stage:has(#msg.toolGuide.on)>:is(#roster,#nhud,#vendorBell,#wingHUD,#vrow){visibility:hidden}
+#toyTip{position:absolute;top:var(--guide-y);left:var(--guide-x);width:min(30vw,310px);margin:0}
+body:has(#ov-shop.on #toyTip:not([hidden])) #phud{visibility:hidden}
+#toyTip .balance{display:flex;align-items:center;gap:.35em;margin-bottom:.4em;font-weight:700;color:#ffdf85}
+#ov-shop:has(#toyTip:not([hidden])){justify-items:end;padding-left:calc(var(--guide-x) + min(30vw,310px) + 14px)}
+#eggAction,#tut .tuth b,#ov-howto #howTitle{
   display:block;color:#ffdf85;font:700 1.13em/1.3 var(--guide-font)
 }
-html.egg #stage #eggHint{
-  display:block;left:50%;transform:translateX(-50%);width:max-content;animation:none;
-  max-width:calc(100% - 2 * var(--safeX,12px))
+#tut{
+  background:linear-gradient(90deg,#081c1b44,transparent 70%)
 }
-html.egg #stage #eggAction{display:none}
-html.egg #stage #msg{border-radius:10px;max-width:min(76%,640px)}
-#tut.eggGuide{
-  background:linear-gradient(90deg,#081c1b44,transparent 70%);justify-items:start;
-  padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));animation:none
-}
-#tut.eggGuide:is([data-focus=findPet],[data-focus=petInfo]){
-  justify-items:end;background:linear-gradient(-90deg,#081c1b44,transparent 70%)
-}
-#tut.eggGuide .tut{width:min(34vw,345px);overflow:auto}
-.eggGuide .tuth{gap:.4em;margin-bottom:.36em}
-.eggGuide .tuth svg{display:none}
+#tut .tut{width:var(--guide-width)}
+/* The two left HUD buttons stay in their real positions during the tour. */
+#tut:is([data-focus=findPet],[data-focus=petInfo]) .tut{width:clamp(156px,29vw,186px)}
+#tut:is([data-focus=findPet],[data-focus=petInfo]) .tuth b{white-space:nowrap}
+#tut:is([data-focus=findPet],[data-focus=petInfo]) #eggPages{gap:3px}
 .eggGuide #eggPages{display:flex;gap:5px;margin-left:auto}
 #eggPages i{height:6px;width:6px;background:#f2f7eb59;border-radius:5px}
 #eggPages i.current{width:17px;background:#ffdc77}
 #tutb:has(>button:only-child){display:flex;justify-content:flex-end;margin-top:.45em}
-#tutb>button:only-child,#ov-howto.eggYard #howStart,#babyIntro #introBegin,#walkIntro #walkBegin{
+#tutb>button:only-child,#babyIntro #introBegin,#walkIntro #walkBegin{
   width:auto;flex:none;min-width:60px;min-height:36px;padding:6px 13px;white-space:nowrap;
   color:#17211e;background:#ffdf85;border:0;border-radius:18px;box-shadow:none;
   font:700 clamp(14px,1.7vw,16px)/1.25 var(--guide-font);cursor:pointer
 }
-#tut.eggGuide .pri::after{content:"";display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;
+#tut .pri::after{content:"";display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;
   width:.34em;height:.34em;transform:rotate(-45deg);margin:0 0 .08em .42em}
-#tut .pri:focus-visible,#ov-howto.eggYard button:focus-visible,:is(#babyIntro,#walkIntro) button:focus-visible{outline:2px solid white;outline-offset:3px}
+#tut .pri:focus-visible,#ov-howto button:focus-visible,:is(#babyIntro,#walkIntro) button:focus-visible{outline:2px solid white;outline-offset:3px}
 #babyIntro,#walkIntro{
   position:absolute;inset:0;z-index:8;touch-action:none;
-  background:linear-gradient(103deg,#071c193b,transparent 54%);
-  padding:env(safe-area-inset-top,0px) var(--safeX,12px) var(--safeB,10px)
+  background:linear-gradient(103deg,#071c193b,transparent 54%)
 }
-:is(#babyIntro,#walkIntro) .tut{width:clamp(224px,36vw,346px);max-height:100%;font-size:clamp(14px,1.85vw,17px);padding:.7em .95em}
+#tut,#babyIntro,#walkIntro,html body #ov-howto{
+  padding:var(--guide-y) var(--safeX,12px) var(--safeB,10px) var(--guide-x);
+  place-items:start;grid-template-rows:minmax(0,1fr)
+}
+:is(#babyIntro,#walkIntro) .tut{width:var(--guide-width);max-height:100%}
 #babyIntro #introTitle,#walkIntro #walkTitle{font-size:1.17em;color:#ffdf85;margin:0 0 .4em}
 #babyIntro #trailReward{margin:.55em 0 0;color:#f4f4f4;font-size:.94em;border-top:1px solid #ffffff36;padding-top:.5em}
 #babyIntro #introBegin,#walkIntro #walkBegin{display:block;margin:.65em 0 0 auto;min-height:38px}
@@ -3044,7 +3018,6 @@ html.egg #stage #msg{border-radius:10px;max-width:min(76%,640px)}
   box-shadow:0 0 0 3px #ffda69,0 0 0 5px #624217b0,0 0 18px 5px #ffc04c66;
   animation:none;overflow:visible
 }
-#stage.learningCare #tchip{min-height:0;max-width:calc(100% - 2 * var(--safeX,12px))}
 #stage.learningCare #careRail .fd.tutp{
   background:#124d40;color:white;box-shadow:inset 0 0 0 3px #ffda69;animation:none
 }
@@ -3089,31 +3062,21 @@ html.egg #stage #msg{border-radius:10px;max-width:min(76%,640px)}
 #ov-early .eggGuide .tut{width:min(39vw,365px)}
 #ov-early:has(.eggGuide) .earlyChoice:not(.eggSpot){opacity:.53}
 #ov-early:has(.eggGuide) .x{opacity:.4}
-html body #ov-howto.eggYard{
-  background:linear-gradient(90deg,#0d271e66,transparent 55%);backdrop-filter:none;-webkit-backdrop-filter:none;
-  place-items:start;padding-top:env(safe-area-inset-top,0px);padding-left:max(12px,env(safe-area-inset-left))
-}
-#ov-howto.eggYard .howCard{width:min(32vw,325px)}
-#ov-howto.eggYard header{justify-content:start;flex-direction:row}
-#ov-howto.eggYard footer{justify-content:flex-end}
-#ov-howto.eggYard header span{display:none}
-#ov-howto.eggYard #howSteps{display:block;margin:.4em 0 .45em}
+#ov-howto.eggYard .howCard{width:min(var(--guide-width),325px)}
+#ov-howto.eggYard #howSteps{margin:.4em 0 .45em}
 #ov-howto.eggYard #howStart svg{display:none}
 body:has(#ov-howto.eggYard.on) #mghud[inert] :is(#mgchop,#mgpump){visibility:visible}
 body:has(#ov-howto.eggYard.on) #mgchop{
   width:min(34vw,335px);left:calc(54% + env(safe-area-inset-left,0px))
 }
-@media(max-height:500px){
-  #eggHint{left:max(9px,env(safe-area-inset-left));width:32vw}
-  #eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{padding:.58em .75em}
-}
+@media(max-height:500px){:root{--guide-pad:.58em .75em}}
 @media(prefers-reduced-motion:no-preference){
   #stage button.eggSpot::before,:is(html.nur #stage,#stage.learningCare) #fan .tutp::before,#stage #fan button.eggSpot::before,#ov-early button.eggSpot::before{
     animation:eggPoint 1s ease-in-out infinite alternate
   }
   @keyframes eggPoint{to{scale:1.18;filter:drop-shadow(0 0 4px #ffb638)}}
-  #eggHint,#tut.eggGuide .tut,#ov-howto.eggYard .howCard{animation:eggIn .18s ease-out}
-  @keyframes eggIn{from{opacity:.8;transform:translateX(-6px)}}
+  #eggHint,#tut .tut,#ov-howto .howCard,:is(#babyIntro,#walkIntro) .tut{animation:eggIn .18s ease-out}
+  @keyframes eggIn{from{opacity:.7}}
 }
 </style>
 <style>
@@ -3950,7 +3913,7 @@ button.closeIcon:active{filter:brightness(.91)}
   <div class="date" id="date" hidden></div>
   <div class="tchip" id="eggHint" role="status" aria-atomic="true" hidden><span id="eggAction"></span><span id="eggTask"></span></div>
   <button class="tchip" id="tchip" title="안내 다시 보기" aria-haspopup="dialog" hidden><span id="tchipt" aria-live="polite"></span></button>
-  <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" aria-describedby="tutx" hidden><div class="tut"><div class="tuth"><svg aria-hidden="true"><use href="#i-tur"/></svg><b id="tutt"></b><span id="eggPages" aria-hidden="true"></span></div><p id="tutx" aria-live="polite"></p><div class="tutb" id="tutb"></div></div></div>
+  <div class="tpop" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutt" aria-describedby="tutx" hidden><div class="tut"><div class="tuth"><b id="tutt"></b><span id="eggPages" aria-hidden="true"></span></div><p id="tutx" aria-live="polite"></p><div class="tutb" id="tutb"></div></div></div>
   <i id="carePoint" aria-hidden="true" hidden></i>
   <div class="toast" id="msg" aria-live="polite"></div>
   <div class="learn" id="learn" role="status" aria-live="polite" hidden></div>
@@ -4663,10 +4626,7 @@ button.closeIcon:active{filter:brightness(.91)}
 </div>
 <div class="ov" id="ov-howto" role="dialog" aria-modal="true" aria-labelledby="howTitle" aria-describedby="howSteps">
   <section class="howCard">
-    <header>
-      <span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>게임 방법</span>
-      <h2 id="howTitle"></h2>
-    </header>
+    <h2 id="howTitle"></h2>
     <p id="fishAllowance"></p>
     <p id="talentRules"></p>
     <ol id="howSteps"></ol>
@@ -4776,9 +4736,14 @@ button.closeIcon:active{filter:brightness(.91)}
   <div id="marketBand"></div>
   <div id="marketGoods"></div>
 </div></div>
-<div class="ov stillScene" id="ov-shop" role="dialog" aria-modal="true" aria-labelledby="stt"><div class="sheet">
+<div class="ov stillScene" id="ov-shop" role="dialog" aria-modal="true" aria-labelledby="stt">
+  <p id="toyTip" aria-live="polite" hidden>
+    <span class="balance"><svg width="20" height="20" aria-hidden="true"><use href="#i-coin"/></svg><span id="toyBalance"></span></span>
+    <span id="toyHelp"></span>
+  </p>
+  <div class="sheet">
   <div class="sh"><h2 id="stt"></h2><button class="x stockLink" data-storage>보관함</button><button class="x closeIcon" data-close aria-label="닫기"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
-  <p id="toyTip" class="lesson" aria-live="polite" hidden></p><div id="toyShelf"></div>
+  <div id="toyShelf"></div>
   <div id="shopl"></div>
 </div></div>
 <div class="ov stillScene" id="ov-deco" role="dialog" aria-modal="true" aria-labelledby="decorTitle"><div class="sheet fittingRoom">
@@ -24752,7 +24717,7 @@ const TankCare=(()=>{
 .chores progress::-webkit-progress-value{background:#99e4c2}
 .chores .ch-guide{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;pointer-events:none}
 @media(max-height:420px){.chores .ch-head{top:5px;padding:5px 10px;font-size:15px}.chores .ch-guide{bottom:max(8px,env(safe-area-inset-bottom))}}
-.chores.topHint .ch-guide{top:env(safe-area-inset-top,0px);bottom:auto;max-width:calc(100% - 2 * (var(--safeX,12px) + 50px))}
+.chores.topHint .ch-guide{top:max(11px,env(safe-area-inset-top));bottom:auto;max-width:calc(100% - 2 * (var(--safeX,12px) + 50px))}
 .chores.topHint .ch-head{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
 .chores.topHint[data-kind="ash"] .ch-head{display:none}
 </style><canvas aria-label="`+title+`"></canvas><div class="ch-head">`+title+`</div><div class="ch-guide" role="status"></div>`;
@@ -25184,14 +25149,14 @@ const BabyTrails=(()=>{
 .bt-title{top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));font-size:clamp(16px,2.5vw,21px)}
 .bt-title b{display:inline-block;margin-left:12px;padding:2px 10px;border-radius:15px;background:#ffebaf;color:#285449;font-weight:400;font-variant-numeric:tabular-nums}
 .bt-map{position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + 54px);top:max(10px,env(safe-area-inset-top));width:clamp(70px,19vh,104px);border-radius:15px;box-shadow:0 3px 9px #17352e38;background:#153f38cd;border:2px solid #ffffffe0;pointer-events:none}
-.bt-tip{position:absolute;pointer-events:none;left:50%;top:env(safe-area-inset-top,0px);transform:translateX(-50%);width:max-content;--side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));max-width:calc(100% - 2 * (clamp(166px,27vw,218px) + var(--side)));transition:opacity .55s}
+.bt-tip{position:absolute;pointer-events:none;left:50%;top:max(11px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;--side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));max-width:calc(100% - 2 * (clamp(166px,29vw,234px) + var(--side)));transition:opacity .55s}
 @media(max-width:700px){
   .bt-title{padding:7px 9px}
   .bt-title b{margin-left:6px;padding-inline:7px}
 }
-@media(max-width:540px){
+@media(max-width:600px){
   .bt-tip{max-width:calc(100% - 2 * (50px + var(--side)))}
-  .bt-title,.bt-map{top:calc(44px + env(safe-area-inset-top))}
+  .bt-title,.bt-map{top:calc(max(11px,env(safe-area-inset-top)) + 4px + max(28px,6vw))}
 }
 </style>
 <div class="bt-title">${title}<b aria-live="polite">0 / ${points.length}</b></div>
@@ -35742,7 +35707,7 @@ const PlayGuide=(()=>{
     const [title,steps]=games[kind];
     document.getElementById('howTitle').textContent=title;
     document.getElementById('howSteps').innerHTML=steps(reservoir).map(([picture,a,b],i)=>
-      `<li><svg viewBox="0 0 220 120" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${picture.replaceAll('guide','guide'+i)}</svg><b aria-hidden="true">${i+1}</b>${a}<br>${b}</li>`
+      `<li><svg viewBox="0 0 220 120" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${picture.replaceAll('guide','guide'+i)}</svg><b aria-hidden="true">${i+1}</b><span>${a}<br>${b}</span></li>`
     ).join('')
   }
   // Illustrations for the activity picker share the scenery and characters
@@ -49412,9 +49377,11 @@ function resumeCare(){
   return gap
 }
 const hush=()=>{};   // lines that only narrated what the player can see stay unsaid
-let toastT=0;function note(t){
+let toastT=0;function note(t,toolGuide=false){
   if(document.body.classList.contains('cutting')&&CUT.on&&CUT.c&&!CUT.c.done){CUT.c.notice=t;return}
-  const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>m.classList.remove('on'),3800)}
+  const m=$('msg');m.textContent=t;m.classList.toggle('toolGuide',toolGuide===true);m.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>m.classList.remove('on'),3800)
+}
 
 function noteOff(){const m=$('msg');m.textContent='';m.classList.remove('on');clearTimeout(toastT)}
 
@@ -53248,7 +53215,7 @@ function setMode(m,quiet){
   stopRare();
   if(m!=='pet'){cancelInstinct(T);T.welcome=null}
   if(m==='play'&&!ownedToys().length&&!loanBall()){
-    if(!quiet){closeTrays();note('산책 중 거북상점에서 첫 장난감을 사 주세요.')}
+    if(!quiet){closeTrays();note('산책 중 거북상점에서 첫 장난감을 사 주세요.',true)}
     return
   }
   if(m==='brush'&&S.tut.st==='bath'&&S.tut.washing)bathPaid=true;
@@ -53281,8 +53248,15 @@ function setMode(m,quiet){
     }else if(!TY.g){FT.st='';FT.cool=0;spawnToy(ownedToys()[0])}
   }
   if(!quiet&&S.stage===1&&m==='feed'){
-    if(!lessonControls())note('먹이를 고르고 수조 안의 빈 모래 바닥을 눌러 주세요.')
-  }else if(!quiet){const tk=FM.on&&m==='feed'?'hand':m;if(!S.tip[tk]){S.tip[tk]=1;note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m])}}}
+    if(!lessonControls())note('먹이를 고르고 수조 안의 빈 모래 바닥을 눌러 주세요.',true)
+  }else if(!quiet){
+    const tk=FM.on&&m==='feed'?'hand':m;
+    if(!S.tip[tk]){
+      S.tip[tk]=1;
+      note(tk==='hand'?'거북이를 누르면 손에 든 먹이를 입 앞에 내밀어요.':m==='play'&&TY.wand?wandHint:HINT[m],true)
+    }
+  }
+}
 // Walk scenes and the house clock share one snowpack, without snow or rain
 // leaking out of a temporary test household into the original family.
 function streetWeather(w,time){
@@ -55811,7 +55785,8 @@ function shop(){
   $('stt').textContent=PX.hot.n;
   $('toyShelf').innerHTML=kind!=='toy'?'':Object.entries(TOYS).map(([k,t])=>`<div class="it"><img class="ic" src="${TIMG[k]}" alt=""><div><b>${t.n}</b><small>${t.d}</small></div><button class="buy" data-toybuy="${k}" ${S.toys[k]||!canAfford(t.price)?'disabled':''}>${S.toys[k]?'보유':t.price+' 쉘'}</button></div>`).join('');
   $('toyTip').hidden=kind!=='toy'||ownedToys().length>0;
-  $('toyTip').textContent=!canAfford(TOYS.ball.price)?'산책길에서 쉘을 더 모아 보세요.':'첫 장난감을 골라 보세요. 쉘 버튼을 누르면 집에서 꺼내 놀 수 있어요.';
+  if(!$('toyTip').hidden)uiText($('toyBalance'),coinBalance()+' 쉘');
+  $('toyHelp').textContent=!canAfford(TOYS.ball.price)?'산책길에서 쉘을 더 모아 보세요.':'첫 장난감을 골라 보세요. 쉘 버튼을 누르면 집에서 꺼내 놀 수 있어요.';
   const row=(id,ic,n,d,p,own)=>`<div class="it">${ic}<div><b>${n}</b><small>${d}</small></div><button class="buy" data-buy="${id}" ${own||!canAfford(p)?'disabled':''}>${own?'설치됨':p+' 쉘'}</button></div>`;
   $('shopl').innerHTML=kind==='shampoo'?row('shampoo','<span class="sw bottle"></span>','거품 샴푸','목욕 한 번에 1개 · 지금 '+S.shampoo+'개',SHAMPOO_PRICE,false):kind==='food'?Object.entries(FOODS).map(([k,f])=>row('food:'+k,stockFoodImage(k),`${f.n} ${f.pack}${f.unit}`,`${f.d} · 지금 ${S.food[k]}${f.unit}`,f.price,false)).join('')
     :'';
