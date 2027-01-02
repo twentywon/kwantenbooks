@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><!--turtle-media:0001991077,0019289985-->
+<head><!--turtle-media:0001991860,0019290768-->
 <meta name="theme-color" content="#154e40">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2984,7 +2984,7 @@ body:has(#ov-shop.on #toyTip:not([hidden])) #phud{visibility:hidden}
   background:linear-gradient(90deg,#081c1b44,transparent 70%)
 }
 #tut .tut{width:var(--guide-width)}
-/* The two left HUD buttons stay in their real positions during the tour. */
+/* Compact captions for the two roster steps. */
 #tut:is([data-focus=findPet],[data-focus=petInfo]) .tut{width:clamp(156px,29vw,186px)}
 #tut:is([data-focus=findPet],[data-focus=petInfo]) .tuth b{white-space:nowrap}
 #tut:is([data-focus=findPet],[data-focus=petInfo]) #eggPages{gap:3px}
@@ -3050,7 +3050,17 @@ body:has(#ov-shop.on #toyTip:not([hidden])) #phud{visibility:hidden}
 #babyName input{height:42px;border-radius:12px;font:500 17px var(--guide-font)}
 #babyName .go{height:42px;min-width:68px}
 #stage.guiding #babyName{box-shadow:0 0 0 2px #ffda69,0 4px 14px #06161350}
-#stage.guiding #hudb:has(#babyName:not([hidden])) .dock{display:none}
+/* The guide covers the scene, but its card and the live view controls can be tapped. */
+#stage.guideViews>#tut{pointer-events:none}
+#stage.guideViews>#tut .tut{pointer-events:auto}
+#stage.guideViews #roster :is(#findPet,#lessonStove){
+  position:fixed;top:var(--guide-y);left:auto;right:var(--guide-x);
+  display:inline-flex;visibility:visible;justify-content:center;
+  width:44px;height:44px;min-height:0;padding:0;border-radius:50%;color:#ffdb77
+}
+#stage.guideViews #roster #lessonStove{right:calc(var(--guide-x) + 54px)}
+#stage.guideViews #hudb:has(#babyName:not([hidden])){flex-direction:row}
+#stage.guideViews #hudb:has(#babyName:not([hidden])) .dock{order:-1}
 :is(html.nur #stage,#stage.learningCare) #fan .tutp::before,#stage #fan button.eggSpot::before,#ov-early button.eggSpot::before{
   content:"";position:absolute;left:auto;right:calc(100% + 12px);top:50%;margin:-10px 0 0;border:0;
   border-block:10px solid transparent;border-left:13px solid #ffda69;filter:drop-shadow(0 2px 2px #312208b8)
@@ -3889,6 +3899,9 @@ button.closeIcon:active{filter:brightness(.91)}
     <span class="hinfo"><span class="hrow"><svg class="hloc" aria-hidden="true"><use href="#s-home"/></svg><span class="hname" id="nmt"></span><span class="hgrow" id="hgrow" hidden><b id="hgst"></b><span class="hgbar"><i id="hgb"></i></span></span></span><span class="hgs" aria-hidden="true"><i class="hg" id="stat-hunger" style="--c:#ffb15c"><svg><use href="#g-hunger"/></svg><b><u></u></b></i><i class="hg" id="stat-mood" style="--c:#ff8aa3"><svg><use href="#g-mood"/></svg><b><u></u></b></i><i class="hg" id="stat-clean" style="--c:#6fd0ea"><svg><use href="#g-clean"/></svg><b><u></u></b></i><i class="hg" id="stat-bond" style="--c:#8fdc6c"><svg><use href="#g-bond"/></svg><b><u></u></b></i></span></span></button>
     <button id="findPet" class="hcard tag" type="button" aria-label="현재 거북이 찾기" title="현재 거북이 찾기" hidden>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.7"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/><circle cx="12" cy="12" r="2.7" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button id="lessonStove" class="hcard tag" type="button" aria-label="난로 보기" title="난로 보기" hidden>
+      <svg width="26" height="26" aria-hidden="true"><use href="#i-stove"/></svg>
     </button>
     <button id="petInfo" class="hcard tag" type="button" aria-label="상태 보기" title="상태 보기" hidden>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M11 11h1v5m-1 0h2.5" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.3" fill="currentColor" stroke="none"/></svg>
@@ -52834,7 +52847,8 @@ function draw(dt,actor=null){
   if(camMode==='display'&&!FM.on&&NUR.ok){
     nurCam(dt);renderHome();return
   }
-  if(S.tut.st==='feed'&&(TU.sp?.point==='dish'||S.tut.served&&POUR.on)){
+  if(TU.view==='room')overview(Math.min(1,dt*4.8));
+  else if(S.tut.st==='feed'&&(TU.sp?.point==='dish'||S.tut.served&&POUR.on)){
     const d=dishes[0],k=Math.min(1,dt*5),zoom=Math.max(1,2.1/cam.aspect);
     camLook.lerp(tmp.set(d.x,.09,d.z),k);
     camPos.set(d.x,1.12*zoom,d.z+1.22*zoom)
@@ -53656,6 +53670,8 @@ function wholeRoom(){
 // A focused view backs out to its own room. A room backs out to the
 // floor plan. Picking a room in the plan never directs the turtle.
 function cameraLevel(){
+  if(TU.view==='room'||TU.view==='house')return TU.view;
+  if(TU.sp?.point==='dish')return 'focus';
   if($('ov-snail').classList.contains('on'))return 'focus';
   if(extensions.on||extensions.browsing){
     const view=extensions.session.view;
@@ -53670,7 +53686,8 @@ const roomOnlyControls=document.querySelectorAll('#whistleb,#callb,#fan [data-mo
 function viewButton(){
   const level=cameraLevel(),b=$('roomBack');
   markCareMode(extensions.session.recall?'brush':mode);
-  const house=level==='house',hall=viewedRoom()==='hall';
+  // Looking around a lesson must not dismiss its tray, call or voice input.
+  const house=level==='house'&&!TU.view,hall=viewedRoom()==='hall';
   const voiceChanged=house!==$('callb').disabled;
   if(house&&voiceChanged){
     closeTrays();nurseryQuiet();endFace(false);cancelGesture();
@@ -53693,6 +53710,7 @@ function viewButton(){
   uiDisabled(b,!!NUR.anim||NUR.hatch>=0||!S.egg)
 }
 $('roomBack').onclick=()=>{
+  if(lessonViews())return changeLessonView(cameraLevel()==='focus'?'room':'house');
   if(cameraLevel()==='focus'){wholeRoom();return}
   if(!extensions.on){wholeRoom();residentFocus=0}
   extensions.watch(null)
@@ -55867,7 +55885,7 @@ function resetScene(next,locations){
   T.graze=NUR.B.graze=null;
   if(!locations){endVisit();visitWait=10;visitIndex=0;NUR.babies.clear();NUR.friends=Hatchlings.friends()}
   camMode='wide';NUR.cam='room';
-  TU.key='';TU.seen=S.tut.seen||'';TU.foodChosen=false;
+  TU.view='';TU.key='';TU.seen=S.tut.seen||'';TU.foodChosen=false;
   T.returnTo=null;T.lift=T.pitch=0;
   T.trick=T.pose=T.chain=null;T.pw.down=T.pw.flip=T.pw.stand=0;
   if(!locations){
@@ -58530,7 +58548,7 @@ vInit();
 document.addEventListener('yumi-exit',()=>{if(S&&ready)save()});   // the Android app, just before it closes
 
 /* ============ first days: the title screen, then a guide card that walks the keeper through naming the turtle, feeding, washing and play, and, once they are close, training ============ */
-const TU={key:'',tgt:null,intro:false,arm:null,seen:'',open:false,sp:null,foodChosen:false,thrown:false,observation:''};
+const TU={view:'',key:'',tgt:null,intro:false,arm:null,seen:'',open:false,sp:null,foodChosen:false,thrown:false,observation:''};
 // Only the original turtle progresses through the introductory lessons.
 const eggButtons=['roomBack','findPet','achieveb','petInfo','camera'];
 const observationButtons=['light','heart'];
@@ -58655,7 +58673,7 @@ function childCare(st){
 const carePoint=V();
 function drawCarePointer(){
   const marker=$('carePoint'),key=TU.sp?.point;
-  if(!key||TU.open||ovOn()||WK.on||RC.on||drag||TY.st==='held'||POUR.on){
+  if(!key||TU.view||TU.open||ovOn()||WK.on||RC.on||drag||TY.st==='held'||POUR.on){
     uiHidden(marker,true);return
   }
   if(key==='dish'){
@@ -58703,13 +58721,15 @@ function lessonDone(key){
   delete S.tut.seen;TU.seen=TU.key='';TU.allowed=undefined;
   save();tutShow()
 }
+// Only accept care gestures when the working view is in front of the player.
+function lessonSurface(){return TU.view?':not(*)':'#stage > canvas'}
 function lessonTargets(key){
   if($('ov-early').classList.contains('on'))return `#ov-early [data-early="${key}"],#ov-early [data-close],#ov-early .sheet`;
   if(ovOn())return '.ov.on,.ov.on *';
   if(TU.open||eggButtons.includes(key))return '#tut [data-tu]';
   if(NUR.anim||NUR.hatch>=0)return ':not(*)';
   const voice='#callb,#vbar input,#vbar button';
-  if(key==='youngPet')return '#tchip,#whistleb,'+voice+',#stage > canvas';
+  if(key==='youngPet')return '#tchip,#whistleb,'+voice+','+lessonSurface();
   const target=lessonCard(key).tg;
   return '#tchip,'+target+(['wipe','ash'].includes(key)?',#careWarn':'')
 }
@@ -58722,9 +58742,36 @@ function guidingAtHome(lesson=lessonKey()){
   const {st,ack}=S.tut;
   return !!lesson||st!=='egg'&&!(ack&&['incub','grow','wait'].includes(st))
 }
+// The lesson keeps its own action state. Use only the camera part of normal
+// room navigation, which would otherwise put away the current tool or end a call.
+function lessonViews(sp=TU.sp){
+  return !!sp&&!TU.observation&&!activity&&!ovOn()&&!MG.on&&!NUR.anim&&NUR.hatch<0&&
+    !NUR.evo&&!WK.on&&!RC.on&&!pxOn()&&!TU.intro
+}
+function stoveLesson(sp){
+  return ['warm','fuel','pump','boil'].includes(sp?.id)
+}
+function changeLessonView(view){
+  TU.view=view;
+  residentFocus=0;resetPeek();ZM=1;
+  if(!nurOn()){
+    camMode=view?'wide':'close';
+    individualView=!view
+  }
+  if(view)uiHidden($('supplyHint'),true);
+  if(view==='house')extensions.watch(null);
+  else if(extensions.on)extensions.watch(view?{room:viewedRoom()||'home'}:{key:S.petId},true);
+  else extensions.resetCamera();
+  tutShow();updateViewButton()
+}
 // One whitelist for pointer, keyboard and assistive activation. Waiting for
 // growth or friendship is free play once its information card is confirmed.
 function lessonControls(){
+  const allowed=lessonActions();
+  if(!allowed||!lessonViews())return allowed;
+  return allowed+',#roomBack,#findPet,#lessonStove'
+}
+function lessonActions(){
   if(!ready||!S||TU.intro||RC.on)return null;
   if(WK.on||PX.on){
     if(WK.on&&toyLesson()&&$('ov-shop').classList.contains('on'))return '#toyShelf [data-toybuy]';
@@ -58748,7 +58795,7 @@ function lessonControls(){
   }
   if(TU.open)return '#tut [data-tu]';
   if(NUR.anim||NUR.hatch>=0)return ':not(*)'; // locked during the animation
-  const voice='#callb,#vbar input,#vbar button',surface='#stage > canvas';
+  const voice='#callb,#vbar input,#vbar button',surface=lessonSurface();
   let allowed='';
   switch(st){
     case 'warm':allowed='#nchop';break;
@@ -58883,11 +58930,20 @@ function tutShow(){
   stage.classList.toggle('guiding',!!watching||guiding);
   const hide=!guiding||ovOn()||MG.on||!!NUR.anim||NUR.hatch>=0;
   const sp=watching?eggButton(TU.observation):hide?null:tutSpec();
-  // The button tour stays on the tank. Only the care tasks move the lens.
-  if(sp&&nurOn()&&!watching){
-    if(['warm','fuel','pump','boil'].includes(sp.id))NUR.cam='stove';
-    else if(S.stage<=1)NUR.cam='tank';
-    if(S.stage===0)updateViewButton();else nurseryMenu()
+  // Keep a manual view through HUD refreshes, but frame the next task afresh.
+  const showingFind=TU.sp?.focus==='roomBack'&&sp?.focus==='findPet';
+  if(TU.view&&TU.sp?.id!==sp?.id&&!showingFind){
+    TU.view='';
+    if(extensions.on)extensions.watch({key:S.petId},true);
+    else extensions.resetCamera()
+  }
+  const views=lessonViews(sp);
+  stage.classList.toggle('guideViews',views);
+  uiAttr(el,'aria-modal',!views);
+  uiHidden($('lessonStove'),!views||!stoveLesson(sp)||!TU.view);
+  if(views&&nurOn()){
+    NUR.cam=TU.view==='house'?'room':TU.view||(stoveLesson(sp)?'stove':'tank');
+    updateViewButton()
   }
   const pop=!!sp?.focus||!!sp?.b&&sp.id!==TU.seen&&(TU.open||(!T.trick&&VC.st==='idle'));
   const tg=sp&&!pop&&sp.tg?document.querySelector(sp.tg):null;
@@ -59335,6 +59391,10 @@ document.addEventListener('click',e=>{
   if($('callb').disabled&&e.target.closest('#whistleb,#callb,#vbar,#tray,#ttray,[data-mode="feed"],[data-mode="play"]')){
     e.preventDefault();e.stopImmediatePropagation();return
   }
+  // Starting the highlighted action from an overview refocuses its subject.
+  if(TU.view&&lessonViews()&&e.target.closest('#fan button,#tray button,#ttray button,#tchip,#whistleb,#callb,#trainb,#tut [data-tu="go"]')){
+    changeLessonView('');return
+  }
   if(!ovOn()&&extensions.browsing&&e.target.closest('#fan button:not(#wingb),#tchip'))extensions.resetCamera()
 },true);
 function openPetStatus(){
@@ -59359,7 +59419,9 @@ $('roster').addEventListener('click',e=>{
     return
   }
   setRosterOpen(false);
+  if(b.id==='lessonStove')return changeLessonView('');
   if(b.id==='findPet'){
+    if(lessonViews())return changeLessonView(stoveLesson(TU.sp)?'tank':'');
     // Use the direct tap camera without steering the turtle back to us.
     if(!FM.on&&!NUR.called)watchResident(S.petId,true);
     return
@@ -65352,7 +65414,7 @@ function houseDraw(session,dt){
     nurCam(dt)
   }else if((FM.on||mode==='brush')&&follow?.care){
     careCamera(dt,follow.size)
-  }else if(mode==='play'&&TY.g&&TY.room){
+  }else if(mode==='play'&&TY.g&&TY.room&&!TU.view){
     playCamera(blend)
   }else if(visit)visitorCamera(visit,dt,follow);
   else if(room==='home')overview(blend);
